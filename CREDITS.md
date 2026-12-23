@@ -1,0 +1,7 @@
+# Credits
+
+- **Motion:** The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by B. Hahne (cgspeed). It may be used in products, including ones that are sold, but the motion data may not be resold on its own.
+- **Ground, rock, brick and bark:** photo scans from Poly Haven and ambientCG (CC0)
+- **Smoke and explosion frames:** PlayCanvas (MIT)
+- **3D engine:** three.js (MIT), loaded from jsDelivr
+- **Fonts:** Grenze Gotisch and Alegreya Sans (SIL Open Font License)

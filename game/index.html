@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Ashes of Eternity: Top-Down</title>
+<meta name="claude:search" content="Playable top-down dark fantasy action RPG prototype for iPad. Open valley, procedurally generated dungeons, large mobs, limb gore, loot with unique relic powers, and four skill trees: blood, fire, void and earth magic. Touch, controller or keyboard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&family=Grenze+Gotisch:wght@600&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="c" aria-label="The game"></canvas><canvas id="over" aria-hidden="true"></canvas>
+<div id="hud"><div id="hurt"></div><div id="say" role="status"></div>
+<div id="stats"><div class="b" id="hp"><i></i></div><div class="b" id="mp"><i></i></div><div class="b" id="xp"><i></i></div><div id="who"><span id="lv"></span><span id="hpn"></span></div></div>
+<div id="boss" hidden><span>The Herd</span><div class="b"><i></i></div></div>
+<div id="tr"><button id="b-gear">Gear</button><button id="b-skills">Skills</button><button id="b-opt" aria-label="Options"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></svg></button><canvas id="mini" tabindex="0" role="button" aria-label="Map"></canvas></div>
+<div id="toasts"></div><button id="use" hidden><span id="uset"></span></button><div id="stick"><i></i></div>
+<div id="pad"><button class="sp" data-b="basic" aria-label="Basic attack"><i></i><em></em></button><button class="sp" data-b="0"><i></i><em></em></button><button class="sp" data-b="1"><i></i><em></em></button><button class="sp" data-b="2"><i></i><em></em></button><button class="sp" data-b="3"><i></i><em></em></button><button class="sp" data-b="ult"><i></i><em></em></button>
+<button class="sp" data-b="step" aria-label="Shadowstep" style="--k:#c9b6e6"><i><svg viewBox="0 0 32 32"><path d="M6 8l8 8-8 8M16 8l8 8-8 8"/></svg></i><em></em></button><button class="sp" data-b="flask" aria-label="Potion" style="--k:#ff6a70"><i><svg viewBox="0 0 32 32"><path d="M12 4h8M13 4v7l-6 12a4 4 0 0 0 4 6h10a4 4 0 0 0 4-6l-6-12V4M10 20h12"/></svg></i><em id="flaskn"></em></button></div></div>
+<div id="panel" hidden><nav id="tabs"><button data-t="gear">Gear</button><button data-t="skills">Skills</button><button data-t="map">Map</button><button data-t="options">Options</button><span id="purse"></span><button id="shut">Back to the fight</button></nav><div id="body"></div></div>
+<div id="fade"></div><div class="ov" id="menu"><h1>Ashes of Eternity</h1><p class="sub">The Forsaken Valley</p><p id="load">Loading</p></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="main.js"></script>
+</body></html>
