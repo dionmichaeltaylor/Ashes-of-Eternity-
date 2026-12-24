@@ -11,8 +11,9 @@ Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules an
 | Build on the owner's PC | **Works.** MSVC 14.44, Unreal 5.9.0. Only error: a local called `Player` hid `APlayerController::Player` (`C4458`), fixed |
 | Import script `Tools/setup_project.py` | **Works.** Knight, 12 animations, staff, fire, ember and smoke materials, 18 sounds, Greyhaven map. No failed stage |
 | Greyhaven at dusk with the Void Knight | **Seen running** in the game window: body, cape, staff with flame, village, HUD |
-| Walking, casting, dodging, jumping | Not tested yet: nobody has pressed a key |
-| Frame rate | Not measured |
+| Walking, casting, charging, dodging | **Seen working** in both views, driven through the real input actions by `-AOECompare`. No person has played it yet. Jumping not tested |
+| Isometric view | **Prototype running.** Third view on V. Not the default until the owner approves. See `IsometricTransition.md` |
+| Frame rate, GTX 1660 Ti, 12 stand-ins, 1066x600 | Third person 6.9 ms, isometric 6.3 ms on average. Small window, simple stand-ins: 1080p with real creatures is **not** measured |
 | Void Knight look | Better, not approved. Loose plates poke through the cape |
 | Ashen Hollow | Sculpt in progress, see `AshenHollow.md` |
 | Husk enemies | Old bodies rejected. None are placed in the village |
@@ -22,7 +23,19 @@ Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules an
 - `AshesOfEternity.Build.cs`: added `PhysicsCore`, `Slate` and `SlateCore`. Added as a precaution, not because of a link error.
 - `Build and Open.bat`: also finds Unreal in the user's own folder, runs the import script after a build, then starts the game. It writes `BuildLog.txt`, `SetupLog.txt` and `GameLog.txt`.
 
+## Isometric prototype: known faults
+
+- Ground is too dark away from the fire, and he blends into it. Lighting was made for the low camera.
+- Grass cards read as crosses from above. They need real clumps lying in all directions.
+- Roof is an even pattern of flat boards. Roof and ground are now most of the picture.
+- Walls opening round him: compiled, but he never stood behind one in the film, so not seen working.
+- Fire hides him in close fights. Enemy bars overlap.
+- Enemies are plain posts on purpose. No creature body is approved.
+
 ## Decisions by the owner
+
+- 24 December 2026: the game is an **isometric action RPG**. This replaces the first and third person camera in `GameSpec.md`. A full camera redesign waits for the owner to see the comparison.
+- 24 December 2026: visual quality comes before new gameplay features.
 
 - For testing, the Void Knight looks like the knight in the latest menu. Dark fantasy and realistic, never cartoony, and never stiff. The first resculpt was turned down for being smooth and silver.
 - In the finished game the player does **not** start in that armour. They start in basic rags. So the body and its armour must become separate, swappable pieces before the opening is built.
