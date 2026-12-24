@@ -1,0 +1,26 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.318 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 20.1.2, 256 bits)
+
+picture 8_thrust_0
+picture 8_thrust_1
+picture 8_thrust_2
+picture 8_thrust_3
+picture 8_thrust_4
+picture 8_thrust_5
+picture 8_wheel_0
+picture 8_wheel_1
+picture 8_wheel_2
+picture 8_wheel_3
+picture 8_wheel_4
+picture 8_wheel_5
+picture 8_sweep_0
+picture 8_sweep_1
+picture 8_sweep_2
+picture 8_sweep_3
+picture 8_sweep_4
+picture 8_sweep_5
+nodes 454 ribbons 4 shots 0 pool 32
+WARNING: 9 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
