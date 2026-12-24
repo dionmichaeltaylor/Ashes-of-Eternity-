@@ -11,6 +11,7 @@ Claude builds and runs the project on the owner's PC. ChatGPT writes and reviews
 | Area | Who | Files |
 |---|---|---|
 | Effects, blood, marks, surfaces, hit reactions, lane art | Claude, in progress | `FX/`, `Combat/Gore/`, `World/AOESurface.*`, `Animation/AOEAnimInstance.*`, `Enemies/AOEEnemy.*`, `Magic/AOEFireProjectile.*`, `Weapons/AOEStaffComponent.*`, `Tools/` |
+| Movement and animation: `Animation/`, movement settings in `Characters/AOECharacter.*`, staff timing. Plan: `MovementPlan.md` | Claude, proposed, waiting for the owner | Reviews welcome, please do not edit |
 | Class, equipment and ability design; reviews; effect briefs | ChatGPT | New files in `Docs/` on its own branch |
 
 `vfx/fire-blood-foundation` was read on 24 December and is **not merged**. It was written against `857a7f5`, before the effects were rebuilt, and changes the same lines of the projectile and the staff. Plan: keep its idea of one entry point for spell effects (`FAOESpellVFX`) and its brief for blood spells (cast, tether, drain, vortex), and draw them with the new flame, liquid and mark materials. Its blood uses `Ember`, which is an additive glow, and red light flashes. The owner's brief asks for neither, and nor does its own Niagara document.

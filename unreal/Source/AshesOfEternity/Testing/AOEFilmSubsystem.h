@@ -19,6 +19,10 @@ class UInputAction;
  * ground, and the same fight with each blood setting. After that it measures the frame rate with 12 and
  * then 24 enemies, and closes the game.
  *
+ * Start it with -AOEMoveFilm instead for a course of plain movement: starts, stops, turns, sprinting, casting on
+ * the move and dodging, 60 pictures a second, cut to the middle of the screen. moves.csv beside it says where each
+ * foot was in every one, so sliding can be measured and not argued about.
+ *
  * The map marks the way with target points tagged Film0, Film1 and so on, and the fight with Arena.
  */
 UCLASS()
@@ -34,7 +38,7 @@ public:
 	virtual TStatId GetStatId() const override;
 
 private:
-	enum class EStep : uint8 { WarmUp, Walk, Fight, Surfaces, Settings, Measure, MeasureMore, Done };
+	enum class EStep : uint8 { WarmUp, Walk, Fight, Surfaces, Settings, Measure, MeasureMore, Moves, Done };
 
 	void Go(EStep NewStep);
 	void OpenFilm(const TCHAR* Name);
@@ -42,6 +46,8 @@ private:
 	void PlayFight(float DeltaTime);
 	void PlaySurfaces();
 	void PlaySettings(float DeltaTime);
+	/** False when the course is over. */
+	bool PlayMoves(float DeltaTime);
 	void ClearCrowd();
 	void Summon(int32 Count, bool bLarge);
 	void Press(const UInputAction* Action, bool bDown);
@@ -68,6 +74,7 @@ private:
 	int32 Blows = 0;
 	int32 Pictures = 0;
 	int32 Wave = 0;
+	bool bMoves = false;
 	float StepTime = 0.f;
 	double Began = 0.0;
 };

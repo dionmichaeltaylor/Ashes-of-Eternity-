@@ -1,8 +1,11 @@
 #include "Testing/AOEFilmSubsystem.h"
 
+#include "Algo/Accumulate.h"
 #include "Characters/AOECharacter.h"
 #include "Characters/AOEIsometricCamera.h"
 #include "Combat/Gore/AOEGoreSubsystem.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Core/AOEInputConfig.h"
 #include "Core/AOEPlayerController.h"
 #include "Core/AshesOfEternity.h"
@@ -41,6 +44,42 @@ namespace
 	constexpr float SurfaceSeconds = 3.4f;
 	constexpr float SettingSeconds = 8.f;
 
+	constexpr int32 MiddleWidth = 1280;
+	constexpr int32 MiddleHeight = 860;
+
+	/** One stretch of a shot: which way, and what is held down. X is along the lane, Y across it. */
+	struct FCourseMove
+	{
+		float Seconds;
+		FVector2D Way = FVector2D::ZeroVector;
+		enum EHeld { Nothing, Slow, Sprint, Attack, Charge, Dodge } Held = Nothing;
+	};
+	struct FCourseShot
+	{
+		const TCHAR* Name;
+		FVector2D From;
+		float Yaw;
+		TArray<FCourseMove> Moves;
+	};
+	/** The same course every time, so that two films can be laid side by side. Do not change it; add to the end. */
+	const TArray<FCourseShot>& Course()
+	{
+		static const FVector2D On(1.0, 0.0), Back(-1.0, 0.0), Left(0.0, -1.0), Right(0.0, 1.0);
+		static const TArray<FCourseShot> Shots = {
+			{ TEXT("Standing"), { -100, 0 }, 90.f, { FCourseMove{ 5.f } } },
+			{ TEXT("Start and stop"), { -380, 0 }, 0.f, { { 0.6f }, { 1.3f, On }, { 1.2f } } },
+			{ TEXT("Standing about-turn"), { 250, 0 }, 0.f, { { 0.6f }, { 1.1f, Back }, { 1.1f } } },
+			{ TEXT("Running about-turns"), { -300, 0 }, 0.f, { { 0.4f }, { 1.0f, On }, { 0.9f, Back }, { 0.9f, On }, { 0.9f } } },
+			{ TEXT("Corners"), { -250, -70 }, 0.f, { { 0.4f }, { 0.8f, On }, { 0.36f, Right }, { 0.8f, Back }, { 0.36f, Left }, { 0.8f, On }, { 0.8f } } },
+			{ TEXT("Walking"), { -250, 0 }, 0.f, { { 0.4f }, { 2.4f, On, FCourseMove::Slow }, { 1.0f } } },
+			{ TEXT("Sprinting"), { 420, 0 }, 180.f, { { 0.4f }, { 1.2f, Back, FCourseMove::Sprint }, { 1.2f } } },
+			{ TEXT("Casting while moving"), { 0, 0 }, 0.f, { { 0.3f }, { 1.3f, Back, FCourseMove::Attack }, { 0.6f, Right, FCourseMove::Attack }, { 1.2f, Left, FCourseMove::Attack }, { 0.7f, On, FCourseMove::Attack }, { 0.8f } } },
+			{ TEXT("Casting standing"), { -100, 0 }, 0.f, { { 0.3f }, { 3.0f, {}, FCourseMove::Attack }, { 0.8f }, { 1.4f, {}, FCourseMove::Charge }, { 1.3f } } },
+			{ TEXT("Dodging"), { -250, 0 }, 0.f, { { 0.4f }, { 0.10f, On, FCourseMove::Dodge }, { 1.1f }, { 0.5f, On }, { 0.10f, Right, FCourseMove::Dodge }, { 1.0f } } },
+		};
+		return Shots;
+	}
+
 	void ForceGore(int32 Level)
 	{
 		if (IConsoleVariable* Variable = IConsoleManager::Get().FindConsoleVariable(TEXT("AOE.Gore")))
@@ -52,7 +91,7 @@ namespace
 
 bool UAOEFilmSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
-	return Super::ShouldCreateSubsystem(Outer) && FParse::Param(FCommandLine::Get(), TEXT("AOEFilm"));
+	return Super::ShouldCreateSubsystem(Outer) && (FParse::Param(FCommandLine::Get(), TEXT("AOEFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEMoveFilm")));
 }
 
 TStatId UAOEFilmSubsystem::GetStatId() const
@@ -86,6 +125,22 @@ void UAOEFilmSubsystem::Deinitialize()
 void UAOEFilmSubsystem::OnPicture(int32 Width, int32 Height, const TArray<FColor>& Pixels)
 {
 	TArray64<uint8> Packed;
+	if (bMoves && Film && Width > MiddleWidth && Height > MiddleHeight)
+	{
+		// He is always near the middle. The rest of the picture says nothing about how he moves.
+		TArray<FColor> Middle;
+		Middle.Reserve(MiddleWidth * MiddleHeight);
+		for (int32 Row = 0; Row < MiddleHeight; ++Row)
+		{
+			Middle.Append(Pixels.GetData() + (Row + (Height - MiddleHeight) / 2) * Width + (Width - MiddleWidth) / 2, MiddleWidth);
+		}
+		if (FImageUtils::CompressImage(Packed, TEXT("jpg"), FImageView(Middle.GetData(), MiddleWidth, MiddleHeight), 82))
+		{
+			Film->Serialize(Packed.GetData(), Packed.Num());
+			++Pictures;
+		}
+		return;
+	}
 	if (Film && FImageUtils::CompressImage(Packed, TEXT("jpg"), FImageView(Pixels.GetData(), Width, Height), 78))
 	{
 		Film->Serialize(Packed.GetData(), Packed.Num());
@@ -327,6 +382,67 @@ void UAOEFilmSubsystem::PlaySettings(float DeltaTime)
 	Press(Player->GetInputConfig()->Attack, Enemy && !bCharge && Into > 0.6f);
 }
 
+bool UAOEFilmSubsystem::PlayMoves(float DeltaTime)
+{
+	const TArray<FCourseShot>& Shots = Course();
+	if (Shown == INDEX_NONE || (Shots.IsValidIndex(Shown) && StepTime >= Algo::TransformAccumulate(Shots[Shown].Moves, &FCourseMove::Seconds, 0.f)))
+	{
+		++Shown;
+		if (!Shots.IsValidIndex(Shown))
+		{
+			return false;
+		}
+		if (Shown == Shots.Num() / 2)
+		{
+			OpenFilm(TEXT("moves_b"));
+		}
+		StepTime = 0.f;
+		const FCourseShot& Shot = Shots[Shown];
+		FVector Spot = Arena + FVector(Shot.From, 0.0);
+		FHitResult Floor;
+		if (GetWorld()->LineTraceSingleByObjectType(Floor, Spot + FVector(0.0, 0.0, 250.0), Spot - FVector(0.0, 0.0, 400.0), FCollisionObjectQueryParams(ECC_WorldStatic)))
+		{
+			Spot = Floor.ImpactPoint;
+		}
+		Knight->TeleportTo(Spot + FVector(0.0, 0.0, 94.0), FRotator(0.0, Shot.Yaw, 0.0), false, true);
+		Knight->GetCamera()->SetZoom(1300.f);
+		Knight->GetCamera()->Snap();
+		UE_LOG(LogAOE, Display, TEXT("Film: %s"), Shot.Name);
+	}
+	const UAOEInputConfig* Keys = Player->GetInputConfig();
+	PointAt(Arena + FVector(1100.0, 0.0, 0.0), 1.f);
+	float Left = StepTime;
+	for (const FCourseMove& Move : Shots[Shown].Moves)
+	{
+		if (Left < Move.Seconds)
+		{
+			if (!Move.Way.IsNearlyZero())
+			{
+				Walk(FVector(Move.Way, 0.0));
+			}
+			Press(Keys->Walk, Move.Held == FCourseMove::Slow);
+			Press(Keys->Sprint, Move.Held == FCourseMove::Sprint);
+			Press(Keys->Attack, Move.Held == FCourseMove::Attack);
+			Press(Keys->ChargedAttack, Move.Held == FCourseMove::Charge);
+			Press(Keys->Dodge, Move.Held == FCourseMove::Dodge);
+			break;
+		}
+		Left -= Move.Seconds;
+	}
+
+	const USkeletalMeshComponent* Body = Knight->GetMesh();
+	const FVector Here = Knight->GetActorLocation();
+	const double Ground = Here.Z - Knight->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	Notes += FString::Printf(TEXT("%s,%.4f,%.1f,%.1f,%.1f,%.1f"), Shots[Shown].Name, StepTime, Here.X, Here.Y, Knight->GetVelocity().Size2D(), Knight->GetActorRotation().Yaw);
+	for (const TCHAR* Bone : { TEXT("foot_l"), TEXT("foot_r"), TEXT("ball_l"), TEXT("ball_r"), TEXT("pelvis"), TEXT("spine_03"), TEXT("head"), TEXT("cape_3") })
+	{
+		const FVector At = Body->GetBoneIndex(Bone) == INDEX_NONE ? FVector::ZeroVector : Body->GetBoneLocation(Bone) - FVector(0.0, 0.0, Ground);
+		Notes += FString::Printf(TEXT(",%.2f,%.2f,%.2f"), At.X, At.Y, At.Z);
+	}
+	Notes += FString::Printf(TEXT(",%.1f\n"), Body->GetBoneQuaternion(TEXT("spine_03")).Rotator().Yaw);
+	return true;
+}
+
 void UAOEFilmSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
@@ -357,6 +473,17 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 					Arena = It->GetActorLocation();
 				}
 			}
+		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("AOEMoveFilm")))
+		{
+			bMoves = true;
+			Shown = INDEX_NONE;
+			Notes = TEXT("shot,time,x,y,speed,yaw,foot_l_x,foot_l_y,foot_l_z,foot_r_x,foot_r_y,foot_r_z,ball_l_x,ball_l_y,ball_l_z,ball_r_x,ball_r_y,ball_r_z,pelvis_x,pelvis_y,pelvis_z,chest_x,chest_y,chest_z,head_x,head_y,head_z,cape_x,cape_y,cape_z,chest_yaw\n");
+			FApp::SetFixedDeltaTime(1.0 / 60.0);
+			FApp::SetUseFixedTimeStep(true);
+			OpenFilm(TEXT("moves_a"));
+			Go(EStep::Moves);
+			return;
 		}
 		Notes = TEXT("step,time,yaw,pitch,zoom,room,opening,player_x,player_y\n");
 		FApp::SetFixedDeltaTime(1.0 / 30.0);
@@ -419,6 +546,19 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 			Began = FPlatformTime::Seconds();
 			Go(EStep::Measure);
 		}
+		break;
+	case EStep::Moves:
+		if (PlayMoves(DeltaTime))
+		{
+			FScreenshotRequest::RequestScreenshot(FString(TEXT("film")), false, false);
+			break;
+		}
+		Film.Reset();
+		FFileHelper::SaveStringToFile(Notes, *(Folder() / TEXT("moves.csv")));
+		FApp::SetUseFixedTimeStep(false);
+		Go(EStep::Done);
+		UE_LOG(LogAOE, Display, TEXT("Film: finished"));
+		UKismetSystemLibrary::QuitGame(this, Player.Get(), EQuitPreference::Quit, false);
 		break;
 	case EStep::Measure:
 	case EStep::MeasureMore:
