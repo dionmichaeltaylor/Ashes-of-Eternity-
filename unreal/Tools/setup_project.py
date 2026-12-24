@@ -442,7 +442,7 @@ s = lerp(dot(s, float3(0.3, 0.55, 0.15)), s, 0.55) * float3(1.0, 0.86, 0.84); fl
     layout = json.load(open(os.path.join(src, "layout.json")))
     meshes = []
     for name in layout["meshes"]:
-        mesh = fbx(os.path.join(src, name + ".fbx"), to + "/Meshes", name)
+        mesh = fbx(os.path.join(src, name + ".fbx"), to + "/Pieces", name)
         assign(mesh, mats)
         body = mesh.get_editor_property("body_setup")
         if body:
@@ -499,10 +499,10 @@ def build_map(layout, meshes, sky):
     def colour(r, g, b):
         return unreal.LinearColor(r, g, b, 1).to_rgbe() if False else unreal.Color(int(b * 255), int(g * 255), int(r * 255), 255)
 
-    light(unreal.DirectionalLight, (0, 0, 3000), (0, -11, 152), "Last sun", intensity=9.0, light_color=colour(1.0, 0.56, 0.36), dynamic_shadow_distance_movable_light=6500.0, dynamic_shadow_cascades=3, light_source_angle=1.2)
+    light(unreal.DirectionalLight, (0, 0, 3000), (0, -11, 152), "Last sun", intensity=12.0, light_color=colour(1.0, 0.56, 0.36), dynamic_shadow_distance_movable_light=6500.0, dynamic_shadow_cascades=3, light_source_angle=1.2)
     dome = model(EAL.load_asset("/Engine/BasicShapes/Sphere"), size=(900, 900, 900), label="Sky", folder="Light", solid=False, shadow=False)
     dome.static_mesh_component.set_material(0, sky)
-    light(unreal.SkyLight, (0, 0, 800), (0, 0, 0), "Sky light", intensity=2.6, real_time_capture=False, sky_distance_threshold=15000.0, light_color=colour(0.80, 0.82, 1.0), lower_hemisphere_is_black=False)
+    light(unreal.SkyLight, (0, 0, 800), (0, 0, 0), "Sky light", intensity=4.5, real_time_capture=False, sky_distance_threshold=15000.0, light_color=colour(0.80, 0.82, 1.0), lower_hemisphere_is_black=False)
     fog = put(unreal.ExponentialHeightFog, (0, 0, -60), label="Cold fog", folder="Light").get_component_by_class(unreal.ExponentialHeightFogComponent)
     for key, value in dict(fog_density=0.05, fog_height_falloff=0.11, start_distance=250.0, fog_max_opacity=0.94, fog_inscattering_luminance=unreal.LinearColor(0.14, 0.13, 0.17, 1), directional_inscattering_luminance=unreal.LinearColor(0.50, 0.17, 0.07, 1), directional_inscattering_exponent=7.0).items():
         try:
@@ -519,7 +519,7 @@ def build_map(layout, meshes, sky):
     volume = put(unreal.PostProcessVolume, label="Look", folder="Light")
     volume.set_editor_property("unbound", True)
     look = volume.get_editor_property("settings")
-    for key, value in dict(auto_exposure_min_brightness=0.2, auto_exposure_max_brightness=2.2, auto_exposure_bias=0.35, bloom_intensity=0.75, vignette_intensity=0.55, film_grain_intensity=0.18, ambient_occlusion_intensity=0.75, ambient_occlusion_radius=90.0,
+    for key, value in dict(auto_exposure_min_brightness=0.05, auto_exposure_max_brightness=1.6, auto_exposure_bias=0.9, bloom_intensity=0.75, vignette_intensity=0.55, film_grain_intensity=0.18, ambient_occlusion_intensity=0.75, ambient_occlusion_radius=90.0,
                            color_saturation=unreal.Vector4(0.86, 0.86, 0.90, 1.0), color_contrast=unreal.Vector4(1.10, 1.10, 1.10, 1.0), motion_blur_amount=0.0).items():
         try:
             look.set_editor_property("override_" + key, True)
@@ -541,7 +541,7 @@ def build_map(layout, meshes, sky):
     mood = put(unreal.load_class(None, "/Script/AshesOfEternity.AOELevelMood"), label="Mood")
     mood.set_editor_property("music", "greyhaven")
     mood.set_editor_property("ambience", "wind")
-    mood.set_editor_property("opens_on_title", True)
+    mood.set_editor_property("opens_on_title", False)  # straight into the village while we are testing
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     world.get_world_settings().set_editor_property("default_game_mode", unreal.load_class(None, "/Script/AshesOfEternity.AOEGameMode"))
     if not levels.save_current_level():
