@@ -162,13 +162,15 @@ void AAOECharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 	Input->BindAction(Config->ChargedAttack, ETriggerEvent::Completed, this, &AAOECharacter::OnCharge);
 	Input->BindAction(Config->Dodge, ETriggerEvent::Started, this, &AAOECharacter::OnDodge);
 	Input->BindAction(Config->Interact, ETriggerEvent::Started, this, &AAOECharacter::OnInteract);
+	Input->BindAction(Config->LookStick, ETriggerEvent::Completed, this, &AAOECharacter::OnLookStick);
+	Input->BindAction(Config->Zoom, ETriggerEvent::Triggered, this, &AAOECharacter::OnZoom);
 	Input->BindAction(Config->TogglePerspective, ETriggerEvent::Started, this, &AAOECharacter::OnTogglePerspective);
 }
 
 void AAOECharacter::OnMove(const FInputActionValue& Value)
 {
 	const FVector2D Axis = Value.Get<FVector2D>();
-	const FRotationMatrix YawMatrix(FRotator(0.f, GetControlRotation().Yaw, 0.f));
+	const FRotationMatrix YawMatrix(FRotator(0.f, Perspective->GetMoveYaw(), 0.f));
 	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::X), static_cast<float>(Axis.Y));
 	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::Y), static_cast<float>(Axis.X));
 }
@@ -176,13 +178,24 @@ void AAOECharacter::OnMove(const FInputActionValue& Value)
 void AAOECharacter::OnLook(const FInputActionValue& Value)
 {
 	const FVector2D Axis = Value.Get<FVector2D>() * MouseSensitivity;
+	bPadAim = false;
+	if (IsIsometric())
+	{
+		return; // The mouse is a cursor here.
+	}
 	AddControllerYawInput(static_cast<float>(Axis.X));
 	AddControllerPitchInput(static_cast<float>(Axis.Y));
 }
 
 void AAOECharacter::OnLookStick(const FInputActionValue& Value)
 {
-	const FVector2D Axis = Value.Get<FVector2D>() * StickLookRate * GetWorld()->GetDeltaSeconds();
+	StickAim = Value.Get<FVector2D>();
+	bPadAim = true;
+	if (IsIsometric())
+	{
+		return;
+	}
+	const FVector2D Axis = StickAim * StickLookRate * GetWorld()->GetDeltaSeconds();
 	AddControllerYawInput(static_cast<float>(Axis.X));
 	AddControllerPitchInput(static_cast<float>(Axis.Y));
 }
@@ -263,6 +276,19 @@ void AAOECharacter::OnInteract()
 void AAOECharacter::OnTogglePerspective()
 {
 	Perspective->TogglePerspective();
+}
+
+void AAOECharacter::OnZoom(const FInputActionValue& Value)
+{
+	if (IsIsometric())
+	{
+		Perspective->Zoom(Value.Get<float>());
+	}
+}
+
+bool AAOECharacter::IsIsometric() const
+{
+	return Perspective->GetPerspective() == EAOEPerspective::Isometric;
 }
 
 void AAOECharacter::WriteSaveRecord(FAOEPlayerRecord& OutRecord) const
@@ -375,6 +401,11 @@ void AAOECharacter::Tick(float DeltaTime)
 	SafeLeft -= DeltaTime;
 	DodgeWait -= DeltaTime;
 	StaminaPause -= DeltaTime;
+	if (AAOEPlayerController* Player = Cast<AAOEPlayerController>(GetController()); Player && bCursorAim != IsIsometric())
+	{
+		bCursorAim = IsIsometric();
+		Player->SetCursorAim(bCursorAim);
+	}
 	if (bDead)
 	{
 		return;
@@ -411,22 +442,83 @@ void AAOECharacter::Tick(float DeltaTime)
 
 void AAOECharacter::FaceAim(float DeltaTime)
 {
-	const bool bThirdPerson = Perspective->GetPerspective() == EAOEPerspective::ThirdPerson;
-	const bool bWanted = bThirdPerson && Staff->WantsToFace();
+	const bool bSeesHimself = Perspective->GetPerspective() != EAOEPerspective::FirstPerson;
+	const bool bWanted = bSeesHimself && Staff->WantsToFace();
 	if (bWanted != bFacingAim)
 	{
 		bFacingAim = bWanted;
-		GetCharacterMovement()->bOrientRotationToMovement = bThirdPerson && !bWanted;
+		GetCharacterMovement()->bOrientRotationToMovement = bSeesHimself && !bWanted;
 	}
 	if (bWanted)
 	{
 		const FRotator Goal(0.0, (FindAim() - GetActorLocation()).Rotation().Yaw, 0.0);
-		SetActorRotation(FMath::RInterpTo(GetActorRotation(), Goal, DeltaTime, 14.f));
+		SetActorRotation(FMath::RInterpTo(GetActorRotation(), Goal, DeltaTime, IsIsometric() ? 22.f : 14.f));
 	}
+}
+
+FVector AAOECharacter::FindAimFromAbove() const
+{
+	const FVector Here = GetActorLocation();
+	const AAOEPlayerController* Player = Cast<AAOEPlayerController>(GetController());
+	FVector2D Pixels;
+	FVector Eye = FVector::ZeroVector;
+	FVector Look = FVector::DownVector;
+	const bool bCursor = !bPadAim && Player && Player->GetCursor(Pixels) && Player->DeprojectScreenPositionToWorld(static_cast<float>(Pixels.X), static_cast<float>(Pixels.Y), Eye, Look) && Look.Z < -0.05;
+
+	// Where he would shoot with nobody there: level, towards the cursor, the stick or the way he faces.
+	FVector Towards = GetActorForwardVector();
+	if (bCursor)
+	{
+		Towards = Eye + Look * ((Here.Z - Eye.Z) / Look.Z) - Here;
+	}
+	else if (bPadAim && StickAim.SizeSquared() > 0.1)
+	{
+		Towards = FRotator(0.0, Perspective->GetMoveYaw(), 0.0).RotateVector(FVector(StickAim.Y, StickAim.X, 0.0));
+	}
+	Towards = Towards.GetSafeNormal2D(UE_SMALL_NUMBER, GetActorForwardVector());
+
+	// Whoever is under the cursor, or nearly. On a pad: whoever is closest to the line of the stick.
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(AOEAimFromAbove), true, this);
+	TArray<FOverlapResult> Near;
+	GetWorld()->OverlapMultiByObjectType(Near, Here, FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeSphere(2600.f), Params);
+	double Best = bCursor ? 110.0 : 1.0;
+	const IAOEDamageable* Chosen = nullptr;
+	for (const FOverlapResult& Overlap : Near)
+	{
+		const IAOEDamageable* Other = Cast<IAOEDamageable>(Overlap.GetActor());
+		if (!Other || !Other->IsAlive())
+		{
+			continue;
+		}
+		const FVector To = Other->GetAimPoint() - Here;
+		double Miss = 0.0;
+		if (bCursor)
+		{
+			Miss = FMath::PointDistToLine(Other->GetAimPoint(), Look, Eye);
+		}
+		else
+		{
+			const double Off = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(To.GetSafeNormal2D(), Towards), -1.0, 1.0)));
+			Miss = Off / (bPadAim && StickAim.SizeSquared() > 0.1 ? 16.0 : 40.0) * (0.6 + 0.4 * To.Size2D() / 2600.0);
+		}
+		FHitResult Between;
+		FCollisionQueryParams Past = Params;
+		Past.AddIgnoredActor(Overlap.GetActor());
+		if (Miss < Best && !GetWorld()->LineTraceSingleByChannel(Between, GetAimPoint(), Other->GetAimPoint(), ECC_Visibility, Past))
+		{
+			Best = Miss;
+			Chosen = Other;
+		}
+	}
+	return Chosen ? Chosen->GetAimPoint() : Here + Towards * 1400.0 + FVector(0.0, 0.0, 20.0);
 }
 
 FVector AAOECharacter::FindAim() const
 {
+	if (IsIsometric())
+	{
+		return FindAimFromAbove();
+	}
 	const FVector Eye = Camera->GetComponentLocation();
 	const FVector Look = GetControlRotation().Vector();
 	// Nothing between the camera and his back counts.
@@ -504,8 +596,14 @@ void AAOECharacter::OnDodge()
 		return;
 	}
 	const FVector Wanted = GetLastMovementInputVector().GetSafeNormal2D();
-	const bool bStanding = Wanted.IsNearlyZero();
+	bool bStanding = Wanted.IsNearlyZero();
 	DodgeDirection = bStanding ? -GetActorForwardVector() : Wanted;
+	if (bStanding && IsIsometric())
+	{
+		// From above you point where you want to be.
+		DodgeDirection = (FindAimFromAbove() - GetActorLocation()).GetSafeNormal2D(UE_SMALL_NUMBER, GetActorForwardVector());
+		bStanding = false;
+	}
 	DodgeLeft = DodgeSeconds;
 	DodgeWait = DodgeSeconds + 0.22f;
 	SafeLeft = DodgeSeconds * 0.85f;

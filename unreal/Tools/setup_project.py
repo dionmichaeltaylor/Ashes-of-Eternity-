@@ -215,6 +215,42 @@ struct F {
   float b(float3 p) { return n(p) * 0.5 + n(p * 2.03 + 7.1) * 0.27 + n(p * 4.1 + 3.7) * 0.15 + n(p * 8.3) * 0.08; }
 } fn;
 """
+# Walls between the isometric camera and the knight open in a soft, dithered circle. Their shadows stay whole.
+CUTAWAY = """
+float3 a = Eye, ab = Cut.xyz + float3(0, 0, 30) - a; float far_ = length(ab); ab /= far_; float along = dot(World - a, ab); float r = length(World - a - ab * along);
+float open_ = smoothstep(360.0, 210.0, r) * smoothstep(far_ - 90.0, far_ - 170.0, along) * smoothstep(-30.0, 40.0, World.z - Cut.z) * Cut.w;
+float2 px = Parameters.SvPosition.xy + 5.588238 * float(View.StateFrameIndexMod8); return (open_ > 0.001 && frac(52.9829189 * frac(dot(px, float2(0.06711056, 0.00583715)))) < open_ * 1.02) ? 0.0 : Solid;
+"""
+
+
+def view_parameters():
+    path = "/Game/World/MPC_View"
+    if EAL.does_asset_exist(path):
+        return EAL.load_asset(path)
+    asset = TOOLS.create_asset("MPC_View", "/Game/World", unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
+    cut = unreal.CollectionVectorParameter()
+    cut.set_editor_property("parameter_name", "Cutaway")
+    cut.set_editor_property("default_value", unreal.LinearColor(0, 0, 0, 0))
+    asset.set_editor_property("vector_parameters", [cut])
+    EAL.save_loaded_asset(asset)
+    return asset
+
+
+def cutaway(g, solid=None, pin="", clip=0.02):
+    """solid: what the mask was before, for leaves; nothing for walls."""
+    g.m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    g.m.set_editor_property("opacity_mask_clip_value", clip)
+    solid = solid or g.node(unreal.MaterialExpressionConstant, r=1.0)
+    where = g.node(unreal.MaterialExpressionCollectionParameter)
+    where.set_editor_property("collection", view_parameters())
+    where.set_editor_property("parameter_name", "Cutaway")
+    hole = g.code(CUTAWAY, 1, [("Eye", g.node(unreal.MaterialExpressionCameraPositionWS)), ("Cut", where), ("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Solid", solid, pin)])
+    both = g.node(unreal.MaterialExpressionShadowReplace)
+    g.link(hole, both, "Default")
+    g.link(solid, both, "Shadow", pin)
+    g.out(both, P.MP_OPACITY_MASK)
+
+
 SKIN = [unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH]
 INSTANCED = [unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES]
 
@@ -394,6 +430,7 @@ float3 n = Texture2DSample(Relief, ReliefSampler, w).xyz; n = float3(n.xy * 2.0 
                    [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Shade", g.node(unreal.MaterialExpressionVertexColor)), ("Base", g.tex(tex[base])), ("Relief", g.tex(tex[normal], "normal")), ("Noise", g.tex(tex["Noise"], "data"))],
                    [("Rough", 1), ("Ao", 1), ("Bump", 3)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Ao"); g.out(c, P.MP_NORMAL, "Bump")
+        cutaway(g)
         return g.done()
 
     mats = {"M_GH_Wall": surface("Wall", "Rock_BaseColor", "Rock_Normal", .50, (.40, .38, .37), .82, 1.35), "M_GH_Wood": surface("Wood", "Wood_BaseColor", "Wood_Normal", .55, (.42, .37, .34), .80, 1.2, .5),
@@ -426,7 +463,7 @@ a *= (0.35 + 0.95 * Shade.r) * (1.0 - 0.40 * damp); a = lerp(a, a * 0.22, pud * 
         g.m.set_editor_property("opacity_mask_clip_value", 0.38)
         uv, shade, world, time_ = g.node(unreal.MaterialExpressionTextureCoordinate), g.node(unreal.MaterialExpressionVertexColor), g.node(unreal.MaterialExpressionWorldPosition), g.node(unreal.MaterialExpressionTime)
         c = g.code("float4 t = Texture2DSample(Pic, PicSampler, Uv); float2 Uv2 = frac(Uv * %s); Cut = t.a; return lerp(dot(t.rgb, float3(0.3, 0.55, 0.15)), t.rgb, 0.65) * %s * (0.75 + 0.45 * Shade.g);" % ("2.0" if name == "Tuft" else "1.0", tint), 3, [("Uv", uv), ("Shade", shade), ("Pic", g.tex(tex[picture]))], [("Cut", 1)])
-        g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_OPACITY_MASK, "Cut")
+        g.out(c, P.MP_BASE_COLOR); cutaway(g, c, "Cut", 0.38)
         g.out(g.node(unreal.MaterialExpressionConstant, r=0.95), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.1), P.MP_SPECULAR)
         up = "saturate(1.0 - frac(Uv.y * 2.0 - 0.0001))" if name == "Tuft" else "1.0"
         g.out(g.code("float k = %s; k *= k; float s = sin(T * 1.7 + World.x * 0.007 + World.y * 0.005) * 0.5 + sin(T * 0.6 + World.x * 0.0021) * 0.8 + 0.35; return float3(s, s * 0.35, -abs(s) * 0.15) * k * %f;" % (up, sway), 3, [("Uv", uv), ("World", world), ("T", time_)]), P.MP_WORLD_POSITION_OFFSET)

@@ -26,6 +26,7 @@ public:
 
 private:
 	void DrawTitle();
+	void DrawReticle(const FVector2D& At);
 	void DrawVitals(const AAOECharacter& Character);
 	void DrawEnemies(const AAOECharacter& Character);
 	void DrawBar(float X, float Y, float Width, float Height, float Share, float Trail, const FLinearColor& Colour);

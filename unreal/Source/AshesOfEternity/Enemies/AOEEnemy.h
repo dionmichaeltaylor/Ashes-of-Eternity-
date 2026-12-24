@@ -120,4 +120,8 @@ private:
 	float Side = 1.f;
 	float FlashLeft = 0.f;
 	bool bLanded = false;
+
+	/** A plain dark post, shown only while the definition has no finished body. */
+	UPROPERTY(Transient)
+	TObjectPtr<class UStaticMeshComponent> StandIn;
 };

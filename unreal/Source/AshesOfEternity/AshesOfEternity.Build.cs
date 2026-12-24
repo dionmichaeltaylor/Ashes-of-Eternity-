@@ -16,6 +16,6 @@ public class AshesOfEternity : ModuleRules
 		});
 
 		// RHI and RenderCore supply the GPU and render-thread timings used by the benchmark.
-		PrivateDependencyModuleNames.AddRange(new string[] { "RHI", "RenderCore", "PhysicsCore", "Slate", "SlateCore" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "RHI", "RenderCore", "ImageCore", "PhysicsCore", "Slate", "SlateCore" });
 	}
 }

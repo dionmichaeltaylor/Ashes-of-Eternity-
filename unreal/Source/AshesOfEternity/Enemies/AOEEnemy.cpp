@@ -10,9 +10,11 @@
 #include "Combat/Gore/AOEGoreSubsystem.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Core/AshesOfEternity.h"
 #include "Enemies/AOEEnemyDefinition.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "FX/AOEFxSubsystem.h"
@@ -72,6 +74,15 @@ void AAOEEnemy::BeginPlay()
 	else
 	{
 		UE_LOG(LogAOE, Warning, TEXT("%s has no body yet. Run Tools/setup_project.py in the editor."), *Definition->DisplayName.ToString());
+	}
+	if (!GetMesh()->GetSkeletalMeshAsset())
+	{
+		StandIn = NewObject<UStaticMeshComponent>(this);
+		StandIn->SetupAttachment(GetRootComponent());
+		StandIn->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")));
+		StandIn->SetRelativeScale3D(FVector(0.42, 0.42, 1.76));
+		StandIn->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		StandIn->RegisterComponent();
 	}
 	if (Definition->Gore)
 	{
@@ -420,7 +431,7 @@ void AAOEEnemy::TickBurning(float DeltaTime)
 		Lick.SizeStart = 30.f;
 		Lick.SizeEnd = 46.f;
 		Lick.Life = 0.55f;
-		Fx->Burst(GetMesh()->GetBoneLocation(Places[FMath::RandRange(0, UE_ARRAY_COUNT(Places) - 1)]), Lick);
+		Fx->Burst(StandIn ? GetAimPoint() : GetMesh()->GetBoneLocation(Places[FMath::RandRange(0, UE_ARRAY_COUNT(Places) - 1)]), Lick);
 	}
 	if (IsAlive())
 	{
@@ -510,6 +521,10 @@ void AAOEEnemy::Die(const FAOEHit& Hit)
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (StandIn)
+	{
+		StandIn->SetRelativeLocationAndRotation(FVector(0.0, 0.0, -70.0), FRotator(88.0, 0.0, 0.0));
+	}
 	const bool bForwards = FVector::DotProduct(Hit.Direction, GetActorForwardVector()) > 0.0;
 	if (UAOEAnimInstance* Animation = GetAnimation())
 	{

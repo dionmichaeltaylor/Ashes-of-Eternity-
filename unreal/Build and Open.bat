@@ -14,6 +14,8 @@ for %%Z in ("%~dp0_unpack\*.zip") do (
   tar -xf "%%Z" -C "%~dp0." || goto nounpack
   ren "%%Z" "%%~nxZ.done"
 )
+rem Close a test game left over from last time. Only the game window has this title, not the editor.
+taskkill /fi "IMAGENAME eq UnrealEditor.exe" /fi "WINDOWTITLE eq AshesOfEternity (64-bit*" >nul 2>nul && timeout /t 6 /nobreak >nul
 del "%~dp0BuildResult.txt" 2>nul
 set "HERE=%~dp0"
 set "HERE=%HERE:\=/%"
@@ -35,8 +37,11 @@ del "%~dp0Tools\run_setup.txt"
 echo.
 echo Step 3 of 3: starting the game.
 set "MAP="
+set "EXTRA="
+if exist "%~dp0Tools\run_compare.txt" set "EXTRA=-AOECompare"
+del "%~dp0Tools\run_compare.txt" 2>nul
 if exist "%~dp0Content\Maps\Greyhaven.umap" set "MAP=/Game/Maps/Greyhaven"
-start "" "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0AshesOfEternity.uproject" %MAP% -game -windowed -ResX=1600 -ResY=900 -abslog="%~dp0GameLog.txt"
+start "" "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0AshesOfEternity.uproject" %MAP% %EXTRA% -game -windowed -ResX=1600 -ResY=900 -abslog="%~dp0GameLog.txt"
 exit /b 0
 
 :failed

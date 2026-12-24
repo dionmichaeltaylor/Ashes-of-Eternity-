@@ -45,6 +45,7 @@ UAOEInputConfig* UAOEInputConfig::CreateDefault(UObject* Outer)
 	Config->Dodge = MakeAction(Config, TEXT("IA_Dodge"), EInputActionValueType::Boolean);
 	Config->Interact = MakeAction(Config, TEXT("IA_Interact"), EInputActionValueType::Boolean);
 	Config->TogglePerspective = MakeAction(Config, TEXT("IA_TogglePerspective"), EInputActionValueType::Boolean);
+	Config->Zoom = MakeAction(Config, TEXT("IA_Zoom"), EInputActionValueType::Axis1D);
 	Config->QuickSave = MakeAction(Config, TEXT("IA_QuickSave"), EInputActionValueType::Boolean);
 	Config->QuickLoad = MakeAction(Config, TEXT("IA_QuickLoad"), EInputActionValueType::Boolean);
 	Config->Menu = MakeAction(Config, TEXT("IA_Menu"), EInputActionValueType::Boolean);
@@ -87,6 +88,7 @@ UAOEInputConfig* UAOEInputConfig::CreateDefault(UObject* Outer)
 	Context->MapKey(Config->Interact, EKeys::Gamepad_FaceButton_Left);
 	Context->MapKey(Config->TogglePerspective, EKeys::V);
 	Context->MapKey(Config->TogglePerspective, EKeys::Gamepad_DPad_Up);
+	Context->MapKey(Config->Zoom, EKeys::MouseWheelAxis);
 
 	// F5 and F9 are engine debug keys (shader complexity, screenshot), so saving uses F6 and F7.
 	Context->MapKey(Config->QuickSave, EKeys::F6);

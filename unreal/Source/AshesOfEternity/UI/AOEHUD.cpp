@@ -4,6 +4,7 @@
 #include "Characters/AOECharacter.h"
 #include "Enemies/AOEEnemy.h"
 #include "Enemies/AOEEnemyDefinition.h"
+#include "Core/AOEPlayerController.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -42,7 +43,16 @@ void AAOEHUD::DrawHUD()
 
 	const float CentreX = Canvas->ClipX * 0.5f;
 	const float CentreY = Canvas->ClipY * 0.5f;
-	DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.7f), CentreX - 1.5f, CentreY - 1.5f, 3.f, 3.f);
+	const AAOEPlayerController* Player = Cast<AAOEPlayerController>(GetOwningPlayerController());
+	FVector2D Cursor;
+	if (Player && Player->GetCursor(Cursor))
+	{
+		DrawReticle(Cursor);
+	}
+	else if (!Player || !Player->bShowMouseCursor)
+	{
+		DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.7f), CentreX - 1.5f, CentreY - 1.5f, 3.f, 3.f);
+	}
 
 	if (Character)
 	{
@@ -60,6 +70,24 @@ void AAOEHUD::DrawHUD()
 	{
 		DrawCentredText(CurrentMessage, Canvas->ClipY * 0.15f, FLinearColor(1.f, 0.75f, 0.4f));
 	}
+}
+
+void AAOEHUD::DrawReticle(const FVector2D& At)
+{
+	// A pointed diamond of old gold, dark underneath so it holds on snow and on mud.
+	const float X = static_cast<float>(At.X);
+	const float Y = static_cast<float>(At.Y);
+	const float Size = Canvas->ClipY * 0.012f;
+	const auto Diamond = [this, X, Y](float Radius, float Thick, const FLinearColor& Colour)
+	{
+		DrawLine(X, Y - Radius, X + Radius * 0.72f, Y, Colour, Thick);
+		DrawLine(X + Radius * 0.72f, Y, X, Y + Radius, Colour, Thick);
+		DrawLine(X, Y + Radius, X - Radius * 0.72f, Y, Colour, Thick);
+		DrawLine(X - Radius * 0.72f, Y, X, Y - Radius, Colour, Thick);
+	};
+	Diamond(Size, 4.f, FLinearColor(0.f, 0.f, 0.f, 0.75f));
+	Diamond(Size, 1.6f, FLinearColor(0.86f, 0.66f, 0.34f, 1.f));
+	DrawRect(FLinearColor(0.95f, 0.82f, 0.55f, 1.f), X - 1.f, Y - 1.f, 2.f, 2.f);
 }
 
 void AAOEHUD::SetTitleShown(bool bShown)

@@ -158,6 +158,10 @@ private:
 	void Respawn();
 	void LoadBody();
 	void OnTogglePerspective();
+	void OnZoom(const FInputActionValue& Value);
+	bool IsIsometric() const;
+	/** Aim for the isometric view: the cursor, or the right stick on a pad. */
+	FVector FindAimFromAbove() const;
 	void UpdateMoveSpeed();
 
 	/** Pushes level, class and perk totals into health, mana, stamina and speed. */
@@ -176,6 +180,10 @@ private:
 	/** He has run himself out and has to get his breath back first. */
 	bool bWinded = false;
 	bool bFacingAim = false;
+	bool bCursorAim = false;
+	/** True while a pad was the last thing to aim with. */
+	bool bPadAim = false;
+	FVector2D StickAim = FVector2D::ZeroVector;
 	float Hurt = 0.f;
 	float DodgeLeft = 0.f;
 	float DodgeWait = 0.f;

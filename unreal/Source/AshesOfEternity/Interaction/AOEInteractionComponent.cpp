@@ -1,8 +1,10 @@
 #include "Interaction/AOEInteractionComponent.h"
 
+#include "Characters/AOEPerspectiveComponent.h"
 #include "CollisionQueryParams.h"
 #include "CollisionShape.h"
 #include "Engine/HitResult.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -27,6 +29,27 @@ AActor* UAOEInteractionComponent::FindFocus() const
 	if (!Controller)
 	{
 		return nullptr;
+	}
+
+	// Seen from above there is no crosshair: whatever is closest within reach.
+	const UAOEPerspectiveComponent* View = Pawn->FindComponentByClass<UAOEPerspectiveComponent>();
+	if (View && View->GetPerspective() == EAOEPerspective::Isometric)
+	{
+		TArray<FOverlapResult> Around;
+		GetWorld()->OverlapMultiByObjectType(Around, Pawn->GetActorLocation(), FQuat::Identity, FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects), FCollisionShape::MakeSphere(Reach), FCollisionQueryParams(SCENE_QUERY_STAT(AOENearest), false, Pawn));
+		AActor* Closest = nullptr;
+		double Best = TNumericLimits<double>::Max();
+		for (const FOverlapResult& Overlap : Around)
+		{
+			AActor* Actor = Overlap.GetActor();
+			const double Away = Actor ? FVector::DistSquared2D(Actor->GetActorLocation(), Pawn->GetActorLocation()) : 0.0;
+			if (Actor && Away < Best && Actor->Implements<UAOEInteractable>())
+			{
+				Best = Away;
+				Closest = Actor;
+			}
+		}
+		return Closest;
 	}
 
 	FVector ViewLocation;

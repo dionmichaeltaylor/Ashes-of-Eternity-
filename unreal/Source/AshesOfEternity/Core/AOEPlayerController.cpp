@@ -66,6 +66,40 @@ void AAOEPlayerController::ShowTitle(FName MusicAfterwards)
 	}
 }
 
+void AAOEPlayerController::SetCursorAim(bool bOn)
+{
+	bShowMouseCursor = bOn;
+	CurrentMouseCursor = bOn ? EMouseCursor::None : EMouseCursor::Default; // The screen draws its own.
+	if (bOn)
+	{
+		FInputModeGameAndUI Mode;
+		Mode.SetHideCursorDuringCapture(false);
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::LockInFullscreen);
+		SetInputMode(Mode);
+	}
+	else
+	{
+		SetInputMode(FInputModeGameOnly());
+	}
+}
+
+bool AAOEPlayerController::GetCursor(FVector2D& OutPixels) const
+{
+	if (ScriptedCursor.IsSet())
+	{
+		OutPixels = ScriptedCursor.GetValue();
+		return true;
+	}
+	double X = 0.0;
+	double Y = 0.0;
+	if (!bShowMouseCursor || !GetMousePosition(X, Y))
+	{
+		return false;
+	}
+	OutPixels = FVector2D(X, Y);
+	return true;
+}
+
 void AAOEPlayerController::DismissTitle()
 {
 	AAOEHUD* HUD = GetHUD<AAOEHUD>();
