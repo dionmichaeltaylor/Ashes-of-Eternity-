@@ -457,7 +457,6 @@ func tick(dt: float) -> void:
 				e.wake()
 				e.cool = 2.2
 				g.sfx.tune("boss", -4.0)
-				g.hud.say("The Choir of One", "", 3.0)
 				g.hud.task("")
 				spot = "door"
 				keep()

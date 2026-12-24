@@ -1013,10 +1013,14 @@ func ash_shots(dir: String) -> void:
 				e.state = "stare"
 				break
 		n += 1
-	dist = 7.0
+	dist = 9.0
+	hud.visible = false
 	go(0.4)
 	await roll(0.2)
 	await snap(dir + "/c5_soldiers")
+	hud.visible = true
+	for f in land.fires:
+		print("  fire ", f[3], " emitting ", f[0].emitting, " at ", f[0].global_position)
 	dist = 17.0
 	for e in enemies:
 		e.on = false
@@ -1049,13 +1053,17 @@ func chapel_shots(dir: String) -> void:
 		if e.on and e.kind in ["Stag", "Rootwed", "Choir"]:
 			var o := e.position
 			var y := e.yaw
-			e.position = player.position + Vector3(0.5, 0, -2.6)
+			e.position = player.position + Vector3(1.9, 0, -0.6)
 			e.yaw = 0.35
 			e.state = "stare"
-			dist = 7.5
+			dist = 9.0
+			hud.visible = false
+			player.ward = 0
+			player.veil = 0
 			go(0.3)
 			await roll(0.1)
 			await snap(dir + "/d0_%s" % e.kind)
+			hud.visible = true
 			e.position = o
 			e.yaw = y
 			e.state = "idle"

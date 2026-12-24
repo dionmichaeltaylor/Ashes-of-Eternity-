@@ -266,6 +266,12 @@ static func inside(s: Dictionary, x: float, z: float, r: float) -> bool:
 		dx = u
 	return absf(dx) < s.w * 0.5 + r and absf(dz) < s.d * 0.5 + r
 
+## Particles that do not stop, and that belong to this place.
+func keepgoing(kind: String, n: int, o: Dictionary) -> GPUParticles3D:
+	var p: GPUParticles3D = g.fx.burst(kind, Vector3(0, -30, 0), n, o)
+	p.reparent(self, true)
+	return p
+
 # ---------------------------------------------------------------- flames, smoke, flags, sails and sky
 func dressing() -> void:
 	var fl: Array = []
@@ -334,11 +340,8 @@ func dressing() -> void:
 		sky.sorting_offset = -100
 		add_child(sky)
 	for i in J.get("smoke", []).size():
-		var p: GPUParticles3D = g.fx.brew("smoke", 14, {once = false, explode = 0.0, life = 5.5, dir = Vector3.UP, spread = 9.0, speed = 0.9, slow = 0.7, damp = 0.05, gravity = 0.10, size = 0.62, rad = 0.10, offset = 0.4, grow = [[0.0, 0.35], [1.0, 2.0]], color = [[0.0, Color(0.30, 0.22, 0.22, 0.0)], [0.12, Color(0.30, 0.22, 0.22, 0.30)], [1.0, Color(0.34, 0.24, 0.24, 0.0)]]})
-		add_child(p)
-		p.position = at("smoke", i)
-		p.emitting = true
-		p.preprocess = 5.0
+		var p: GPUParticles3D = keepgoing("smoke", 14, {once = false, explode = 0.0, life = 5.5, dir = Vector3.UP, spread = 9.0, speed = 0.9, slow = 0.7, damp = 0.05, gravity = 0.10, size = 0.62, rad = 0.10, offset = 0.4, grow = [[0.0, 0.35], [1.0, 2.0]], color = [[0.0, Color(0.30, 0.22, 0.22, 0.0)], [0.12, Color(0.30, 0.22, 0.22, 0.30)], [1.0, Color(0.34, 0.24, 0.24, 0.0)]]})
+		p.global_position = at("smoke", i)
 		chims.append(p)
 	if id == "chapel": # light standing in the damp air
 		var B: Array = J.nave
@@ -435,12 +438,9 @@ func tend() -> void:
 	l.sort_custom(func(a, b): return a[0] < b[0])
 	var most: int = [4, 7, 10][g.quality]
 	while fires.size() < mini(most, l.size()):
-		var f: GPUParticles3D = g.fx.brew("fire", 26, {once = false, explode = 0.0, life = 1.1, dir = Vector3.UP, spread = 16.0, speed = 2.6, damp = 0.6, size = 1.05, rad = 1.5, offset = 0.3, grow = [[0.0, 0.7], [0.5, 1.0], [1.0, 0.45]], color = [[0.0, Color(1, 0.8, 0.6, 0.85)], [1.0, Color(0.8, 0.25, 0.08, 0)]]})
-		var s: GPUParticles3D = g.fx.brew("smoke", 14, {once = false, explode = 0.0, life = 4.2, dir = Vector3(0.3, 1, 0.1), spread = 14.0, speed = 2.2, slow = 0.6, damp = 0.1, gravity = 0.4, size = 1.5, rad = 1.2, offset = 0.4, grow = [[0.0, 0.5], [1.0, 2.2]], color = [[0.0, Color(0.20, 0.07, 0.03, 0.0)], [0.14, Color(0.055, 0.040, 0.038, 0.62)], [1.0, Color(0.020, 0.018, 0.020, 0.0)]]})
-		var e: GPUParticles3D = g.fx.brew("spark", 24, {once = false, explode = 0.0, life = 2.8, dir = Vector3(0.4, 1, 0.1), spread = 26.0, speed = 3.4, gravity = 0.5, damp = 0.2, size = 0.030, rad = 1.6, swirl = 1.6, color = [[0.0, Color(1, 0.75, 0.4)], [0.6, Color(1, 0.3, 0.06)], [1.0, Color(0.6, 0.05, 0.0, 0.0)]]})
-		for p in [f, s, e]:
-			add_child(p)
-			p.emitting = true
+		var f: GPUParticles3D = keepgoing("fire", 26, {once = false, explode = 0.0, life = 1.1, dir = Vector3.UP, spread = 16.0, speed = 2.6, damp = 0.6, size = 1.05, rad = 1.5, offset = 0.3, grow = [[0.0, 0.7], [0.5, 1.0], [1.0, 0.45]], color = [[0.0, Color(1, 0.8, 0.6, 0.85)], [1.0, Color(0.8, 0.25, 0.08, 0)]]})
+		var s: GPUParticles3D = keepgoing("smoke", 14, {once = false, explode = 0.0, life = 4.2, dir = Vector3(0.3, 1, 0.1), spread = 14.0, speed = 2.2, slow = 0.6, damp = 0.1, gravity = 0.4, size = 1.5, rad = 1.2, offset = 0.4, grow = [[0.0, 0.5], [1.0, 2.2]], color = [[0.0, Color(0.20, 0.07, 0.03, 0.0)], [0.14, Color(0.055, 0.040, 0.038, 0.62)], [1.0, Color(0.020, 0.018, 0.020, 0.0)]]})
+		var e: GPUParticles3D = keepgoing("spark", 24, {once = false, explode = 0.0, life = 2.8, dir = Vector3(0.4, 1, 0.1), spread = 26.0, speed = 3.4, gravity = 0.5, damp = 0.2, size = 0.030, rad = 1.6, swirl = 1.6, color = [[0.0, Color(1, 0.75, 0.4)], [0.6, Color(1, 0.3, 0.06)], [1.0, Color(0.6, 0.05, 0.0, 0.0)]]})
 		fires.append([f, s, e, Vector3.INF])
 	var want := l.slice(0, fires.size())
 	for f in fires: # the ones already in the right place stay there
@@ -454,5 +454,5 @@ func tend() -> void:
 				f[3] = w[1]
 				for i in 3:
 					f[i].global_position = w[1] + Vector3(0, [0.0, 0.8, 0.4][i], 0)
-					f[i].scale = Vector3(clampf(w[2] / 4.5, 0.7, 1.4), 1, clampf(w[2] / 4.5, 0.7, 1.4))
+					f[i].restart()
 				break
