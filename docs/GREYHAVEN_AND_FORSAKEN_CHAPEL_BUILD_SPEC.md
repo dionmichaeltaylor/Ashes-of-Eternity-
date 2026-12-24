@@ -7,6 +7,8 @@
 
 ## 1. Experience goals
 
+**Reuse before rebuilding:** the repository README and level plan describe an existing browser valley in `game/`, including a ruined village, forest, river, roads and multiple locations. Audit that version before authoring new environment content. Identify reusable meshes, textures, layout data, spell behaviour and encounter ideas, then port or adapt suitable material into `crypt/` with correct Godot resource paths and mobile budgets. Do not assume browser assets are directly compatible; validate imports and licensing/credits.
+
 The first two areas should feel like the opening of one coherent dark-fantasy action RPG, not two disconnected arenas.
 
 - **Greyhaven** is warm, ordinary and inhabited before the Ashfall. The player should have time to notice people, routines, animals and small details worth protecting.
