@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode ambient_light_disabled;
+#include "res://shaders/baked.gdshaderinc"
 // Blackened steel, silver edges, torn cloth, and the void inside. UV2.x says which.
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rock_n : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -8,7 +9,6 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D probe_moon : filter_linear, repeat_disable;
 uniform sampler2D probe_fire : filter_linear, repeat_disable;
 uniform sampler2D probe_dir : filter_linear, repeat_disable;
-uniform vec4 bounds = vec4(-12.0, -10.0, 24.0, 19.0);
 uniform vec3 magic = vec3(0.42, 0.10, 1.0);
 instance uniform vec4 mood : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 instance uniform float pulse = 0.0; // how hard the void is beating
@@ -16,7 +16,7 @@ varying vec3 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	int id = int(floor(UV2.x * 8.0)); float wear = COLOR.r, ao = COLOR.g, gl = COLOR.b * COLOR.b * 9.0;
-	vec2 q = clamp((wpos.xz - bounds.xy) / bounds.zw, 0.01, 0.99); vec3 m = texture(probe_moon, q).rgb; m *= m * 8.0; vec3 f = texture(probe_fire, q).rgb; f *= f * 8.0 * (0.92 + 0.08 * sin(TIME * 9.0 + wpos.x)); vec3 fd = normalize(texture(probe_dir, q).rgb * 2.0 - 1.0 + 1e-4);
+	vec2 q = clamp((wpos.xz - probe_rect.xy) / probe_rect.zw, 0.01, 0.99); vec3 m = texture(probe_moon, q).rgb; m = moons(m); vec3 f = fires(texture(probe_fire, q).rgb, wpos.xz) * (0.92 + 0.08 * sin(TIME * 9.0 + wpos.x)); vec3 fd = normalize(texture(probe_dir, q).rgb * 2.0 - 1.0 + 1e-4);
 	bool cloth = id == 2 || id == 5; vec3 nm = (cloth ? texture(cloth_n, UV * 3.0).xyz : texture(rock_n, UV * 2.4).xyz) * 2.0 - 1.0; nm.xy *= cloth ? 0.9 : 0.62; vec3 n = normalize(TANGENT * nm.x + BINORMAL * nm.y + normalize(NORMAL) * nm.z); if (id == 3) n = normalize(NORMAL);
 	vec3 wn = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz, wv = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz; float nv = clamp(dot(n, VIEW), 0.0, 1.0), fr = pow(1.0 - nv, 4.0); vec3 vio = mix(magic, vec3(0.42, 0.10, 1.0), 0.75);
 	if (id == 3 && gl < 4.0) { // looking into it: stars and slow violet cloud, deeper than the chest could be

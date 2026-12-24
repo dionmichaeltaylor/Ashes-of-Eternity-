@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="Ashes of Eternity"
-config/version="0.2.0"
+config/version="0.4.0"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.png"
@@ -41,3 +41,46 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=2
 lights_and_shadows/positional_shadow/atlas_size.mobile=1024
 textures/default_filters/anisotropic_filtering_level=2
+
+[shader_globals]
+
+sun_dir={
+"type": "vec3",
+"value": Vector3(0.418, 0.837, -0.351)
+}
+moon_k={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+fire_a={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+fire_b={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+fire_two={
+"type": "float",
+"value": 0.0
+}
+blaze={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+probe_rect={
+"type": "vec4",
+"value": Vector4(-12, -10, 24, 19)
+}
+cut={
+"type": "vec4",
+"value": Vector4(0, 0, -17, 2.6)
+}
+stride={
+"type": "vec3",
+"value": Vector3(0, -50, 0)
+}
+gale={
+"type": "float",
+"value": 1.0
+}

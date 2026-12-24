@@ -88,8 +88,7 @@ func make(game: Node3D) -> Fx:
 	mats.stone.set_shader_parameter("normal_tex", tex("rock_n.webp"))
 	mats.stone.set_shader_parameter("rough_tex", tex("noise.png"))
 	mats.stone.set_shader_parameter("lift", 1.5)
-	for k in ["probe_moon", "probe_fire", "probe_dir"]:
-		mats.stone.set_shader_parameter(k, tex(k + ".png"))
+	Body.glow(mats.stone)
 	mats.mote = spark_mat(Color(1, 1, 1), 5.0)
 	mats.star = spark_mat(Color(1.0, 0.92, 0.86), 3.4)
 	mats.star.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
@@ -114,10 +113,9 @@ func make(game: Node3D) -> Fx:
 	stains.multimesh = mm
 	stains.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var sm := sh("stain", {blood_tex = tex("blood.webp")})
-	for k in ["probe_moon", "probe_fire", "probe_dir"]:
-		sm.set_shader_parameter(k, tex(k + ".png"))
+	Body.glow(sm)
 	stains.material_override = sm
-	stains.custom_aabb = AABB(Vector3(-14, -1, -12), Vector3(28, 4, 24))
+	stains.custom_aabb = AABB(Vector3(-50, -6, -60), Vector3(100, 20, 120))
 	add_child(stains)
 	stain_d.resize(STAINS)
 	for i in STAINS:
@@ -145,8 +143,7 @@ func make(game: Node3D) -> Fx:
 	mats.gore.set_shader_parameter("albedo_tex", gm.albedo_texture)
 	mats.gore.set_shader_parameter("normal_tex", gm.normal_texture)
 	mats.gore.set_shader_parameter("rough_tex", gm.roughness_texture if gm.roughness_texture else gm.metallic_texture)
-	for k in ["probe_moon", "probe_fire", "probe_dir"]:
-		mats.gore.set_shader_parameter(k, tex(k + ".png"))
+	Body.glow(mats.gore)
 	gs.free()
 	return self
 func chain(n: Node) -> Transform3D:
@@ -344,6 +341,7 @@ func gib(n: String, at: Vector3, v: Vector3, s := 1.0, mt: Material = null) -> v
 	m.basis = Basis(Vector3(randf(), randf(), randf()).normalized(), randf() * TAU).scaled(Vector3.ONE * s)
 	gibs.append({m = m, v = v, w = Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9)), t = 0.0, r = 0.07 * s, rest = false, wet = mt == null})
 func limb(_e: Enemy, b: String, at: Vector3, d: Vector3, burst_: bool) -> void:
+	g.sfx.play("gore", at, -2.0)
 	blood(at, (d + Vector3(0, 0.6, 0)).normalized(), 30 if burst_ else 20, 6.5 if burst_ else 4.6)
 	var set_ := ["SM_Chunk_Meat_A", "SM_Chunk_Meat_B", "SM_Chunk_Meat_C", "SM_Chunk_Meat_D", "SM_Bone_Shard_A", "SM_Bone_Shard_B"]
 	if b == "head":
@@ -377,6 +375,7 @@ func smoke_puff(at: Vector3, n: int) -> void:
 func lick(at: Vector3) -> void:
 	burst("fire", at, 4, {dir = Vector3.UP, spread = 25.0, speed = 1.3, size = 0.26, life = 0.55, rad = 0.28, offset = 0.3, grow = [[0.0, 0.7], [1.0, 1.0]]})
 func slam(at: Vector3) -> void:
+	g.sfx.play("earth", at, 0.0, 0.85)
 	at.y = g.ground(at.x, at.z)
 	dust(at, 22, 1.4)
 	rocks(at, 9, 4.0, false)
@@ -436,6 +435,7 @@ func meteor(at: Vector3, power := 1.0) -> void:
 	warn.set_instance_shader_parameter("seed", randf() * 9.0)
 	grown.append({m = warn, t = -0.62, kind = "scar"})
 func impact(at: Vector3, power := 1.0) -> void:
+	g.sfx.play("blast", at, 2.0, 0.95)
 	g.shake(minf(1.0, power))
 	g.stop(0.055)
 	flash(at + Vector3(0, 1.6, 0), Color(1, 0.42, 0.13), 24.0, 19.0, 0.75)
@@ -449,7 +449,7 @@ func impact(at: Vector3, power := 1.0) -> void:
 	rocks(at + Vector3(0, 0.3, 0), 24, 6.5, true)
 	ring(at, 0.55, 13.0)
 	for e: Enemy in g.enemies:
-		if not e.alive or (e.state == "rise" and e.time < 0):
+		if not e.alive or e.hidden_away():
 			continue
 		var d := e.position - at
 		d.y = 0

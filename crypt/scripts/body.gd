@@ -2,6 +2,29 @@ class_name Body extends Node3D
 ## Anything with a skeleton that walks.
 static var cache := {}
 static var scrap: ShaderMaterial
+static var lit: Array[ShaderMaterial] = []   # everything that takes its light from the map of the floor
+static var light := ""
+## Hands every body the light of the place it is in.
+static func relight(pre: String) -> void:
+	light = pre
+	for m in lit:
+		probes(m)
+static func probes(m: ShaderMaterial) -> void:
+	for k in ["probe_moon", "probe_fire", "probe_dir"]:
+		m.set_shader_parameter(k, load("res://art/%s%s.png" % [light, k]))
+static func glow(m: ShaderMaterial) -> void:
+	lit.append(m)
+	probes(m)
+static func scrap_mat() -> ShaderMaterial:
+	if scrap == null:
+		scrap = ShaderMaterial.new()
+		scrap.shader = load("res://shaders/body.gdshader")
+		scrap.set_shader_parameter("painted", 1.0)
+		scrap.set_shader_parameter("albedo_tex", load("res://art/rock.webp"))
+		scrap.set_shader_parameter("normal_tex", load("res://art/rock_n.webp"))
+		scrap.set_shader_parameter("rough_tex", load("res://art/noise.png"))
+		glow(scrap)
+	return scrap
 var sk: Skeleton3D
 var mesh: MeshInstance3D
 var fit: Moves.Fit
@@ -39,19 +62,10 @@ func setup(game: Node3D, kind: String) -> void:
 		sm.set_shader_parameter("albedo_tex", o.albedo_texture)
 		sm.set_shader_parameter("normal_tex", o.normal_texture)
 		sm.set_shader_parameter("rough_tex", o.roughness_texture if o.roughness_texture else o.metallic_texture)
-		for k in ["probe_moon", "probe_fire", "probe_dir"]:
-			sm.set_shader_parameter(k, load("res://art/%s.png" % k))
+		glow(sm)
 		cache[kind] = [sm, Moves.fit(sk)]
 	if mesh.mesh.get_surface_count() > 1: # what grows out of them has its colour in the vertices
-		if scrap == null:
-			scrap = ShaderMaterial.new()
-			scrap.shader = load("res://shaders/body.gdshader")
-			scrap.set_shader_parameter("painted", 1.0)
-			scrap.set_shader_parameter("albedo_tex", load("res://art/rock.webp"))
-			scrap.set_shader_parameter("normal_tex", load("res://art/rock_n.webp"))
-			scrap.set_shader_parameter("rough_tex", load("res://art/noise.png"))
-			for k in ["probe_moon", "probe_fire", "probe_dir"]:
-				scrap.set_shader_parameter(k, load("res://art/%s.png" % k))
+		scrap_mat()
 		for i in mesh.mesh.get_surface_count():
 			mesh.set_surface_override_material(i, scrap if mesh.mesh.surface_get_material(i).resource_name.begins_with("scrap") else cache[kind][0])
 	else:
@@ -82,8 +96,7 @@ static func armour() -> ShaderMaterial:
 	sm.shader = load("res://shaders/armour.gdshader")
 	for k in {rock_tex = 0, rock_n = 0, cloth_n = 0}:
 		sm.set_shader_parameter(k, load("res://art/%s.webp" % String(k).replace("_tex", "")))
-	for k in ["probe_moon", "probe_fire", "probe_dir"]:
-		sm.set_shader_parameter(k, load("res://art/%s.png" % k))
+	glow(sm)
 	sm.set_shader_parameter("noise_tex", load("res://art/noise.png"))
 	return sm
 ## Bends an arm so its hand reaches a place in the world.

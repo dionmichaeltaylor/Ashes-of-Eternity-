@@ -1,6 +1,7 @@
 extends Node3D
-## The Chapel Crypt.
+## The game: which place you are in, who else is there, and what the camera sees.
 const PITCH := 0.96
+const TITLES := {greyhaven = ["Greyhaven", "Valtheria, the last week of harvest"], chapel = ["The Forsaken Chapel", "Nobody has rung this bell in three hundred years"], crypt = ["The Chapel Crypt", "“You have slept long enough.”"]}
 var mode := "menu"
 var player: Player
 var enemies: Array[Enemy] = []
@@ -13,7 +14,20 @@ var hud: Hud
 var menu: Menu
 var cam := Camera3D.new()
 var room: Dictionary
-var stone: Array[ShaderMaterial] = []
+var world: Node3D
+var land: Place            # the open country you are in, or nothing when you are in the crypt
+var area := ""
+var walls: Array = []      # stone raised by the staff, for as long as it stands
+var sun := DirectionalLight3D.new()
+var sfx: Sfx
+var story: Story
+var practice := false      # the crypt from the menu, with every spell
+var pitch := PITCH
+var black := ColorRect.new()
+var dark := 0.0
+var dark_to := 0.0
+var going := []
+var film := {}             # a camera move that has the screen for a moment
 var view := Vector3.ZERO
 var shake_k := 0.0
 var stop_t := 0.0
@@ -35,8 +49,10 @@ var env: Environment
 func _ready() -> void:
 	seed(7) if "--shots" in str(OS.get_cmdline_user_args()) else randomize()
 	Moves.init()
-	room = JSON.parse_string(FileAccess.get_file_as_string("res://art/crypt.json"))
-	build_room()
+	light_up()
+	sfx = Sfx.new()
+	add_child(sfx)
+	sfx.make(self)
 	fx = Fx.new()
 	add_child(fx)
 	fx.make(self)
@@ -47,16 +63,11 @@ func _ready() -> void:
 	player = Player.new()
 	add_child(player)
 	player.make(self)
-	var n := {HuskMan = 9, HuskWoman = 9, HuskOld = 6, Burst = 3, Crusher = 2}
-	for k in n:
-		for i in n[k]:
-			var e := Enemy.new()
-			add_child(e)
-			e.make(self, k)
-			enemies.append(e)
+	enter("crypt")
+	need({HuskMan = 9, HuskWoman = 9, HuskOld = 6, Burst = 3, Crusher = 2})
 	cam.fov = 36
 	cam.near = 0.5
-	cam.far = 70
+	cam.far = 260
 	add_child(cam)
 	cam.make_current()
 	var v := CanvasLayer.new()
@@ -75,6 +86,16 @@ func _ready() -> void:
 	hud = Hud.new()
 	c.add_child(hud)
 	hud.make(self)
+	story = Story.new()
+	add_child(story)
+	story.make(self)
+	var top := CanvasLayer.new()
+	top.layer = 3
+	add_child(top)
+	black.color = Color(0.008, 0.005, 0.008, 0)
+	black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(black)
 	magic.wake(player)
 	load_save()
 	quality = load_quality()
@@ -84,6 +105,7 @@ func _ready() -> void:
 	apply_quality()
 	reset()
 	warm()
+	sfx.tune("menu", -6.0)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			shots(a.get_slice("=", 1))
@@ -93,7 +115,7 @@ func build_room() -> void:
 	var m: MeshInstance3D = load("res://art/crypt.glb").instantiate().find_children("*", "MeshInstance3D", true, false)[0]
 	m.get_parent().remove_child(m)
 	m.owner = null
-	add_child(m)
+	world.add_child(m)
 	m.lod_bias = 128.0
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.transform = Transform3D.IDENTITY
@@ -113,7 +135,6 @@ func build_room() -> void:
 			var x = d[k]
 			sm.set_shader_parameter(k, L.call(x) if x is String else Vector3(x.r, x.g, x.b) if x is Color else x)
 		m.set_surface_override_material(i, sm)
-		stone.append(sm)
 	var fm := ShaderMaterial.new()
 	fm.shader = load("res://shaders/flame.gdshader")
 	fm.set_shader_parameter("noise_tex", noise)
@@ -138,61 +159,9 @@ func build_room() -> void:
 	mi.material_override = fm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.custom_aabb = AABB(Vector3(-13, -1, -11), Vector3(26, 7, 21))
-	add_child(mi)
-	# moonlight you can see in the air
-	var sh := ShaderMaterial.new()
-	sh.shader = load("res://shaders/shaft.gdshader")
-	sh.set_shader_parameter("noise_tex", noise)
-	var dir := Vector3(0.418, 0.837, -0.351).normalized()
-	for s in [[Vector3(2.6, 0, -2.0), 2.6, 1.0], [Vector3(3.4, 0, -3.2), 2.2, 0.8], [Vector3(1.6, 0, -1.2), 1.7, 0.7], [Vector3(-8.4, 0, 4.2), 1.1, 0.7], [Vector3(-2.6, 0, 7.0), 0.9, 0.6]]:
-		for k in 2:
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			var side := dir.cross(Vector3(0, 0, 1) if k == 0 else Vector3(1, 0, 0.4)).normalized()
-			for q in [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]:
-				st.set_uv(Vector2(q[0] * 0.5 + 0.5, q[1]))
-				st.add_vertex(s[0] + side * q[0] * s[1] * (1.15 - 0.15 * q[1]) + dir * q[1] * 6.6)
-			var x := MeshInstance3D.new()
-			x.mesh = st.commit()
-			var sm: ShaderMaterial = sh.duplicate()
-			sm.set_shader_parameter("strength", 0.085 * s[2])
-			x.material_override = sm
-			x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(x)
-	var sun := DirectionalLight3D.new()
-	sun.light_color = Color(0.62, 0.74, 1.0)
-	sun.light_energy = 0.95
-	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 40
-	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.2
-	sun.light_angular_distance = 0.0
-	sun.shadow_blur = 1.4
-	add_child(sun)
-	sun.look_at_from_position(dir * 10, Vector3.ZERO)
-	var we := WorldEnvironment.new()
-	env = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.004, 0.004, 0.007)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_energy = 0
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.35
-	env.tonemap_white = 6.0
-	env.glow_enabled = true
-	env.glow_intensity = 0.55
-	env.glow_strength = 1.0
-	env.glow_bloom = 0.0
-	env.glow_hdr_threshold = 1.15
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	for i in 7:
-		env.set_glow_level(i, [0.0, 0.6, 0.9, 1.0, 0.7, 0.3, 0.0][i])
-	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.10
-	env.adjustment_saturation = 1.08
-	we.environment = env
-	add_child(we)
+	world.add_child(mi)
+	for q in [[Vector3(2.6, 0, -2.0), 2.6, 1.0], [Vector3(3.4, 0, -3.2), 2.2, 0.8], [Vector3(1.6, 0, -1.2), 1.7, 0.7], [Vector3(-8.4, 0, 4.2), 1.1, 0.7], [Vector3(-2.6, 0, 7.0), 0.9, 0.6]]:
+		shaft(world, q[0], q[1], Vector3(0.418, 0.837, -0.351).normalized(), 0.085 * q[2])
 	# dust hanging in the light, and embers over the braziers
 	for q in [[Vector3(0, 2.4, 0), Vector3(11, 2.2, 9), 150, Color(0.42, 0.50, 0.66), 0.013, 9.0, 0.02], [Vector3(B[0][0], 1.4, B[0][2]), Vector3(0.25, 0.1, 0.25), 16, Color(1.0, 0.42, 0.10) * 5.0, 0.016, 2.6, 0.9], [Vector3(B[1][0], 1.4, B[1][2]), Vector3(0.25, 0.1, 0.25), 16, Color(1.0, 0.42, 0.10) * 5.0, 0.016, 2.6, 0.9], [Vector3(B[2][0], 1.4, B[2][2]), Vector3(0.25, 0.1, 0.25), 16, Color(1.0, 0.42, 0.10) * 5.0, 0.016, 2.6, 0.9], [Vector3(B[3][0], 1.4, B[3][2]), Vector3(0.25, 0.1, 0.25), 16, Color(1.0, 0.42, 0.10) * 5.0, 0.016, 2.6, 0.9]]:
 		var p := GPUParticles3D.new()
@@ -226,8 +195,140 @@ func build_room() -> void:
 		ms.material = pmt
 		p.draw_pass_1 = ms
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(p)
+		world.add_child(p)
 		p.position = q[0]
+## Light you can see in the air: two crossed sheets leaning the way the light comes.
+func shaft(to: Node3D, at: Vector3, wide: float, dir: Vector3, k: float) -> void:
+	for i in 2:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var side := dir.cross(Vector3(0, 0, 1) if i == 0 else Vector3(1, 0, 0.4)).normalized()
+		for q in [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]:
+			st.set_uv(Vector2(q[0] * 0.5 + 0.5, q[1]))
+			st.add_vertex(at + side * q[0] * wide * (1.15 - 0.15 * q[1]) + dir * q[1] * 6.6)
+		var x := MeshInstance3D.new()
+		x.mesh = st.commit()
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://shaders/shaft.gdshader")
+		sm.set_shader_parameter("noise_tex", load("res://art/noise.png"))
+		sm.set_shader_parameter("strength", k)
+		x.material_override = sm
+		x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		to.add_child(x)
+func light_up() -> void:
+	sun.light_color = Color(0.62, 0.74, 1.0)
+	sun.light_energy = 0.95
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 40
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.2
+	sun.light_angular_distance = 0.0
+	sun.shadow_blur = 1.4
+	add_child(sun)
+	var we := WorldEnvironment.new()
+	env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.004, 0.004, 0.007)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_energy = 0
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.35
+	env.tonemap_white = 6.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_strength = 1.0
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.15
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	for i in 7:
+		env.set_glow_level(i, [0.0, 0.6, 0.9, 1.0, 0.7, 0.3, 0.0][i])
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.10
+	env.adjustment_saturation = 1.08
+	we.environment = env
+	add_child(we)
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_light_energy = 1.0
+	env.fog_sun_scatter = 0.0
+	env.fog_sky_affect = 0.0
+## Takes down the place you were in and builds the next one.
+func enter(a: String) -> void:
+	walls.clear()
+	film = {}
+	if a == area:
+		return
+	area = a
+	fx.clear()
+	magic.clear()
+	if world:
+		remove_child(world)
+		world.queue_free()
+	world = Node3D.new()
+	add_child(world)
+	var dir := Vector3(0.418, 0.837, -0.351)
+	if a == "crypt":
+		land = null
+		pitch = PITCH
+		room = JSON.parse_string(FileAccess.get_file_as_string("res://art/crypt.json"))
+		build_room()
+		for q in [["sun_dir", dir.normalized()], ["probe_rect", Vector4(-12, -10, 24, 19)], ["fire_two", 0.0], ["moon_k", Vector3.ONE], ["gale", 0.3]]:
+			Place.share(q[0], q[1])
+		Body.relight("")
+		sun.light_color = Color(0.62, 0.74, 1.0)
+		env.fog_enabled = false
+		env.background_color = Color(0.004, 0.004, 0.007)
+		env.tonemap_exposure = 1.35
+	else:
+		land = Place.new()
+		world.add_child(land)
+		land.make(self, a)
+		room = land.J
+		room.braziers = []
+		pitch = 0.88
+		env.fog_enabled = true
+		env.background_color = land.look.back
+		env.tonemap_exposure = land.look.expose
+		dir = Vector3(room.sun[0], room.sun[1], room.sun[2])
+		land.wear()
+	sun.look_at_from_position(dir.normalized() * 10, Vector3.ZERO)
+## Makes sure there are at least this many of each kind waiting.
+func need(n: Dictionary) -> void:
+	for k in n:
+		var have := enemies.filter(func(e): return e.kind == k).size()
+		for i in maxi(0, n[k] - have):
+			var e: Enemy = Stag.new() if k == "Stag" else Enemy.new()
+			add_child(e)
+			e.make(self, k)
+			enemies.append(e)
+## Through the dark, and out somewhere else.
+func travel(a: String, at := "home") -> void:
+	if going.is_empty():
+		going = [a, at]
+		dark_to = 1.0
+func arrive() -> void:
+	var a: String = going[0]
+	var at: String = going[1]
+	going = []
+	for e in enemies:
+		e.on = false
+		e.visible = false
+	enter(a)
+	var p := Vector3(0, 0, 7.2)
+	if land:
+		p = land.at(at)
+	place_player(p, PI if a != "greyhaven" else PI * 0.6)
+	dark_to = 0.0
+	hud.say(TITLES[a][0], TITLES[a][1], 4.2)
+	story.entered(a, at)
+func place_player(p: Vector3, y: float) -> void:
+	player.position = Vector3(p.x, ground(p.x, p.z), p.z)
+	player.yaw = y
+	player.vel = Vector3.ZERO
+	player.pose.last = [] as Array[Quaternion]
+	player.settle()
+	view = player.position
+	camera(0.0)
 func rock_mesh() -> ArrayMesh:
 	var s := SphereMesh.new()
 	s.radius = 0.09
@@ -253,6 +354,8 @@ func rock_mesh() -> ArrayMesh:
 	st.generate_normals()
 	return st.commit()
 func ground(x: float, z: float) -> float:
+	if land:
+		return land.ground(x, z)
 	var y := 0.0
 	var i := 1
 	for s in [[4.1, 2.0], [3.4, 1.6], [2.7, 1.2]]:
@@ -260,30 +363,47 @@ func ground(x: float, z: float) -> float:
 			y = 0.17 * i
 		i += 1
 	return y
+## Moves a point out of whatever solid thing it is in.
+static func push_out(p: Vector3, s: Dictionary, r: float) -> Vector3:
+	var x: float = p.x - s.x
+	var z: float = p.z - s.z
+	if s.k == "c":
+		var m: float = s.r + r
+		var l := sqrt(x * x + z * z)
+		if l < m and l > 0.001:
+			p.x = s.x + x * m / l
+			p.z = s.z + z * m / l
+		return p
+	var c := 1.0
+	var n := 0.0
+	if s.k == "o":
+		c = cos(s.a)
+		n = sin(s.a)
+	var u := x * c - z * n
+	var v := x * n + z * c
+	var ox: float = s.w * 0.5 + r - absf(u)
+	var oz: float = s.d * 0.5 + r - absf(v)
+	if ox > 0 and oz > 0:
+		if ox < oz:
+			u += ox * signf(u)
+		else:
+			v += oz * signf(v)
+		p.x = s.x + u * c + v * n
+		p.z = s.z - u * n + v * c
+	return p
 func keep_in(b: Node3D, r: float) -> void:
 	var p := b.position
 	var B: Array = room.bounds
-	p.x = clampf(p.x, B[0] + 0.5 + r, B[2] - 0.5 - r)
-	p.z = clampf(p.z, B[1] + 0.5 + r, B[3] - 0.3 - r)
-	for s in room.solid:
-		if s.k == "c":
-			var d := Vector2(p.x - s.x, p.z - s.z)
-			var l := d.length()
-			var m: float = s.r + r
-			if l < m and l > 0.001:
-				d *= m / l
-				p.x = s.x + d.x
-				p.z = s.z + d.y
-		else:
-			var dx: float = p.x - s.x
-			var dz: float = p.z - s.z
-			var ox: float = s.w / 2 + r - absf(dx)
-			var oz: float = s.d / 2 + r - absf(dz)
-			if ox > 0 and oz > 0:
-				if ox < oz:
-					p.x += ox * signf(dx)
-				else:
-					p.z += oz * signf(dz)
+	if land:
+		p.x = clampf(p.x, B[0] + 0.6 + r, B[2] - 0.6 - r)
+		p.z = clampf(p.z, B[1] + 0.6 + r, B[3] - 0.6 - r)
+	else:
+		p.x = clampf(p.x, B[0] + 0.5 + r, B[2] - 0.5 - r)
+		p.z = clampf(p.z, B[1] + 0.5 + r, B[3] - 0.3 - r)
+	for s in (land.near(p.x, p.z) if land else room.solid):
+		p = push_out(p, s, r)
+	for s in walls:
+		p = push_out(p, s, r)
 	b.position = p
 func crowd(e: Enemy) -> void:
 	for o in enemies:
@@ -304,38 +424,50 @@ func reset() -> void:
 	for e in enemies:
 		e.on = false
 		e.visible = false
-	player.position = Vector3(0, 0, 7.2)
-	player.yaw = PI
-	player.hp = player.max_hp
-	player.mana = 100
-	player.dead = false
-	player.fall = 0
-	player.tilt.rotation = Vector3.ZERO
-	player.tilt.position = Vector3.ZERO
-	player.vel = Vector3.ZERO
-	player.pose.last = [] as Array[Quaternion]
-	view = player.position
+	place_player(Vector3(0, 0, 7.2), PI)
+	player.revive()
 	kills = 0
 	wave = 0
 	wait = 2.2
+## at: 0 a new story, -1 go on with the story, 1 or more the crypt from that wave with every spell in hand
 func begin(at := 0) -> void:
 	fx.clear()
 	magic.clear()
-	reset()
-	wave = maxi(0, at - 1)
+	walls.clear()
+	player.revive()
+	kills = 0
+	practice = at > 0
 	mode = "play"
-	hud.say("The Chapel Crypt", "“You have slept long enough.”", 3.6)
+	if practice:
+		player.know_all()
+		enter("crypt")
+		reset()
+		wave = at - 1
+		sfx.tune("chapel", -8.0)
+		sfx.air("", 0.0)
+		hud.say(TITLES.crypt[0], TITLES.crypt[1], 3.6)
+	else:
+		if at == 0:
+			story.fresh()
+		else:
+			story.resume()
+		dark = 1.0
+		going = [story.where, story.spot]
+		arrive()
 func fallen() -> void:
 	end_t = 3.4
-	hud.say("You have fallen", "The crypt keeps what it kills", 3.2)
-func killed(_e: Enemy) -> void:
+	hud.say("You have fallen", "Something puts you back together", 3.2)
+	sfx.play("void", null, -2.0, 0.8)
+func killed(e: Enemy) -> void:
 	kills += 1
-func call_up(k: String, delay: float, at = null) -> void:
+	story.killed(e)
+func call_up(k: String, delay: float, at = null) -> Enemy:
 	for e in enemies:
 		if not e.on and e.kind == k:
 			var p: Vector3 = at if at != null else spot()
 			e.spawn(p, delay)
-			return
+			return e
+	return null
 func spot() -> Vector3:
 	for i in 30:
 		var a := randf() * TAU
@@ -343,12 +475,28 @@ func spot() -> Vector3:
 		if absf(p.x) < 10.5 and p.z > -8.6 and p.z < 7.6 and not blocked(p):
 			return p
 	return Vector3(randf_range(-4, 4), 0, randf_range(-3, 4))
-func blocked(p: Vector3) -> bool:
+## Is there something solid here? Fences stop people, not spells.
+func blocked(p: Vector3, r := 0.5, low := true) -> bool:
+	for s in walls:
+		if Place.inside(s, p.x, p.z, r * 0.5):
+			return true
+	if land:
+		for s in land.near(p.x, p.z):
+			if (low or not s.has("low")) and Place.inside(s, p.x, p.z, r):
+				return true
+		return false
 	for s in room.solid:
 		if s.k == "c" and Vector2(p.x - s.x, p.z - s.z).length() < s.r + 0.5 or s.k == "b" and absf(p.x - s.x) < s.w / 2 + 0.5 and absf(p.z - s.z) < s.d / 2 + 0.5:
 			return true
 	return false
+func outside(p: Vector3) -> bool:
+	if land:
+		var B: Array = room.bounds
+		return p.x < B[0] - 2 or p.x > B[2] + 2 or p.z < B[1] - 2 or p.z > B[3] + 2
+	return absf(p.x) > 11.6 or p.z < -9.6 or p.z > 8.8
 func waves(dt: float) -> void:
+	if land or not practice:
+		return
 	if enemies.any(func(e): return e.on and e.state != "dead"):
 		return
 	wait -= dt
@@ -356,7 +504,7 @@ func waves(dt: float) -> void:
 		return
 	wave += 1
 	wait = 2.0
-	if not pilot:
+	if not pilot and practice:
 		save.wave = wave
 		save.best = maxi(int(save.get("best", 0)), wave)
 		write_save()
@@ -381,7 +529,7 @@ func aim(r: float) -> Vector3:
 	var best := -9.0
 	var out := f
 	for e in enemies:
-		if not e.alive or (e.state == "rise" and e.time < 0):
+		if not e.alive or e.hidden_away():
 			continue
 		var d := e.position - player.position
 		d.y = 0
@@ -397,7 +545,7 @@ func target(a: Vector3, r: float) -> Vector3:
 	var best := 0.0
 	var out := player.position + a * r
 	for e in enemies:
-		if not e.alive or (e.state == "rise" and e.time < 0):
+		if not e.alive or e.hidden_away():
 			continue
 		var d := e.position - player.position
 		if d.length() > 12:
@@ -413,6 +561,8 @@ func target(a: Vector3, r: float) -> Vector3:
 	return out
 func write_save() -> void:
 	save.element = player.el
+	save.music = sfx.music
+	save.sounds = sfx.sounds
 	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(save))
@@ -422,6 +572,8 @@ func load_save() -> void:
 		if j is Dictionary:
 			save = j
 	shaking = save.get("shake", true)
+	sfx.music = save.get("music", true)
+	sfx.sounds = save.get("sounds", true)
 	player.choose(int(save.get("element", 0)))
 ## A small push of the view in the direction of a blow.
 func kick(d: Vector3, k: float) -> void:
@@ -440,6 +592,11 @@ func advance(dt: float, real: float) -> void:
 	clock += dt
 	if mode == "play":
 		tune(real)
+	sfx.tick(real)
+	dark = move_toward(dark, dark_to, real * 2.2)
+	black.color.a = dark
+	if not going.is_empty() and dark >= 0.999:
+		arrive()
 	if stop_t > 0:
 		stop_t -= dt
 		dt *= 0.06
@@ -447,33 +604,52 @@ func advance(dt: float, real: float) -> void:
 		if hud.holding() and not pilot:
 			player.attack()
 		waves(dt)
+		story.tick(dt)
 		if player.dead:
 			end_t -= dt
-			if end_t < 0:
-				begin(int(save.get("wave", 0)))
+			if end_t < 0 and going.is_empty():
+				if practice:
+					begin(int(save.get("wave", 1)))
+				else:
+					story.retry()
 	player.tick(dt)
 	for e in enemies:
 		if e.on:
 			e.tick(dt)
 	magic.tick(dt)
 	fx.tick(dt)
+	if land:
+		land.tick(dt)
+	Place.share("stride", player.position)
 	camera(dt)
 func camera(dt: float) -> void:
 	var p := player.position + Vector3(player.vel.x, 0, player.vel.z) * 0.22
-	p.x = clampf(p.x, -6.5, 6.5)
-	p.z = clampf(p.z, -5.2, 5.6)
-	view = view.lerp(p, 1.0 - exp(-dt * 6.0))
+	if land:
+		var B: Array = room.bounds
+		p.x = clampf(p.x, B[0] + 7.0, B[2] - 7.0)
+		p.z = clampf(p.z, B[1] + 4.0, B[3] - 5.0)
+	else:
+		p.x = clampf(p.x, -6.5, 6.5)
+		p.z = clampf(p.z, -5.2, 5.6)
+	view = view.lerp(p, 1.0 - exp(-dt * 6.0)) if dt > 0.0 else p
 	shake_k = maxf(0, shake_k - dt * 2.4)
 	var s := shake_k * shake_k * 0.34
 	kicked *= exp(-dt * 12.0)
 	var o := Vector3(sin(clock * 61) * s, sin(clock * 47 + 1) * s, 0) + kicked
 	var asp := get_viewport().get_visible_rect().size
 	var d := dist * (1.0 if asp.x / asp.y < 1.6 else 0.90)
-	cam.position = view + Vector3(0, 0.9, 0) + Vector3(0, sin(PITCH), cos(PITCH)) * d + o
-	cam.rotation = Vector3(-PITCH, 0, sin(clock * 39) * s * 0.05)
+	cam.position = view + Vector3(0, 0.9, 0) + Vector3(0, sin(pitch), cos(pitch)) * d + o
+	cam.rotation = Vector3(-pitch, 0, sin(clock * 39) * s * 0.05)
+	if not film.is_empty(): # a look at something, then back behind him
+		film.t += dt
+		var k := Body.ease2(film.t / film.n)
+		var out := Body.ease2((film.n - film.t) / 1.6)
+		var T := Transform3D(Basis.IDENTITY, (film.a as Vector3).lerp(film.b, k)).looking_at((film.la as Vector3).lerp(film.lb, k), Vector3.UP)
+		cam.transform = cam.transform.interpolate_with(T, out)
+		if film.t >= film.n:
+			film = {}
 	var c := cam.global_transform.affine_inverse() * (player.position + Vector3(0, 1.0, 0))
-	for m in stone:
-		m.set_shader_parameter("cut", Vector4(c.x, c.y, c.z, 2.4))
+	Place.share("cut", Vector4(c.x, c.y, c.z, 2.4) if film.is_empty() else Vector4(0, 0, -0.01, 0.01))
 
 # ---------------------------------------------------------------- keeping it smooth
 func quality_name() -> String:
@@ -518,6 +694,10 @@ func warm() -> void:
 		magic.basic(player, Vector3.FORWARD, "thrust")
 		magic.special(player, at, Vector3.FORWARD, 0.0)
 	magic.grow(at, 1.0, 0.2, Vector3.ZERO, Color.WHITE, 1.0)
+	for e in 5:
+		player.choose(e)
+		for q in [1, 2]:
+			magic.cast(player, e, q, at, Vector3.FORWARD, 0.0)
 	player.choose(int(save.get("element", 0)))
 	for k in ["HuskMan", "HuskWoman", "HuskOld", "Burst", "Crusher"]:
 		call_up(k, 0.0, at + Vector3(randf_range(-3, 3), 0, randf_range(-3, 0)))

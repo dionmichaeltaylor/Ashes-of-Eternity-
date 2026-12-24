@@ -1,7 +1,7 @@
 name: Chapel Crypt
 on:
   push:
-    branches: [main, crypt]
+    branches: [main, crypt, areas]
     paths: ['crypt/**', '.github/workflows/crypt.yml']
   workflow_dispatch:
 concurrency: { group: "crypt-${{ github.ref }}", cancel-in-progress: true }
