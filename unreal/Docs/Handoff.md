@@ -1,6 +1,8 @@
 # Handoff: Unreal Phase 1
 
-Read this first in a new session. Last updated 24 December 2026.
+Read this first in a new session. Last reconciled 24 December 2026.
+
+> **Status reconciliation required:** this file contains older Phase 1 build/import claims that conflict with the newer `REVIEW.md`. Treat `REVIEW.md` as the newer status report where they disagree, and reconcile this handoff against the actual current branch/build before relying on it.
 
 > **Camera, permanent (owner, 24 December 2026):** one isometric camera, no rotation, no other view, everywhere. See `Camera.md`.
 
@@ -10,7 +12,8 @@ Read this first in a new session. Last updated 24 December 2026.
 - Never overwrite, reset or commit to `chatgpt/greyhaven-chapel-design`.
 - Realistic gothic, never cartoony. Its own identity; do not copy Diablo. No concept art shown as gameplay.
 - Do not say something works unless it was built and run. The repository is public: the story outline stays out of it unless the owner asks.
-- For testing the player looks like the knight in the latest menu. In the finished game they start in basic rags, so armour must become swappable.
+- The current Void Knight/Archmage appearance is a temporary demo/test look, not the fixed final player appearance. The finished game starts the player in basic rags. Equipped armour, weapons, cloaks and accessories must visibly change the character; see `EQUIPMENT_APPEARANCE_AND_VISUAL_PROGRESSION.md`.
+- Keep the base body separate from modular equipment. The exposed Void Core may remain a character/lore feature, but the demo chest armour, helmet, cape and floating plates must not be baked into the permanent base body.
 - Push to GitHub at every step and keep `Docs/REVIEW.md` current: the owner has it reviewed elsewhere.
 
 ## State
@@ -48,5 +51,7 @@ WASD move, mouse look, Shift sprint, Space jump, left mouse attack (hold), right
 ## Owner's PC
 i7-4770, 16 GB DDR3, GTX 1660 class with 6 GB. Unreal 5.9.0. Visual Studio with MSVC 14.44 (VS 2022) or 14.50 (VS 2026); 5.9 refuses 14.51.
 
-## Open question
-The second magic school: the newest brief says Water, an earlier locked list says Blood and rules Water out. Only Fire is needed now.
+## Resolved owner decisions
+- The Archmage's five full elemental disciplines are Fire, Blood, Earth, Lightning and Celestial. Blood is approved; Water is not part of this locked five-discipline list.
+- The playable classes are Archmage, Warrior and Archer/Rogue. See `THREE_CLASS_PROGRESSION_AND_ULTIMATES.md`.
+- The Void Knight name and Original Living Vessel lore remain valid character identity; Archmage is the playable class label.
