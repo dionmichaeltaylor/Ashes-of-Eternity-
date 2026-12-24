@@ -7,21 +7,26 @@
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "FX/AOEMarksSubsystem.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
 
 namespace
 {
-	constexpr int32 MaxParticles[] = { 260, 700, 160 };
+	constexpr int32 MaxParticles[] = { 300, 700, 200, 40, 36, 320 };
 	constexpr int32 MaxLights = 4;
 	/** Age, seed, red, green, blue, strength. The materials read these six numbers. */
 	constexpr int32 CustomFloats = 6;
 	const TCHAR* MaterialPaths[] = {
 		TEXT("/Game/FX/M_FxFlame.M_FxFlame"),
 		TEXT("/Game/FX/M_FxEmber.M_FxEmber"),
-		TEXT("/Game/FX/M_FxSmoke.M_FxSmoke") };
+		TEXT("/Game/FX/M_FxSmoke.M_FxSmoke"),
+		TEXT("/Game/FX/M_FxBlast.M_FxBlast"),
+		TEXT("/Game/FX/M_FxBlood.M_FxBlood"),
+		TEXT("/Game/FX/M_FxDrop.M_FxDrop") };
 }
 
 UAOEFxSubsystem* UAOEFxSubsystem::Get(const UObject* WorldContext)
@@ -95,6 +100,8 @@ bool UAOEFxSubsystem::EnsureStage()
 		Light->SetIntensityUnits(ELightUnits::Candelas);
 		Light->SetIntensity(0.f);
 		Light->SetCastShadows(false);
+		// Lit mist is averaged over many frames, so a flash in it would drag behind.
+		Light->SetVolumetricScatteringIntensity(0.2f);
 		Light->RegisterComponent();
 		Light->SetVisibility(false);
 		Lights.Add(Light);
@@ -122,6 +129,7 @@ void UAOEFxSubsystem::Burst(const FVector& Location, const FAOEFxBurst& Burst)
 		Particle.Location = Location + Random.VRand() * Random.FRand() * Burst.Radius;
 		const FVector Way = Burst.ConeDegrees >= 179.f ? Random.VRand() : Random.VRandCone(Direction, FMath::DegreesToRadians(Burst.ConeDegrees));
 		Particle.Velocity = Way * Burst.Speed * Random.FRandRange(0.25f, 1.f);
+		Particle.Way = Way;
 		Particle.Colour = Burst.Colour;
 		Particle.Life = Burst.Life * Random.FRandRange(0.55f, 1.f);
 		const float Scale = Random.FRandRange(0.6f, 1.25f);
@@ -162,6 +170,10 @@ void UAOEFxSubsystem::Flash(const FVector& Location, FLinearColor Colour, float 
 void UAOEFxSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (Warmed < static_cast<int32>(EAOEFxKind::Count) + 2)
+	{
+		WarmUp(DeltaTime);
+	}
 	if (!Stage)
 	{
 		return;
@@ -216,11 +228,40 @@ void UAOEFxSubsystem::Tick(float DeltaTime)
 	}
 }
 
+void UAOEFxSubsystem::WarmUp(float DeltaTime)
+{
+	// One at a time, and not in the first frames, while the renderer is still putting the level together.
+	const APawn* Player = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+	WarmWait -= DeltaTime;
+	if (!Player || WarmWait > 0.f)
+	{
+		return;
+	}
+	WarmWait = 0.4f;
+	const int32 Kinds = static_cast<int32>(EAOEFxKind::Count);
+	UE_LOG(LogAOE, Display, TEXT("Effects: preparing %d of %d"), Warmed + 1, Kinds + 2);
+	if (Warmed < Kinds)
+	{
+		FAOEFxBurst Speck;
+		Speck.Kind = static_cast<EAOEFxKind>(Warmed);
+		Speck.Count = 1;
+		Speck.Speed = 0.f;
+		Speck.SizeStart = Speck.SizeEnd = 0.4f;
+		Speck.Life = 9.f;
+		Burst(Player->GetActorLocation(), Speck);
+	}
+	else if (UAOEMarksSubsystem* Marks = UAOEMarksSubsystem::Get(this))
+	{
+		Marks->Add(Warmed == Kinds ? EAOEMark::Spatter : EAOEMark::Scorch, Player->GetActorLocation() - FVector(0.0, 0.0, 92.0), FVector::UpVector, FVector::ForwardVector, 1.5f, EAOESurface::Earth, 0.1f, 9.f);
+	}
+	++Warmed;
+}
+
 void UAOEFxSubsystem::Draw(int32 Kind, const FVector& Eye, const FVector& EyeUp)
 {
 	UInstancedStaticMeshComponent* Sheet = Sheets[Kind];
 	const TArray<FParticle>& Pool = Particles[Kind];
-	const bool bEmber = Kind == static_cast<int32>(EAOEFxKind::Ember);
+	const EAOEFxKind What = static_cast<EAOEFxKind>(Kind);
 
 	Transforms.Reset(Pool.Num());
 	for (const FParticle& Particle : Pool)
@@ -228,20 +269,42 @@ void UAOEFxSubsystem::Draw(int32 Kind, const FVector& Eye, const FVector& EyeUp)
 		const float Age = Particle.Age / Particle.Life;
 		const float Size = FMath::Lerp(Particle.SizeStart, Particle.SizeEnd, FMath::Sqrt(Age));
 		const FVector Out = (Eye - Particle.Location).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
+		FVector Place = Particle.Location;
+		// Long is the way across the picture. The engine's plane faces up its own Z axis and is one metre wide.
 		FVector Long;
 		FVector Scale(Size * 0.01);
-		if (bEmber)
+		switch (What)
 		{
+		case EAOEFxKind::Ember:
+		case EAOEFxKind::Drop:
 			Long = Particle.Velocity;
-			Scale.X *= 1.0 + FMath::Min(Particle.Velocity.Length() * 0.006, 7.0);
-		}
-		else
+			Scale.X *= 1.0 + FMath::Min(Particle.Velocity.Length() * (What == EAOEFxKind::Ember ? 0.006 : 0.0035), 7.0);
+			break;
+		case EAOEFxKind::Blood:
 		{
-			Long = EyeUp.RotateAngleAxisRad(Particle.Roll + Age * (Particle.Seed - 0.5f) * 1.6f, Out);
+			// Thrown from the left edge of the picture. Seen end on it grows shorter, as the real thing would.
+			const FVector Flat = Particle.Way - Out * FVector::DotProduct(Particle.Way, Out);
+			const double Seen = FMath::Max(Flat.Length(), 0.45);
+			Long = Flat;
+			Scale.X *= Seen;
+			Scale.Y *= Particle.Seed > 0.5f ? -1.0 : 1.0;
+			Place += Flat.GetSafeNormal() * Size * 0.40 * Seen;
+			break;
 		}
-		// The engine's plane faces up its own Z axis and is one metre wide.
+		case EAOEFxKind::Flame:
+		{
+			// Its tip leans the way it is carried.
+			const FVector Up = EyeUp + Particle.Velocity * 0.006;
+			Long = FVector::CrossProduct(Out, Up).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector).RotateAngleAxisRad((Particle.Seed - 0.5f) * 0.9f, Out);
+			Scale.X *= FMath::Frac(Particle.Seed * 7.f) > 0.5f ? -1.0 : 1.0;
+			break;
+		}
+		default:
+			Long = EyeUp.RotateAngleAxisRad(Particle.Roll + Age * (Particle.Seed - 0.5f) * (What == EAOEFxKind::Blast ? 0.5f : 1.6f), Out);
+			break;
+		}
 		const FMatrix Facing = FRotationMatrix::MakeFromZX(Out, Long.IsNearlyZero() ? EyeUp : Long);
-		Transforms.Emplace(Facing.Rotator(), Particle.Location, Scale);
+		Transforms.Emplace(Facing.Rotator(), Place, Scale);
 	}
 
 	const int32 Have = Sheet->GetInstanceCount();

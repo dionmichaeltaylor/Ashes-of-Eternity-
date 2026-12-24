@@ -10,11 +10,17 @@ class UPointLightComponent;
 UENUM(BlueprintType)
 enum class EAOEFxKind : uint8
 {
-	/** Rolling fire from a film strip of a real explosion. */
+	/** A lick of fire that curls upwards. Filmed from a simulation of hot gas (Tools/Art/fx/fire.c). */
 	Flame,
 	/** A hot point that stretches along its flight. */
 	Ember,
 	Smoke,
+	/** A ball of fire that rolls open and burns out. The same simulation, set off all at once. */
+	Blast,
+	/** Liquid thrown one way: sheets, strings, beads. Solid and lit by the scene (Tools/Art/fx/splash.c). */
+	Blood,
+	/** One loose drop. */
+	Drop,
 	Count UMETA(Hidden)
 };
 
@@ -70,7 +76,7 @@ struct FAOEFxBurst
 };
 
 /**
- * All flame, embers and smoke in the world, in three draw calls and with a fixed ceiling.
+ * All flame, embers and smoke in the world, and blood, in six draw calls and with a fixed ceiling.
  *
  * This stands in for Niagara until there are Niagara systems to use: those are editor assets and
  * cannot be written as text. Callers only say what they want, so swapping the inside of this class
@@ -101,6 +107,8 @@ private:
 	{
 		FVector Location;
 		FVector Velocity;
+		/** The way it was thrown. Splashes keep pointing along it. */
+		FVector Way;
 		FLinearColor Colour;
 		float Age = 0.f;
 		float Life = 1.f;
@@ -121,6 +129,8 @@ private:
 	};
 
 	bool EnsureStage();
+	/** Draws one speck of everything as the game opens, so no effect is still being prepared when it is first needed. */
+	void WarmUp(float DeltaTime);
 	void Draw(int32 Kind, const FVector& Eye, const FVector& EyeUp);
 
 	UPROPERTY(Transient)
@@ -137,4 +147,6 @@ private:
 	TArray<FTransform> Transforms;
 	FRandomStream Random = FRandomStream(7151);
 	double Clock = 0.0;
+	float WarmWait = 2.f;
+	int32 Warmed = 0;
 };

@@ -1,33 +1,23 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Core/AOEGameSettings.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "AOEGoreSubsystem.generated.h"
 
 class UAOEGoreProfile;
-class UDecalComponent;
-class UInstancedStaticMeshComponent;
-class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class USceneComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 
-/** What the player allows on screen. Set with the console variable AOE.Gore. */
-enum class EAOEGoreLevel : uint8
-{
-	/** Limbs still come off, with no blood or chunks. */
-	Off,
-	/** Less blood, fewer chunks. */
-	Reduced,
-	Full
-};
-
 /**
- * Owns all blood and body parts in the world, so the cost is capped however many enemies die at once.
+ * Turns a blow into blood, and decides how much of it there may be.
  *
- * Blood drops are simple moving points drawn in one batch. Chunks are pooled physics objects.
- * When a pool is full the oldest item is reused, so a fight can never add unlimited work.
+ * Three things happen at once. The part you see for a quarter of a second is a filmed splash of liquid,
+ * lit by the scene, and a few loose drops: both are particles and cost no collision tests. The part that
+ * stays is two or three unseen clots, each of which flies, finds what it lands on and leaves one mark
+ * there. One mark is a picture of a hundred drops, so a large fight needs a few dozen of them, not thousands.
  */
 UCLASS()
 class ASHESOFETERNITY_API UAOEGoreSubsystem : public UTickableWorldSubsystem
@@ -42,31 +32,36 @@ public:
 	virtual TStatId GetStatId() const override;
 	virtual void Deinitialize() override;
 
-	/** Throws drops in a cone. Speed is in cm/s. */
-	void SprayBlood(const UAOEGoreProfile* Profile, const FVector& Location, const FVector& Direction, int32 DropCount, float Speed, float ConeDegrees);
+	/**
+	 * A blow that breaks the skin. Direction is the way the blood leaves. Force is 0 for a scratch and 1
+	 * for a killing blow. With blood turned off it raises dust instead.
+	 */
+	void Wound(const UAOEGoreProfile* Profile, const FVector& Location, const FVector& Direction, float Force);
 
 	/** Blood that pumps from a wound in weakening beats, following Source as it moves. */
 	void StartBleeding(const UAOEGoreProfile* Profile, USceneComponent* Source, FName Socket, const FVector& LocalDirection, float Seconds);
+
+	/** Spreads from under a body that has stopped moving. */
+	void Pool(const FVector& Location, float Size);
 
 	void ThrowChunks(const UAOEGoreProfile* Profile, const FVector& Location, const FVector& Direction, int32 Count, float Size, float Speed);
 
 	/** Drops one whole limb as a physics object. */
 	void ThrowLimb(UStaticMesh* Mesh, UMaterialInterface* Material, const FTransform& Transform, const FVector& Velocity);
 
+	/** The wound left on a body where a limb was, for creatures that bring none of their own. */
+	UStaticMesh* GetStump();
+
+	/** Keeps the number of bodies lying about under control: the oldest sinks away first. */
+	void LayDown(AActor* Body);
+
 private:
-	struct FDrop
+	struct FClot
 	{
 		FVector Location;
 		FVector Velocity;
-		float Size = 1.f;
+		float Size = 20.f;
 		float Age = 0.f;
-	};
-
-	struct FSplat
-	{
-		FTransform Transform;
-		/** 0 to 1. Splats spread out instead of appearing in one frame. */
-		float Growth = 0.f;
 	};
 
 	struct FBleed
@@ -81,10 +76,11 @@ private:
 	};
 
 	bool EnsureStage();
-	void AddSplat(const FVector& Location, const FVector& Normal, float Size);
-	void TickDrops(float DeltaTime);
-	void TickSplats(float DeltaTime);
+	void ThrowClot(const FVector& Location, const FVector& Velocity, float Size);
+	void Land(const FClot& Clot, const struct FHitResult& Hit);
+	void TickClots(float DeltaTime);
 	void TickBleeds(float DeltaTime);
+	void TickChunks(float DeltaTime);
 	UStaticMeshComponent* TakeChunk();
 
 	/** Holds every pooled component. */
@@ -92,33 +88,19 @@ private:
 	TObjectPtr<AActor> Stage;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UInstancedStaticMeshComponent> DropMesh;
+	TArray<TObjectPtr<UStaticMesh>> Remains;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UInstancedStaticMeshComponent> SplatMesh;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInstanceDynamic> BloodMaterial;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UStaticMesh> FallbackChunk;
+	TObjectPtr<UStaticMesh> Stump;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> Chunks;
 
-	UPROPERTY(Transient)
-	TArray<TObjectPtr<UDecalComponent>> Decals;
-
-	/** The most recent creature's decals, used for the drops in flight. */
-	UPROPERTY(Transient)
-	TArray<TObjectPtr<UMaterialInterface>> DecalMaterials;
-
-	TArray<FDrop> Drops;
-	TArray<FSplat> Splats;
+	TArray<float> ChunkAges;
+	TArray<FClot> Clots;
 	TArray<FBleed> Bleeds;
-	TArray<FTransform> DropTransforms;
-	int32 NextSplat = 0;
+	TArray<TWeakObjectPtr<AActor>> Bodies;
 	int32 NextChunk = 0;
-	int32 NextDecal = 0;
+	EAOEGoreLevel LastLevel = EAOEGoreLevel::Full;
 	FRandomStream Random = FRandomStream(1847);
 };

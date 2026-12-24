@@ -50,7 +50,7 @@ def run_import(file, folder, name, options=None, factory=None):
     return asset
 
 
-def texture(file, folder, kind="color", size=0, name=None):
+def texture(file, folder, kind="color", size=0, name=None, whole=False):
     """kind: color, normal, data (several greys in one picture), or grey."""
     name = name or os.path.splitext(os.path.basename(file))[0]
     asset = run_import(file, folder, name)
@@ -61,6 +61,8 @@ def texture(file, folder, kind="color", size=0, name=None):
         asset.set_editor_property("flip_green_channel", False)
     if size:
         asset.set_editor_property("max_texture_size", size)
+    if whole:  # particles and decals are not counted when Unreal decides what to load, so it would keep only the blurred copy
+        asset.set_editor_property("never_stream", True)
     EAL.save_loaded_asset(asset)
     return asset
 
@@ -257,14 +259,14 @@ SKIN = [unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH]
 INSTANCED = [unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES]
 
 
-def painted(path, base, normal, orm, usage=SKIN, glow=None, two_sided=True, body="", extra=()):
+def painted(path, base, normal, orm, usage=SKIN, glow=None, two_sided=True, body="", extra=(), more=None):
     """Colour, relief, and shade-roughness-metal from pictures. body may change c, orm or e."""
     g = Graph(path, two_sided=two_sided, usage=usage)
     uv = g.node(unreal.MaterialExpressionTextureCoordinate)
     inputs = [("Uv", uv), ("Base", g.tex(base)), ("Orm", g.tex(orm, "data"))]
     if glow:
         inputs.append(("Glow", g.tex(glow, "grey")))
-    inputs += [(name, g.number(name, value)) for name, value in extra]
+    inputs += [(name, g.number(name, value)) for name, value in extra] + (more(g) if more else [])
     c = g.code(NOISE + "float3 c = Texture2DSample(Base, BaseSampler, Uv).rgb; float3 orm = Texture2DSample(Orm, OrmSampler, Uv).rgb; float3 e = 0;\n"
                + ("float gl = Texture2DSample(Glow, GlowSampler, Uv).r;\n" if glow else "") + body + "\nEmit = e; Rough = orm.g; Metal = orm.b; Shade = orm.r; return c;", 3, inputs,
                [("Emit", 3), ("Rough", 1), ("Metal", 1), ("Shade", 1)])
@@ -284,8 +286,10 @@ def painted(path, base, normal, orm, usage=SKIN, glow=None, two_sided=True, body
 def knight():
     src, to = os.path.join(ART, "Characters", "VoidKnight"), "/Game/Characters/VoidKnight"
     t = {k: texture(os.path.join(src, "T_VoidKnight_%s.png" % k), to, kind) for k, kind in (("BaseColor", "color"), ("Normal", "normal"), ("ORM", "data"), ("Glow", "grey"))}
-    steel = painted(to + "/M_VoidKnight", t["BaseColor"], t["Normal"], t["ORM"], glow=t["Glow"], extra=[("Pulse", 0.0)],
-                    body="e = float3(0.30, 0.06, 1.0) * gl * gl * (5.0 + 16.0 * Pulse);")
+    steel = painted(to + "/M_VoidKnight", t["BaseColor"], t["Normal"], t["ORM"], glow=t["Glow"], extra=[("Pulse", 0.0), ("Rim", 0.05)],
+                    more=lambda g: [("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("Out", g.node(unreal.MaterialExpressionPixelNormalWS))],
+                    # Sky light grazing the upper edges, so his outline holds against dark ground. The cape is lifted a little.
+                    body="float cape = saturate(1.0 - orm.b * 2.0); c *= lerp(1.0, 1.30, cape); float graze = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(Out)))), 3.0); e = float3(0.30, 0.06, 1.0) * gl * gl * (2.0 + 9.0 * Pulse) + float3(0.42, 0.50, 0.72) * graze * saturate(normalize(Out).z * 0.6 + 0.5) * orm.r * Rim;")
 
     # The wound: a night sky with real depth. Each pixel looks along its own line into the chest.
     g = Graph(to + "/M_VoidCore", usage=SKIN, two_sided=True)
@@ -363,8 +367,11 @@ e = Burn > 0.001 ? float3(1.0, 0.20, 0.02) * 22.0 * smoothstep(0.10, 0.0, abs(a 
 
 
 def effects():
-    def sheet(name, blend, code):
-        g = Graph("/Game/FX/" + name, blend=blend, unlit=True, two_sided=True, usage=INSTANCED)
+    src, to = os.path.join(ART, "FX"), "/Game/FX"
+    pic = {k: texture(os.path.join(src, "T_Fx_%s.png" % k), to + "/Textures", kind, whole=True) for k, kind in (("Burst", "data"), ("Lick", "data"), ("Splash", "data"), ("Marks", "data"))}
+
+    def basics(g):
+        """Age, seed and strength, and the colour, as every particle carries them."""
         def data(i):
             return g.node(unreal.MaterialExpressionPerInstanceCustomData, data_index=i, const_default_value=0.5)
         two = g.node(unreal.MaterialExpressionAppendVector)
@@ -372,8 +379,16 @@ def effects():
         four = g.node(unreal.MaterialExpressionAppendVector)
         g.link(two, four, "A"); g.link(data(5), four, "B")
         rgb = g.node(unreal.MaterialExpressionPerInstanceCustomData3Vector, data_index=2)
-        c = g.code(NOISE + "float2 u = Uv * 2.0 - 1.0; float age = A.x, seed = A.y, power = A.z; float r = length(u); float alpha = 0; float3 col = 0;\n" + code + "\nOpacity = saturate(alpha); return col;", 3,
-                   [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("T", g.node(unreal.MaterialExpressionTime)), ("A", g.to_pixel(four)), ("Tint", g.to_pixel(rgb))], [("Opacity", 1)])
+        return [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("T", g.node(unreal.MaterialExpressionTime)), ("A", g.to_pixel(four)), ("Tint", g.to_pixel(rgb))]
+
+    START = "float2 u = Uv * 2.0 - 1.0; float age = A.x, seed = A.y, power = A.z; float r = length(u); float alpha = 0; float3 col = 0;\n"
+    # A film strip: ROWS films of LONG pictures each, two pictures mixed so it never steps.
+    STRIP = "float film = floor(frac(seed * 13.7) * FILMS), at = min(age, 0.999) * (LONG - 1.0); float p0 = film * LONG + floor(at), p1 = film * LONG + min(floor(at) + 1.0, LONG - 1.0); float2 g0 = (float2(fmod(p0, 8.0), floor(p0 / 8.0)) + Uv) / 8.0, g1 = (float2(fmod(p1, 8.0), floor(p1 / 8.0)) + Uv) / 8.0;\n"
+
+    def sheet(name, blend, code, film=None, films=(1, 1)):
+        g = Graph("/Game/FX/" + name, blend=blend, unlit=True, two_sided=True, usage=INSTANCED)
+        strip = STRIP.replace("FILMS", "%.1f" % films[0]).replace("LONG", "%.1f" % films[1]) if film else ""
+        c = g.code(NOISE + START + strip + code + "\nOpacity = saturate(alpha); return col;", 3, basics(g) + ([("Pic", g.tex(film, "data"))] if film else []), [("Opacity", 1)])
         g.out(c, P.MP_EMISSIVE_COLOR)
         fade = g.node(unreal.MaterialExpressionDepthFade, fade_distance_default=14.0)
         g.link(c, fade, "Opacity", "Opacity")
@@ -384,17 +399,93 @@ def effects():
         g.out(fade, P.MP_OPACITY)
         g.done()
 
-    add, see = unreal.BlendMode.BLEND_ADDITIVE, unreal.BlendMode.BLEND_TRANSLUCENT
-    # Ragged tongues that are eaten away as they age: white-hot, then orange, then a dull red edge.
-    sheet("M_FxFlame", add, """
-float2 q = u; q.y += age * 0.35; float3 s = float3(q * 1.7, seed * 31.0 + T * 0.9); q += (float2(fn.b(s + 3.0), fn.b(s + 11.0)) - 0.5) * 0.85;
-float body = 1.0 - length(q * float2(1.15, 0.92)); float n1 = fn.b(float3(u * 2.6 + float2(0, -T * 1.1), seed * 57.0)); float heat = body * 1.25 + (n1 - 0.52) * 1.5 - age * 0.80;
-alpha = smoothstep(0.0, 0.30, heat) * smoothstep(1.0, 0.86, r) * power; float h = saturate(heat * 1.25);
-col = lerp(float3(0.55, 0.045, 0.004), float3(1.0, 0.27, 0.035), smoothstep(0.05, 0.42, h)); col = lerp(col, float3(1.0, 0.72, 0.34), smoothstep(0.50, 0.95, h)); col *= 6.5 * (0.35 + h);""")
+    add, see, both = unreal.BlendMode.BLEND_ADDITIVE, unreal.BlendMode.BLEND_TRANSLUCENT, unreal.BlendMode.BLEND_ALPHA_COMPOSITE
+    # Fire that also hides what is behind it: one flame over another stays orange instead of adding up to white.
+    HEAT = """float2 s = lerp(Texture2DSample(Pic, PicSampler, g0).rg, Texture2DSample(Pic, PicSampler, g1).rg, frac(at)); float h = s.r * GAIN, soot = s.g;
+col = float3(0.55, 0.030, 0.002) * smoothstep(0.04, 0.30, h) + float3(1.9, 0.42, 0.035) * smoothstep(0.24, 0.60, h) + float3(3.4, 1.75, 0.38) * smoothstep(0.58, 0.95, h) + float3(2.6, 2.2, 1.3) * smoothstep(0.92, 1.25, h);
+float edge = smoothstep(1.0, 0.80, r); col *= power * edge * HOT; alpha = saturate(smoothstep(0.03, 0.42, h) * 0.75 + soot * SMOKE) * edge * power * smoothstep(1.0, 0.75, age); col *= smoothstep(1.0, 0.8, age);"""
+    sheet("M_FxFlame", both, HEAT.replace("GAIN", "1.15").replace("SMOKE", "0.15").replace("HOT", "1.25"), pic["Lick"], (4, 16))
+    sheet("M_FxBlast", both, HEAT.replace("GAIN", "1.25").replace("SMOKE", "0.75").replace("HOT", "1.35"), pic["Burst"], (2, 32))
     sheet("M_FxEmber", add, "float2 q = u * float2(1.0, 2.4); float core = exp(-dot(q, q) * 7.0); alpha = core * (1.0 - age * age) * power * smoothstep(1.0, 0.8, r); col = lerp(Tint, 1.0, core * 0.45) * 26.0 * (1.15 - age);")
     sheet("M_FxSmoke", see, """
 float3 s = float3(u * 1.5, seed * 41.0 + T * 0.12); float d = fn.b(s + fn.b(s * 1.8 + 5.0) * 1.3); alpha = smoothstep(0.30, 0.75, d + (1.0 - r) * 0.55 - 0.28) * smoothstep(1.0, 0.45, r) * power * smoothstep(0.0, 0.12, age) * (1.0 - age); col = Tint * (0.5 + d) * 1.2;""")
+
+    # Liquid is solid, not a glow: it is lit by the lanterns and the moon like everything else, and shines where it is wet.
+    def liquid(name, code, film=None, films=(1, 1)):
+        g = Graph("/Game/FX/" + name, blend=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True, usage=INSTANCED)
+        g.m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
+        g.m.set_editor_property("enable_responsive_aa", True)
+        strip = STRIP.replace("FILMS", "%.1f" % films[0]).replace("LONG", "%.1f" % films[1]) if film else ""
+        c = g.code(START + strip + "float3 n = float3(0, 0, 1); float thick = 1;\n" + code + "\nBump = normalize(n); Cut = saturate(alpha) * lerp(0.80, 1.0, saturate(thick * 1.5)); return Tint * lerp(2.4, 0.8, saturate(thick));", 3, basics(g) + ([("Pic", g.tex(film, "data"))] if film else []), [("Bump", 3), ("Cut", 1)])
+        g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_OPACITY, "Cut")
+        g.out(g.node(unreal.MaterialExpressionConstant, r=0.16), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.55), P.MP_SPECULAR)
+        g.done()
+    liquid("M_FxBlood", "float4 s = Texture2DSample(Pic, PicSampler, frac(at) < 0.5 ? g0 : g1); n = float3((s.rg * 2.0 - 1.0) * float2(1, 1) * 1.1, 0.75); thick = s.b * 1.6; alpha = s.a;", pic["Splash"], (4, 16))
+    liquid("M_FxDrop", "float2 q = u + float2(0.12 * sin(u.y * 5.0 + seed * 40.0), 0.15 * sin(u.x * 4.0 + seed * 90.0)); r = length(q); n = float3(q * 0.9, sqrt(saturate(1.0 - r * r)) + 0.1); alpha = r < 0.55 + 0.4 * frac(seed * 31.0) ? 1.0 : 0.0; thick = 0.7;")
+
+    marks(pic["Marks"])
+    remains(src, to)
     EAL.save_directory("/Game/FX")
+
+
+def marks(shapes):
+    """What blood and fire leave on the scenery. The decal's colour carries: how far it has spread, how dry it is, 16 x surface + shape, how solid it is."""
+    lane_ = "/Game/World/Lane/Textures/T_L_"
+    under = {}
+    for key in ("mud", "litter", "cobble"):  # the same relief the ground is painted with, so blood knows where the joints are
+        path = os.path.join(ART, "World", "Lane", "Textures", "T_L_%s_AOH.png" % key)
+        under[key] = EAL.load_asset(lane_ + key + "_AOH") if EAL.does_asset_exist(lane_ + key + "_AOH") else texture(path, "/Game/World/Lane/Textures", "data")
+
+    def decal(name, code, glow=False):
+        g = Graph("/Game/FX/" + name, blend=unreal.BlendMode.BLEND_TRANSLUCENT)
+        g.m.set_editor_property("material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
+        paint = g.node(unreal.MaterialExpressionDecalColor)
+        c = g.code(NOISE + """
+float reach = State.r, dry = State.g, fade = Fade; int code = int(State.b + 0.5); int shape = code - (code / 16) * 16, kind = code / 16; float3 wp = World * 0.01; float2 w = float2(wp.x, -wp.y) * 0.25;
+float3 a = 0; float alpha = 0, rough = 0.5, shine = 0.5; float3 e = 0;
+""" + code + "\nOpacity = saturate(alpha * fade); Rough = rough; Shine = shine; Emit = e; return a;", 3,
+                   [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("State", paint, "RGB"), ("Fade", paint, "A"), ("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Shapes", g.tex(shapes, "data"))] + [(k + "H", g.tex(under[k], "data")) for k in under],
+                   [("Opacity", 1), ("Rough", 1), ("Shine", 1), ("Emit", 3)])
+        g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_OPACITY, "Opacity"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_SPECULAR, "Shine")
+        if glow:
+            g.out(c, P.MP_EMISSIVE_COLOR, "Emit")
+        g.done()
+
+    decal("M_MarkBlood", """
+float2 q = Uv; q += (float2(fn.b(wp * 9.0), fn.b(wp * 9.0 + 5.0)) - 0.5) * 0.035;
+if (kind == 3) { q.x += (fn.n(float3(wp.x * 2.0, wp.y * 2.0, wp.z * 60.0)) - 0.5) * 0.05; }
+float3 t = Texture2DSample(Shapes, ShapesSampler, (float2(shape - (shape / 4) * 4, shape / 4) + clamp(q, 0.004, 0.996)) * 0.25).rgb; float here = smoothstep(1.0 - reach * 1.08, 1.06 - reach * 1.08, t.r) * smoothstep(0.0, 0.035, t.r); float thick = t.g * here;
+float grain = fn.b(wp * 34.0);
+float3 fresh = lerp(float3(0.105, 0.0075, 0.0055), float3(0.022, 0.0022, 0.0020), saturate(thick * 1.25)), old = float3(0.026, 0.0105, 0.0070);
+if (kind == 0) { float h = Texture2DSample(mudH, mudHSampler, w).g; float soak = smoothstep(0.02, 0.45, thick + (0.5 - h) * 0.5); alpha = here * soak * 0.90 * smoothstep(0.05, 0.30, t.g); fresh = lerp(fresh, old, 0.35) * 0.9; rough = lerp(0.42 + 0.2 * h, 0.92, saturate(dry * 1.2)); shine = lerp(0.40, 0.15, dry); }
+else if (kind == 1) { float h = Texture2DSample(litterH, litterHSampler, w).g; float on = smoothstep(0.18, 0.50, h * 0.75 + thick * 0.55 - grain * 0.25); alpha = here * on * 0.88 * smoothstep(0.05, 0.30, t.g); rough = lerp(0.50, 0.85, dry); shine = lerp(0.30, 0.15, dry); }
+else if (kind == 2) { bool wall = shape >= 12; float h = wall ? grain : Texture2DSample(cobbleH, cobbleHSampler, w).g; float joint = wall ? smoothstep(0.52, 0.38, grain) : smoothstep(0.52, 0.22, h); alpha = here * saturate(thick * (0.62 + 0.9 * joint) + 0.25 * joint * here) * 0.95 * smoothstep(0.05, 0.25, t.g); fresh = lerp(fresh, float3(0.018, 0.0018, 0.0016), joint); rough = lerp(0.26 + 0.12 * grain, 0.66, dry); shine = lerp(0.45, 0.25, dry); }
+else if (kind == 3) { float line_ = fn.n(float3(wp.x * 3.0, wp.y * 3.0, wp.z * 90.0)) * 0.6 + grain * 0.4; alpha = here * saturate(thick * 1.1 + (line_ - 0.45) * 0.6) * 0.86; fresh = lerp(fresh, old, 0.25); rough = lerp(0.30, 0.85, dry); shine = lerp(0.42, 0.16, dry); }
+else { float swirl = fn.b(float3(wp.xy * 7.0 + (fn.b(wp * 3.0) - 0.5) * 3.0, dry * 3.0)); alpha = here * thick * 0.60 * smoothstep(0.25, 0.65, swirl) * (1.0 - 0.6 * saturate(reach - 0.4)); fresh = float3(0.070, 0.0090, 0.0060); rough = 0.10; shine = 0.5; }
+a = lerp(fresh, old, saturate(dry)) * (1.0 - 0.45 * t.b * saturate(dry * 1.5)) * (0.8 + 0.4 * grain);""")
+    decal("M_MarkScorch", """
+float2 u = Uv * 2.0 - 1.0; float r = length(u); float n = fn.b(wp * 5.0), f = fn.b(wp * 21.0); float body = saturate(1.05 - r * 1.05 + (n - 0.5) * 1.3); float h = Texture2DSample(mudH, mudHSampler, w).g;
+alpha = smoothstep(0.12, 0.75, body) * (0.55 + 0.45 * f) * 0.92; a = lerp(float3(0.040, 0.034, 0.030), float3(0.0075, 0.0068, 0.0065), smoothstep(0.25, 0.7, body)); a += float3(0.10, 0.095, 0.09) * smoothstep(0.66, 0.85, f) * smoothstep(0.2, 0.5, body) * saturate(dry * 6.0) * 0.5; rough = 0.95; shine = 0.12;
+float cool = saturate(1.0 - dry * 7.0); float vein = smoothstep(0.13, 0.0, abs(fn.b(wp * 13.0) - 0.5)) * smoothstep(0.35, 0.75, body + (0.5 - h) * 0.4); e = float3(1.0, 0.16, 0.012) * vein * cool * cool * 2.6 * alpha * fade;""", glow=True)
+
+
+def remains(src, to):
+    """Torn flesh, fat and broken bone. Wet, and dark: it is seen by lantern light."""
+    g = Graph(to + "/M_Flesh")
+    c = g.code(NOISE + """
+float3 p = Place * 0.16; float f = fn.b(p * float3(1, 1, 4)), m = fn.b(p * 3.1 + 7.0); float bone = saturate(Shade.g * 1.4 - 0.25 - smoothstep(0.50, 0.68, m) * 0.8), fat = saturate(Shade.b * 1.2 + (m - 0.62) * 2.0) * (1.0 - bone);
+float3 a = lerp(float3(0.040, 0.0040, 0.0040), float3(0.155, 0.018, 0.014), f); a = lerp(a, float3(0.30, 0.19, 0.095), fat * 0.55); a = lerp(a, float3(0.42, 0.34, 0.235), bone); a = lerp(a, float3(0.020, 0.0025, 0.0025), smoothstep(0.62, 0.30, Shade.r)); 
+Rough = lerp(0.20 + 0.25 * m, 0.55, bone); Ao = Shade.r; return a * (0.45 + 0.55 * Shade.r);""", 3, [("Place", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("Shade", g.node(unreal.MaterialExpressionVertexColor))], [("Rough", 1), ("Ao", 1)])
+    g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Ao")
+    flesh = g.done()
+    for name in ["SM_Remains%d" % i for i in range(5)] + ["SM_Stump"]:
+        mesh = fbx(os.path.join(src, name + ".fbx"), to + "/Gore", name)
+        assign(mesh, {"M_Flesh": flesh})
+        if name != "SM_Stump":
+            unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).add_simple_collisions(mesh, unreal.ScriptCollisionShapeType.CAPSULE)
+        EAL.save_loaded_asset(mesh)
+        size = mesh.get_bounding_box()
+        note("%s is %.1f cm across" % (name, size.max.x - size.min.x))
 
 
 def sounds():
@@ -628,29 +719,35 @@ n.z = sqrt(saturate(1.0 - dot(n.xy, n.xy))) + 0.1; Bump = normalize(n); Rough = 
     g = Graph(to + "/M_L_Ground")
     g.m.set_editor_property("tangent_space_normal", False)
     vc = g.node(unreal.MaterialExpressionVertexColor)
-    sets = [(k + e, g.tex(tex[k + "_" + f], kind)) for k in ("mud", "litter", "cobble") for e, f, kind in (("C", "BaseColor", "color"), ("N", "Normal", "normal"), ("H", "AOH", "data"))]
+    sets = [(k + e, g.tex(tex[k + "_" + f], kind)) for k in ("mud", "litter", "cobble", "moss") for e, f, kind in (("C", "BaseColor", "color"), ("N", "Normal", "normal"), ("H", "AOH", "data"))]
     c = g.code("""
-float2 p = World.xy * 0.01; float2 w = float2(p.x, -p.y) * 0.25; float3 big = Texture2DSample(Noise, NoiseSampler, p * 0.043).rgb;
-float3 mc = Texture2DSample(mudC, mudCSampler, w).rgb, lc = Texture2DSample(litterC, litterCSampler, w).rgb, cc = Texture2DSample(cobbleC, cobbleCSampler, w).rgb;
-float3 mn = Texture2DSample(mudN, mudNSampler, w).xyz * 2.0 - 1.0, ln_ = Texture2DSample(litterN, litterNSampler, w).xyz * 2.0 - 1.0, cn = Texture2DSample(cobbleN, cobbleNSampler, w).xyz * 2.0 - 1.0;
-float2 mh = Texture2DSample(mudH, mudHSampler, w).rg, lh = Texture2DSample(litterH, litterHSampler, w).rg, ch = Texture2DSample(cobbleH, cobbleHSampler, w).rg;
+float2 p = World.xy * 0.01; float2 w = float2(p.x, -p.y) * 0.25; float3 big = Texture2DSample(Noise, NoiseSampler, p * 0.043).rgb, mid = Texture2DSample(Noise, NoiseSampler, p * 0.21 + 0.37).rgb;
+float2 v = float2(w.x * 0.788 - w.y * 0.616, w.x * 0.616 + w.y * 0.788) * 0.73 + 0.31; float turn = smoothstep(0.42, 0.58, mid.g * 0.6 + big.g * 0.4);
+float3 mc = Texture2DSample(mudC, mudCSampler, w).rgb, lc = lerp(Texture2DSample(litterC, litterCSampler, w).rgb, Texture2DSample(litterC, litterCSampler, v).rgb, turn), cc = Texture2DSample(cobbleC, cobbleCSampler, w).rgb, gc = Texture2DSample(mossC, mossCSampler, v * 1.15).rgb;
+float3 mn = Texture2DSample(mudN, mudNSampler, w).xyz * 2.0 - 1.0, ln_ = lerp(Texture2DSample(litterN, litterNSampler, w).xyz, Texture2DSample(litterN, litterNSampler, v).xyz, turn) * 2.0 - 1.0, cn = Texture2DSample(cobbleN, cobbleNSampler, w).xyz * 2.0 - 1.0, gn = Texture2DSample(mossN, mossNSampler, v * 1.15).xyz * 2.0 - 1.0;
+float2 mh = Texture2DSample(mudH, mudHSampler, w).rg, lh = lerp(Texture2DSample(litterH, litterHSampler, w).rg, Texture2DSample(litterH, litterHSampler, v).rg, turn), ch = Texture2DSample(cobbleH, cobbleHSampler, w).rg, gh = Texture2DSample(mossH, mossHSampler, v * 1.15).rg;
+gc = lerp(dot(gc, float3(0.3, 0.55, 0.15)).xxx, gc, 0.62) * float3(0.62, 0.66, 0.60);
+float wg = saturate((big.r * 0.9 + mid.r * 0.7 - 0.72 + (gh.g - lh.g) * 0.5) * 4.0); lc = lerp(lc, gc, wg); ln_ = lerp(ln_, gn, wg); lh = lerp(lh, gh, wg);
+mc = lerp(mc, mc * float3(1.45, 1.25, 1.05), smoothstep(0.45, 0.75, mid.b)); 
 float w1 = saturate((Shade.r * 1.7 - 0.35 + (mh.g - lh.g) * 0.8) * 3.0), w2 = saturate((Shade.g * 1.5 + ch.g * 0.7 - 0.95) * 4.0);
+float joint = smoothstep(0.42, 0.12, ch.g) * smoothstep(0.42, 0.62, mid.g); cc = lerp(cc * lerp(float3(0.80, 0.82, 0.88), float3(1.12, 1.04, 0.92), mid.r), gc * 0.8, joint * 0.85);
 float3 a = lerp(lerp(lc, mc, w1), cc, w2); float2 n = lerp(lerp(ln_.xy, mn.xy, w1), cn.xy, w2); float h = lerp(lerp(lh.g, mh.g, w1), ch.g, w2), ao = lerp(lerp(lh.r, mh.r, w1), ch.r, w2);
-a *= 0.78 + 0.5 * big.r; float wet = saturate((Shade.b * 1.3 - h * 0.8) * 2.5); float pool = saturate((Shade.b * 1.15 - h * 1.25 - 0.18) * 5.0);
-a *= lerp(1.0, 0.45, wet); a = lerp(a, a * 0.45, pool); n *= lerp(1.0, 0.12, pool); a *= (0.45 + 0.55 * ao) * (0.35 + 0.65 * Edge);
-Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.70, wet), 0.46, pool); Ao = ao * Edge; Shine = lerp(0.30, 0.09, wet); return a;""", 3,
-               [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS)), ("Shade", vc), ("Edge", vc, "A"), ("Noise", g.tex(tex["Noise"], "data"))] + sets, [("Bump", 3), ("Rough", 1), ("Ao", 1), ("Shine", 1)])
+a *= (0.62 + 0.72 * big.r) * (0.80 + 0.40 * mid.g); a = lerp(a, a * float3(1.10, 0.96, 0.82), big.b); float wet = saturate((Shade.b * 1.3 - h * 0.8) * 2.5); float pool = saturate((Shade.b * 1.32 - h * 0.95 - 0.52) * 6.0);
+a *= lerp(1.0, 0.45, wet); a = lerp(a, a * 0.22 + float3(0.004, 0.005, 0.006), pool); float2 rip = float2(sin(p.x * 23.0 + T * 1.1 + p.y * 9.0), cos(p.y * 27.0 - T * 0.9 + p.x * 7.0)) * 0.035; n = lerp(n, rip, pool); a *= (0.45 + 0.55 * ao) * (0.35 + 0.65 * Edge);
+Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.72, wet), 0.085, pool); Ao = lerp(ao, 1.0, pool) * Edge; Shine = lerp(lerp(0.30, 0.12, wet), 0.13, pool); return a;""", 3,
+               [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS)), ("Shade", vc), ("Edge", vc, "A"), ("T", g.node(unreal.MaterialExpressionTime)), ("Noise", g.tex(tex["Noise"], "data"))] + sets, [("Bump", 3), ("Rough", 1), ("Ao", 1), ("Shine", 1)])
     g.out(c, P.MP_SPECULAR, "Shine")
     g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Ao")
     mats["M_L_Ground"] = g.done()
 
-    for name in ("Grass", "Leaf"):
+    ramps = dict(Grass=("0.16, 0.13, 0.060", "0.44, 0.34, 0.17"), Fern=("0.085, 0.036, 0.014", "0.30, 0.155, 0.055"), Herb=("0.030, 0.045, 0.016", "0.115, 0.135, 0.048"))
+    for name in ("Grass", "Leaf", "Fern", "Herb"):
         g = Graph(to + "/M_L_" + name, two_sided=True, usage=many, blend=unreal.BlendMode.BLEND_MASKED if name == "Leaf" else None)
         g.m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
         vc, world, luck = g.node(unreal.MaterialExpressionVertexColor), g.node(unreal.MaterialExpressionWorldPosition), g.node(unreal.MaterialExpressionPerInstanceRandom)
-        if name == "Grass":
-            c = g.code("float3 a = lerp(float3(0.16, 0.13, 0.060), float3(0.44, 0.34, 0.17), saturate(Shade.g * 0.7 + Luck * 0.4)); a = lerp(a, a * float3(0.80, 0.90, 0.60), step(0.72, frac(Luck * 7.3)) * 0.7); a = lerp(float3(0.030, 0.024, 0.013), a, Shade.r); Ao = 0.35 + 0.65 * Shade.r; Through = a * 0.35 * Shade.r; return a;", 3, [("Shade", vc), ("Luck", luck)], [("Ao", 1), ("Through", 3)])
-            g.out(g.code("float k = Shade.r * Shade.r; float s = sin(T * 1.6 + World.x * 0.008 + World.y * 0.006) * 0.6 + sin(T * 0.55 + World.x * 0.0023) * 0.9 + sin(T * 5.1 + Luck * 40.0) * 0.18; return float3(s, s * -0.55, -abs(s) * 0.25) * k * 4.5;", 3, [("Shade", vc), ("World", world), ("T", g.node(unreal.MaterialExpressionTime)), ("Luck", luck)]), P.MP_WORLD_POSITION_OFFSET)
+        if name != "Leaf":
+            c = g.code(("float3 a = lerp(float3(%s), float3(%s), " % ramps[name]) + "saturate(Shade.g * 0.7 + Luck * 0.4)); a = lerp(a, a * float3(0.80, 0.90, 0.60), step(0.72, frac(Luck * 7.3)) * 0.7); a = lerp(float3(0.030, 0.024, 0.013), a, Shade.r); Ao = 0.35 + 0.65 * Shade.r; Through = a * 0.35 * Shade.r; return a;", 3, [("Shade", vc), ("Luck", luck)], [("Ao", 1), ("Through", 3)])
+            g.out(g.code("float k = Shade.r * Shade.r; float s = sin(T * 1.6 + World.x * 0.008 + World.y * 0.006) * 0.6 + sin(T * 0.55 + World.x * 0.0023) * 0.9 + sin(T * 5.1 + Luck * 40.0) * 0.18; return float3(s, s * -0.55, -abs(s) * 0.25) * k * SWAY;".replace("SWAY", dict(Grass="4.5", Fern="3.0", Herb="0.8")[name]), 3, [("Shade", vc), ("World", world), ("T", g.node(unreal.MaterialExpressionTime)), ("Luck", luck)]), P.MP_WORLD_POSITION_OFFSET)
         else:
             c = g.code("float4 t = Texture2DSample(Pic, PicSampler, Uv); Cut = t.a; float l = dot(t.rgb, float3(0.3, 0.55, 0.15)); Ao = 1; float3 a = l * lerp(float3(2.4, 0.75, 0.22), float3(2.6, 1.6, 0.7), Shade.g) * 0.8; Through = a * 0.3; return a;", 3, [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("Shade", vc), ("Pic", g.tex(tex["Leaf"]))], [("Ao", 1), ("Through", 3), ("Cut", 1)])
             g.out(c, P.MP_OPACITY_MASK, "Cut")
@@ -677,28 +774,41 @@ Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.70
 
 def standins():
     """A plain ash copy of the knight to fight against until creatures are approved. Cheaper to draw, since there are many."""
-    path = "/Game/Testing/SK_Shade"
-    if EAL.does_asset_exist(path):
-        EAL.delete_asset(path)
-    mesh = EAL.duplicate_asset("/Game/Characters/VoidKnight/SK_VoidKnight", path)
+    path, source = "/Game/Testing/SK_Shade", "/Game/Characters/VoidKnight/SK_VoidKnight"
+    fresh = not EAL.does_asset_exist(path)
+    mesh = EAL.duplicate_asset(source, path) if fresh else EAL.load_asset(path)
+    if not mesh:  # the old one can linger in memory after being deleted
+        unreal.SystemLibrary.collect_garbage()
+        mesh = EAL.duplicate_asset(source, path)
     if not mesh:
         raise RuntimeError("the knight could not be copied")
     g = Graph("/Game/Testing/M_Shade", usage=SKIN, two_sided=True)
-    c = g.code(NOISE + "float n = fn.b(Place * 0.09); float edge = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(N)))), 3.0); Emit = float3(0.10, 0.03, 0.02) * edge * 0.6; return float3(0.050, 0.044, 0.040) * (0.4 + 1.3 * n);", 3,
-               [("Place", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS))], [("Emit", 3)])
-    g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Emit"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.9), P.MP_ROUGHNESS)
+    cuts = []
+    for i in range(4):
+        cut = g.node(unreal.MaterialExpressionVectorParameter, parameter_name="Wound%d" % i, default_value=unreal.LinearColor(0, 0, -9999, 1))
+        cuts += [("W%d" % i, cut), ("S%d" % i, cut, "A")]
+    c = g.code(NOISE + """
+float n = fn.b(Place * 0.09), m = fn.b(Place * 0.42 + 3.0); float edge = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(N)))), 3.0); float3 a = float3(0.105, 0.094, 0.086) * (0.35 + 1.3 * n); float rough = 0.88; float blood = 0, deep = 0;
+float4 w[4] = { float4(W0, S0), float4(W1, S1), float4(W2, S2), float4(W3, S3) };
+for (int i = 0; i < 4; ++i) { float3 d = Place - w[i].xyz; d.z *= d.z < 0 ? 0.42 : 1.0; float r = length(d) / max(w[i].w, 1.0) + (m - 0.5) * 1.3; blood = max(blood, smoothstep(1.15, 0.65, r)); deep = max(deep, smoothstep(0.55, 0.25, r)); }
+a = lerp(a, float3(0.050, 0.0045, 0.0040), blood * 0.92); a = lerp(a, float3(0.012, 0.0016, 0.0016), deep); rough = lerp(rough, 0.20 + 0.25 * m, blood);
+float char_ = saturate(Burn) * smoothstep(0.75, 0.35, n); a *= lerp(1.0, 0.22, char_); float seam = fn.n(Place * 0.13 + 9.0); float vein = smoothstep(0.045, 0.0, abs(seam - 0.5)) * smoothstep(0.50, 0.66, fn.n(Place * 0.05 + 4.0));
+Emit = float3(0.30, 0.34, 0.44) * edge * saturate(normalize(N).z * 0.6 + 0.5) * 0.16 + float3(1.0, 0.17, 0.012) * vein * saturate(Burn) * 1.1 + float3(0.5, 0.2, 0.08) * HitFlash * 0.10; Rough = rough; return a;""", 3,
+               [("Place", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)), ("Burn", g.number("Burn", 0.0)), ("HitFlash", g.number("HitFlash", 0.0))] + cuts, [("Emit", 3), ("Rough", 1)])
+    g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Emit"); g.out(c, P.MP_ROUGHNESS, "Rough")
     plain = g.done()
     slots = list(mesh.get_editor_property("materials"))
     for index, slot in enumerate(slots):
         slot.set_editor_property("material_interface", plain); slots[index] = slot
     mesh.set_editor_property("materials", slots)
-    try:
-        library = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem) if hasattr(unreal, "SkeletalMeshEditorSubsystem") else unreal.EditorSkeletalMeshLibrary
-        done = library.regenerate_lod(mesh, 4)
-        least = unreal.PerPlatformInt(); least.set_editor_property("default", 3); mesh.set_editor_property("min_lod", least)
-        note("stand-in detail levels: %s, corners in each %s" % (done, [library.get_num_verts(mesh, i) for i in range(4)]))
-    except Exception as error:
-        note("stand-in kept at full detail: %s" % error)
+    if fresh:
+        try:
+            library = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem) if hasattr(unreal, "SkeletalMeshEditorSubsystem") else unreal.EditorSkeletalMeshLibrary
+            done = library.regenerate_lod(mesh, 4)
+            least = unreal.PerPlatformInt(); least.set_editor_property("default", 3); mesh.set_editor_property("min_lod", least)
+            note("stand-in detail levels: %s, corners in each %s" % (done, [library.get_num_verts(mesh, i) for i in range(4)]))
+        except Exception as error:
+            note("stand-in kept at full detail: %s" % error)
     EAL.save_loaded_asset(mesh)
     EAL.save_directory("/Game/Testing")
 
@@ -729,16 +839,21 @@ def lane_map(layout, meshes, sky):
         part = model(meshes[name], solid=name == "SM_L_Ground").static_mesh_component
         if name == "SM_L_Cottage":  # answers only to the camera, by its true shape, so roofs open when they hide him
             unreal.AOEScatter.mark_as_cover(part)
+    made_of = next(getattr(unreal, n) for n in dir(unreal) if n == "AOESurface")
     cube = EAL.load_asset("/Engine/BasicShapes/Cube")
     for i, (x, y, z, sx, sy, sz, yaw) in enumerate(layout["solid"]):
-        model(cube, (x, y, z), (sx / 100, sy / 100, sz / 100), yaw, "Solid %02d" % i, "Solid", True, False, True)
+        solid = model(cube, (x, y, z), (sx / 100, sy / 100, sz / 100), yaw, "Solid %02d" % i, "Solid", True, False, True)
+        # The one long low block is the dry stone wall. Everything else here is timber, bark or daub.
+        unreal.AOESurfaceMap.mark_surface(solid.static_mesh_component, made_of.STONE if sx > 800 and sz < 200 else made_of.WOOD)
     for at, size in (((-900, 200, 200), (.5, 40, 12)), ((2900, 200, 200), (.5, 40, 12)), ((1000, -1000, 200), (42, .5, 12)), ((1000, 1500, 200), (42, .5, 12))):
         model(cube, at, size, 0, "Edge", "Solid", True, False, True)
+    squares = layout["surface"]
+    put(unreal.load_class(None, "/Script/AshesOfEternity.AOESurfaceMap"), label="What the ground is").fill(unreal.Vector2D(*squares["corner"]), squares["square"], squares["columns"], squares["squares"])
     scatter = unreal.load_class(None, "/Script/AshesOfEternity.AOEScatter")
     for name, places in layout["scatter"].items():
         actor = put(scatter, label=name + " scatter", folder="Scatter")
         tree = "Tree" in name
-        actor.fill(meshes[name], [unreal.Vector4(p[0], p[1], p[2], p[3]) for p in places], [p[4] for p in places], tree or "Stone" in name or name in ("SM_L_GrassA", "SM_L_GrassB"), 9000.0 if tree else 4500.0, tree)
+        actor.fill(meshes[name], [unreal.Vector4(p[0], p[1], p[2], p[3]) for p in places], [p[4] for p in places], tree or "Stone" in name or name in ("SM_L_GrassA", "SM_L_GrassB", "SM_L_Fern", "SM_L_Bramble", "SM_L_Log"), 9000.0 if tree else 4500.0, tree)
 
     def light(kind, at, turn, label, **props):
         part = put(kind, at, turn, label, "Light").get_component_by_class(unreal.LightComponentBase)
@@ -750,12 +865,13 @@ def lane_map(layout, meshes, sky):
     def colour(r, g, b):
         return unreal.Color(int(b * 255), int(g * 255), int(r * 255), 255)
 
-    light(unreal.DirectionalLight, (0, 0, 3000), (-34.4, -135), "Cold light", intensity=1.7, light_color=colour(.80, .88, 1.0), dynamic_shadow_distance_movable_light=4200.0, dynamic_shadow_cascades=3, light_source_angle=2.0)
+    light(unreal.DirectionalLight, (0, 0, 3000), (-34.4, -135), "Cold light", intensity=2.15, light_color=colour(.74, .85, 1.0), volumetric_scattering_intensity=2.2, dynamic_shadow_distance_movable_light=4200.0, dynamic_shadow_cascades=3, light_source_angle=1.2)
     dome = model(EAL.load_asset("/Engine/BasicShapes/Sphere"), size=(900, 900, 900), label="Sky", folder="Light", shadow=False)
     dome.static_mesh_component.set_material(0, sky)
     light(unreal.SkyLight, (0, 0, 800), (0, 0), "Sky light", intensity=1.0, real_time_capture=False, sky_distance_threshold=15000.0, lower_hemisphere_is_black=False)
     fog = put(unreal.ExponentialHeightFog, (0, 0, -80), label="Cold air", folder="Light").get_component_by_class(unreal.ExponentialHeightFogComponent)
-    for key, value in dict(fog_density=0.035, fog_height_falloff=0.35, start_distance=1500.0, fog_max_opacity=0.8, fog_inscattering_luminance=unreal.LinearColor(0.030, 0.042, 0.066, 1)).items():
+    for key, value in dict(fog_density=0.024, fog_height_falloff=0.35, start_distance=1500.0, fog_max_opacity=0.8, fog_inscattering_luminance=unreal.LinearColor(0.030, 0.042, 0.066, 1),
+                           enable_volumetric_fog=True, volumetric_fog_scattering_distribution=0.25, volumetric_fog_extinction_scale=0.8, volumetric_fog_distance=4200.0, volumetric_fog_albedo=unreal.Color(r=205, g=215, b=235, a=255)).items():
         try:
             fog.set_editor_property(key, value)
         except Exception as error:
@@ -770,7 +886,7 @@ def lane_map(layout, meshes, sky):
     power = dict(window=(18.0, 1100.0, 20.0), lantern=(10.5, 900.0, 5.0), candle=(3.8, 600.0, 14.0))
     for i, (x, y, z, kind) in enumerate(layout["lights"]):
         cd, reach, size = power[kind]
-        light(unreal.PointLight, (x, y, z), (0, 0), "%s %d" % (kind, i), intensity_units=unreal.LightUnits.CANDELAS, intensity=cd, light_color=colour(1.0, .62, .30), attenuation_radius=reach, cast_shadows=kind != "candle", source_radius=size)
+        light(unreal.PointLight, (x, y, z), (0, 0), "%s %d" % (kind, i), intensity_units=unreal.LightUnits.CANDELAS, intensity=cd, light_color=colour(1.0, .62, .30), attenuation_radius=reach, cast_shadows=kind != "candle", source_radius=size, volumetric_scattering_intensity=dict(window=1.6, lantern=3.0, candle=2.0)[kind])
         if E:
             air(E.CANDLES, (x, y, z), "Sparks %d" % i)
     if E:

@@ -125,7 +125,7 @@ void UAOEVoidCoreComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	}
 	if (Light)
 	{
-		Light->SetIntensity(2.2f + 9.f * FMath::Max(Beat, 0.f));
+		Light->SetIntensity(0.9f + 5.5f * FMath::Max(Beat, 0.f));
 		Light->SetRelativeLocation(Mesh->GetComponentTransform().InverseTransformPosition(Mesh->GetBoneLocation(TEXT("spine_03"))) + FVector(0.0, 20.0, 0.0));
 	}
 

@@ -18,6 +18,10 @@ struct FAOEHit
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit")
 	FVector Direction = FVector::ForwardVector;
 
+	/** Where it landed, in world space. Zero when nobody knows, as with a blast from the side. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit")
+	FVector Point = FVector::ZeroVector;
+
 	/** Speed given to the target, in cm/s. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit")
 	float Push = 0.f;

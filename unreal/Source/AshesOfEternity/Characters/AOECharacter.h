@@ -84,6 +84,10 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Camera")
 	TObjectPtr<UPointLightComponent> HeroLight;
 
+	/** Cold light from beyond him, on him alone. It draws his outline against dark ground. */
+	UPROPERTY(VisibleAnywhere, Category = "Character")
+	TObjectPtr<UPointLightComponent> EdgeLight;
+
 	/** Stand-in body, shown until a skeletal mesh is assigned. */
 	UPROPERTY(VisibleAnywhere, Category = "Placeholder")
 	TObjectPtr<UStaticMeshComponent> PlaceholderBody;

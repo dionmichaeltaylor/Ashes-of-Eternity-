@@ -1,5 +1,7 @@
 #include "UI/AOECharacterMenu.h"
 
+#include "Combat/Gore/AOEGoreSubsystem.h"
+#include "Core/AOEGameSettings.h"
 #include "Progression/AOEProgressionCatalogue.h"
 #include "Progression/AOEProgressionComponent.h"
 
@@ -64,6 +66,15 @@ bool FAOECharacterMenu::Confirm(UAOEProgressionComponent& Progression)
 	{
 		return Progression.SpendAttributePoint(static_cast<EAOEAttribute>(SelectedRow));
 	}
+	if (Page == OptionsPage)
+	{
+		UAOEGameSettings* Settings = UAOEGameSettings::Get();
+		if (Settings)
+		{
+			Settings->SetGoreLevel(static_cast<EAOEGoreLevel>(2 - SelectedRow));
+		}
+		return Settings != nullptr;
+	}
 	return Progression.BuyPerk(Rows[SelectedRow].Id);
 }
 
@@ -80,6 +91,10 @@ FText FAOECharacterMenu::GetPageTitle(const UAOEProgressionComponent& Progressio
 	if (Page == CombinedPage)
 	{
 		return LOCTEXT("CombinedTitle", "Combined paths: two skills each");
+	}
+	if (Page == OptionsPage)
+	{
+		return LOCTEXT("OptionsTitle", "Options: blood and gore");
 	}
 	const EAOESkill Skill = static_cast<EAOESkill>(Page - FirstSkillPage);
 	return FText::Format(LOCTEXT("SkillTitle", "{0}: level {1}"), SkillName(Skill), Progression.GetSkillLevel(Skill));
@@ -120,6 +135,25 @@ TArray<FAOECharacterMenu::FRow> FAOECharacterMenu::BuildRows(const UAOEProgressi
 			Row.Detail = AttributeDetail(Attribute);
 			Row.bAvailable = Record.AttributePoints > 0;
 			Row.Status = Row.bAvailable ? LOCTEXT("Raise", "Enter to raise") : LOCTEXT("NoAttributePoints", "Level up for more points");
+		}
+		return Rows;
+	}
+
+	if (Page == OptionsPage)
+	{
+		const FText Titles[] = { LOCTEXT("GoreFull", "Full"), LOCTEXT("GoreReduced", "Reduced"), LOCTEXT("GoreOff", "Off") };
+		const FText Details[] = {
+			LOCTEXT("GoreFullDetail", "Blood, wounds that stay, and limbs that can be cut off or destroyed."),
+			LOCTEXT("GoreReducedDetail", "Much less blood, and it fades sooner. Limbs can be cut off but are never destroyed."),
+			LOCTEXT("GoreOffDetail", "No blood, wounds or lost limbs. Blows raise dust, so you can still see them land.") };
+		for (int32 Index = 0; Index < 3; ++Index)
+		{
+			FRow& Row = Rows.AddDefaulted_GetRef();
+			Row.Title = Titles[Index];
+			Row.Detail = Details[Index];
+			Row.bOwned = static_cast<int32>(UAOEGoreSubsystem::GetGoreLevel()) == 2 - Index;
+			Row.bAvailable = true;
+			Row.Status = Row.bOwned ? LOCTEXT("InUse", "In use") : LOCTEXT("Use", "Enter to use");
 		}
 		return Rows;
 	}

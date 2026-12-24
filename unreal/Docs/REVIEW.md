@@ -1,8 +1,23 @@
 # Review notes
 
-For anyone reviewing this branch, human or AI. Updated at every push. Last updated 24 December 2026.
+For anyone reviewing this branch, human or AI. Updated at every push. Last updated 24 December 2026, 17:15.
 
 Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules and expected asset paths are in `Handoff.md`.
+
+## Read this before changing anything: two tools are at work
+
+Claude builds and runs the project on the owner's PC. ChatGPT writes and reviews on GitHub. To avoid undoing each other:
+
+| Area | Who | Files |
+|---|---|---|
+| Effects, blood, marks, surfaces, hit reactions, lane art | Claude, in progress | `FX/`, `Combat/Gore/`, `World/AOESurface.*`, `Animation/AOEAnimInstance.*`, `Enemies/AOEEnemy.*`, `Magic/AOEFireProjectile.*`, `Weapons/AOEStaffComponent.*`, `Tools/` |
+| Class, equipment and ability design; reviews; effect briefs | ChatGPT | New files in `Docs/` on its own branch |
+
+`vfx/fire-blood-foundation` was read on 24 December and is **not merged**. It was written against `857a7f5`, before the effects were rebuilt, and changes the same lines of the projectile and the staff. Plan: keep its idea of one entry point for spell effects (`FAOESpellVFX`) and its brief for blood spells (cast, tether, drain, vortex), and draw them with the new flame, liquid and mark materials. Its blood uses `Ember`, which is an additive glow, and red light flashes. The owner's brief asks for neither, and nor does its own Niagara document.
+
+Two different things are both called blood. **Wounds** are what happens when anything is hit: `Combat/Gore/`, see `BloodAndHits.md`. **Blood magic** is a spell school that does not exist in the game yet.
+
+`design/three-class-progression` was read and is design only. Nothing in it is built.
 
 ## Status
 
@@ -18,6 +33,21 @@ Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules an
 | Void Knight look | Better, not approved. Loose plates poke through the cape |
 | Ashen Hollow | Sculpt in progress, see `AshenHollow.md` |
 | Husk enemies | Old bodies rejected. None are placed in the village |
+
+## In progress: visual polish of the one lane (24 December, afternoon)
+
+Built and seen running on the PC, not yet approved by the owner:
+
+- Ground: moss, puddles, broken-up repeats. Ferns, ground plants, brambles, twigs, logs. Lit mist.
+- Fire from a gas simulation instead of procedural blobs. Scorched ground that glows and cools.
+- Blood settings page, marks on five kinds of surface, wounds on bodies, hit reactions, a short hold on impact.
+- Frame time, 1920x1080, GTX 1660 Ti: 14.98 ms with 12 stand-ins, 15.28 ms with 24 (worst 45 ms). A later run measured 24 ms, with another Unreal project open and a large download running, so it does not count. To be measured again.
+
+**Known to be wrong in the last build seen:** blood in the air was a blurred red wedge and marks on the ground were smears. Cause: the engine kept only the lowest-quality copy of those pictures. The fix (`never_stream`) is in this commit and compiled at 17:13 but has **not been seen yet**. The same goes for removing the fine red haze and turning down the purple light on the knight's chest.
+
+The ten files in `SourceArt/FX` are not in this commit: the large-file upload was refused. They are made by `Tools/Art/fx/`, so a fresh clone must run those scripts before the import.
+
+One crash on the first frame was seen when every effect was drawn at once at start-up. They are now prepared one at a time, and the next run finished without a crash.
 
 ## Changes since the handoff
 

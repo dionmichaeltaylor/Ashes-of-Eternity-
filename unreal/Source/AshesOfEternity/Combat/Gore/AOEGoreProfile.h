@@ -82,7 +82,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gore")
 	TArray<FAOELimbDefinition> Limbs;
 
-	/** Meat, bone shards and organs thrown when a limb bursts. Empty uses plain shapes. */
+	/** Meat, bone shards and organs thrown when a limb bursts. Empty uses the shared remains. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gore")
 	TArray<TObjectPtr<UStaticMesh>> ChunkMeshes;
 
@@ -90,12 +90,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gore")
 	TObjectPtr<UMaterialInterface> ChunkMaterial;
 
-	/** Blood splashes projected on the ground and walls. Empty uses flat discs. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gore")
-	TArray<TObjectPtr<UMaterialInterface>> BloodDecals;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gore")
-	FLinearColor BloodColour = FLinearColor(0.16f, 0.004f, 0.006f);
+	FLinearColor BloodColour = FLinearColor(0.105f, 0.006f, 0.005f);
 
 	/** A limb bursts instead of being cut when one hit exceeds this share of its MaxDamage. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gore", meta = (ClampMin = "0.1"))

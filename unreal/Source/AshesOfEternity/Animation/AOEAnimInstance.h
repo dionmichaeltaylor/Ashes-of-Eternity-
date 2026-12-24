@@ -46,7 +46,7 @@ struct FAOEHandTarget
 struct FAOEPoseRequest
 {
 	TArray<FAOEMotionLayer, TInlineAllocator<8>> Layers;
-	TArray<FAOEBoneTurn, TInlineAllocator<24>> Turns;
+	TArray<FAOEBoneTurn, TInlineAllocator<32>> Turns;
 	/** Loose pieces: moved and turned from their resting place, in component space. */
 	TArray<TPair<FName, FTransform>, TInlineAllocator<12>> Floating;
 	FAOEHandTarget RightHand;
@@ -97,8 +97,17 @@ public:
 	FName GetActionName() const { return Action.Name; }
 	float GetActionTime() const { return Action.Time; }
 
+	/** Changes the speed of the movement being played: fast into a blow, slow out of it. */
+	void SetActionRate(float Rate) { Action.Rate = Rate; }
+
 	/** A shove that the body absorbs and springs back from. Direction is in world space. */
 	void Jolt(const FVector& WorldDirection, float Strength);
+
+	/**
+	 * Being hurt, in two beats: the struck part is knocked away, then the body folds over the wound and
+	 * comes back up slowly. Bone is what was hit; none means the chest. Force runs from 0 to 1.
+	 */
+	void Flinch(FName Bone, const FVector& WorldDirection, float Force);
 
 	/** Set each frame by whoever owns the hands. */
 	void SetHands(const FAOEHandTarget& Right, const FAOEHandTarget& Left) { RightHand = Right; LeftHand = Left; }
@@ -155,6 +164,18 @@ private:
 	FAOEHandTarget LeftHand;
 	float SpineTwist = 0.f;
 	float SpineLean = 0.f;
+
+	enum EPart { Head, LeftArm, RightArm, Legs, Parts };
+	/** Loose joints: each part swings on its own spring, forwards and sideways. */
+	FVector2f PartSway[Parts] = {};
+	FVector2f PartVelocity[Parts] = {};
+	float Wring = 0.f;
+	float WringVelocity = 0.f;
+	/** Seconds since the last wound, how deep the fold is, and which way: 1 forwards, -1 arched back. */
+	float SinceHurt = 10.f;
+	float Fold = 0.f;
+	float FoldNow = 0.f;
+	float FoldWay = 1.f;
 
 	float Life = 0.f;
 	float Phase = 0.f;

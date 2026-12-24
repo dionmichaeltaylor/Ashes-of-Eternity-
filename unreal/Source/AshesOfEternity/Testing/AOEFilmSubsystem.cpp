@@ -2,6 +2,7 @@
 
 #include "Characters/AOECharacter.h"
 #include "Characters/AOEIsometricCamera.h"
+#include "Combat/Gore/AOEGoreSubsystem.h"
 #include "Core/AOEInputConfig.h"
 #include "Core/AOEPlayerController.h"
 #include "Core/AshesOfEternity.h"
@@ -14,7 +15,9 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "EnhancedInputSubsystems.h"
+#include "FX/AOEMarksSubsystem.h"
 #include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
 #include "ImageUtils.h"
 #include "InputAction.h"
@@ -25,6 +28,7 @@
 #include "Misc/Paths.h"
 #include "Testing/AOEBenchmarkSubsystem.h"
 #include "UnrealClient.h"
+#include "World/AOESurface.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
 #endif
@@ -34,6 +38,16 @@ namespace
 	constexpr float LongestWalk = 30.f;
 	constexpr float FightSeconds = 30.f;
 	constexpr float MeasureSeconds = 15.f;
+	constexpr float SurfaceSeconds = 3.4f;
+	constexpr float SettingSeconds = 8.f;
+
+	void ForceGore(int32 Level)
+	{
+		if (IConsoleVariable* Variable = IConsoleManager::Get().FindConsoleVariable(TEXT("AOE.Gore")))
+		{
+			Variable->Set(Level, ECVF_SetByConsole);
+		}
+	}
 }
 
 bool UAOEFilmSubsystem::ShouldCreateSubsystem(UObject* Outer) const
@@ -225,6 +239,94 @@ void UAOEFilmSubsystem::PlayFight(float DeltaTime)
 	Press(Keys->Dodge, Beat > 2.9f && Beat < 3.0f);
 }
 
+void UAOEFilmSubsystem::ClearCrowd()
+{
+	for (const TWeakObjectPtr<AAOEEnemy>& Enemy : Crowd)
+	{
+		if (Enemy.IsValid())
+		{
+			Enemy->Destroy();
+		}
+	}
+	Crowd.Reset();
+}
+
+void UAOEFilmSubsystem::PlaySurfaces()
+{
+	static const EAOESurface Order[] = { EAOESurface::Stone, EAOESurface::Earth, EAOESurface::Litter, EAOESurface::Water, EAOESurface::Wood };
+	UAOEGoreSubsystem* Gore = GetWorld()->GetSubsystem<UAOEGoreSubsystem>();
+	const int32 Now = FMath::FloorToInt32(StepTime / SurfaceSeconds);
+	if (Now != Shown && Now < UE_ARRAY_COUNT(Order))
+	{
+		Shown = Now;
+		Blows = 0;
+		TActorIterator<AAOESurfaceMap> Map(GetWorld());
+		FVector Spot = Arena;
+		if (Order[Now] == EAOESurface::Wood)
+		{
+			// The front of the cottage: a wall to run down.
+			Spot = Stops.IsValidIndex(1) ? Stops[1] + FVector(80.0, 30.0, 0.0) : Arena;
+		}
+		else if (Map)
+		{
+			Map->FindPatch(Order[Now], Arena, Spot);
+		}
+		FHitResult Floor;
+		if (GetWorld()->LineTraceSingleByObjectType(Floor, Spot + FVector(0.0, 0.0, 250.0), Spot - FVector(0.0, 0.0, 400.0), FCollisionObjectQueryParams(ECC_WorldStatic)))
+		{
+			Spot = Floor.ImpactPoint;
+		}
+		Patch = Spot;
+		// He stands to the left of it and looks at it.
+		const FVector Aside = FRotator(0.0, Knight->GetCamera()->GetGroundYaw(), 0.0).RotateVector(FVector(0.0, -150.0, 0.0));
+		Knight->TeleportTo(Spot + Aside + FVector(0.0, 0.0, 110.0), (-Aside).Rotation(), false, true);
+		Knight->GetCamera()->SetZoom(1300.f);
+		Knight->GetCamera()->Snap();
+		Player->ScriptedCursor.Reset();
+		UE_LOG(LogAOE, Display, TEXT("Film: surface %d at %s"), static_cast<int32>(Order[Now]), *Spot.ToCompactString());
+	}
+	const float Into = StepTime - Shown * SurfaceSeconds;
+	if (Gore && Blows < 4 && Into > 0.5f + 0.32f * Blows)
+	{
+		const FVector Aside = FRotator(0.0, Knight->GetCamera()->GetGroundYaw(), 0.0).RotateVector(FVector(0.25, 1.0, 0.0));
+		if (Order[Shown] == EAOESurface::Wood)
+		{
+			Gore->Wound(nullptr, Patch + FVector(35.0 * Blows, 40.0, 120.0), FVector(0.1, 1.0, 0.15), 0.8f);
+		}
+		else
+		{
+			Gore->Wound(nullptr, Patch - Aside * 40.0 + FVector(0.0, 0.0, 105.0), Aside + FVector(0.0, 0.0, -0.1), 0.35f + 0.18f * Blows);
+			if (Blows == 3)
+			{
+				Gore->Pool(Patch + Aside * 90.0, 60.f);
+			}
+		}
+		++Blows;
+	}
+}
+
+void UAOEFilmSubsystem::PlaySettings(float DeltaTime)
+{
+	const int32 Now = FMath::FloorToInt32(StepTime / SettingSeconds);
+	if (Now != Shown && Now < 3)
+	{
+		Shown = Now;
+		ForceGore(2 - Now);
+		GetWorld()->GetSubsystem<UAOEMarksSubsystem>()->ClearBlood();
+		ClearCrowd();
+		Knight->TeleportTo(Arena + FVector(-160.0, 0.0, 40.0), FRotator::ZeroRotator, false, true);
+		Knight->GetCamera()->SetZoom(1450.f);
+		Knight->GetCamera()->Snap();
+		Summon(3, false);
+	}
+	const AAOEEnemy* Enemy = Nearest();
+	PointAt(Enemy ? Enemy->GetAimPoint() : Arena + FVector(400.0, 0.0, 0.0), DeltaTime);
+	const float Into = StepTime - Shown * SettingSeconds;
+	const bool bCharge = Into > 3.4f && Into < 4.6f;
+	Press(Player->GetInputConfig()->ChargedAttack, bCharge);
+	Press(Player->GetInputConfig()->Attack, Enemy && !bCharge && Into > 0.6f);
+}
+
 void UAOEFilmSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
@@ -272,7 +374,15 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 	{
 	case EStep::Walk:
 	case EStep::Fight:
-		Step == EStep::Walk ? PlayWalk(DeltaTime) : PlayFight(DeltaTime);
+	case EStep::Surfaces:
+	case EStep::Settings:
+		switch (Step)
+		{
+		case EStep::Walk: PlayWalk(DeltaTime); break;
+		case EStep::Fight: PlayFight(DeltaTime); break;
+		case EStep::Surfaces: PlaySurfaces(); break;
+		default: PlaySettings(DeltaTime); break;
+		}
 		Record();
 		FScreenshotRequest::RequestScreenshot(FString(TEXT("film")), false, false);
 		if (Step == EStep::Walk && (StepTime > LongestWalk || NextStop >= Stops.Num()))
@@ -284,23 +394,34 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 		else if (Step == EStep::Fight && StepTime > FightSeconds)
 		{
 			UE_LOG(LogAOE, Display, TEXT("Film: fight, %d pictures"), Pictures);
+			ClearCrowd();
+			GetWorld()->GetSubsystem<UAOEMarksSubsystem>()->ClearBlood();
+			OpenFilm(TEXT("surfaces"));
+			Shown = INDEX_NONE;
+			Go(EStep::Surfaces);
+		}
+		else if (Step == EStep::Surfaces && StepTime >= SurfaceSeconds * 5.f - 0.05f)
+		{
+			OpenFilm(TEXT("settings"));
+			Shown = INDEX_NONE;
+			Go(EStep::Settings);
+		}
+		else if (Step == EStep::Settings && StepTime >= SettingSeconds * 3.f - 0.05f)
+		{
 			Film.Reset();
 			FFileHelper::SaveStringToFile(Notes, *(Folder() / TEXT("camera.csv")));
 			FApp::SetUseFixedTimeStep(false);
-			for (const TWeakObjectPtr<AAOEEnemy>& Enemy : Crowd)
-			{
-				if (Enemy.IsValid())
-				{
-					Enemy->Destroy();
-				}
-			}
+			ForceGore(2);
+			ClearCrowd();
+			Knight->GetCamera()->SetZoom(1850.f);
 			Summon(12, false);
-			GetWorld()->GetSubsystem<UAOEBenchmarkSubsystem>()->Start(MeasureSeconds, TEXT("lane fight, 12 stand-ins"));
+			GetWorld()->GetSubsystem<UAOEBenchmarkSubsystem>()->Start(MeasureSeconds, TEXT("lane fight, 12 stand-ins, full gore"));
 			Began = FPlatformTime::Seconds();
 			Go(EStep::Measure);
 		}
 		break;
 	case EStep::Measure:
+	case EStep::MeasureMore:
 		if (const AAOEEnemy* Enemy = Nearest())
 		{
 			PointAt(Enemy->GetAimPoint(), DeltaTime);
@@ -308,6 +429,15 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 		Press(Player->GetInputConfig()->Attack, true);
 		if (FPlatformTime::Seconds() - Began > MeasureSeconds + 4.0)
 		{
+			if (Step == EStep::Measure)
+			{
+				ClearCrowd();
+				Summon(24, false);
+				GetWorld()->GetSubsystem<UAOEBenchmarkSubsystem>()->Start(MeasureSeconds, TEXT("lane fight, 24 stand-ins, full gore"));
+				Began = FPlatformTime::Seconds();
+				Go(EStep::MeasureMore);
+				break;
+			}
 			Go(EStep::Done);
 			UE_LOG(LogAOE, Display, TEXT("Film: finished"));
 			UKismetSystemLibrary::QuitGame(this, Player.Get(), EQuitPreference::Quit, false);

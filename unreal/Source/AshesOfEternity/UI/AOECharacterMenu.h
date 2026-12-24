@@ -29,7 +29,7 @@ public:
 	void MovePage(int32 Step);
 	void MoveRow(int32 Step, const UAOEProgressionComponent& Progression);
 
-	/** Picks a class, spends an attribute point or buys a perk, depending on the page. */
+	/** Picks a class, spends an attribute point, buys a perk or changes an option, depending on the page. */
 	bool Confirm(UAOEProgressionComponent& Progression);
 
 	FText GetPageTitle(const UAOEProgressionComponent& Progression) const;
@@ -37,12 +37,13 @@ public:
 	int32 GetSelectedRow() const { return SelectedRow; }
 
 private:
-	/** Class and attributes, then one page per skill, then combined perks. */
+	/** Class and attributes, then one page per skill, then combined perks, then the player's own choices. */
 	static constexpr int32 ClassPage = 0;
 	static constexpr int32 AttributePage = 1;
 	static constexpr int32 FirstSkillPage = 2;
 	static constexpr int32 CombinedPage = FirstSkillPage + static_cast<int32>(EAOESkill::Count);
-	static constexpr int32 PageCount = CombinedPage + 1;
+	static constexpr int32 OptionsPage = CombinedPage + 1;
+	static constexpr int32 PageCount = OptionsPage + 1;
 
 	bool bOpen = false;
 	int32 Page = ClassPage;

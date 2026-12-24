@@ -295,6 +295,48 @@ void UAOEAnimInstance::Jolt(const FVector& WorldDirection, float Strength)
 	}
 }
 
+void UAOEAnimInstance::Flinch(FName Bone, const FVector& WorldDirection, float Force)
+{
+	const USkeletalMeshComponent* Mesh = GetSkelMeshComponent();
+	if (!Mesh)
+	{
+		return;
+	}
+	const float Hard = FMath::Clamp(Force, 0.f, 1.f);
+	const FVector Local = Mesh->GetComponentTransform().InverseTransformVectorNoScale(WorldDirection).GetSafeNormal();
+	Jolt(WorldDirection, 3.5f + 8.f * Hard);
+
+	const FString Name = Bone.ToString();
+	const bool bLeft = Name.EndsWith(TEXT("_l"));
+	int32 Part = INDEX_NONE;
+	if (Name.StartsWith(TEXT("head")) || Name.StartsWith(TEXT("neck")))
+	{
+		Part = Head;
+	}
+	else if (Name.Contains(TEXT("arm")) || Name.StartsWith(TEXT("hand")) || Name.StartsWith(TEXT("clavicle")))
+	{
+		Part = bLeft ? LeftArm : RightArm;
+	}
+	else if (Name.StartsWith(TEXT("thigh")) || Name.StartsWith(TEXT("calf")) || Name.StartsWith(TEXT("foot")))
+	{
+		Part = Legs;
+	}
+	const FVector2f Kick = FVector2f(static_cast<float>(Local.Y), -static_cast<float>(Local.X)) * (5.f + 9.f * Hard);
+	for (int32 Index = 0; Index < Parts; ++Index)
+	{
+		// The struck part takes it all. The rest are dragged along, never quite the same way twice.
+		const float Share = Index == Part ? 1.f : FMath::FRandRange(0.12f, 0.40f);
+		PartVelocity[Index] += Kick * Share;
+	}
+	// A blow on one side turns the whole trunk.
+	const float Side = Part == LeftArm ? 1.f : (Part == RightArm ? -1.f : FMath::FRandRange(-0.6f, 0.6f));
+	WringVelocity += -static_cast<float>(Local.Y) * Side * (3.f + 6.f * Hard);
+
+	SinceHurt = 0.f;
+	Fold = FMath::Max(FoldNow * 0.6f, 0.16f + 0.42f * Hard);
+	FoldWay = Local.Y > 0.25 ? -0.65f : 1.f;
+}
+
 void UAOEAnimInstance::SetFloating(TArrayView<const TPair<FName, FTransform>> Pieces)
 {
 	Pending.Floating.Reset();
@@ -338,6 +380,18 @@ void UAOEAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	SwayVelocity += (Sway * -150.f - SwayVelocity * 13.f) * Step;
 	Sway += SwayVelocity * Step;
 
+	for (int32 Index = 0; Index < Parts; ++Index)
+	{
+		PartVelocity[Index] += (PartSway[Index] * -130.f - PartVelocity[Index] * 10.f) * Step;
+		PartSway[Index] += PartVelocity[Index] * Step;
+	}
+	WringVelocity += (Wring * -95.f - WringVelocity * 10.f) * Step;
+	Wring += WringVelocity * Step;
+	// The fold waits for the knock to pass, holds a moment, and lets go slowly.
+	SinceHurt += Step;
+	const float Wanted = SinceHurt < 0.07f ? 0.f : (SinceHurt < 0.30f ? Fold : 0.f);
+	FoldNow = FMath::FInterpTo(FoldNow, Wanted, Step, Wanted > FoldNow ? 15.f : 3.4f);
+
 	const auto Add = [this](const TCHAR* Bone, const FQuat& Turn) { Pending.Turns.Add({ FName(Bone), Turn }); };
 	Add(TEXT("spine_01"), Twist(SpineTwist * 0.45f) * Bow(SpineLean * 0.55f + LeanForward * 0.65f + Sway.X * 0.55f) * Tip(LeanSide + Sway.Y * 0.55f));
 	Add(TEXT("spine_02"), Twist(SpineTwist * 0.40f) * Bow(SpineLean * 0.55f));
@@ -351,6 +405,23 @@ void UAOEAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		Add(TEXT("pelvis"), Twist(Swing));
 		Add(TEXT("spine_02"), Twist(Swing * -1.9f));
 		Add(TEXT("head"), Twist(Swing * 0.9f));
+	}
+	if (FMath::Abs(FoldNow) > 0.002f || SinceHurt < 1.5f)
+	{
+		const float Bend = FoldNow * FoldWay;
+		Add(TEXT("pelvis"), Bow(Bend * 0.22f) * Twist(Wring * 0.25f));
+		Add(TEXT("spine_01"), Bow(Bend * 0.55f) * Twist(Wring * 0.35f));
+		Add(TEXT("spine_02"), Bow(Bend * 0.50f) * Twist(Wring * 0.40f));
+		Add(TEXT("clavicle_l"), Bow(Bend * 0.30f));
+		Add(TEXT("clavicle_r"), Bow(Bend * 0.30f));
+		Add(TEXT("neck_01"), Bow(PartSway[Head].X * 0.7f + Bend * 0.25f) * Tip(PartSway[Head].Y * 0.7f));
+		Add(TEXT("head"), Bow(PartSway[Head].X * 0.8f + Bend * 0.20f) * Tip(PartSway[Head].Y * 0.8f) * Twist(Wring * -0.6f));
+		Add(TEXT("upperarm_l"), Bow(PartSway[LeftArm].X * 1.1f) * Tip(PartSway[LeftArm].Y * 1.1f));
+		Add(TEXT("lowerarm_l"), Bow(PartSway[LeftArm].X * 0.8f));
+		Add(TEXT("upperarm_r"), Bow(PartSway[RightArm].X * 1.1f) * Tip(PartSway[RightArm].Y * 1.1f));
+		Add(TEXT("lowerarm_r"), Bow(PartSway[RightArm].X * 0.8f));
+		Add(TEXT("thigh_l"), Bow(PartSway[Legs].X * 0.35f));
+		Add(TEXT("thigh_r"), Bow(PartSway[Legs].X * 0.20f));
 	}
 	const float Breath = FMath::Sin(Life * (1.5f + 1.2f * RunAlpha)) * (1.f - 0.5f * Gait);
 	Add(TEXT("spine_02"), Bow(-0.012f * Breath));

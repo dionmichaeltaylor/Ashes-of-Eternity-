@@ -97,6 +97,11 @@ private:
 	void TurnTowards(const FVector& Point, float DegreesPerSecond, float DeltaTime);
 	void Walk(const FVector& Direction, float Speed);
 	void Die(const FAOEHit& Hit);
+	void TickDead(float DeltaTime);
+	/** Time stops for the one that is struck, for a few hundredths of a second. It is what gives a blow weight. */
+	void Hold(float Seconds);
+	/** Opens a wound on the skin itself, which stays there. */
+	void OpenWound(const FVector& Point, FName Bone, float Force);
 	UAOEAnimInstance* GetAnimation() const;
 
 	UFUNCTION()
@@ -123,6 +128,14 @@ private:
 	float Side = 1.f;
 	float FlashLeft = 0.f;
 	bool bLanded = false;
+	bool bPooled = false;
+	double HeldUntil = 0.0;
+	/** Which way it turns as it falls. */
+	float FallYaw = 0.f;
+	int32 NextWound = 0;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<class UMaterialInstanceDynamic>> Skin;
 
 	/** A plain dark post, shown only while the definition has no finished body. */
 	UPROPERTY(Transient)

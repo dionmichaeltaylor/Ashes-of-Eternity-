@@ -91,8 +91,21 @@ AAOECharacter::AAOECharacter()
 	HeroLight->SetAttenuationRadius(900.f);
 	HeroLight->SetSourceRadius(40.f);
 	HeroLight->SetCastShadows(false);
+	HeroLight->SetVolumetricScatteringIntensity(0.f);
 	HeroLight->SetLightingChannels(false, true, false);
-	HeroLight->SetIntensity(13.f);
+	HeroLight->SetIntensity(10.f);
+
+	EdgeLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("EdgeLight"));
+	EdgeLight->SetupAttachment(GetRootComponent());
+	EdgeLight->SetUsingAbsoluteLocation(true);
+	EdgeLight->SetIntensityUnits(ELightUnits::Candelas);
+	EdgeLight->SetLightColor(FLinearColor(0.62f, 0.74f, 1.f));
+	EdgeLight->SetAttenuationRadius(700.f);
+	EdgeLight->SetSourceRadius(60.f);
+	EdgeLight->SetCastShadows(false);
+	EdgeLight->SetVolumetricScatteringIntensity(0.f);
+	EdgeLight->SetLightingChannels(false, true, false);
+	EdgeLight->SetIntensity(9.f);
 }
 
 void AAOECharacter::BeginPlay()
@@ -380,6 +393,7 @@ void AAOECharacter::Tick(float DeltaTime)
 	DodgeWait -= DeltaTime;
 	StaminaPause -= DeltaTime;
 	HeroLight->SetWorldLocation(GetActorLocation() + FRotator(0.0, Camera->GetGroundYaw(), 0.0).RotateVector(FVector(-190.0, -150.0, 270.0)));
+	EdgeLight->SetWorldLocation(GetActorLocation() + FRotator(0.0, Camera->GetGroundYaw(), 0.0).RotateVector(FVector(250.0, 130.0, 190.0)));
 	if (bDead)
 	{
 		return;

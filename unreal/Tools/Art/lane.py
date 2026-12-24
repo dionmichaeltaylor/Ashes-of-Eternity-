@@ -18,10 +18,16 @@ curve = lambda x: .9*np.sin((np.asarray(x)+2)*.16)+.35*np.sin(np.asarray(x)*.41)
 HOUSE = dict(at=np.array([9.6, 6.6, 0]), yaw=-.10, L=7.4, W=5.0)
 def parts(x, y):
     d = np.abs(y-curve(x)+(fbm(x*.9, y*.9, 3)-.5)*1.3); lane = 1-smooth(1.25, 2.2, d); yard = 1-smooth(2.2, 4.2, np.hypot((x-9.2)*.72, y-3.0)+(fbm(x, y, 5)-.5)*2.2); return d, lane, yard
+PUDDLES = [(16.4, -.25, 1.15, .55, .3), (20.6, 1.35, 1.0, .5, -.2), (5.6, .95, 1.1, .42, .25), (11.2, 1.5, .9, .5, .1), (-1.5, -.2, 1.2, .5, .2), (24.6, -.4, 1.3, .5, .3)]
+def puddle(x, y):  # standing water: 1 in the middle, 0 outside an uneven edge
+    q = np.zeros(np.broadcast(x, y).shape)
+    for a, b, l, w, t in PUDDLES: u, v = (x-a)*math.cos(t)+(y-b)*math.sin(t), -(x-a)*math.sin(t)+(y-b)*math.cos(t); q = np.maximum(q, 1-smooth(.62, 1.15, np.hypot(u/l, v/w)+(fbm(x*1.7, y*1.7, 5)-.5)*.9))
+    return q
 def ground(x, y):
     x, y = np.asarray(x, float), np.asarray(y, float); d, lane, yard = parts(x, y); s = y-curve(x); w = np.maximum(lane, yard); z = (fbm(x*.22, y*.22, 1)-.5)*.9+(fbm(x*1.3, y*1.3, 4)-.5)*.14; z = z*(1-.8*w)-.10*lane
     rut = np.exp(-((np.abs(s)-.72)/.17)**2); z -= rut*lane*(.075+.07*noise(x*.7, y*.2, 6)); z += .045*np.exp(-((np.abs(s)-1.05)/.2)**2)*lane+(fbm(x*5, y*5, 2)-.5)*.05
     far = smooth(9, 17, np.hypot((x-11)*.62, y-2)); z += far*2.0*fbm(x*.13, y*.13, 6)+.9*smooth(1.6, 3.4, -s)*fbm(x*.4, y*.3, 7)*.5
+    z = z-.075*puddle(x, y)
     h = HOUSE['at']; f = 1-smooth(3.6, 5.6, np.hypot((x-h[0])*.8, y-h[1])); return z*(1-f)
 # ---- shapes
 class Pile:
@@ -34,7 +40,7 @@ class Pile:
             V, C = np.concatenate(V), np.concatenate(C); V = V*[1, -1, 1]; F = [f[::-1] for f in F]; me = bpy.data.meshes.new(f'{s.name}_{m}'); me.from_pydata(V, [], F); uv = me.uv_layers.new(name='UVMap'); fu = []; k = 0
             for f in F: fu += U[k:k+len(f)][::-1]; k += len(f)
             uv.data.foreach_set('uv', np.array(fu, np.float32).ravel()); me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', C.astype(np.float32).ravel()); me.materials.append(material(m)); o = bpy.data.objects.new(me.name, me); S.collection.objects.link(o); me.polygons.foreach_set('use_smooth', [True]*len(F))
-            if m not in ('Ground', 'Grass', 'Leaf', 'Bark'): bpy.context.view_layer.objects.active = o; me.set_sharp_from_angle(angle=math.radians(38))
+            if m not in ('Ground', 'Grass', 'Leaf', 'Bark', 'Fern', 'Herb'): bpy.context.view_layer.objects.active = o; me.set_sharp_from_angle(angle=math.radians(38))
             obs.append(o)
         return obs
 def box(P, mat, c, size, R_=np.eye(3), seg=1, wob=0., bev=.12, moss=0., rnd=None, scale=1., along=0, shade=1.):
@@ -101,6 +107,7 @@ def material(name):
         for k in t: q = N.new('ShaderNodeSeparateColor'); L.new(t[k][2].outputs[0], q.inputs[0]); h[k] = q.outputs[1]
         w1 = math_('MULTIPLY', math_('ADD', math_('SUBTRACT', math_('MULTIPLY', sp.outputs[0], 1.7), .35), math_('MULTIPLY', math_('SUBTRACT', h['mud'], h['litter']), .8)), 3.); w1 = math_('MINIMUM', math_('MAXIMUM', w1, 0.), 1.); w2 = math_('MULTIPLY', math_('SUBTRACT', math_('ADD', math_('MULTIPLY', sp.outputs[1], 1.5), math_('MULTIPLY', h['cobble'], .7)), .95), 4.); w2 = math_('MINIMUM', math_('MAXIMUM', w2, 0.), 1.)
         c = mix('MIX', w2, mix('MIX', w1, t['litter'][0].outputs[0], t['mud'][0].outputs[0]), t['cobble'][0].outputs[0]); n = mix('MIX', w2, mix('MIX', w1, t['litter'][1].outputs[0], t['mud'][1].outputs[0]), t['cobble'][1].outputs[0]); wet = math_('MINIMUM', math_('MAXIMUM', math_('MULTIPLY', math_('SUBTRACT', math_('MULTIPLY', sp.outputs[2], 1.3), math_('MULTIPLY', h['mud'], .8)), 2.5), 0.), 1.); c = mix('MULTIPLY', wet, c, (.42, .42, .45, 1)); L.new(c, b.inputs['Base Color']); L.new(math_('SUBTRACT', .92, math_('MULTIPLY', wet, .78)), b.inputs['Roughness']); nm = N.new('ShaderNodeNormalMap'); sep = N.new('ShaderNodeSeparateColor'); L.new(n, sep.inputs[0]); com = N.new('ShaderNodeCombineColor'); L.new(sep.outputs[0], com.inputs[0]); L.new(sep.outputs[2], com.inputs[2]); L.new(math_('SUBTRACT', 1., sep.outputs[1]), com.inputs[1]); L.new(com.outputs[0], nm.inputs[1]); nm.inputs[0].default_value = 1.; L.new(nm.outputs[0], b.inputs['Normal']); return m
+    if name in ('Fern', 'Herb'): a_, b_ = {'Fern': ((.13, .05, .018, 1), (.26, .13, .045, 1)), 'Herb': ((.035, .055, .018, 1), (.12, .14, .045, 1))}[name]; L.new(mix('MIX', sp.outputs[0], (.02, .017, .009, 1), mix('MIX', sp.outputs[1], a_, b_)), b.inputs['Base Color']); return m
     if name == 'Grass': rmp = mix('MIX', sp.outputs[1], (.10, .085, .035, 1), (.30, .23, .11, 1)); L.new(mix('MULTIPLY', 1., rmp, vc.outputs[0]) if 0 else mix('MIX', sp.outputs[0], (.035, .028, .015, 1), rmp), b.inputs['Base Color']); return m
     if name == 'Leaf': t = img('Leaf', uv.outputs[0]); h = N.new('ShaderNodeHueSaturation'); h.inputs[1].default_value = .1; L.new(t.outputs[0], h.inputs['Color']); L.new(mix('MULTIPLY', 1., h.outputs[0], mix('MIX', sp.outputs[1], (2.4, .75, .22, 1), (2.6, 1.6, .7, 1))), b.inputs['Base Color']); L.new(t.outputs[1], b.inputs['Alpha']); return m
     if name in ('Cloth', 'Iron', 'Wax'): b.inputs['Base Color'].default_value = {'Cloth': (.055, .012, .012, 1), 'Iron': (.035, .032, .030, 1), 'Wax': (.6, .5, .35, 1)}[name]; b.inputs['Roughness'].default_value = .6; return m
@@ -263,8 +270,45 @@ def props():
     return P.done()
 def terrain():
     P = Pile('Ground'); nx, ny = 460, 380; x, y = np.meshgrid(np.linspace(-16, 38, nx+1), np.linspace(-20, 25, ny+1)); z = ground(x, y); d, lane, yard = parts(x, y); s = y-curve(x); V = np.c_[x.ravel(), y.ravel(), z.ravel()]; F = [(j*(nx+1)+i, j*(nx+1)+i+1, (j+1)*(nx+1)+i+1, (j+1)*(nx+1)+i) for j in range(ny) for i in range(nx)]; U = V[np.array(F).ravel()][:, :2]
-    mud = np.clip(np.maximum(lane, yard*.9)-.35*np.exp(-(s/.28)**2)*lane*fbm(x*.9, y*.9, 2)*1.6, 0, 1); cob = np.clip(1.5*yard*smooth(.40, .62, fbm(x*.33+4, y*.33, 1))+.95*lane*smooth(.50, .66, fbm(x*.27+9, y*.35, 0)), 0, 1); wet = np.clip(np.exp(-((np.abs(s)-.72)/.24)**2)*lane*smooth(.35, .6, noise(x*.5, y*.15, 3))*1.2+.35*lane+.2*yard*smooth(.5, .7, fbm(x*.6, y*.6, 6)), 0, 1)
+    mud = np.clip(np.maximum(lane, yard*.9)-.35*np.exp(-(s/.28)**2)*lane*fbm(x*.9, y*.9, 2)*1.6, 0, 1); cob = np.clip(1.5*yard*smooth(.40, .62, fbm(x*.33+4, y*.33, 1))+.95*lane*smooth(.50, .66, fbm(x*.27+9, y*.35, 0)), 0, 1); wet = np.clip(np.exp(-((np.abs(s)-.72)/.24)**2)*lane*smooth(.35, .6, noise(x*.5, y*.15, 3))*1.2+.35*lane+.2*yard*smooth(.5, .7, fbm(x*.6, y*.6, 6)), 0, .78); wet = np.maximum(wet, puddle(x, y)); mud = np.maximum(mud, puddle(x, y)*.8); cob = cob*(1-.55*puddle(x, y)); surface_map(mud, cob, x, y)
     P.add('Ground', V, F, U, wet.ravel(), 0., mud.ravel()); P.b['Ground'][3][0][:, 1] = cob.ravel(); return P.done()
+def surface_map(mud, cob, x, y):
+    """What the ground is made of, every 20 cm, for blood, fire and feet: 0 earth, 1 leaves, 2 stone, 4 water."""
+    step = 2; w = puddle(x, y); lit = mud*1.7-.35 < .42; k = np.where(lit, 1, 0); k = np.where(cob*1.5+.35-.95 > .12, 2, k); k = np.where(w > .55, 4, k); X0, Y0, D, NX, NY = -14., -18., .2, 250, 205; gx, gy = np.meshgrid(X0+(np.arange(NX)+.5)*D, Y0+(np.arange(NY)+.5)*D); i = np.clip(((gx+16)/54*(x.shape[1]-1)).round().astype(int), 0, x.shape[1]-1); j = np.clip(((gy+20)/45*(x.shape[0]-1)).round().astype(int), 0, x.shape[0]-1)
+    PLACE['surface'] = dict(corner=[X0*100, Y0*100], square=D*100, columns=NX, squares=''.join(map(str, k[j, i].ravel())))
+def fern(name, seed, n=9, L0=.62):
+    global R; keep, R = R, np.random.default_rng(seed); P = Pile(name)
+    for i in range(n):
+        a = i*6.283/n+R.normal()*.3; L = L0*R.uniform(.65, 1.15); up = R.uniform(.45, 1.0); m = 11; t = np.linspace(0, 1, m); d = np.array([math.cos(a), math.sin(a)]); s_ = np.array([-d[1], d[0]]); r = L*t*(1-.12*t); z = L*up*(1.25*t-1.15*t*t)+.02; rnd = R.random(); wilt = R.uniform(0, .5)
+        for k in range(1, m):
+            w = L*.30*math.sin(min(1., (1.08-t[k])*1.25)*1.57)*R.uniform(.8, 1.1); wide = L/m*.44; c = np.array([*(d*r[k]), z[k]])
+            for q in (-1, 1): e = c+np.array([*(s_*q*w+d*w*.35), -w*(.25+wilt)]); f = np.array([*(d*wide), 0]); mid = (c+e)/2+[0, 0, w*.10]; V = [c-f*.7, c+f*.7, mid+f, mid-f, e]; F = [(0, 1, 2, 3), (3, 2, 4)]; h = float(np.clip(.35+.65*t[k], 0, 1)); P.add('Fern', V, F, [(0, 0)]*7, 0, float(np.clip(rnd+R.normal()*.12, 0, 1)), np.array([h*.75, h*.75, h, h, h]))
+    R = keep; return P.done()
+def herb(name, seed, n=30):
+    global R; keep, R = R, np.random.default_rng(seed); P = Pile(name)
+    for i in range(n):
+        a, r = R.uniform(0, 6.283), abs(R.normal())*.13; L = R.uniform(.035, .075); b = R.uniform(0, 6.283); d = np.array([math.cos(b), math.sin(b)]); s_ = np.array([-d[1], d[0]])*L*.42; z = R.uniform(.025, .11)*max(.35, 1-r*2.2); tilt = R.uniform(-.2, .75)*L; c = np.array([math.cos(a)*r, math.sin(a)*r]); V = [(*c, z), (*(c+d*L*.45+s_), z+tilt*.6+L*.10), (*(c+d*L*.5), z+tilt*.45), (*(c+d*L*.45-s_), z+tilt*.6+L*.10), (*(c+d*L*1.05), z+tilt*.55)]; h = .45+.55*min(1, z/.09); P.add('Herb', V, [(0, 2, 1), (0, 3, 2), (1, 2, 4), (2, 3, 4)], [(0, 0)]*12, 0, R.random(), np.array([h*.45, h, h*.7, h, h]))
+    R = keep; return P.done()
+def bramble(name, seed):
+    global R; keep, R = R, np.random.default_rng(seed); P = Pile(name)
+    for i in range(9):
+        a = R.uniform(0, 6.283); L = R.uniform(.6, 1.35); t = np.linspace(0, 1, 8); b = a+R.normal()*.8*t; x = np.cumsum(np.cos(b))*L/8; y = np.cumsum(np.sin(b))*L/8; z = L*.62*np.sin(t*2.5)*R.uniform(.5, 1)+.01; pts = np.c_[x, y, z]; tube(P, 'Bark', pts, .009*(1.25-t), 4, rnd=.2, scale=2)
+        for k in range(1, 8):
+            for q in range(2):
+                if R.random() < .35: continue
+                l = R.uniform(.04, .075); w = R.uniform(0, 6.283); d = np.array([math.cos(w), math.sin(w), R.uniform(-.6, .3)])*l; s_ = np.array([-d[1], d[0], 0])*.42; p = pts[k]; P.add('Herb', [p, p+d*.5+s_, p+d*.5-[0, 0, l*.1], p+d*.5-s_, p+d*1.1], [(0, 2, 1), (0, 3, 2), (1, 2, 4), (2, 3, 4)], [(0, 0)]*12, 0, R.random()**.5, np.full(5, .9))
+    R = keep; return P.done()
+def twigs(name, seed):
+    global R; keep, R = R, np.random.default_rng(seed); P = Pile(name)
+    for i in range(8): L = R.uniform(.12, .62); a = R.uniform(0, 6.283); t = np.linspace(0, 1, 5); b = a+np.cumsum(R.normal(size=5)*.22); c = np.c_[np.cumsum(np.cos(b)), np.cumsum(np.sin(b))]*L/5+R.normal(size=2)*.22; r = L*.016+.003; tube(P, 'Bark', np.c_[c, np.full(5, r*1.1+R.uniform(0, .02))+t*R.uniform(0, .05)], r*(1.1-.6*t), 4, moss=.3*R.random(), scale=2)
+    R = keep; return P.done()
+def log(name, seed):
+    global R; keep, R = R, np.random.default_rng(seed); P = Pile(name); t = np.linspace(-1, 1, 12); pts = np.c_[t*1.65, .10*np.sin(t*2.1), .20+.03*np.sin(t*5)]; rad = .23*(1-.16*t)*(1+R.normal(size=12)*.035); tube(P, 'Bark', pts, rad, 14, moss=.85, rnd=.3, scale=1)
+    for sg in (0, -1): c = pts[sg]; a = np.linspace(0, 2*PI, 14, endpoint=False); V = [c+np.array([.05*R.normal(), math.cos(q)*rad[sg]*.97, math.sin(q)*rad[sg]*.97]) for q in a]+[c+[(.14 if sg == 0 else -.14), 0, 0]]; F = [((i+1) % 14, i, 14) if sg == 0 else (i, (i+1) % 14, 14) for i in range(14)]; P.add('Timber', V, F, [(V[i][1]*2, V[i][2]*2) for f in F for i in f], 0, .1, np.r_[np.full(14, .9), .25])
+    for x, a in ((-.7, .9), (.35, -.7), (.9, .4)): d = np.array([.35, math.sin(a), math.cos(a)]); p = np.array([x, 0, .25]); L = R.uniform(.25, .75); tube(P, 'Bark', [p, p+d*L*.5, p+d*L+[0, 0, .05]], [.07, .05, .028], 6, moss=.4)
+    for i in range(16):  # shelves of fungus
+        x = R.uniform(-1.3, 1.2); q = R.uniform(.5, 1.5)*(1 if R.random() < .5 else -1); c = np.array([x, math.sin(q)*.225, .20+math.cos(q)*.225]); r = R.uniform(.03, .08); a = np.linspace(-1.5, 1.5, 7)+(PI/2 if q > 0 else -PI/2); V = [c]+[c+np.array([math.cos(u)*r, math.sin(u)*r, .012]) for u in a]+[c+np.array([math.cos(u)*r*.9, math.sin(u)*r*.9, -.012]) for u in a]; F = [(0, k, k+1) for k in range(1, 7)]+[(k, k+7, k+8, k+1) for k in range(1, 7)]; P.add('Plaster', V, F, [(0, 0)]*(18+24), 0, .4, np.r_[.5, np.full(7, .85), np.full(7, .4)])
+    R = keep; return P.done()
 def tree(name, seed, h=8., lean=.1):
     global R; keep, R = R, np.random.default_rng(seed); P = Pile(name)
     def grow(p, d, r, ln, lv):
@@ -296,7 +340,15 @@ def scatter():
         for i in np.nonzero((R.random(n) < f) & ~inside)[0]: L.append((round(float(X[i]), 3), round(float(Y[i]), 3), round(float(z[i]+zoff), 3), round(float(R.uniform(0, 6.283)), 3), round(float(R.uniform(*s)), 3)))
     edge = lambda w: np.exp(-((w-.25)/.22)**2)
     lay('SM_L_GrassA', 26000, lambda X, Y, w, d: (1-smooth(.12, .5, w))*np.clip(fbm(X*.35, Y*.35, 2)*2.6-.75, .04, 1)*.75, -.01, (.7, 1.35)); lay('SM_L_GrassB', 15000, lambda X, Y, w, d: (1-smooth(.1, .4, w))*np.clip(fbm(X*.30+7, Y*.30, 5)*3.2-1.25, .0, 1)*.8, -.01, (.8, 1.5)); lay('SM_L_GrassC', 9000, lambda X, Y, w, d: (1-smooth(.35, .8, w))*.30+edge(w)*.35, -.01, (.6, 1.2))
-    lay('SM_L_LeafDrift', 3600, lambda X, Y, w, d: .35+.5*(fbm(X*.5, Y*.5, 3) > .55), 0, (.8, 1.3))
+    lay('SM_L_GrassC', 9000, lambda X, Y, w, d: (1-smooth(.25, .6, w))*np.clip(fbm(X*.5+3, Y*.5, 7)*2.4-.7, 0, 1), -.01, (.8, 1.5))
+    trunks = [(1.5, 6.8), (-5, 5.5), (5.2, -6.2), (-3.5, -6.5), (13.5, -6.), (20.5, -5.2), (25, 7.5), (15.3, 10.8), (4.5, 12.5), (22, 12.)]
+    def shade(X, Y): return np.max([np.exp(-((X-a)**2+(Y-b)**2)/5.) for a, b in trunks], axis=0)
+    lay('SM_L_Fern', 5200, lambda X, Y, w, d: (1-smooth(.02, .22, w))*np.clip(.75*shade(X, Y)+np.clip(fbm(X*.42+11, Y*.42, 1)*3.4-1.65, 0, .55), 0, .8)*.55, -.01, (.7, 1.3))
+    lay('SM_L_Herb', 13000, lambda X, Y, w, d: (1-smooth(.30, .75, w))*np.clip(fbm(X*.6+2, Y*.6, 4)*3.0-1.05, .02, 1)*.62+edge(w)*.16, 0, (.7, 1.5))
+    lay('SM_L_Bramble', 1500, lambda X, Y, w, d: (1-smooth(.02, .12, w))*np.clip(fbm(X*.25+20, Y*.25, 3)*4-2.15, 0, 1)*.32, -.02, (.7, 1.3))
+    lay('SM_L_Twigs', 1500, lambda X, Y, w, d: .12+.42*shade(X, Y)+.10*edge(w), 0, (.8, 1.5))
+    for x, y, a, s_ in ((1.6, -4.3, .5, 1.), (18.6, 6.4, 2.3, 1.1), (23.5, -3.4, -.35, .95), (-4.2, 3.9, 1.2, .85)): SCATTER.setdefault('SM_L_Log', []).append((x, y, round(G(x, y)-.03, 3), a, s_)); SOLID.append((x, y, G(x, y)+.2, 3.2*s_, .5, .7, a))
+    lay('SM_L_LeafDrift', 4200, lambda X, Y, w, d: .35+.5*(fbm(X*.5, Y*.5, 3) > .55), 0, (.8, 1.3))
     lay('SM_L_StoneA', 900, lambda X, Y, w, d: .25*edge(w)+.05, -.02, (.4, 1.4)); lay('SM_L_StoneB', 900, lambda X, Y, w, d: .25*edge(w)+.05, -.02, (.4, 1.3)); lay('SM_L_StoneC', 500, lambda X, Y, w, d: .10*edge(w)+.03, -.05, (.5, 2.0))
     T_ = [(1.5, 6.8, 0), (-5, 5.5, 1), (5.2, -6.2, 2), (-3.5, -6.5, 0), (13.5, -6.0, 1), (20.5, -5.2, 0), (25, 7.5, 2), (15.3, 10.8, 1), (4.5, 12.5, 2), (22, 12, 0), (-8, 11, 2), (28, -3.8, 1), (10, -11, 0), (0, -11.5, 1), (18.5, -11, 2), (29, 13, 1), (31, 3.5, 0), (10, 15.5, 0), (-10, -3.8, 2)]
     for x, y, k in T_: SCATTER.setdefault('SM_L_Tree'+'ABC'[k], []).append((x, y, round(G(x, y), 3), round(float(R.uniform(0, 6.28)), 3), round(float(R.uniform(.85, 1.2)), 3))); SOLID.append((x, y, G(x, y)+1.5, .6, .6, 3.4, 0))
@@ -305,6 +357,7 @@ def build():
     for n, s, c, h, k in (('SM_L_GrassA', 1, 95, .34, 'fine'), ('SM_L_GrassB', 2, 70, .55, 'wild'), ('SM_L_GrassC', 3, 45, .17, 'fine')): kit[n] = join(clump(n, s, c, h, k), n)
     for n, s, h in (('SM_L_TreeA', 11, 8.5), ('SM_L_TreeB', 23, 7.2), ('SM_L_TreeC', 38, 9.5)): kit[n] = join(tree(n, s, h), n)
     for n, z in (('SM_L_StoneA', (.24, .19, .13)), ('SM_L_StoneB', (.16, .13, .09)), ('SM_L_StoneC', (.52, .40, .30))): P = Pile(n); rock(P, (0, 0, z[2]*.28), z, .38, rot(0), 3 if n[-1] == 'C' else 2, moss=.5 if n[-1] == 'C' else .2, rnd=.6); kit[n] = join(P.done(), n)
+    for n, f in (('SM_L_Fern', lambda n: fern(n, 5)), ('SM_L_Herb', lambda n: herb(n, 6)), ('SM_L_Bramble', lambda n: bramble(n, 7)), ('SM_L_Twigs', lambda n: twigs(n, 8)), ('SM_L_Log', lambda n: log(n, 9))): kit[n] = join(f(n), n)
     kit['SM_L_LeafDrift'] = join(litter_leaf(), 'SM_L_LeafDrift'); one = {'SM_L_Cottage': join(cottage(), 'SM_L_Cottage'), 'SM_L_Props': join(props(), 'SM_L_Props'), 'SM_L_Ground': terrain()[0]}; one['SM_L_Ground'].name = 'SM_L_Ground'; scatter(); return kit, one
 if __name__ == '__main__':
     kit, one = build(); tri = lambda o: sum(len(p.vertices)-2 for p in o.data.polygons); print({n: tri(o) for n, o in {**kit, **one}.items()}); print({n: len(v) for n, v in SCATTER.items()}, 'scattered triangles', sum(tri(kit[n])*len(v) for n, v in SCATTER.items()))
@@ -336,5 +389,5 @@ if __name__ == '__main__':
         for n, o in {**kit, **one}.items(): centimetres(None, o); fbx([o], OUT+n+'.fbx')
         for f in os.listdir(TEX): shutil.copy(TEX+f, OUT+'Textures/'+f)
         cm = lambda p: [round(float(v)*100, 1) for v in p[:3]]; st = (-3., float(curve(-3.)))
-        json.dump(dict(meshes=list(one), kit=list(kit), start=cm((*st, G(*st))), lights=[cm(l)+[l[3]] for l in LIGHTS], smoke=cm(PLACE['smoke']), solid=[cm(q)+[round(float(v)*100, 1) for v in q[3:6]]+[round(math.degrees(q[6]), 1)] for q in SOLID],
+        json.dump(dict(meshes=list(one), kit=list(kit), start=cm((*st, G(*st))), lights=[cm(l)+[l[3]] for l in LIGHTS], smoke=cm(PLACE['smoke']), surface=PLACE['surface'], solid=[cm(q)+[round(float(v)*100, 1) for v in q[3:6]]+[round(math.degrees(q[6]), 1)] for q in SOLID],
             film=[cm((x, y, G(x, y)+.95)) for x, y in [(3.4, float(curve(3.4))+.5), (8.2, 2.6), (12.2, float(curve(12.2))), (14.6, 1.6), (14.5, 6.0), (13.9, 9.4), (12.2, 9.6), (6.9, 10.1), (12.2, 9.6), (13.9, 9.4), (14.5, 6.0), (14.6, 1.8), (17.5, 1.2)]], arena=cm((17.5, 1.0, G(17.5, 1.0)+.95)), scatter={n: [[round(a*100, 1), round(b*100, 1), round(c*100, 1), round(math.degrees(d), 1), e] for a, b, c, d, e in L] for n, L in SCATTER.items()}), open(OUT+'layout.json', 'w')); print(sorted((f, os.path.getsize(OUT+f)//1000) for f in os.listdir(OUT) if f[-3:] in ('fbx', 'son')))

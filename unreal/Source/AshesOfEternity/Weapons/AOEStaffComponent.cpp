@@ -192,13 +192,13 @@ void UAOEStaffComponent::Release()
 		// The fire lets go of the staff: a tongue forwards, sparks round it, light on everything near.
 		FAOEFxBurst Tongue;
 		Tongue.Kind = EAOEFxKind::Flame;
-		Tongue.Count = 7 + FMath::RoundToInt(10.f * Loaded);
+		Tongue.Count = 3 + FMath::RoundToInt(6.f * Loaded);
 		Tongue.Direction = Direction;
 		Tongue.ConeDegrees = 22.f;
 		Tongue.Speed = 480.f;
 		Tongue.Drag = 5.f;
-		Tongue.SizeStart = 26.f;
-		Tongue.SizeEnd = 62.f + 70.f * Loaded;
+		Tongue.SizeStart = 40.f;
+		Tongue.SizeEnd = 74.f + 60.f * Loaded;
 		Tongue.Life = 0.36f;
 		Fx->Burst(Tip, Tongue);
 		FAOEFxBurst Sparks;
@@ -357,9 +357,10 @@ void UAOEStaffComponent::UpdateFire(float DeltaTime)
 			Lick.Speed = 70.f;
 			Lick.Rise = 90.f;
 			Lick.Radius = 3.f + 5.f * Held;
-			Lick.SizeStart = 15.f + 20.f * Held;
-			Lick.SizeEnd = 9.f + 12.f * Held;
-			Lick.Life = 0.30f + 0.16f * Held;
+			// The flame fills about a third of its picture.
+			Lick.SizeStart = 34.f + 34.f * Held;
+			Lick.SizeEnd = 30.f + 26.f * Held;
+			Lick.Life = 0.42f + 0.16f * Held;
 			Fx->Burst(At, Lick);
 			if (Held > 0.05f)
 			{
@@ -386,10 +387,11 @@ void UAOEStaffComponent::UpdateFire(float DeltaTime)
 
 	if (Glow)
 	{
-		Glow->SetWorldLocation(Tip);
+		// Above the crystal: any closer to him and it burns a gold patch into his breastplate.
+		Glow->SetWorldLocation(Tip + FVector(0.0, 0.0, 60.0));
 		Glow->SetLightColor(Spell->Colour);
 		const float Flicker = 1.f + 0.16f * FMath::Sin(Life * 23.f) + 0.10f * FMath::Sin(Life * 41.f + 1.f);
-		Glow->SetIntensity((4.f + 34.f * Held) * Flicker);
+		Glow->SetIntensity((2.6f + 34.f * Held) * Flicker);
 	}
 	if (Staff)
 	{

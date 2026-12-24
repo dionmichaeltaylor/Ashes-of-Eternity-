@@ -2,6 +2,7 @@
 
 #include "AbilitySystemComponent.h"
 #include "Animation/AOEAnimInstance.h"
+#include "AnimationRuntime.h"
 #include "Animation/AOEMotionSet.h"
 #include "Audio/AOEAudioSubsystem.h"
 #include "Characters/AOEAttributeSet.h"
@@ -20,11 +21,15 @@
 #include "FX/AOEFxSubsystem.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Progression/AOEProgressionComponent.h"
 
 namespace
 {
 	constexpr int32 MaxAttackingAtOnce = 2;
+	constexpr int32 WoundsOnSkin = 4;
+	constexpr float LieSeconds = 14.f;
+	constexpr float SinkSeconds = 2.4f;
 	const FName MotionNames[] = { TEXT("Idle"), TEXT("Walk"), TEXT("Run"), TEXT("Stagger"), TEXT("FallBack"), TEXT("FallForward"), TEXT("GetUp") };
 }
 
@@ -93,6 +98,15 @@ void AAOEEnemy::BeginPlay()
 	AbilitySystem->InitAbilityActorInfo(this, this);
 	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetMaxHealthAttribute(), Definition->Health);
 	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), Definition->Health);
+	for (int32 Index = 0; Index < GetMesh()->GetNumMaterials(); ++Index)
+	{
+		if (UMaterialInstanceDynamic* Own = GetMesh()->CreateAndSetMaterialInstanceDynamic(Index))
+		{
+			Skin.Add(Own);
+		}
+	}
+	// Marks belong on the ground. On a moving body they would slide.
+	GetMesh()->SetReceivesDecals(false);
 	Dismemberment->OnLimbLost.AddUniqueDynamic(this, &AAOEEnemy::HandleLimbLost);
 
 	if (UAOEAnimInstance* Animation = GetAnimation())
@@ -132,6 +146,11 @@ void AAOEEnemy::Enter(EAOEEnemyState NewState)
 void AAOEEnemy::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (HeldUntil > 0.0 && GetWorld()->GetTimeSeconds() >= HeldUntil)
+	{
+		HeldUntil = 0.0;
+		CustomTimeDilation = 1.f;
+	}
 	StateTime += DeltaTime;
 	SinceHurt += DeltaTime;
 	Steady -= DeltaTime;
@@ -150,13 +169,18 @@ void AAOEEnemy::Tick(float DeltaTime)
 	case EAOEEnemyState::WindUp: TickWindUp(DeltaTime); break;
 	case EAOEEnemyState::Strike: TickStrike(DeltaTime); break;
 	case EAOEEnemyState::Stagger:
+		if (UAOEAnimInstance* Animation = GetAnimation())
+		{
+			// Thrown off balance in an instant, and slow to find it again.
+			Animation->SetActionRate(StateTime < 0.16f ? 1.75f : 0.62f);
+		}
 		if (StateTime > 0.62f)
 		{
 			Enter(EAOEEnemyState::Chase);
 			Cooldown = FMath::Max(Cooldown, 0.35f);
 		}
 		break;
-	case EAOEEnemyState::Dead: break;
+	case EAOEEnemyState::Dead: TickDead(DeltaTime); break;
 	}
 }
 
@@ -428,14 +452,14 @@ void AAOEEnemy::TickBurning(float DeltaTime)
 		static const FName Places[] = { TEXT("spine_03"), TEXT("spine_01"), TEXT("lowerarm_l"), TEXT("lowerarm_r"), TEXT("head"), TEXT("thigh_l") };
 		FAOEFxBurst Lick;
 		Lick.Kind = EAOEFxKind::Flame;
-		Lick.Count = 2;
+		Lick.Count = 1;
 		Lick.ConeDegrees = 25.f;
 		Lick.Speed = 110.f;
 		Lick.Rise = 80.f;
 		Lick.Radius = 14.f;
-		Lick.SizeStart = 30.f;
-		Lick.SizeEnd = 46.f;
-		Lick.Life = 0.55f;
+		Lick.SizeStart = 52.f;
+		Lick.SizeEnd = 66.f;
+		Lick.Life = 0.6f;
 		Fx->Burst(StandIn ? GetAimPoint() : GetMesh()->GetBoneLocation(Places[FMath::RandRange(0, UE_ARRAY_COUNT(Places) - 1)]), Lick);
 	}
 	if (IsAlive())
@@ -475,12 +499,17 @@ void AAOEEnemy::ReceiveHit(const FAOEHit& Hit)
 
 	if (UAOEAnimInstance* Animation = GetAnimation())
 	{
-		Animation->Jolt(Hit.Direction, 4.f + FMath::Min(9.f, 40.f * Share));
+		Animation->Flinch(Hit.Bone, Hit.Direction, Hit.bStagger ? 1.f : FMath::Min(1.f, 0.15f + 2.6f * Share));
 	}
 	GetCharacterMovement()->AddImpulse(Hit.Direction.GetSafeNormal2D() * Hit.Push * Definition->PushTaken, true);
 	if (UAOEGoreSubsystem* Gore = GetWorld()->GetSubsystem<UAOEGoreSubsystem>())
 	{
-		Gore->SprayBlood(Dismemberment->GetProfile(), GetAimPoint(), Hit.Direction + FVector(0.0, 0.0, 0.35), 8 + FMath::RoundToInt(22.f * Share), 440.f, 38.f);
+		// Most of it goes on the way the blow was going. From the front, some comes back.
+		const FVector At = Hit.Point.IsNearlyZero() ? GetAimPoint() - Hit.Direction.GetSafeNormal2D() * 14.0 : Hit.Point;
+		const float Force = Hit.bStagger ? 1.f : FMath::Clamp(0.18f + 2.4f * Share, 0.f, 1.f);
+		Gore->Wound(Dismemberment->GetProfile(), At + Hit.Direction.GetSafeNormal() * 12.0, Hit.Direction + FVector(0.0, 0.0, 0.22), Force);
+		OpenWound(At, Hit.Bone, Force);
+		Hold(0.035f + 0.065f * Force);
 	}
 	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
 	{
@@ -505,6 +534,54 @@ void AAOEEnemy::ReceiveHit(const FAOEHit& Hit)
 			// The first half second of a real fall: the step he takes to stay up.
 			Animation->PlayAction(bFromBehind ? TEXT("FallForward") : TEXT("FallBack"), 0.85f, 0.05f, 0.30f, EAOEBodyMask::Full, FMath::Clamp(0.55f + Share, 0.6f, 0.95f), 0.06f);
 		}
+	}
+}
+
+void AAOEEnemy::Hold(float Seconds)
+{
+	HeldUntil = FMath::Max(HeldUntil, GetWorld()->GetTimeSeconds() + Seconds);
+	CustomTimeDilation = 0.04f;
+}
+
+void AAOEEnemy::OpenWound(const FVector& Point, FName Bone, float Force)
+{
+	const USkeletalMesh* Model = GetMesh()->GetSkeletalMeshAsset();
+	if (!Model || Skin.IsEmpty() || UAOEGoreSubsystem::GetGoreLevel() == EAOEGoreLevel::Off)
+	{
+		return;
+	}
+	const FName Nearest = Bone.IsNone() || GetMesh()->GetBoneIndex(Bone) == INDEX_NONE ? GetMesh()->FindClosestBone(Point) : Bone;
+	const int32 Index = Model->GetRefSkeleton().FindBoneIndex(Nearest);
+	if (Index == INDEX_NONE)
+	{
+		return;
+	}
+	// The place on the body as it was modelled, before any movement, so the wound stays where it was made.
+	const FVector Local = GetMesh()->GetSocketTransform(Nearest).InverseTransformPosition(Point);
+	const FVector Modelled = FAnimationRuntime::GetComponentSpaceTransformRefPose(Model->GetRefSkeleton(), Index).TransformPosition(Local.GetClampedToMaxSize(26.0));
+	const FLinearColor Value(static_cast<float>(Modelled.X), static_cast<float>(Modelled.Y), static_cast<float>(Modelled.Z), 6.f + 13.f * Force);
+	const FName Name(*FString::Printf(TEXT("Wound%d"), NextWound));
+	NextWound = (NextWound + 1) % WoundsOnSkin;
+	for (UMaterialInstanceDynamic* Own : Skin)
+	{
+		Own->SetVectorParameterValue(Name, Value);
+	}
+}
+
+void AAOEEnemy::TickDead(float DeltaTime)
+{
+	SetActorRotation(FMath::RInterpTo(GetActorRotation(), FRotator(0.0, FallYaw, 0.0), DeltaTime, 5.f));
+	if (!bPooled && StateTime > 1.25f)
+	{
+		bPooled = true;
+		if (UAOEGoreSubsystem* Gore = GetWorld()->GetSubsystem<UAOEGoreSubsystem>())
+		{
+			Gore->Pool(StandIn ? GetActorLocation() : GetMesh()->GetBoneLocation(TEXT("spine_02")), FMath::FRandRange(62.f, 88.f));
+		}
+	}
+	if (GetLifeSpan() < SinkSeconds)
+	{
+		GetMesh()->AddWorldOffset(FVector(0.0, 0.0, -26.0 * DeltaTime));
 	}
 }
 
@@ -544,5 +621,14 @@ void AAOEEnemy::Die(const FAOEHit& Hit)
 	{
 		Player->GetProgression()->AddXP(Definition->Experience);
 	}
-	SetLifeSpan(14.f);
+	// Turned by the blow as it goes down, so a crowd never falls like dominoes.
+	const FVector Flat = Hit.Direction.GetSafeNormal2D();
+	FallYaw = static_cast<float>(((Flat.IsNearlyZero() ? GetActorForwardVector() : Flat) * (bForwards ? 1.0 : -1.0)).Rotation().Yaw) + FMath::FRandRange(-22.f, 22.f);
+	GetCharacterMovement()->BrakingDecelerationWalking = 620.f;
+	Hold(0.09f);
+	SetLifeSpan(LieSeconds);
+	if (UAOEGoreSubsystem* Gore = GetWorld()->GetSubsystem<UAOEGoreSubsystem>())
+	{
+		Gore->LayDown(this);
+	}
 }

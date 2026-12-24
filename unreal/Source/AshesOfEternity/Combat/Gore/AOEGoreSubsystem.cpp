@@ -2,33 +2,33 @@
 
 #include "Combat/Gore/AOEGoreProfile.h"
 #include "CollisionQueryParams.h"
-#include "Components/DecalComponent.h"
-#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Core/AshesOfEternity.h"
 #include "Engine/HitResult.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "FX/AOEFxSubsystem.h"
+#include "FX/AOEMarksSubsystem.h"
 #include "GameFramework/Actor.h"
-#include "HAL/IConsoleManager.h"
-#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "World/AOESurface.h"
 
 namespace
 {
-	constexpr int32 MaxDrops = 320;
-	constexpr int32 MaxSplats = 220;
-	constexpr int32 MaxDecals = 48;
-	constexpr int32 MaxChunks = 48;
-	constexpr int32 MaxBleeds = 16;
-	constexpr float DropLifetime = 3.f;
-	constexpr float DropDrag = 0.35f;
+	constexpr int32 MaxClots = 60;
+	constexpr int32 MaxChunks = 36;
+	constexpr int32 MaxBleeds = 12;
+	constexpr int32 MaxBodies = 14;
+	constexpr float ClotLifetime = 2.5f;
+	/** Remains lie still for this long, then sink and are put back in the pool. */
+	constexpr float ChunkSeconds = 14.f;
+	constexpr float ChunkSinkSeconds = 1.5f;
 
-	TAutoConsoleVariable<int32> CVarGore(
-		TEXT("AOE.Gore"),
-		2,
-		TEXT("0: limbs come off with no blood. 1: reduced. 2: full."),
-		ECVF_Default);
+	float MarkSeconds(EAOEGoreLevel Level)
+	{
+		return Level == EAOEGoreLevel::Full ? 50.f : 14.f;
+	}
 
 	int32 ScaleCount(int32 Count, EAOEGoreLevel Level)
 	{
@@ -38,7 +38,8 @@ namespace
 
 EAOEGoreLevel UAOEGoreSubsystem::GetGoreLevel()
 {
-	return static_cast<EAOEGoreLevel>(FMath::Clamp(CVarGore.GetValueOnGameThread(), 0, 2));
+	const UAOEGameSettings* Settings = UAOEGameSettings::Get();
+	return Settings ? Settings->GetGoreLevel() : EAOEGoreLevel::Full;
 }
 
 bool UAOEGoreSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
@@ -53,9 +54,9 @@ TStatId UAOEGoreSubsystem::GetStatId() const
 
 void UAOEGoreSubsystem::Deinitialize()
 {
-	Drops.Empty();
-	Splats.Empty();
+	Clots.Empty();
 	Bleeds.Empty();
+	Bodies.Empty();
 	Super::Deinitialize();
 }
 
@@ -65,15 +66,6 @@ bool UAOEGoreSubsystem::EnsureStage()
 	{
 		return true;
 	}
-
-	UStaticMesh* Sphere = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-	UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-	UMaterialInterface* BaseMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-	if (!Sphere || !Cylinder || !BaseMaterial)
-	{
-		return false;
-	}
-
 	FActorSpawnParameters Parameters;
 	Parameters.ObjectFlags |= RF_Transient;
 	Stage = GetWorld()->SpawnActor<AActor>(Parameters);
@@ -81,54 +73,179 @@ bool UAOEGoreSubsystem::EnsureStage()
 	{
 		return false;
 	}
-
 	USceneComponent* Root = NewObject<USceneComponent>(Stage, TEXT("Root"));
 	Stage->SetRootComponent(Root);
 	Root->RegisterComponent();
 
-	BloodMaterial = UMaterialInstanceDynamic::Create(BaseMaterial, this);
-	FallbackChunk = Sphere;
-
-	const auto MakeBatch = [this, Root](UStaticMesh* Mesh)
+	for (int32 Index = 0; Index < 5; ++Index)
 	{
-		UInstancedStaticMeshComponent* Batch = NewObject<UInstancedStaticMeshComponent>(Stage);
-		Batch->SetStaticMesh(Mesh);
-		Batch->SetMaterial(0, BloodMaterial);
-		Batch->SetMobility(EComponentMobility::Movable);
-		Batch->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Batch->SetCastShadow(false);
-		Batch->SetupAttachment(Root);
-		Batch->RegisterComponent();
-		return Batch;
-	};
-	DropMesh = MakeBatch(Sphere);
-	SplatMesh = MakeBatch(Cylinder);
+		const FString Path = FString::Printf(TEXT("/Game/FX/Gore/SM_Remains%d.SM_Remains%d"), Index, Index);
+		if (UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet))
+		{
+			Remains.Add(Mesh);
+		}
+	}
+	Stump = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/FX/Gore/SM_Stump.SM_Stump"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (Remains.IsEmpty())
+	{
+		UE_LOG(LogAOE, Warning, TEXT("No remains to throw. Run Tools/setup_project.py effects."));
+	}
 	return true;
 }
 
-void UAOEGoreSubsystem::SprayBlood(const UAOEGoreProfile* Profile, const FVector& Location, const FVector& Direction, int32 DropCount, float Speed, float ConeDegrees)
+UStaticMesh* UAOEGoreSubsystem::GetStump()
 {
-	const EAOEGoreLevel Level = GetGoreLevel();
-	if (Level == EAOEGoreLevel::Off || !EnsureStage())
+	return EnsureStage() ? Stump.Get() : nullptr;
+}
+
+void UAOEGoreSubsystem::Wound(const UAOEGoreProfile* Profile, const FVector& Location, const FVector& Direction, float Force)
+{
+	UAOEFxSubsystem* Fx = UAOEFxSubsystem::Get(this);
+	if (!Fx)
 	{
 		return;
 	}
+	const FVector Out = Direction.GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
+	const float Hard = FMath::Clamp(Force, 0.f, 1.f);
+	const EAOEGoreLevel Level = GetGoreLevel();
 
-	if (Profile)
+	FAOEFxBurst Haze;
+	Haze.Kind = EAOEFxKind::Smoke;
+	Haze.Direction = Out;
+	Haze.Speed = 130.f + 160.f * Hard;
+	Haze.Drag = 4.5f;
+	if (Level == EAOEGoreLevel::Off)
 	{
-		BloodMaterial->SetVectorParameterValue(TEXT("Color"), Profile->BloodColour);
-		DecalMaterials = Profile->BloodDecals;
+		// Dust knocked off, and nothing else. The blow must still be seen to land.
+		Haze.Count = 4 + FMath::RoundToInt32(4.f * Hard);
+		Haze.ConeDegrees = 45.f;
+		Haze.SizeStart = 14.f;
+		Haze.SizeEnd = 58.f + 40.f * Hard;
+		Haze.Life = 0.75f;
+		Haze.Rise = -40.f;
+		Haze.Colour = FLinearColor(0.16f, 0.145f, 0.125f, 0.42f);
+		Fx->Burst(Location, Haze);
+		return;
 	}
 
-	const FVector Forward = Direction.GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
-	const float HalfAngle = FMath::DegreesToRadians(ConeDegrees);
-	for (int32 Index = ScaleCount(DropCount, Level); Index > 0 && Drops.Num() < MaxDrops; --Index)
+	const FLinearColor Colour = Profile ? Profile->BloodColour : FLinearColor(0.105f, 0.006f, 0.005f);
+	const bool bFull = Level == EAOEGoreLevel::Full;
+
+	// The splash itself: one, and a second going another way when the blow is heavy.
+	FAOEFxBurst Splash;
+	Splash.Kind = EAOEFxKind::Blood;
+	Splash.Count = 1;
+	Splash.Direction = Out + FVector(0.0, 0.0, 0.18);
+	Splash.ConeDegrees = 14.f;
+	Splash.Speed = 40.f;
+	Splash.Drag = 3.f;
+	Splash.Rise = -90.f;
+	Splash.Radius = 2.f;
+	Splash.SizeStart = Splash.SizeEnd = (bFull ? 105.f : 62.f) + 95.f * Hard;
+	Splash.Life = 0.40f + 0.16f * Hard;
+	Splash.Colour = Colour;
+	Fx->Burst(Location, Splash);
+	if (bFull && Hard > 0.4f)
 	{
-		FDrop& Drop = Drops.AddDefaulted_GetRef();
-		Drop.Location = Location + Random.GetUnitVector() * 2.0;
-		Drop.Velocity = Random.VRandCone(Forward, HalfAngle) * Speed * Random.FRandRange(0.25f, 1.f);
-		// Squaring gives many fine drops and a few heavy ones.
-		Drop.Size = 0.5f + 2.6f * FMath::Square(Random.FRand());
+		Splash.ConeDegrees = 55.f;
+		Splash.SizeStart *= 0.72f;
+		Splash.SizeEnd *= 0.72f;
+		Fx->Burst(Location, Splash);
+	}
+
+	FAOEFxBurst Drops;
+	Drops.Kind = EAOEFxKind::Drop;
+	Drops.Count = ScaleCount(6 + FMath::RoundToInt32(20.f * Hard), Level);
+	Drops.Direction = Out + FVector(0.0, 0.0, 0.45);
+	Drops.ConeDegrees = 34.f;
+	Drops.Speed = 330.f + 260.f * Hard;
+	Drops.Drag = 0.5f;
+	Drops.Rise = -980.f;
+	Drops.Radius = 5.f;
+	Drops.SizeStart = Drops.SizeEnd = 2.6f;
+	Drops.Life = 0.85f;
+	Drops.Colour = Colour;
+	Fx->Burst(Location, Drops);
+
+	const int32 Clots_ = bFull ? 1 + FMath::RoundToInt32(2.4f * Hard) : (Random.FRand() < 0.35f + 0.6f * Hard ? 1 : 0);
+	for (int32 Index = 0; Index < Clots_; ++Index)
+	{
+		const FVector Way = Random.VRandCone((Out + FVector(0.0, 0.0, 0.12)).GetSafeNormal(), FMath::DegreesToRadians(30.f));
+		ThrowClot(Location, Way * Random.FRandRange(170.f, 430.f + 300.f * Hard), (bFull ? 1.f : 0.7f) * Random.FRandRange(26.f, 40.f + 34.f * Hard));
+	}
+}
+
+void UAOEGoreSubsystem::ThrowClot(const FVector& Location, const FVector& Velocity, float Size)
+{
+	if (Clots.Num() < MaxClots)
+	{
+		FClot& Clot = Clots.AddDefaulted_GetRef();
+		Clot.Location = Location;
+		Clot.Velocity = Velocity;
+		Clot.Size = Size;
+	}
+}
+
+void UAOEGoreSubsystem::Land(const FClot& Clot, const FHitResult& Hit)
+{
+	UAOEMarksSubsystem* Marks = UAOEMarksSubsystem::Get(this);
+	if (!Marks)
+	{
+		return;
+	}
+	const EAOESurface Surface = AAOESurfaceMap::At(Hit);
+	const FVector Normal = Hit.ImpactNormal;
+	const double Into = FMath::Abs(FVector::DotProduct(Clot.Velocity, Normal));
+	const double Across = FMath::Sqrt(FMath::Max(0.0, Clot.Velocity.SizeSquared() - Into * Into));
+	EAOEMark Kind = EAOEMark::Spatter;
+	float Size = Clot.Size;
+	float Spread = 0.16f;
+	if (Normal.Z < 0.45)
+	{
+		Kind = EAOEMark::Run;
+		Size *= 1.15f;
+		Spread = 3.2f; // The drips take their time.
+	}
+	else if (Across > Into * 0.62)
+	{
+		Kind = EAOEMark::Streak;
+		Size *= 1.45f;
+	}
+	if (Surface == EAOESurface::Water)
+	{
+		Kind = EAOEMark::Pool;
+		Size *= 1.3f;
+		Spread = 2.4f;
+	}
+	const float Seconds = MarkSeconds(GetGoreLevel()) * (Surface == EAOESurface::Water ? 0.14f : Random.FRandRange(0.8f, 1.15f));
+	Marks->Add(Kind, Hit.ImpactPoint, Normal, Clot.Velocity, Size, Surface, Spread, Seconds);
+}
+
+void UAOEGoreSubsystem::Pool(const FVector& Location, float Size)
+{
+	const EAOEGoreLevel Level = GetGoreLevel();
+	UAOEMarksSubsystem* Marks = UAOEMarksSubsystem::Get(this);
+	FHitResult Hit;
+	if (Level == EAOEGoreLevel::Off || !Marks || !GetWorld()->LineTraceSingleByObjectType(Hit, Location + FVector(0.0, 0.0, 60.0), Location - FVector(0.0, 0.0, 200.0), FCollisionObjectQueryParams(ECC_WorldStatic)))
+	{
+		return;
+	}
+	const EAOESurface Surface = AAOESurfaceMap::At(Hit);
+	// Earth drinks it before it can go far. Stone lets it run.
+	const float Reach = Surface == EAOESurface::Earth ? 0.8f : (Surface == EAOESurface::Stone ? 1.2f : 1.f);
+	Marks->Add(EAOEMark::Pool, Hit.ImpactPoint, Hit.ImpactNormal, FVector::ForwardVector, Size * Reach * (Level == EAOEGoreLevel::Full ? 1.f : 0.55f), Surface, 7.f, MarkSeconds(Level) * 1.2f);
+}
+
+void UAOEGoreSubsystem::LayDown(AActor* Body)
+{
+	Bodies.RemoveAll([](const TWeakObjectPtr<AActor>& Entry) { return !Entry.IsValid(); });
+	Bodies.Add(Body);
+	for (int32 Index = 0; Index < Bodies.Num() - MaxBodies; ++Index)
+	{
+		if (AActor* Old = Bodies[Index].Get(); Old && Old->GetLifeSpan() > 2.4f)
+		{
+			Old->SetLifeSpan(2.4f);
+		}
 	}
 }
 
@@ -148,7 +265,7 @@ void UAOEGoreSubsystem::StartBleeding(const UAOEGoreProfile* Profile, USceneComp
 	Bleed.Profile = Profile;
 	Bleed.Socket = Socket;
 	Bleed.LocalDirection = LocalDirection;
-	Bleed.Duration = Seconds;
+	Bleed.Duration = GetGoreLevel() == EAOEGoreLevel::Full ? Seconds : Seconds * 0.4f;
 }
 
 UStaticMeshComponent* UAOEGoreSubsystem::TakeChunk()
@@ -161,14 +278,17 @@ UStaticMeshComponent* UAOEGoreSubsystem::TakeChunk()
 		Chunk->SetCanEverAffectNavigation(false);
 		Chunk->RegisterComponent();
 		Chunks.Add(Chunk);
+		ChunkAges.Add(0.f);
 	}
 	else
 	{
 		Chunk = Chunks[NextChunk];
+		ChunkAges[NextChunk] = 0.f;
 		NextChunk = (NextChunk + 1) % MaxChunks;
 	}
 
 	Chunk->SetSimulatePhysics(false);
+	Chunk->SetVisibility(true);
 	Chunk->EmptyOverrideMaterials();
 	return Chunk;
 }
@@ -180,33 +300,29 @@ void UAOEGoreSubsystem::ThrowChunks(const UAOEGoreProfile* Profile, const FVecto
 	{
 		return;
 	}
+	const bool bOwn = Profile && !Profile->ChunkMeshes.IsEmpty();
+	const TArray<TObjectPtr<UStaticMesh>>& Meshes = bOwn ? Profile->ChunkMeshes : Remains;
+	if (Meshes.IsEmpty())
+	{
+		return;
+	}
 
 	const FVector Forward = (Direction.GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector) + FVector(0.0, 0.0, 0.6)).GetSafeNormal();
-	const bool bHasMeshes = Profile && !Profile->ChunkMeshes.IsEmpty();
 	for (int32 Index = ScaleCount(Count, Level); Index > 0; --Index)
 	{
-		UStaticMesh* Mesh = bHasMeshes ? Profile->ChunkMeshes[Random.RandHelper(Profile->ChunkMeshes.Num())].Get() : FallbackChunk.Get();
+		UStaticMesh* Mesh = Meshes[Random.RandHelper(Meshes.Num())];
 		if (!Mesh)
 		{
 			continue;
 		}
-
 		UStaticMeshComponent* Chunk = TakeChunk();
 		Chunk->SetStaticMesh(Mesh);
-		if (!bHasMeshes)
-		{
-			Chunk->SetMaterial(0, BloodMaterial);
-		}
-		else if (Profile->ChunkMaterial)
+		if (bOwn && Profile->ChunkMaterial)
 		{
 			Chunk->SetMaterial(0, Profile->ChunkMaterial);
 		}
-
-		// Real chunks are modelled at true size. The stand-in is a 1 m sphere, squashed into a lump.
-		const double Jitter = Random.FRandRange(0.7, 1.3);
-		const FVector Scale = bHasMeshes
-			? FVector(Jitter)
-			: FVector(Random.FRandRange(0.6f, 1.3f), Random.FRandRange(0.6f, 1.3f), Random.FRandRange(0.4f, 0.9f)) * (Size * 0.011f);
+		// Modelled at true size for an arm; a thigh gives larger pieces.
+		const FVector Scale(Random.FRandRange(0.6f, 1.15f) * FMath::Clamp(Size / 8.f, 0.7f, 1.5f));
 		Chunk->SetWorldTransform(
 			FTransform(FRotator(Random.FRandRange(0.f, 360.f), Random.FRandRange(0.f, 360.f), 0.f), Location + Random.GetUnitVector() * Size * 0.5f, Scale),
 			false, nullptr, ETeleportType::ResetPhysics);
@@ -223,7 +339,7 @@ void UAOEGoreSubsystem::ThrowChunks(const UAOEGoreProfile* Profile, const FVecto
 
 void UAOEGoreSubsystem::ThrowLimb(UStaticMesh* Mesh, UMaterialInterface* Material, const FTransform& Transform, const FVector& Velocity)
 {
-	if (!Mesh || !EnsureStage())
+	if (!Mesh || GetGoreLevel() == EAOEGoreLevel::Off || !EnsureStage())
 	{
 		return;
 	}
@@ -245,65 +361,31 @@ void UAOEGoreSubsystem::ThrowLimb(UStaticMesh* Mesh, UMaterialInterface* Materia
 	StartBleeding(nullptr, Limb, NAME_None, FVector::UpVector, 1.5f);
 }
 
-void UAOEGoreSubsystem::AddSplat(const FVector& Location, const FVector& Normal, float Size)
-{
-	if (!DecalMaterials.IsEmpty())
-	{
-		UDecalComponent* Decal = nullptr;
-		if (Decals.Num() < MaxDecals)
-		{
-			Decal = NewObject<UDecalComponent>(Stage);
-			Decal->RegisterComponent();
-			Decals.Add(Decal);
-		}
-		else
-		{
-			Decal = Decals[NextDecal];
-			NextDecal = (NextDecal + 1) % MaxDecals;
-		}
-
-		Decal->SetDecalMaterial(DecalMaterials[Random.RandHelper(DecalMaterials.Num())]);
-		Decal->DecalSize = FVector(12.0, Size * 9.0, Size * 9.0);
-		Decal->SetFadeScreenSize(0.003f);
-		// Decals project along their X axis, so it points into the surface.
-		FRotator Rotation = (-Normal).Rotation();
-		Rotation.Roll = Random.FRandRange(0.f, 360.f);
-		Decal->SetWorldLocationAndRotation(Location, Rotation);
-		Decal->MarkRenderStateDirty();
-		return;
-	}
-
-	const FQuat Surface = FRotationMatrix::MakeFromZ(Normal).ToQuat() * FQuat(FVector::UpVector, Random.FRandRange(0.f, UE_TWO_PI));
-	const double Width = Size * 0.055;
-	FSplat Splat;
-	// A 1 m cylinder flattened to a film just above the surface.
-	Splat.Transform = FTransform(Surface, Location + Normal * Random.FRandRange(0.1f, 0.3f), FVector(Width * Random.FRandRange(0.7f, 1.6f), Width, 0.002));
-
-	FTransform Start = Splat.Transform;
-	Start.SetScale3D(FVector(0.001, 0.001, 0.002));
-	if (Splats.Num() < MaxSplats)
-	{
-		Splats.Add(Splat);
-		SplatMesh->AddInstance(Start, true);
-	}
-	else
-	{
-		Splats[NextSplat] = Splat;
-		SplatMesh->UpdateInstanceTransform(NextSplat, Start, true, true, true);
-		NextSplat = (NextSplat + 1) % MaxSplats;
-	}
-}
-
 void UAOEGoreSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	if (!Stage)
+	const EAOEGoreLevel Level = GetGoreLevel();
+	if (Level != LastLevel)
 	{
-		return;
+		LastLevel = Level;
+		if (Level == EAOEGoreLevel::Off)
+		{
+			// Turned off while there is blood about: it goes at once.
+			Clots.Reset();
+			Bleeds.Reset();
+			for (float& Age : ChunkAges)
+			{
+				Age = FMath::Max(Age, ChunkSeconds);
+			}
+			if (UAOEMarksSubsystem* Marks = UAOEMarksSubsystem::Get(this))
+			{
+				Marks->ClearBlood();
+			}
+		}
 	}
 	TickBleeds(DeltaTime);
-	TickDrops(DeltaTime);
-	TickSplats(DeltaTime);
+	TickClots(DeltaTime);
+	TickChunks(DeltaTime);
 }
 
 void UAOEGoreSubsystem::TickBleeds(float DeltaTime)
@@ -325,95 +407,68 @@ void UAOEGoreSubsystem::TickBleeds(float DeltaTime)
 
 		// A heartbeat that slows and weakens as the creature bleeds out.
 		const float Strength = 1.f - Bleed.Age / Bleed.Duration;
-		Bleed.NextBeat = Bleed.Age + FMath::Lerp(0.55f, 0.28f, Strength);
-		const FTransform Wound = Source->GetSocketTransform(Bleed.Socket);
-		SprayBlood(Bleed.Profile.Get(), Wound.GetLocation(), Wound.TransformVectorNoScale(Bleed.LocalDirection),
-			FMath::CeilToInt32(16.f * Strength), 110.f + 260.f * Strength, 16.f);
+		Bleed.NextBeat = Bleed.Age + FMath::Lerp(0.75f, 0.36f, Strength);
+		const FTransform Opening = Source->GetSocketTransform(Bleed.Socket);
+		Wound(Bleed.Profile.Get(), Opening.GetLocation(), Opening.TransformVectorNoScale(Bleed.LocalDirection), 0.22f * Strength);
 	}
 }
 
-void UAOEGoreSubsystem::TickDrops(float DeltaTime)
+void UAOEGoreSubsystem::TickClots(float DeltaTime)
 {
-	if (Drops.IsEmpty() && DropTransforms.IsEmpty())
-	{
-		return;
-	}
-
 	UWorld* World = GetWorld();
 	const FVector Gravity(0.0, 0.0, World->GetGravityZ());
-	const double Drag = FMath::Exp(-DropDrag * DeltaTime);
-	FCollisionQueryParams Query(SCENE_QUERY_STAT(AOEBloodDrop), false);
-
-	for (int32 Index = Drops.Num() - 1; Index >= 0; --Index)
+	const FCollisionQueryParams Query(SCENE_QUERY_STAT(AOEBloodClot), false);
+	for (int32 Index = Clots.Num() - 1; Index >= 0; --Index)
 	{
-		FDrop& Drop = Drops[Index];
-		Drop.Age += DeltaTime;
-		const FVector Start = Drop.Location;
+		FClot& Clot = Clots[Index];
+		Clot.Age += DeltaTime;
+		const FVector Begin = Clot.Location;
 		// Exact for constant gravity, so the arc is the same at any frame rate.
-		const FVector End = Start + Drop.Velocity * DeltaTime + Gravity * (0.5 * DeltaTime * DeltaTime);
-		Drop.Velocity = (Drop.Velocity + Gravity * DeltaTime) * Drag;
+		const FVector End = Begin + Clot.Velocity * DeltaTime + Gravity * (0.5 * DeltaTime * DeltaTime);
+		Clot.Velocity += Gravity * DeltaTime;
 
 		FHitResult Hit;
 		// Scenery only, so blood never sticks to the invisible capsule around a character.
-		const bool bHit = World->LineTraceSingleByObjectType(Hit, Start, End, FCollisionObjectQueryParams(ECC_WorldStatic), Query);
-		if (bHit)
+		if (World->LineTraceSingleByObjectType(Hit, Begin, End, FCollisionObjectQueryParams(ECC_WorldStatic), Query))
 		{
-			AddSplat(Hit.ImpactPoint, Hit.ImpactNormal, Drop.Size);
+			Land(Clot, Hit);
+			Clots.RemoveAtSwap(Index);
 		}
-		if (bHit || Drop.Age > DropLifetime)
+		else if (Clot.Age > ClotLifetime)
 		{
-			Drops.RemoveAtSwap(Index);
-			continue;
+			Clots.RemoveAtSwap(Index);
 		}
-		Drop.Location = End;
-	}
-
-	const int32 PreviousCount = DropTransforms.Num();
-	DropTransforms.Reset();
-	for (const FDrop& Drop : Drops)
-	{
-		// Stretched along the direction of travel, so fast blood reads as streaks.
-		const double Length = 1.0 + Drop.Velocity.Size() * 0.006;
-		const double Width = Drop.Size * 0.01;
-		DropTransforms.Emplace(
-			FRotationMatrix::MakeFromX(Drop.Velocity.GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector)).ToQuat(),
-			Drop.Location, FVector(Width * Length, Width, Width));
-	}
-
-	if (DropTransforms.Num() == PreviousCount)
-	{
-		DropMesh->BatchUpdateInstancesTransforms(0, DropTransforms, true, true, true);
-	}
-	else
-	{
-		DropMesh->ClearInstances();
-		DropMesh->AddInstances(DropTransforms, false, true, false);
+		else
+		{
+			Clot.Location = End;
+		}
 	}
 }
 
-void UAOEGoreSubsystem::TickSplats(float DeltaTime)
+void UAOEGoreSubsystem::TickChunks(float DeltaTime)
 {
-	bool bChanged = false;
-	for (int32 Index = 0; Index < Splats.Num(); ++Index)
+	for (int32 Index = 0; Index < Chunks.Num(); ++Index)
 	{
-		FSplat& Splat = Splats[Index];
-		if (Splat.Growth >= 1.f)
+		UStaticMeshComponent* Chunk = Chunks[Index];
+		if (!Chunk->IsVisible())
 		{
 			continue;
 		}
-		// Hits fast, then creeps outwards.
-		Splat.Growth = FMath::Min(1.f, Splat.Growth + DeltaTime / 0.6f);
-		const double Spread = 1.0 - FMath::Square(1.0 - Splat.Growth);
-		FTransform Current = Splat.Transform;
-		FVector Scale = Current.GetScale3D();
-		Scale.X *= Spread;
-		Scale.Y *= Spread;
-		Current.SetScale3D(Scale);
-		SplatMesh->UpdateInstanceTransform(Index, Current, true, false, true);
-		bChanged = true;
-	}
-	if (bChanged)
-	{
-		SplatMesh->MarkRenderStateDirty();
+		float& Age = ChunkAges[Index];
+		Age += DeltaTime;
+		if (Age < ChunkSeconds)
+		{
+			continue;
+		}
+		if (Chunk->IsSimulatingPhysics())
+		{
+			Chunk->SetSimulatePhysics(false);
+			Chunk->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		Chunk->AddWorldOffset(FVector(0.0, 0.0, -9.0 * DeltaTime));
+		if (Age > ChunkSeconds + ChunkSinkSeconds)
+		{
+			Chunk->SetVisibility(false);
+		}
 	}
 }

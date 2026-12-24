@@ -15,7 +15,9 @@ class UInputAction;
  * It presses the real controls (through Enhanced Input) and steps the clock 1/30 s per frame, so slow
  * saving cannot change what happens. Two films land in Saved/Film as .mjpeg: a walk with zooming and a
  * pass behind a house, then a fight that grows and ends with something large. camera.csv beside them
- * records, frame by frame, what the camera did. After that it measures the frame rate and closes the game.
+ * records, frame by frame, what the camera did. Then two shorter films: the same blow over each kind of
+ * ground, and the same fight with each blood setting. After that it measures the frame rate with 12 and
+ * then 24 enemies, and closes the game.
  *
  * The map marks the way with target points tagged Film0, Film1 and so on, and the fight with Arena.
  */
@@ -32,12 +34,15 @@ public:
 	virtual TStatId GetStatId() const override;
 
 private:
-	enum class EStep : uint8 { WarmUp, Walk, Fight, Measure, Done };
+	enum class EStep : uint8 { WarmUp, Walk, Fight, Surfaces, Settings, Measure, MeasureMore, Done };
 
 	void Go(EStep NewStep);
 	void OpenFilm(const TCHAR* Name);
 	void PlayWalk(float DeltaTime);
 	void PlayFight(float DeltaTime);
+	void PlaySurfaces();
+	void PlaySettings(float DeltaTime);
+	void ClearCrowd();
 	void Summon(int32 Count, bool bLarge);
 	void Press(const UInputAction* Action, bool bDown);
 	void Wheel(float Notches);
@@ -55,9 +60,12 @@ private:
 	FDelegateHandle PictureHandle;
 	TArray<FVector> Stops;
 	FVector Arena = FVector::ZeroVector;
+	FVector Patch = FVector::ZeroVector;
 	FString Notes;
 	EStep Step = EStep::WarmUp;
 	int32 NextStop = 0;
+	int32 Shown = INDEX_NONE;
+	int32 Blows = 0;
 	int32 Pictures = 0;
 	int32 Wave = 0;
 	float StepTime = 0.f;

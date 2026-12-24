@@ -120,7 +120,7 @@ void UAOEDismembermentComponent::DamageLimb(FName HitBone, float Damage, FVector
 	{
 		// Wounds bleed more as the limb nears its limit.
 		const float Share = Taken / Definition->MaxDamage;
-		Gore->SprayBlood(Profile, GetLimbTransform(*Definition).GetLocation(), Direction, 6 + FMath::RoundToInt32(18.f * Share), 320.f, 32.f);
+		Gore->Wound(Profile, GetLimbTransform(*Definition).GetLocation(), Direction, 0.10f + 0.30f * Share);
 	}
 }
 
@@ -132,6 +132,11 @@ void UAOEDismembermentComponent::DestroyLimb(FName Limb, EAOELimbFate Fate, FVec
 		return;
 	}
 
+	const EAOEGoreLevel Level = UAOEGoreSubsystem::GetGoreLevel();
+	if (Level != EAOEGoreLevel::Full && Fate == EAOELimbFate::Burst)
+	{
+		Fate = EAOELimbFate::Severed;
+	}
 	Fates.Add(Limb, Fate);
 	if (Fate == EAOELimbFate::Burst)
 	{
@@ -204,6 +209,12 @@ void UAOEDismembermentComponent::TickComponent(float DeltaTime, ELevelTick TickT
 
 void UAOEDismembermentComponent::Finish(const FAOELimbDefinition& Definition, EAOELimbFate Fate, const FVector& Direction)
 {
+	if (UAOEGoreSubsystem::GetGoreLevel() == EAOEGoreLevel::Off)
+	{
+		// The rules stay the same, so a lost leg still matters. Only the picture changes.
+		OnLimbLost.Broadcast(Definition.Limb, Fate, Definition.bFatal);
+		return;
+	}
 	const FTransform Wound = GetLimbTransform(Definition);
 	UAOEGoreSubsystem* Gore = GetWorld()->GetSubsystem<UAOEGoreSubsystem>();
 	const FVector Blow = Direction.GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
@@ -240,18 +251,19 @@ void UAOEDismembermentComponent::Finish(const FAOELimbDefinition& Definition, EA
 		const FVector Location = PartTransform.GetLocation();
 		if (Fate == EAOELimbFate::Burst)
 		{
-			Gore->SprayBlood(Profile, Location, Blow, 60, 900.f, 85.f);
+			Gore->Wound(Profile, Location, Blow, 1.f);
+			Gore->Wound(Profile, Location, FVector::UpVector - Blow * 0.4, 0.7f);
 			Gore->ThrowChunks(Profile, Location, Blow, Entry->ChunkCount, Entry->Radius, 620.f);
 		}
 		else if (UStaticMesh* Severed = Entry->SeveredMesh ? Entry->SeveredMesh.Get() : (Part ? Part->GetStaticMesh().Get() : nullptr))
 		{
 			Gore->ThrowLimb(Severed, Part ? Part->GetMaterial(0) : nullptr, PartTransform, Blow * 260.0 + FVector(0.0, 0.0, 180.0));
-			Gore->SprayBlood(Profile, Location, Blow, 26, 480.f, 30.f);
+			Gore->Wound(Profile, Location, Blow, 0.75f);
 		}
 		else if (Entry == &Definition)
 		{
 			Gore->ThrowChunks(Profile, Location, Blow, 3, Entry->Radius, 320.f);
-			Gore->SprayBlood(Profile, Location, Blow, 26, 480.f, 30.f);
+			Gore->Wound(Profile, Location, Blow, 0.75f);
 		}
 	}
 
@@ -292,18 +304,25 @@ void UAOEDismembermentComponent::AddStump(const FAOELimbDefinition& Definition, 
 	// Attached to the parent bone, because the limb's own bone has just been collapsed.
 	const FName Anchor = Skeleton ? Skeleton->GetParentBone(Definition.Bone) : NAME_None;
 	UStaticMeshComponent* Stump = NewObject<UStaticMeshComponent>(GetOwner());
-	Stump->SetStaticMesh(Definition.StumpMesh);
+	UAOEGoreSubsystem* Gore = GetWorld()->GetSubsystem<UAOEGoreSubsystem>();
+	const bool bShared = !Definition.StumpMesh;
+	Stump->SetStaticMesh(bShared && Gore ? Gore->GetStump() : Definition.StumpMesh.Get());
 	Stump->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Stump->SetupAttachment(Body, Anchor);
 	Stump->RegisterComponent();
 	FTransform Placement = Definition.StumpOffset * Wound;
 	Placement.SetScale3D(Definition.StumpOffset.GetScale3D());
+	const FVector Outward = (Wound.GetLocation() - (GetOwner()->GetActorLocation() + FVector(0.0, 0.0, 20.0))).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
+	if (bShared)
+	{
+		// The shared one is 8 cm across its half and faces up its own Z axis.
+		Placement = FTransform(FRotationMatrix::MakeFromZ(Outward).Rotator(), Wound.GetLocation(), FVector(Definition.Radius / 8.f));
+	}
 	Stump->SetWorldTransform(Placement);
 	Stumps.Add(Stump);
 
-	if (UAOEGoreSubsystem* Gore = GetWorld()->GetSubsystem<UAOEGoreSubsystem>())
+	if (Gore)
 	{
-		const FVector Outward = (Wound.GetLocation() - GetOwner()->GetActorLocation()).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
 		Gore->StartBleeding(Profile, Stump, NAME_None, Stump->GetComponentTransform().InverseTransformVectorNoScale(Outward), 5.f);
 	}
 }

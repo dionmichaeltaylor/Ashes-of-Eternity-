@@ -77,3 +77,26 @@ Added an illustrated breakdown, instructions for other AI tools (`AGENTS.md`), a
 Direction from the user: top-down, Diablo-like, still open world, iPad M2 as the target, procedurally generated dungeons, large mobs, detailed skill trees, gear with unique perks, everything over the top. Four trees: blood, fire, void, earth.
 
 Built as a browser prototype: 640 x 640 m valley, three dungeon themes generated from a seed, 17 spells, 86 skills, 27 relics, the Herd as a boss, saving. Checked in Chromium with simulated touches, a simulated controller and a bot that played from level 1. Not run on a real iPad, so its frame rate there is unknown.
+
+## 24 December 2026: first builds in Unreal, and the approved isometric recording
+
+This is the first day the Unreal project was compiled and run. Everything below was measured on the owner's PC: i7-4770, 16 GB, GTX 1660 Ti 6 GB, Windows 10, Unreal 5.9.0, MSVC 14.44.
+
+**The recording the owner reviewed** (`isometric-camera-in-unreal.mp4`, 1,311 frames at 30 a second, 43.7 seconds; commit `857a7f5`)
+
+| | Result |
+|---|---|
+| Build | Succeeded |
+| Import | Lane, effects and stand-ins: no failed stage |
+| Played by | `-AOEFilm`: a script pressing the real controls. Not a person |
+| Camera angle | Yaw 42, pitch -50 in every recorded frame |
+| Player on screen | 43% to 58% across, 42% to 65% down |
+| Zoom | 13 to 22 m, plus up to 9.5 m more room in fights |
+| Walls | Roof opened when it hid him, and closed again |
+| Lane without enemies, 1920x1080 | 12.35 ms average (81 frames a second) |
+| 12 stand-ins fighting, 1920x1080 | 13.44 ms average (74 frames a second), 99% under 15.04 ms, worst 35.9 ms |
+
+**Owner's decision:** the camera direction is approved. Keep following, zoom, wall handling, fight framing and boss framing as they are. Improve visual quality in this one lane, and do not make the map larger yet.
+
+**Not tested in that recording:** play by hand, a pad, jumping, loading an older save, a dungeon, a boss arena.
+
