@@ -8,6 +8,7 @@
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "FX/AOEFxSubsystem.h"
+#include "FX/AOESpellVFX.h"
 #include "Magic/AOESpellDefinition.h"
 
 AAOEFireProjectile::AAOEFireProjectile()
@@ -208,56 +209,7 @@ void AAOEFireProjectile::Explode(const FHitResult& Hit)
 		Target->ReceiveHit(Blow);
 	}
 
-	if (UAOEFxSubsystem* Fx = UAOEFxSubsystem::Get(this))
-	{
-		const FVector Away = Hit.ImpactNormal.IsNearlyZero() ? -Ahead : FVector(Hit.ImpactNormal);
-		const float Big = 1.f + 1.7f * Charge;
-		FAOEFxBurst Fire;
-		Fire.Kind = EAOEFxKind::Flame;
-		Fire.Count = 9 + FMath::RoundToInt(16.f * Charge);
-		Fire.Speed = 420.f * Big;
-		Fire.Drag = 5.5f;
-		Fire.SizeStart = 42.f * Big;
-		Fire.SizeEnd = 105.f * Big;
-		Fire.Life = 0.5f + 0.25f * Charge;
-		Fire.Radius = 14.f * Big;
-		Fx->Burst(At + Away * 8.0, Fire);
-		FAOEFxBurst Sparks;
-		Sparks.Count = 34 + FMath::RoundToInt(80.f * Charge);
-		Sparks.Direction = Away + FVector(0.0, 0.0, 0.6);
-		Sparks.ConeDegrees = 72.f;
-		Sparks.Speed = 900.f * FMath::Sqrt(Big);
-		Sparks.Drag = 1.3f;
-		Sparks.Rise = -980.f;
-		Sparks.SizeStart = 3.8f;
-		Sparks.SizeEnd = 0.8f;
-		Sparks.Life = 0.9f;
-		Fx->Burst(At, Sparks);
-		FAOEFxBurst Drift = Sparks; // A few that do not fall, and take their time going out.
-		Drift.Count = 12 + FMath::RoundToInt(20.f * Charge);
-		Drift.Speed = 160.f;
-		Drift.Rise = 70.f;
-		Drift.Swirl = 380.f;
-		Drift.Life = 2.4f;
-		Drift.SizeStart = 1.7f;
-		Fx->Burst(At, Drift);
-		FAOEFxBurst Smoke;
-		Smoke.Kind = EAOEFxKind::Smoke;
-		Smoke.Count = 5 + FMath::RoundToInt(8.f * Charge);
-		Smoke.Direction = Away;
-		Smoke.ConeDegrees = 80.f;
-		Smoke.Speed = 160.f * Big;
-		Smoke.Drag = 2.2f;
-		Smoke.Rise = 80.f;
-		Smoke.SizeStart = 46.f * Big;
-		Smoke.SizeEnd = 150.f * Big;
-		Smoke.Life = 1.5f;
-		Smoke.Radius = 20.f;
-		Smoke.Colour = FLinearColor(0.06f, 0.05f, 0.045f, 0.5f);
-		Fx->Burst(At + Away * 12.0, Smoke);
-		// Held above the ground: seen from high up, a light lying on it only burns a white hole.
-		Fx->Flash(At + Away * 25.0 + FVector(0.0, 0.0, 120.0), Spell->Colour, 44.f + 120.f * Charge, 850.f * Big, 0.32f + 0.4f * Charge);
-	}
+	FAOESpellVFX::FireImpact(this, At, Hit.ImpactNormal.IsNearlyZero() ? -Ahead : FVector(Hit.ImpactNormal), Charge);
 	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
 	{
 		Audio->PlayAt(this, Charge > 0.4f ? TEXT("blast") : TEXT("hit"), At, 0.7f + 0.3f * Charge, 1.f);
