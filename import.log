@@ -1,0 +1,239 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (10 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Body[39m[0m
+[   9% ] [90m[1mupdate_scripts_classes[22m | Enemy[39m[0m
+[  18% ] [90m[1mupdate_scripts_classes[22m | Fx[39m[0m
+[  27% ] [90m[1mupdate_scripts_classes[22m | Hud[39m[0m
+[  36% ] [90m[1mupdate_scripts_classes[22m | Magic[39m[0m
+[  45% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  54% ] [90m[1mupdate_scripts_classes[22m | Menu[39m[0m
+[  63% ] [90m[1mupdate_scripts_classes[22m | Moves[39m[0m
+[  72% ] [90m[1mupdate_scripts_classes[22m | Player[39m[0m
+[  81% ] [90m[1mupdate_scripts_classes[22m | Staff[39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (48 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | bark.webp[39m[0m
+[   2% ] [90m[1m_update_scan_actions[22m | blood.webp[39m[0m
+[   4% ] [90m[1m_update_scan_actions[22m | body.woff2[39m[0m
+[   6% ] [90m[1m_update_scan_actions[22m | Burst.glb[39m[0m
+[   8% ] [90m[1m_update_scan_actions[22m | cloth.webp[39m[0m
+[  10% ] [90m[1m_update_scan_actions[22m | cloth_n.webp[39m[0m
+[  12% ] [90m[1m_update_scan_actions[22m | crack.webp[39m[0m
+[  14% ] [90m[1m_update_scan_actions[22m | crack_n.webp[39m[0m
+[  16% ] [90m[1m_update_scan_actions[22m | Crusher.glb[39m[0m
+[  18% ] [90m[1m_update_scan_actions[22m | crypt.glb[39m[0m
+[  20% ] [90m[1m_update_scan_actions[22m | explosion.webp[39m[0m
+[  22% ] [90m[1m_update_scan_actions[22m | flesh.webp[39m[0m
+[  24% ] [90m[1m_update_scan_actions[22m | flesh_n.webp[39m[0m
+[  26% ] [90m[1m_update_scan_actions[22m | Gore.glb[39m[0m
+[  28% ] [90m[1m_update_scan_actions[22m | HuskMan.glb[39m[0m
+[  30% ] [90m[1m_update_scan_actions[22m | HuskOld.glb[39m[0m
+[  32% ] [90m[1m_update_scan_actions[22m | HuskWoman.glb[39m[0m
+[  34% ] [90m[1m_update_scan_actions[22m | Knight.glb[39m[0m
+[  36% ] [90m[1m_update_scan_actions[22m | lm_fire.png[39m[0m
+[  38% ] [90m[1m_update_scan_actions[22m | lm_moon.png[39m[0m
+[  40% ] [90m[1m_update_scan_actions[22m | logo.png[39m[0m
+[  42% ] [90m[1m_update_scan_actions[22m | logo_w.png[39m[0m
+[  44% ] [90m[1m_update_scan_actions[22m | menu_back.png[39m[0m
+[  46% ] [90m[1m_update_scan_actions[22m | menu_knight.png[39m[0m
+[  48% ] [90m[1m_update_scan_actions[22m | menu_shards.png[39m[0m
+[  51% ] [90m[1m_update_scan_actions[22m | noise.png[39m[0m
+[  53% ] [90m[1m_update_scan_actions[22m | plate.png[39m[0m
+[  55% ] [90m[1m_update_scan_actions[22m | plate_hot.png[39m[0m
+[  57% ] [90m[1m_update_scan_actions[22m | probe_dir.png[39m[0m
+[  59% ] [90m[1m_update_scan_actions[22m | probe_fire.png[39m[0m
+[  61% ] [90m[1m_update_scan_actions[22m | probe_moon.png[39m[0m
+[  63% ] [90m[1m_update_scan_actions[22m | rock.webp[39m[0m
+[  65% ] [90m[1m_update_scan_actions[22m | rock_n.webp[39m[0m
+[  67% ] [90m[1m_update_scan_actions[22m | smoke.webp[39m[0m
+[  69% ] [90m[1m_update_scan_actions[22m | spark.png[39m[0m
+[  71% ] [90m[1m_update_scan_actions[22m | Staff.glb[39m[0m
+[  73% ] [90m[1m_update_scan_actions[22m | title.woff2[39m[0m
+[  75% ] [90m[1m_update_scan_actions[22m | ui_bar.png[39m[0m
+[  77% ] [90m[1m_update_scan_actions[22m | ui_i_earth.png[39m[0m
+[  79% ] [90m[1m_update_scan_actions[22m | ui_i_face.png[39m[0m
+[  81% ] [90m[1m_update_scan_actions[22m | ui_i_fire.png[39m[0m
+[  83% ] [90m[1m_update_scan_actions[22m | ui_i_frost.png[39m[0m
+[  85% ] [90m[1m_update_scan_actions[22m | ui_i_hit.png[39m[0m
+[  87% ] [90m[1m_update_scan_actions[22m | ui_i_stars.png[39m[0m
+[  89% ] [90m[1m_update_scan_actions[22m | ui_i_step.png[39m[0m
+[  91% ] [90m[1m_update_scan_actions[22m | ui_i_storm.png[39m[0m
+[  93% ] [90m[1m_update_scan_actions[22m | ui_medal.png[39m[0m
+[  95% ] [90m[1m_update_scan_actions[22m | icon.png[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (48 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   2% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   4% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   6% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   8% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  10% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  12% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  14% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  16% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  18% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  20% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  22% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  24% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  26% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  28% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  30% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  32% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  34% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  36% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  38% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  40% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  42% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  44% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  46% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  48% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  51% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  53% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  55% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  57% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  59% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  61% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  63% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  65% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  67% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  69% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  71% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  73% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  75% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  77% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  79% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  81% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  83% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  85% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  87% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  89% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  91% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  93% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  95% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
+[   0% ] [90m[1mreimport[22m | menu_knight.png[39m[0m
+[   2% ] [90m[1mreimport[22m | menu_shards.png[39m[0m
+[   4% ] [90m[1mreimport[22m | noise.png[39m[0m
+[   6% ] [90m[1mreimport[22m | plate.png[39m[0m
+[   8% ] [90m[1mreimport[22m | plate_hot.png[39m[0m
+[  10% ] [90m[1mreimport[22m | probe_dir.png[39m[0m
+[  12% ] [90m[1mreimport[22m | probe_fire.png[39m[0m
+[  14% ] [90m[1mreimport[22m | probe_moon.png[39m[0m
+[  16% ] [90m[1mreimport[22m | rock.webp[39m[0m
+[  18% ] [90m[1mreimport[22m | rock_n.webp[39m[0m
+[  20% ] [90m[1mreimport[22m | smoke.webp[39m[0m
+[  22% ] [90m[1mreimport[22m | spark.png[39m[0m
+[  24% ] [90m[1mreimport[22m | ui_bar.png[39m[0m
+[  26% ] [90m[1mreimport[22m | ui_i_earth.png[39m[0m
+[  28% ] [90m[1mreimport[22m | ui_i_face.png[39m[0m
+[  30% ] [90m[1mreimport[22m | ui_i_fire.png[39m[0m
+[  32% ] [90m[1mreimport[22m | ui_i_frost.png[39m[0m
+[  34% ] [90m[1mreimport[22m | ui_i_hit.png[39m[0m
+[  36% ] [90m[1mreimport[22m | ui_i_stars.png[39m[0m
+[  38% ] [90m[1mreimport[22m | ui_i_step.png[39m[0m
+[  40% ] [90m[1mreimport[22m | ui_i_storm.png[39m[0m
+[  42% ] [90m[1mreimport[22m | ui_medal.png[39m[0m
+[  44% ] [90m[1mreimport[22m | crack_n.webp[39m[0m
+[  46% ] [90m[1mreimport[22m | crack.webp[39m[0m
+[  48% ] [90m[1mreimport[22m | cloth_n.webp[39m[0m
+[  51% ] [90m[1mreimport[22m | explosion.webp[39m[0m
+[  53% ] [90m[1mreimport[22m | flesh.webp[39m[0m
+[  55% ] [90m[1mreimport[22m | flesh_n.webp[39m[0m
+[  57% ] [90m[1mreimport[22m | cloth.webp[39m[0m
+[  59% ] [90m[1mreimport[22m | blood.webp[39m[0m
+[  61% ] [90m[1mreimport[22m | bark.webp[39m[0m
+[  63% ] [90m[1mreimport[22m | lm_fire.png[39m[0m
+[  65% ] [90m[1mreimport[22m | lm_moon.png[39m[0m
+[  67% ] [90m[1mreimport[22m | logo.png[39m[0m
+[  69% ] [90m[1mreimport[22m | logo_w.png[39m[0m
+[  71% ] [90m[1mreimport[22m | menu_back.png[39m[0m
+[  73% ] [90m[1mreimport[22m | menu_knight.png[39m[0m
+[  75% ] [90m[1mreimport[22m | menu_shards.png[39m[0m
+[  77% ] [90m[1mreimport[22m | icon.png[39m[0m
+[  79% ] [90m[1mreimport[22m | Crusher.glb[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  81% ] [90m[1mreimport[22m | crypt.glb[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  83% ] [90m[1mreimport[22m | Staff.glb[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  85% ] [90m[1mreimport[22m | Gore.glb[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  87% ] [90m[1mreimport[22m | Burst.glb[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  89% ] [90m[1mreimport[22m | HuskMan.glb[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  91% ] [90m[1mreimport[22m | HuskOld.glb[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  93% ] [90m[1mreimport[22m | HuskWoman.glb[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  95% ] [90m[1mreimport[22m | Knight.glb[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  97% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (48 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
