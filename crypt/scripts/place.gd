@@ -329,7 +329,7 @@ func dressing() -> void:
 		for b in bz:
 			for i in 9:
 				var a := R.randf() * TAU
-				var r := sqrt(R.randf()) * float(b[3]) * 0.42
+				var r := sqrt(R.randf()) * float(b[3]) * 0.50
 				var h := R.randf_range(1.5, 3.6) * clampf(b[3] / 4.5, 0.7, 1.25)
 				roof_l.append([Vector3(b[0] + cos(a) * r, b[1] + 0.55 + h * 0.2 - r * 0.25, b[2] + sin(a) * r * 0.6), h * 0.62, h, 0.0])
 		roof = g.fx.flames(roof_l, 0.0)

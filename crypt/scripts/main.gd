@@ -482,9 +482,9 @@ func spot() -> Vector3:
 	for i in 30:
 		var a := randf() * TAU
 		var p := player.position + Vector3(cos(a), 0, sin(a)) * randf_range(5, 10)
-		if absf(p.x) < 10.5 and p.z > -8.6 and p.z < 7.6 and not blocked(p):
+		if (not outside(p + (p - player.position).normalized() * 3.0) if land else absf(p.x) < 10.5 and p.z > -8.6 and p.z < 7.6) and not blocked(p):
 			return p
-	return Vector3(randf_range(-4, 4), 0, randf_range(-3, 4))
+	return Vector3(randf_range(-4, 4), 0, randf_range(-3, 4)) if land == null else player.position + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * 3.0
 ## Is there something solid here? Fences stop people, not spells.
 func blocked(p: Vector3, r := 0.5, low := true) -> bool:
 	for s in walls:
@@ -935,6 +935,10 @@ func brawl(limit: float, until: Callable) -> bool:
 			player.swap()
 		advance(1.0 / 60, 0.016)
 	auto = Vector2.ZERO
+	print("  STUCK at ", player.position)
+	for e in enemies:
+		if e.alive:
+			print("    ", e.kind, " ", e.state, " hp ", e.hp, " tag ", e.tag, " at ", e.position, " crawl ", e.crawl)
 	return false
 func use_thing(id: String) -> void:
 	for q in story.things:

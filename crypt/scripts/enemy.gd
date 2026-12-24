@@ -2,9 +2,9 @@ class_name Enemy extends Body
 const KINDS := {
 	HuskMan = {hp = 30.0, speed = 3.1, reach = 1.5, hit = 7.0, wind = 0.36, tall = 1.8, scale = 1.0}, HuskWoman = {hp = 26.0, speed = 3.6, reach = 1.45, hit = 6.0, wind = 0.32, tall = 1.66, scale = 1.0},
 	HuskOld = {hp = 38.0, speed = 2.6, reach = 1.5, hit = 8.0, wind = 0.5, tall = 1.75, scale = 1.0}, Burst = {hp = 95.0, speed = 2.7, reach = 2.7, hit = 12.0, wind = 0.6, tall = 1.8, scale = 1.05, lash = "burst_"}, Crusher = {hp = 260.0, speed = 2.1, reach = 2.5, hit = 24.0, wind = 0.95, tall = 1.95, scale = 1.22, slam = true},
-	Soldier = {hp = 64.0, speed = 3.4, reach = 2.0, hit = 11.0, wind = 0.55, tall = 1.85, scale = 1.04, acts = ["slash", "cut", "hack"], steel = true}, Chorister = {hp = 42.0, speed = 2.5, reach = 10.0, hit = 13.0, wind = 0.95, tall = 1.82, scale = 1.04, acts = ["throw"], cast = true},
-	Rootwed = {hp = 320.0, speed = 2.2, reach = 3.0, hit = 25.0, wind = 1.0, tall = 2.0, scale = 1.24, slam = true, roots = true, steel = true, acts = ["slam", "hack"]}, Stag = {hp = 240.0, speed = 4.4, reach = 2.7, hit = 19.0, wind = 0.80, tall = 1.75, scale = 1.05, slam = true, beast = true},
-	Choir = {hp = 1500.0, speed = 1.9, reach = 3.6, hit = 28.0, wind = 1.10, tall = 2.1, scale = 1.62, slam = true, boss = true, title = "The Choir of One", acts = ["slam"]}}
+	Soldier = {hp = 80.0, speed = 3.4, reach = 2.0, hit = 11.0, wind = 0.55, tall = 1.85, scale = 1.04, acts = ["slash", "cut", "hack"], steel = true}, Chorister = {hp = 42.0, speed = 2.5, reach = 10.0, hit = 13.0, wind = 0.95, tall = 1.82, scale = 1.04, acts = ["throw"], cast = true},
+	Rootwed = {hp = 520.0, speed = 2.2, reach = 3.0, hit = 25.0, wind = 1.0, tall = 2.0, scale = 1.24, slam = true, roots = true, steel = true, acts = ["slam", "hack"]}, Stag = {hp = 340.0, speed = 4.4, reach = 2.7, hit = 19.0, wind = 0.80, tall = 1.75, scale = 1.05, slam = true, beast = true},
+	Choir = {hp = 3600.0, speed = 1.9, reach = 3.6, hit = 28.0, wind = 1.10, tall = 2.1, scale = 1.62, slam = true, boss = true, title = "The Choir of One", acts = ["slam"]}}
 const STYLE := {
 	HuskMan = [["walkHunch", "sprint", "walkHunch", 0.75], ["walkArms", "run", "walkArms", 0.8], ["walkDrunk", "jog", "walkDrunk", 0.45], ["walkDead", "sprint", "", 0.0]],
 	HuskWoman = [["walkHunch", "run", "walkArms", 0.55], ["walkArms", "sprint", "walkHunch", 0.8], ["walkDead", "jog", "walkArms", 0.9]], HuskOld = [["walkDrunk", "jog", "walkHunch", 0.8], ["walkDead", "jog", "walkDrunk", 0.7]],
@@ -58,6 +58,9 @@ var weak := 0.0     # the great ones, for a while after they are broken
 var crack := 0.0
 var plan := ""
 var verses := 0
+var caught := 0.0   # how long something has been in the way
+var round_ := 0.0   # going round it
+var astray := 0.0   # how long since he was anywhere near
 var tag := ""       # which part of the story he belongs to
 
 func make(game: Node3D, kd: String) -> Enemy:
@@ -122,6 +125,9 @@ func spawn(at: Vector3, delay := 0.0) -> void:
 	stag = 9.0
 	poise = 0
 	snared = 0
+	caught = 0
+	round_ = 0
+	astray = 0
 	weak = 0
 	crack = 0
 	plan = ""
@@ -164,7 +170,7 @@ func hurt(d: float, dir: Vector3, o := {}) -> void:
 	if k.has("boss"):
 		d *= 1.7 if weak > 0 else 1.0
 		if weak <= 0:
-			crack += d * 0.09 + (9.0 if o.has("stagger") else 0.0)
+			crack += d * 0.045 + (6.0 if o.has("stagger") else 0.0)
 			if crack >= 100.0:
 				broken(4.2)
 	if not o.get("dot", false):
@@ -435,11 +441,33 @@ func tick(dt: float) -> void:
 	var v: float = speed * sp * (1.0 - 0.5 * crawl)
 	vel.x *= exp(-dt * 5.5)
 	vel.z *= exp(-dt * 5.5)
+	if round_ > 0 and sp > 0.1: # round whatever is in the way
+		round_ -= dt
+		go = to.normalized().cross(Vector3.UP) * side * 1.1
+		v *= 0.35
 	go *= speed * (1.0 - 0.5 * crawl)
+	var was_at := position
 	position += Vector3(sin(yaw) * v + vel.x + go.x, 0, cos(yaw) * v + vel.z + go.z) * dt
 	if v < 0.1:
 		v = go.length()
 	g.keep_in(self, rad())
+	if state == "chase" and (sp > 0.1 or go.length() > 0.5) and dist > 2.0 and stun <= 0 and snared <= 0:
+		var got := Vector2(position.x - was_at.x, position.z - was_at.z).length()
+		caught = caught + dt if got < speed * dt * 0.30 else maxf(0.0, caught - dt * 2.0)
+		if caught > 0.35:
+			caught = 0.0
+			if round_ > 0:
+				side = -side
+			round_ = 1.1
+		astray = astray + dt if dist > 11.0 else maxf(0.0, astray - dt * 3.0)
+		if astray > 7.0 and not k.has("boss"): # lost him: goes under, and comes up closer
+			astray = 0.0
+			g.fx.dust(position, 10)
+			position = g.spot()
+			position.y = g.ground(position.x, position.z) - 3.0
+			state = "rise"
+			time = 0.0
+			return
 	position.y = lerpf(position.y, g.ground(position.x, position.z), minf(1, dt * 14))
 	vel.y = 0
 	human(dt, v)

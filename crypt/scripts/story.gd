@@ -444,7 +444,7 @@ func tick(dt: float) -> void:
 			var a := clampf(L.ash + dt * 0.045, 0.0, 0.92)
 			L.ash = a
 			if L.burning > 0.0:
-				L.front = minf(L.front + dt * 1.15, 62.0)
+				L.front = minf(L.front + dt * 2.1, 62.0)
 			L.tint()
 		if st() == 5 and t > 4.0 and g.enemies.filter(func(e): return e.alive).size() < 5 and fposmod(t, 3.0) < dt: # they keep coming
 			var at := P + Vector3(randf_range(-9, -6), 0, randf_range(-3, 3))

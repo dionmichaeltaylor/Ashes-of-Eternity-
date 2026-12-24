@@ -611,7 +611,7 @@ func clear() -> void:
 ## Standing flames: one drawing for as many as you like. Each is a place, a width and a height.
 func flames(l: Array, k := 1.0) -> MultiMeshInstance3D:
 	if not mats.has("flame"):
-		mats.flame = sh("flame")
+		mats.flame = sh("flame", {power = 0.42})
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = QuadMesh.new()
