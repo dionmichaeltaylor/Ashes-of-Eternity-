@@ -942,7 +942,21 @@ func tick(dt: float) -> void:
 				fx.burst("drop", at, 2, {speed = 1.0, gravity = -8.0, size = 0.035, life = 0.45})
 		var gone: bool = q.t > q.life or g.blocked(q.p, 0.0, false) or g.outside(q.p)
 		var got: Enemy = null
-		for e in near(q.p, 0.34):
+		var close := near(q.p, 0.34)
+		if not q.has("armed"): # whoever is standing inside the reach of the staff is hit as it leaves
+			q.armed = true
+			var a: Vector3 = g.player.position
+			var d: Vector3 = q.p - a
+			d.y = 0
+			var L := d.length()
+			if L > 0.05 and L < 3.5:
+				d /= L
+				for e in near(a + d * L * 0.5, L * 0.5 + 0.3):
+					var v: Vector3 = e.position - a
+					v.y = 0
+					if v.dot(d) > -0.25 and (v - d * clampf(v.dot(d), 0.0, L)).length() < 0.42 + e.rad() and not close.has(e):
+						close.append(e)
+		for e in close:
 			if not q.hit.has(e) and absf(e.chest().y - q.p.y) < 1.5:
 				q.hit[e] = true
 				got = e

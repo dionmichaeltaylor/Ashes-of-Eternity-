@@ -416,6 +416,14 @@ func turn_free(e: Enemy) -> bool:
 			n += 1
 	return n < (2 if e.k.has("cast") else 3)
 func crowd(e: Enemy) -> void:
+	var px := e.position.x - player.position.x # nobody stands where he is standing
+	var pz := e.position.z - player.position.z
+	var pm := e.rad() + 0.42
+	var pq := px * px + pz * pz
+	if pq < pm * pm and pq > 0.0001 and player.dash <= 0:
+		var pl := sqrt(pq)
+		e.position.x += px / pl * (pm - pl) * 0.4
+		e.position.z += pz / pl * (pm - pl) * 0.4
 	for o in enemies:
 		if o == e or not o.alive or o.state == "air" or o.state == "rise":
 			continue
