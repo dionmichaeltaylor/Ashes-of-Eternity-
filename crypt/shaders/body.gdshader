@@ -24,9 +24,10 @@ void fragment() {
 	vec3 m = texture(probe_moon, q).rgb; m = moons(m); vec3 f = fires(texture(probe_fire, q).rgb, wpos.xz); vec3 fd = normalize(texture(probe_dir, q).rgb * 2.0 - 1.0 + 1e-4);
 	float fl = 0.92 + 0.08 * sin(TIME * 9.0 + wpos.x); float wrap = clamp(dot(wn, fd) * 0.68 + 0.32, 0.0, 1.0);
 	float fr = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 4.0); float g = clamp(1.0 - ro, 0.05, 0.9);
-	vec3 amb = m * (0.40 + 0.45 * max(wn.y, 0.0)) + f * fl * (0.20 + 1.35 * wrap * wrap) + vec3(0.040, 0.040, 0.046);
+	float hide = mix(0.34, 1.0, smoothstep(-0.05, 0.85, wpos.y - NODE_POSITION_WORLD.y)) * (0.55 + 0.45 * smoothstep(-0.9, 0.35, wn.y)) * mix(0.55, 1.25, smoothstep(0.02, 0.45, a.g + 0.05)); // light does not reach under things, or into folds
+	vec3 amb = (m * (0.24 + 0.62 * max(wn.y, 0.0) + 0.55 * pow(max(dot(wn, sun_dir), 0.0), 1.3)) + f * fl * (0.12 + 1.55 * wrap * wrap) + vec3(0.026, 0.026, 0.030)) * hide;
 	float s = pow(max(dot(wn, normalize(fd + wv)), 0.0), mix(10.0, 90.0, g));
 	float ice = frost * smoothstep(0.15, 0.55, frost * 0.6 + a.g * 1.5 + wn.y * 0.25 + sin(wpos.y * 31.0 + wpos.x * 23.0) * 0.08); a = mix(a, vec3(0.075, 0.125, 0.165) + a * 0.35, ice * 0.85); ro = mix(ro, 0.12, ice);
 	ALBEDO = a; ROUGHNESS = clamp(ro * 0.82, 0.18, 1.0); SPECULAR = 0.5;
-	EMISSION = a * amb * lift * body_k + ice * (vec3(0.10, 0.24, 0.36) * fr * 2.0 + vec3(0.012, 0.03, 0.045)) + (f * fl * s * g * 1.5) + fr * (m * 0.22 + f * 0.30 + vec3(0.012, 0.014, 0.020)) + (a + 0.015) * vec3(1.0, 0.72, 0.62) * mood.a * 1.6 + vec3(1.0, 0.24, 0.03) * burn * (0.05 + 0.75 * fr + 0.9 * smoothstep(0.62, 0.80, fract(sin(dot(floor(wpos * 26.0), vec3(12.9, 78.2, 37.7))) * 43758.5) * 0.35 + 0.5 * (0.5 + 0.5 * sin(wpos.y * 17.0 + wpos.x * 11.0 + TIME * 3.0)))) * (0.7 + 0.3 * sin(TIME * 21.0 + wpos.y * 9.0));
+	EMISSION = a * amb * lift * body_k + ice * (vec3(0.10, 0.24, 0.36) * fr * 2.0 + vec3(0.012, 0.03, 0.045)) + (f * fl * s * g * 0.8 * hide) + fr * (m * 0.035 + f * 0.05) * hide + (a + 0.015) * vec3(1.0, 0.72, 0.62) * mood.a * 0.7 + vec3(1.0, 0.24, 0.03) * burn * (0.05 + 0.75 * fr + 0.9 * smoothstep(0.62, 0.80, fract(sin(dot(floor(wpos * 26.0), vec3(12.9, 78.2, 37.7))) * 43758.5) * 0.35 + 0.5 * (0.5 + 0.5 * sin(wpos.y * 17.0 + wpos.x * 11.0 + TIME * 3.0)))) * (0.7 + 0.3 * sin(TIME * 21.0 + wpos.y * 9.0));
 }

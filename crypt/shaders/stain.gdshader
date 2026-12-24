@@ -10,5 +10,5 @@ void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; al = COLOR.a; cell =
 void fragment() {
 	vec2 wob = vec2(sin(UV.y * 9.0 + sd * 40.0), sin(UV.x * 8.0 + sd * 60.0)) * 0.045 * sin(UV.x * 3.1416) * sin(UV.y * 3.1416); vec2 u = (clamp((sd > 0.5 ? vec2(1.0 - UV.x, UV.y) : UV) + wob, 0.01, 0.99) + vec2(mod(cell, 3.0), floor(cell / 3.0))) / vec2(3.0, 2.0); vec4 t = texture(blood_tex, u); vec2 q = clamp((w.xz - probe_rect.xy) / probe_rect.zw, 0.01, 0.99);
 	vec3 m = texture(probe_moon, q).rgb, f = texture(probe_fire, q).rgb; m = moons(m); f = fires(f, w.xz); vec3 d = normalize(texture(probe_dir, q).rgb * 2.0 - 1.0); vec3 wv = normalize(CAMERA_POSITION_WORLD - w); vec3 n = normalize(vec3((t.a - 0.5) * 0.35 + (texture(blood_tex, u + 0.006).a - t.a) * 3.0, 1.0, (texture(blood_tex, u + vec2(0.0, 0.006)).a - t.a) * 3.0)); float s = pow(max(dot(n, normalize(d + wv)), 0.0), 60.0) + pow(max(dot(n, normalize(vec3(0.435, 0.87, -0.365) + wv)), 0.0), 60.0) * 0.15;
-	ALBEDO = vec3(0.105, 0.003, 0.004) * (m * 0.6 + f + 0.05) * 1.5 + (f + m * 0.25) * s * 0.22; ALPHA = smoothstep(0.18, 0.55, t.a) * al * 0.94;
+	ALBEDO = mix(vec3(0.030, 0.0030, 0.0026), vec3(0.062, 0.0040, 0.0034), smoothstep(0.35, 0.9, t.a)) * (m * 0.6 + f * 0.8 + 0.04) * 1.35 + (f * vec3(1.0, 0.8, 0.7) + m * 0.25) * s * 0.10; ALPHA = smoothstep(0.18, 0.55, t.a) * al * 0.94;
 }

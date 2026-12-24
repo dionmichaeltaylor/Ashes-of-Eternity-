@@ -5,6 +5,7 @@ var font: Font
 var title: Font
 var stick := Vector2.ZERO
 var stick_id := -1
+var look_id := -1      # the thumb that turns the camera
 var stick_at := Vector2.ZERO
 var held := {}
 var touch := true
@@ -84,7 +85,11 @@ func _input(e: InputEvent) -> void:
 				stick_id = e.index
 				stick_at = e.position
 				stick = Vector2.ZERO
+			elif look_id < 0:
+				look_id = e.index
 		else:
+			if e.index == look_id:
+				look_id = -1
 			if held.get(e.index, "") == "great":
 				g.player.release()
 			held.erase(e.index)
@@ -92,6 +97,9 @@ func _input(e: InputEvent) -> void:
 				stick_id = -1
 				stick = Vector2.ZERO
 	elif e is InputEventScreenDrag:
+		if e.index == look_id:
+			g.turn_ -= e.relative.x * 0.0055
+			g.let_go = 0.0
 		if e.index == stick_id:
 			var d: Vector2 = e.position - stick_at
 			if d.length() > 74:
@@ -191,6 +199,10 @@ func _process(dt: float) -> void:
 			learnt.pop_front()
 	gem_t -= dt
 	if g.mode == "play":
+		var rs := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
+		if absf(rs) > 0.15:
+			g.turn_ -= rs * dt * 2.6
+			g.let_go = 0.0
 		hp_show = lerpf(hp_show, g.player.hp / g.player.max_hp, minf(1, dt * 7))
 		queue_redraw()
 ## An iron medallion with a picture set into it.

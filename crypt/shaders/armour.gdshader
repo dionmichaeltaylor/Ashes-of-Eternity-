@@ -27,11 +27,11 @@ void fragment() {
 		vec3 a = (id == 5 ? vec3(0.062, 0.0050, 0.0062) : vec3(0.020, 0.017, 0.021)) * (0.55 + 0.9 * texture(noise_tex, UV * 1.7).r) * mood.rgb; float wrap = clamp(dot(wn, fd) * 0.7 + 0.3, 0.0, 1.0);
 		ALBEDO = a; ROUGHNESS = 0.92; SPECULAR = 0.25; EMISSION = a * (m * (0.45 + 0.5 * max(wn.y, 0.0)) + f * (0.25 + 1.3 * wrap * wrap) + 0.05) * 3.6 * ao + fr * (m * 0.03 + f * 0.05) * ao;
 	} else {
-		float t = texture(rock_tex, UV * 2.4).g, t2 = texture(noise_tex, UV * vec2(9.0, 1.6)).r; float w = smoothstep(0.40, 0.95, wear + (t - 0.35) * 1.1 + (t2 - 0.5) * 0.35); vec3 base = id == 1 ? vec3(0.23, 0.195, 0.165) : id == 4 ? vec3(0.030, 0.029, 0.033) : vec3(0.034, 0.033, 0.039) * (0.55 + 1.0 * t); base = mix(base, vec3(0.42, 0.405, 0.41), w * (id == 4 ? 0.2 : 0.85)) * mood.rgb;
-		float ro = clamp(mix(0.44, 0.24, w) + (t - 0.4) * 0.8, 0.16, 0.85); vec3 r = reflect(-wv, wn); float sh = mix(26.0, 5.0, ro);
-		vec3 e = vec3(0.045, 0.045, 0.055) + m * (0.30 + 1.9 * pow(max(r.y, 0.0), 2.0)) + f * (0.30 + 3.4 * pow(max(dot(r, fd), 0.0), sh * 0.5)) + vec3(0.46, 0.46, 0.52) * pow(max(dot(r, normalize(vec3(-0.45, 0.80, 0.42))), 0.0), sh) + vec3(0.34, 0.16, 0.62) * pow(max(dot(r, normalize(vec3(0.75, 0.25, -0.60))), 0.0), 4.0) * 0.55;
-		ALBEDO = base; METALLIC = 0.65; ROUGHNESS = ro; SPECULAR = 0.6; EMISSION = (base * e * 3.4 + e * fr * 0.10) * ao + vio * gl * (0.55 + 1.1 * pulse) + magic * pulse * fr * 0.16;
+		float t = texture(rock_tex, UV * 2.4).g, t2 = texture(noise_tex, UV * vec2(9.0, 1.6)).r; float w = smoothstep(0.62, 1.10, wear + (t - 0.35) * 1.1 + (t2 - 0.5) * 0.35); vec3 base = id == 1 ? vec3(0.23, 0.195, 0.165) : id == 4 ? vec3(0.030, 0.029, 0.033) : vec3(0.034, 0.033, 0.039) * (0.55 + 1.0 * t); base = mix(base, vec3(0.27, 0.262, 0.262), w * (id == 4 ? 0.2 : 0.70)) * mood.rgb;
+		float ro = clamp(mix(0.62, 0.40, w) + (t - 0.4) * 0.9 + (t2 - 0.5) * 0.25, 0.30, 0.95); vec3 r = reflect(-wv, wn); float sh = mix(26.0, 5.0, ro);
+		vec3 e = vec3(0.045, 0.045, 0.055) + m * (0.30 + 1.9 * pow(max(r.y, 0.0), 2.0)) + f * (0.30 + 3.4 * pow(max(dot(r, fd), 0.0), sh * 0.5)) + vec3(0.20, 0.20, 0.225) * pow(max(dot(r, normalize(vec3(-0.45, 0.80, 0.42))), 0.0), sh) + vec3(0.12, 0.07, 0.20) * pow(max(dot(r, normalize(vec3(0.75, 0.25, -0.60))), 0.0), 4.0) * 0.55;
+		ALBEDO = base; METALLIC = 0.65; ROUGHNESS = ro; SPECULAR = 0.6; EMISSION = (base * e * 3.4 + e * fr * 0.04) * ao * mix(0.45, 1.0, smoothstep(0.0, 0.9, wpos.y - NODE_POSITION_WORLD.y)) + vio * gl * (0.55 + 1.1 * pulse) + magic * pulse * fr * 0.16;
 	}
-	EMISSION += vec3(0.30, 0.36, 0.52) * pow(1.0 - nv, 3.0) * smoothstep(-0.1, 0.7, wn.y) * (id == 3 ? 0.0 : cloth ? 0.10 : 0.34) * ao; // a cold edge of light, so he stands out from the dark
-	EMISSION += (ALBEDO + 0.02) * vec3(1.0, 0.55, 0.45) * mood.a * 1.2;
+	EMISSION += vec3(0.30, 0.36, 0.52) * pow(1.0 - nv, 3.0) * smoothstep(-0.1, 0.7, wn.y) * (id == 3 ? 0.0 : cloth ? 0.015 : 0.055) * ao; // a cold edge of light, so he stands out from the dark
+	EMISSION += (ALBEDO + 0.02) * vec3(1.0, 0.55, 0.45) * mood.a * 0.6;
 }

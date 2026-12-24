@@ -1,8 +1,8 @@
 class_name Place extends Node3D
 ## One outdoor area: its land, its light, what grows on it, and what stands in the way.
 const LOOKS := {
-	greyhaven = {sun = Color(1.0, 0.66, 0.42), sun_e = 1.0, fire_a = Vector3(3.6, 1.75, 0.60), fire_b = Vector3(3.4, 1.15, 0.26), blaze = -9.0, sky = "sky_dusk.webp", cloud = Vector3(0.95, 0.42, 0.40), day = Vector3(0.62, 0.36, 0.20), shade = Vector3(0.12, 0.095, 0.115), fog = Color(0.42, 0.22, 0.20), fog_d = 0.0035, day_k = Vector3(1.55, 1.85, 2.25), low = Vector3(0.075, 0.066, 0.082), body = 0.44, grass = Vector3(0.86, 1.12, 0.62), mud = Vector3(0.80, 0.84, 0.82), leaf = [0.05, 0.55], gale = 0.8, expose = 1.55, back = Color(0.10, 0.05, 0.06), forest = 0.0},
-	chapel = {sun = Color(0.62, 0.74, 1.0), sun_e = 0.95, fire_a = Vector3(2.4, 1.15, 0.38), fire_b = Vector3(0.62, 0.20, 1.45), blaze = 999.0, sky = "", cloud = Vector3(0.24, 0.30, 0.42), day = Vector3(0.28, 0.34, 0.44), shade = Vector3(0.075, 0.095, 0.12), fog = Color(0.085, 0.105, 0.145), fog_d = 0.011, day_k = Vector3(1.35, 1.35, 1.35), low = Vector3(0.030, 0.038, 0.052), body = 0.72, grass = Vector3(0.72, 0.86, 0.70), mud = Vector3(0.62, 0.62, 0.62), leaf = [0.0, 0.35], gale = 0.45, expose = 1.95, back = Color(0.030, 0.038, 0.055), forest = 1.0}}
+	greyhaven = {sun = Color(1.0, 0.66, 0.42), sun_e = 1.0, fire_a = Vector3(3.6, 1.75, 0.60), fire_b = Vector3(3.4, 1.15, 0.26), blaze = -9.0, sky = "sky_dusk.webp", cloud = Vector3(0.95, 0.42, 0.40), day = Vector3(0.62, 0.36, 0.20), shade = Vector3(0.12, 0.095, 0.115), fog = Color(0.33, 0.225, 0.19), fog_d = 0.0085, day_k = Vector3(1.75, 1.80, 1.95), low = Vector3(0.075, 0.066, 0.082), body = 0.44, grass = Vector3(0.98, 0.98, 0.84), mud = Vector3(0.80, 0.80, 0.80), leaf = [0.05, 0.55], gale = 0.8, expose = 1.55, back = Color(0.10, 0.05, 0.06), forest = 0.0},
+	chapel = {sun = Color(0.62, 0.74, 1.0), sun_e = 0.95, fire_a = Vector3(2.4, 1.15, 0.38), fire_b = Vector3(0.62, 0.20, 1.45), blaze = 999.0, sky = "", cloud = Vector3(0.24, 0.30, 0.42), day = Vector3(0.28, 0.34, 0.44), shade = Vector3(0.075, 0.095, 0.12), fog = Color(0.085, 0.105, 0.145), fog_d = 0.011, day_k = Vector3(1.35, 1.35, 1.35), low = Vector3(0.030, 0.038, 0.052), body = 0.72, grass = Vector3(0.74, 0.77, 0.72), mud = Vector3(0.62, 0.62, 0.62), leaf = [0.0, 0.35], gale = 0.45, expose = 1.95, back = Color(0.030, 0.038, 0.055), forest = 1.0}}
 var g: Node3D
 var id := ""
 var J: Dictionary
@@ -76,8 +76,8 @@ func stone_and_soil() -> void:
 	var S := {
 		floor = {albedo_tex = "crack.webp", normal_tex = "crack_n.webp", scale = 0.42, bump = 1.5, gloss = 0.34, puddles = 0.8, tint = Vector3(0.40, 0.385, 0.38), moss = 0.55 * F}, wall = {albedo_tex = "rock.webp", normal_tex = "rock_n.webp", scale = 0.50, bump = 1.35, gloss = 0.16, tint = Vector3(0.44, 0.41, 0.38), moss = 0.35 + 0.6 * F},
 		wood = {albedo_tex = "wood.webp", normal_tex = "wood_n.webp", scale = 0.55, bump = 1.2, gloss = 0.10, tint = Vector3(0.60, 0.52, 0.46), moss = 0.30 + 0.3 * F}, plaster = {albedo_tex = "plaster.webp", normal_tex = "plaster_n.webp", scale = 0.42, bump = 0.8, gloss = 0.04, tint = Vector3(0.56, 0.52, 0.45)},
-		thatch = {albedo_tex = "thatch.webp", normal_tex = "thatch_n.webp", scale = 0.70, bump = 1.3, gloss = 0.03, tint = Vector3(1.9, 1.62, 1.05)}, metal = {albedo_tex = "rock.webp", normal_tex = "rock_n.webp", scale = 1.3, bump = 0.7, gloss = 0.60, tint = Vector3(0.11, 0.09, 0.08)},
-		cloth = {albedo_tex = "wood.webp", normal_tex = "cloth_n.webp", scale = 1.6, bump = 0.8, gloss = 0.03, tint = Vector3(0.150, 0.036, 0.032), tex_mix = 0.85}, bark = {albedo_tex = "bark.webp", normal_tex = "bark_n.webp", scale = 0.70, bump = 1.5, gloss = 0.08, tint = Vector3(0.66, 0.60, 0.54) if F < 0.5 else Vector3(0.40, 0.40, 0.40), moss = 0.35 + 0.6 * F, over = 2.2},
+		thatch = {albedo_tex = "thatch.webp", normal_tex = "thatch_n.webp", scale = 0.70, bump = 1.3, gloss = 0.03, tint = Vector3(1.55, 1.42, 1.15)}, metal = {albedo_tex = "rock.webp", normal_tex = "rock_n.webp", scale = 1.3, bump = 0.7, gloss = 0.60, tint = Vector3(0.11, 0.09, 0.08)},
+		cloth = {albedo_tex = "wood.webp", normal_tex = "cloth_n.webp", scale = 1.6, bump = 0.8, gloss = 0.03, tint = Vector3(0.092, 0.050, 0.040), tex_mix = 0.95}, bark = {albedo_tex = "bark.webp", normal_tex = "bark_n.webp", scale = 0.70, bump = 1.5, gloss = 0.08, tint = Vector3(0.66, 0.60, 0.54) if F < 0.5 else Vector3(0.40, 0.40, 0.40), moss = 0.35 + 0.6 * F, over = 2.2},
 		bone = {albedo_tex = "rock.webp", normal_tex = "rock_n.webp", scale = 3.0, bump = 0.6, gloss = 0.28, tint = Vector3(0.62, 0.53, 0.40), tex_mix = 0.55}, wax = {albedo_tex = "rock.webp", normal_tex = "rock_n.webp", scale = 2.0, bump = 0.2, gloss = 0.5, tint = Vector3(0.80, 0.66, 0.46), tex_mix = 0.15, glow_through = 1.3}, flesh = {albedo_tex = "flesh.webp", normal_tex = "flesh_n.webp", scale = 1.6, bump = 1.3, gloss = 0.92, tint = Vector3(0.30, 0.31, 0.31), glow_through = 0.2}}
 	var moon := tex(id + "_moon.png")
 	var fire := tex(id + "_fire.png")
@@ -162,7 +162,7 @@ func plants() -> void:
 	nz.seed = 3
 	nz.frequency = 0.09
 	var z: float = B[1] - wide
-	var st: float = [0.80, 0.56, 0.43][g.quality]
+	var st: float = [0.72, 0.52, 0.40][g.quality]
 	var Q: Array = J.get("field", [0, 0, 0, 0])
 	var pl: Array = J.get("plow", [0, 0, 0, 0])
 	while z < B[3] + wide:
@@ -177,6 +177,9 @@ func plants() -> void:
 			var field: bool = p.x > Q[0] and p.x < Q[2] and p.z > Q[1] and p.z < Q[3]
 			if p.x > pl[0] and p.x < pl[2] and p.z > pl[1] and p.z < pl[3] and R.randf() < 0.93:
 				continue
+			if m.r > 0.12 and not field and not far and R.randf() < 0.42: # grit and stones along the tracks
+				var z2 := pow(R.randf(), 3.5) * 1.7 + 0.18
+				put.call("pebble", Transform3D(Basis(Vector3(R.randfn(), 3, R.randfn()).normalized(), R.randf() * TAU).scaled(Vector3(z2, z2 * 0.55, z2 * R.randf_range(0.7, 1.3))), Vector3(p.x, ground(p.x, p.z) + 0.003, p.z)), Color.WHITE)
 			if m.r > 0.35 and not field or R.randf() < m.r * 1.6:
 				continue
 			var hit := false
@@ -188,6 +191,10 @@ func plants() -> void:
 					break
 			if hit:
 				continue
+			if R.randf() < 0.16: # small stones, mostly sunk
+				var q := p + Vector3(R.randf_range(-0.2, 0.2), 0, R.randf_range(-0.2, 0.2))
+				var z2 := pow(R.randf(), 4.0) * 1.5 + 0.22
+				put.call("pebble", Transform3D(Basis(Vector3(R.randfn(), 3, R.randfn()).normalized(), R.randf() * TAU).scaled(Vector3(z2, z2 * 0.6, z2 * R.randf_range(0.7, 1.3))), Vector3(q.x, ground(q.x, q.z) + 0.004, q.z)), Color.WHITE)
 			var n := nz.get_noise_2d(p.x, p.z)
 			var kind := 0
 			var s := R.randf_range(0.75, 1.25)
@@ -237,10 +244,13 @@ func plants() -> void:
 		sm.set_shader_parameter("noise_tex", noise)
 		sm.set_shader_parameter("probe_moon", tex(id + "_probe_moon.png"))
 		sm.set_shader_parameter("probe_fire", tex(id + "_probe_fire.png"))
+		sm.set_shader_parameter("soil_tex", tex("grass.webp"))
+		sm.set_shader_parameter("soil_tint", look.grass)
 		sm.set_shader_parameter("sunlight", look.day)
 		sm.set_shader_parameter("skylight", look.shade)
 		mats[k] = sm
-	var meshes := {tuft = card(1.05, 0.86, false), leaf = twig()}
+	mats.pebble = g.fx.mats.stone
+	var meshes := {pebble = g.fx.gore["rock"][0], tuft = card(1.05, 0.86, false), leaf = twig()}
 	for k in pat:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D

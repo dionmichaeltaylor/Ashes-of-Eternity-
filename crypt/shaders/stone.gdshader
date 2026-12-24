@@ -35,11 +35,11 @@ void fragment() {
 	if (torn > 0.0) { float e = texture(noise_tex, UV * vec2(0.42, 0.50) + 0.13).r; float ed = abs(UV.x - 0.5) * 2.0; if (e < torn * (0.62 + 0.55 * ed * ed * ed)) discard; }
 	vec2 uv = UV * scale;
 	vec3 t = texture(albedo_tex, uv).rgb;
-	vec3 big = texture(noise_tex, wpos.xz * 0.043 + wpos.y * 0.05).rgb;
+	vec3 big = texture(noise_tex, wpos.xz * 0.043 + wpos.y * 0.05).rgb; vec3 fine = texture(noise_tex, UV * 0.23 + wpos.yy * 0.07).rgb;
 	float wear = COLOR.r * 1.3;
-	vec3 a = mix(vec3(1.0), t * 2.1, tex_mix) * tint * wear * (0.70 + 0.62 * big.g);
+	vec3 a = mix(vec3(1.0), t * 2.1, tex_mix) * tint * wear * (0.70 + 0.62 * big.g) * (0.62 + 0.80 * fine.r); { float grime = smoothstep(0.42, 0.75, fine.g * 0.7 + big.r * 0.4) * 0.45; a = mix(a, a * vec3(0.42, 0.36, 0.30), grime); a = mix(vec3(dot(a, vec3(0.3, 0.55, 0.15))), a, 0.78); } // years of soot, rain and hands
 	float pud = puddles * smoothstep(0.53, 0.66, texture(noise_tex, wpos.xz * 0.061 + 0.37).r) * smoothstep(0.55, 0.15, t.g);
-	vec3 nm = texture(normal_tex, uv).xyz * 2.0 - 1.0; nm.xy *= bump * (1.0 - 0.9 * pud);
+	vec3 nm = texture(normal_tex, uv).xyz * 2.0 - 1.0; nm.xy *= bump * 1.25 * (1.0 - 0.9 * pud);
 	vec3 gn = normalize(NORMAL); vec3 n = normalize(TANGENT * nm.x + BINORMAL * nm.y + gn * max(nm.z, 0.25)); NORMAL = n;
 	vec3 wn = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz, wg = (INV_VIEW_MATRIX * vec4(gn, 0.0)).xyz, wv = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
 	vec3 m = texture(moon_map, UV2).rgb; m = moons(m); vec3 f = fires(texture(fire_map, UV2).rgb, wpos.xz) * flick(wpos);

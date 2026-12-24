@@ -23,6 +23,11 @@ var sfx: Sfx
 var story: Story
 var practice := false      # the crypt from the menu, with every spell
 var pitch := PITCH
+var eye := 1               # 0 high above, 1 closer, 2 behind his shoulder
+const EYES := ["High", "Close", "Over the Shoulder"]
+var turn_ := 0.0           # which way the camera faces when it follows behind him
+var let_go := 9.0          # since a thumb last turned it
+var near_ := 0.0           # how close something behind the camera has pushed it
 var black := ColorRect.new()
 var dark := 0.0
 var dark_to := 0.0
@@ -122,7 +127,7 @@ func build_room() -> void:
 	m.transform = Transform3D.IDENTITY
 	var noise: Texture2D = load("res://art/noise.png")
 	var L := func(n): return load("res://art/" + n)
-	var S := {floor = {albedo_tex = "crack.webp", normal_tex = "crack_n.webp", scale = 0.42, bump = 1.5, gloss = 0.34, puddles = 1.0, tint = Color(0.40, 0.385, 0.38)}, wall = {albedo_tex = "rock.webp", normal_tex = "rock_n.webp", scale = 0.50, bump = 1.35, gloss = 0.16, tint = Color(0.42, 0.39, 0.36)}, flesh = {albedo_tex = "flesh.webp", normal_tex = "flesh_n.webp", scale = 1.6, bump = 1.3, gloss = 0.92, tint = Color(0.30, 0.31, 0.31), glow_through = 0.2}, cloth = {albedo_tex = "cloth.webp", normal_tex = "cloth_n.webp", scale = 1.0, bump = 0.8, gloss = 0.03, torn = 0.38, tint = Color(0.42, 0.42, 0.42)},
+	var S := {floor = {albedo_tex = "crack.webp", normal_tex = "crack_n.webp", scale = 0.42, bump = 1.5, gloss = 0.34, puddles = 1.0, tint = Color(0.40, 0.385, 0.38)}, wall = {albedo_tex = "rock.webp", normal_tex = "rock_n.webp", scale = 0.50, bump = 1.35, gloss = 0.16, tint = Color(0.42, 0.39, 0.36)}, flesh = {albedo_tex = "flesh.webp", normal_tex = "flesh_n.webp", scale = 1.6, bump = 1.3, gloss = 0.92, tint = Color(0.30, 0.31, 0.31), glow_through = 0.2}, cloth = {albedo_tex = "cloth.webp", normal_tex = "cloth_n.webp", scale = 1.0, bump = 0.8, gloss = 0.03, torn = 0.38, tint = Color(0.20, 0.27, 0.27)},
 		metal = {albedo_tex = "rock.webp", normal_tex = "rock_n.webp", scale = 1.3, bump = 0.7, gloss = 0.60, tint = Color(0.11, 0.09, 0.08)}, wax = {albedo_tex = "rock.webp", normal_tex = "rock_n.webp", scale = 2.0, bump = 0.2, gloss = 0.5, tint = Color(0.80, 0.66, 0.46), tex_mix = 0.15, glow_through = 1.3}, bone = {albedo_tex = "rock.webp", normal_tex = "rock_n.webp", scale = 3.0, bump = 0.6, gloss = 0.28, tint = Color(0.62, 0.53, 0.40), tex_mix = 0.55}}
 	for i in m.mesh.get_surface_count():
 		var nm: String = m.mesh.surface_get_material(i).resource_name
@@ -245,14 +250,40 @@ func light_up() -> void:
 	for i in 7:
 		env.set_glow_level(i, [0.0, 0.6, 0.9, 1.0, 0.7, 0.3, 0.0][i])
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.10
-	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.0
+	env.adjustment_color_correction = grade()
 	we.environment = env
 	add_child(we)
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_energy = 1.0
 	env.fog_sun_scatter = 0.0
 	env.fog_sky_affect = 0.0
+## The colour of the whole picture, the way film is graded: pure colours are pulled back, and the more so the purer they are;
+## shadows lean cold, light leans to bone. Nothing on the screen can be the red of a toy any more.
+func grade() -> ImageTexture3D:
+	var N := 24
+	var L: Array[Image] = []
+	for b in N:
+		var im := Image.create(N, N, false, Image.FORMAT_RGB8)
+		for gr in N:
+			for r in N:
+				var c := Vector3(r, gr, b) / (N - 1.0)
+				var y := c.dot(Vector3(0.27, 0.62, 0.11))
+				var hi := maxf(c.x, maxf(c.y, c.z))
+				var sat := (hi - minf(c.x, minf(c.y, c.z))) / maxf(hi, 0.001)
+				var keep := 1.0 - 0.52 * pow(sat, 1.2)
+				if c.y >= c.x and c.y >= c.z: # greens most of all
+					keep *= 0.80
+				keep = lerpf(keep, 0.92, smoothstep(0.55, 0.95, hi) * 0.8) # but fire is still fire
+				c = Vector3(y, y, y).lerp(c, keep)
+				c = c.lerp(c * Vector3(0.90, 0.985, 1.10), 0.75 * (1.0 - smoothstep(0.0, 0.40, y)))
+				c = c.lerp(c * Vector3(1.035, 1.0, 0.93), smoothstep(0.35, 0.9, y))
+				im.set_pixel(r, gr, Color(clampf(c.x, 0, 1), clampf(c.y, 0, 1), clampf(c.z, 0, 1)))
+		L.append(im)
+	var t := ImageTexture3D.new()
+	t.create(Image.FORMAT_RGB8, N, N, N, false, L)
+	return t
 ## Takes down the place you were in and builds the next one.
 func enter(a: String) -> void:
 	walls.clear()
@@ -539,7 +570,7 @@ func waves(dt: float) -> void:
 		if wave > 4:
 			call_up("Crusher", 2.4)
 func move() -> Vector2:
-	return auto if pilot else hud.move()
+	return auto if pilot else hud.move().rotated(-turn_) if eye == 2 else hud.move()
 ## Towards the nearest enemy in reach, or the way you are walking.
 func aim(r: float) -> Vector3:
 	var m := move()
@@ -579,6 +610,7 @@ func target(a: Vector3, r: float) -> Vector3:
 	return out
 func write_save() -> void:
 	save.element = player.el
+	save.eye = eye
 	save.music = sfx.music
 	save.sounds = sfx.sounds
 	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
@@ -590,6 +622,7 @@ func load_save() -> void:
 		if j is Dictionary:
 			save = j
 	shaking = save.get("shake", true)
+	eye = clampi(int(save.get("eye", 1)), 0, 2)
 	sfx.music = save.get("music", true)
 	sfx.sounds = save.get("sounds", true)
 	player.choose(int(save.get("element", 0)))
@@ -641,6 +674,9 @@ func advance(dt: float, real: float) -> void:
 	Place.share("stride", player.position)
 	camera(dt)
 func camera(dt: float) -> void:
+	if eye == 2:
+		behind(dt)
+		return
 	var p := player.position + Vector3(player.vel.x, 0, player.vel.z) * 0.22
 	if land:
 		var B: Array = room.bounds
@@ -655,9 +691,13 @@ func camera(dt: float) -> void:
 	kicked *= exp(-dt * 12.0)
 	var o := Vector3(sin(clock * 61) * s, sin(clock * 47 + 1) * s, 0) + kicked
 	var asp := get_viewport().get_visible_rect().size
-	var d := dist * (1.0 if asp.x / asp.y < 1.6 else 0.90)
-	cam.position = view + Vector3(0, 0.9, 0) + Vector3(0, sin(pitch), cos(pitch)) * d + o
-	cam.rotation = Vector3(-pitch, 0, sin(clock * 39) * s * 0.05)
+	var d := dist * (1.0 if asp.x / asp.y < 1.6 else 0.90) * (0.74 if eye == 1 else 1.0)
+	var pt := pitch - (0.27 if eye == 1 else 0.0)
+	cam.fov = 41.0 if eye == 1 else 36.0
+	cam.position = view + Vector3(0, 0.9, 0) + Vector3(0, sin(pt), cos(pt)) * d + o
+	cam.rotation = Vector3(-pt, 0, sin(clock * 39) * s * 0.05)
+	finish_shot(dt)
+func finish_shot(dt: float) -> void:
 	if not film.is_empty(): # a look at something, then back behind him
 		film.t += dt
 		var k := Body.ease2(film.t / film.n)
@@ -668,8 +708,39 @@ func camera(dt: float) -> void:
 			film = {}
 	var c := cam.global_transform.affine_inverse() * (player.position + Vector3(0, 1.0, 0))
 	var in_ := area == "chapel" and player.position.z < -4.2 and (absf(player.position.x) < 6.6 or player.position.z < -11.0 and player.position.z > -20.4 and player.position.x > 0.0)
-	hole = lerpf(hole, 7.5 if in_ else 2.6, minf(1.0, dt * 4.0))
+	hole = lerpf(hole, (7.5 if in_ else 2.6) if eye != 2 else 1.6, minf(1.0, dt * 4.0))
 	Place.share("cut", Vector4(c.x, c.y, c.z, hole) if film.is_empty() else Vector4(0, 0, -0.01, 0.01))
+
+## Behind him and a little above. It swings round after him by itself; a thumb on the right half of the screen turns it.
+func behind(dt: float) -> void:
+	let_go += dt
+	var v := Vector2(player.vel.x, player.vel.z)
+	if dt <= 0.0:
+		turn_ = player.yaw + PI
+	elif let_go > 1.2 and v.length() > 1.0:
+		var w := Body.wr(atan2(v.x, v.y) + PI - turn_)
+		turn_ += w * minf(1.0, dt * 1.5) * absf(sin(w)) # walking towards the camera does not spin it
+	view = view.lerp(player.position, 1.0 - exp(-dt * 11.0)) if dt > 0.0 else player.position
+	shake_k = maxf(0, shake_k - dt * 2.4)
+	var s := shake_k * shake_k * 0.16
+	kicked *= exp(-dt * 12.0)
+	var pt := 0.40
+	var d := 6.6 * dist / 17.0
+	var side := Vector3(cos(turn_), 0, -sin(turn_))
+	var from := view + Vector3(0, 1.75, 0) + side * 0.55
+	var back := Vector3(sin(turn_) * cos(pt), sin(pt), cos(turn_) * cos(pt))
+	var room_ := d
+	for i in range(3, 12):
+		var q := from + back * d * i / 11.0
+		if blocked(q, 0.15, false) and q.y - ground(q.x, q.z) < 3.4 or (land == null and outside(q)):
+			room_ = maxf(2.2, d * (i - 1) / 11.0)
+			break
+	near_ = lerpf(near_, room_, minf(1.0, dt * (14.0 if room_ < near_ else 3.0))) if dt > 0.0 else room_
+	cam.fov = 58.0
+	cam.position = from + back * near_ + Vector3(sin(clock * 61) * s, sin(clock * 47 + 1) * s, 0) + kicked * 0.5
+	cam.position.y = maxf(cam.position.y, ground(cam.position.x, cam.position.z) + 0.7)
+	cam.basis = Basis(Vector3.UP, turn_) * Basis(Vector3.RIGHT, -pt + 0.10)
+	finish_shot(dt)
 
 # ---------------------------------------------------------------- keeping it smooth
 func quality_name() -> String:
@@ -799,6 +870,10 @@ func shots(dir: String) -> void:
 	menu.visible = false
 	menu.set_process(false)
 	player.god = true
+	if part == "look":
+		await look_shots(dir)
+		get_tree().quit()
+		return
 	if part in ["stress", "village", "ash", "chapel", "spells_a", "spells_b"]:
 		await call({stress = "stress", village = "village_shots", ash = "ash_shots", chapel = "chapel_shots", spells_a = "spell_shots", spells_b = "spell_shots"}[part], dir)
 		print("done ", part)
@@ -817,6 +892,27 @@ func shots(dir: String) -> void:
 		await element_shots(dir, int(part))
 	print("nodes ", get_tree().get_node_count(), " ribbons ", magic.ribbons.size(), " shots ", magic.shots.size(), " pool ", fx.spare.size())
 	get_tree().quit()
+## The same places through each camera, so changes to the picture can be judged side by side.
+func look_shots(dir: String) -> void:
+	for a in [["greyhaven", [["green", Vector3(0.6, 0, 6.0), PI], ["farm", Vector3(-14.0, 0, 7.4), PI * 0.8], ["field", Vector3(14.0, 0, 10.0), PI * 0.6]]], ["chapel", [["wood", Vector3(4.0, 0, 27.0), PI], ["court", Vector3(0, 0, 9.4), PI], ["nave", Vector3(0, 0, -9.0), PI]]], ["crypt", [["crypt", Vector3(0, 0, 3.0), PI]]]]:
+		story.fresh()
+		story.now.stage = 1 if a[0] == "greyhaven" else 6
+		mode = "play"
+		travel(a[0])
+		go(1.5)
+		film = {}
+		hud.say_t = 0
+		if a[0] == "crypt":
+			for q in 9:
+				call_up(["HuskMan", "HuskWoman", "HuskOld", "Burst", "Crusher"][q % 5], 0.0, Vector3((q % 5 - 2) * 1.2, 0, -1.0 - int(q / 5.0) * 1.3))
+		for q in a[1]:
+			for e in 3:
+				eye = e
+				put(q[1], q[2])
+				go(1.2)
+				hud.say_t = 0
+				await roll(0.12)
+				await snap(dir + "/k_%s_%d" % [q[0], e])
 func room_shots(dir: String) -> void:
 	await snap(dir + "/3_crypt")
 	player.position = Vector3(0, 0, -2.0)

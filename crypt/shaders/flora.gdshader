@@ -14,6 +14,8 @@ uniform float leaf = 0.0;
 uniform vec3 sunlight = vec3(1.0);
 uniform vec3 skylight = vec3(0.4);
 uniform float lift = 1.0;
+uniform sampler2D soil_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 soil_tint = vec3(1.0);
 varying vec3 wpos; varying float up; varying flat vec4 tone; varying vec3 lit;
 void vertex() {
 	tone = COLOR; wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; up = 1.0 - UV.y; float t = TIME * (0.9 + 0.5 * gale); float gust = textureLod(noise_tex, wpos.xz * 0.018 - vec2(TIME * 0.035, TIME * 0.012) * (1.0 + gale), 0.0).r;
@@ -29,7 +31,12 @@ void vertex() {
 void fragment() {
 	vec2 c = vec2(mod(floor(tone.b * 3.99), 2.0), floor(tone.b * 3.99 / 2.0)); vec2 uv = leaf > 0.5 ? UV : (UV + c) / cells; vec4 t = texture(card, uv);
 	if (leaf > 0.5) { float l = length(cut.xyz); vec3 d = cut.xyz / l; float al = dot(VERTEX, d); float rr = length(VERTEX - d * al); float n = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))); if (n < (1.0 - smoothstep(3.0, 5.6, rr)) * (1.0 - smoothstep(l - 2.0, l - 0.5, al)) * 0.97) discard; }
-	if (t.a < 0.42) discard;
-	vec3 hue = leaf > 0.5 ? mix(vec3(1.0), vec3(1.55, 0.62, 0.30), tone.r) * (0.62 + 0.7 * tone.g) : vec3(0.72 + 0.62 * tone.r, 0.80 + 0.42 * tone.g, 0.80 + 0.3 * tone.g) * (1.15 + 0.35 * up);
-	ALBEDO = t.rgb * hue * lit * lift;
+	float low = 0.0;
+	if (leaf < 0.5) { // it comes up out of the soil, and has no bottom edge
+		low = smoothstep(0.30, 0.02, up); float nn = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))); vec2 px = fwidth(uv) * 1024.0; t.a *= 1.0 + 0.28 * max(0.0, log2(max(px.x, px.y))); // far off, thin blades must not vanish
+		if (t.a * smoothstep(-0.02, 0.16, up + (nn - 0.5) * 0.12) < 0.40) discard;
+	} else if (t.a < 0.42) discard;
+	vec3 hue = leaf > 0.5 ? mix(vec3(1.0), vec3(1.55, 0.62, 0.30), tone.r) * (0.62 + 0.7 * tone.g) : vec3(0.80 + 0.32 * tone.r, 0.86 + 0.18 * tone.g, 0.86 + 0.16 * tone.g) * (0.62 + 0.75 * up);
+	vec3 c0 = t.rgb * hue; if (leaf < 0.5) c0 = mix(c0, texture(soil_tex, wpos.xz * 0.36).rgb * soil_tint * 0.62, low); else c0 = mix(vec3(dot(c0, vec3(0.3, 0.55, 0.15))), c0, 0.62);
+	ALBEDO = c0 * lit * lift;
 }

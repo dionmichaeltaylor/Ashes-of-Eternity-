@@ -497,7 +497,45 @@ func scorch(at: Vector3, size: float, c: Color) -> void:
 	m.set_instance_shader_parameter("seed", randf() * 9.0)
 	m.set_instance_shader_parameter("hue", Color(c, 1))
 	grown.append({m = m, t = 0.7, kind = "scar"})
+## The dark under everything that stands on the ground, all in one drawing.
+var under: MultiMeshInstance3D
+func contact() -> void:
+	if under == null:
+		under = MultiMeshInstance3D.new()
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		var q := PlaneMesh.new()
+		q.size = Vector2(2, 2)
+		mm.mesh = q
+		mm.instance_count = 80
+		under.multimesh = mm
+		under.material_override = sh("contact")
+		under.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		under.custom_aabb = AABB(Vector3(-60, -6, -60), Vector3(120, 20, 120))
+		add_child(under)
+	var n := 0
+	var l: Array = [[g.player, 0.62]]
+	for e: Enemy in g.enemies:
+		if e.on and e.visible:
+			l.append([e, 0.60 * e.big * (1.7 if e.k.has("beast") else 1.0)])
+	if g.story:
+		for f in g.story.folk:
+			l.append([f, 0.55])
+		for f in g.story.stock:
+			l.append([f, 0.95])
+	for q in l:
+		var b: Node3D = q[0]
+		if n >= 80 or not b.visible:
+			continue
+		var y: float = g.ground(b.position.x, b.position.z)
+		var up: float = clampf(1.0 - (b.position.y - y) * 0.6, 0.0, 1.0) * clampf(1.0 + (b.position.y - y) * 1.2, 0.0, 1.0)
+		under.multimesh.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(q[1], 1, q[1])), Vector3(b.position.x, y + 0.02, b.position.z)))
+		under.multimesh.set_instance_color(n, Color(1, 1, 1, up))
+		n += 1
+	under.multimesh.visible_instance_count = n
 func tick(dt: float) -> void:
+	contact()
 	for i in range(timers.size() - 1, -1, -1):
 		var t: Array = timers[i]
 		t[0] -= dt

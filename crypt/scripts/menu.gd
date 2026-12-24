@@ -83,6 +83,7 @@ func settings(on: bool) -> void:
 	var y := 388.0
 	if on:
 		y = plate(g.quality_name(), y, true, func(): g.next_quality(); settings(true))
+		y = plate("Camera: " + g.EYES[g.eye], y, false, func(): g.eye = (g.eye + 1) % 3; g.write_save(); settings(true))
 		y = plate("Camera Shake: " + ("On" if g.shaking else "Off"), y, false, func(): g.shaking = not g.shaking; g.save.shake = g.shaking; g.write_save(); settings(true))
 		y = plate("Music: " + ("On" if g.sfx.music else "Off"), y, false, func(): g.sfx.music = not g.sfx.music; g.write_save(); settings(true))
 		y = plate("Sounds: " + ("On" if g.sfx.sounds else "Off"), y, false, func(): g.sfx.sounds = not g.sfx.sounds; g.write_save(); settings(true))
