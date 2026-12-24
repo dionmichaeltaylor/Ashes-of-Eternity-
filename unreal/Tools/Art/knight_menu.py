@@ -121,13 +121,13 @@ def cloth(f, nu, nv, w, m, torn, seed=0):
         for t in ((a, b, c), (a, c, d)):
             if min(h[list(t)]) <= .15: F.append(t)
     edge_ = np.clip((v / L[:, None] - .93) / .07, 0, 1); c = np.stack([.2 + .5*edge_, 1 - .45*v, 0*v], -1).reshape(-1, 3); add(Q, F, w, m, c); add(Q + [0,.004,0], [q[::-1] for q in F], w, m, c*[1,.6,1])
-def tail(ang, L, wd, w, z0=1.0, r0=.200, tilt=.16):
+def tail(ang, L, wd, w, z0=1.0, r0=.200, tilt=.22):
     o = A(math.sin(ang), -math.cos(ang), 0); sd = A(math.cos(ang), math.sin(ang), 0); k, n = 26, 11; v = np.linspace(0, 1, k); u = np.linspace(-1, 1, n); half = wd * np.interp(v, [0,.12,.45,.72,1], [.62,.86,1.,.80,.015]); V = np.empty((k, n, 3))
     for i in range(k): V[i] = o * (r0*(.90 if abs(math.cos(ang)) > .7 else 1.) + tilt*v[i]*L + .040*np.sin(v[i]*PI)) + sd * (u * half[i])[:, None] + o * (.030*(1 - np.abs(u)**1.4)*(1 - .5*v[i]) + .0035*(np.abs(u) > .9))[:, None] + A(0, 0, z0 - L*v[i])
     wr = np.tile(.16 + .8*(np.abs(u) > .95) + .5*(np.abs(u) < .05), (k, 1)); cl = np.stack([wr, np.where(np.abs(np.abs(u) - .8) < .05, .6, 1.) * np.ones((k, 1)), 0*wr], -1).reshape(-1, 3); add(V.reshape(-1, 3), grid(k, n), w, IRON, cl); add((V - o*.007).reshape(-1, 3), [q[::-1] for q in grid(k, n)], w, MAIL, (.1,.5,0))
 for s in (1, -1):
     kk = '_l' if s > 0 else '_r'
-    for a_, L_, wd_, z_ in ((.62,.52,.052,.99), (1.28,.70,.066,.97), (1.80,.80,.070,.98), (2.30,.86,.070,.98), (2.82,.80,.062,.99)): tail(s*a_, L_, wd_, 'robe'+kk if a_ < 2.2 else 'robe_b', z_)
+    for a_, L_, wd_, z_ in ((1.62,.78,.064,.95), (2.02,.86,.070,.96), (2.44,.84,.068,.97), (2.88,.78,.062,.98)): tail(s*a_, L_, wd_, 'robe'+kk if a_ < 2.2 else 'robe_b', z_)
 cloth(lambda u, v: np.stack([u*.082*(1+.12*v), -.176 - .035*v + .012*np.sin(u*5+v*4), 1.0 - .66*v], -1), 14, 34, 'robe_f', RED, 5, 2)
 for x, sd in ((.115, 3), (-.115, 4)): cloth(lambda u, v: np.stack([x + u*.06, -.150 - .03*v + .014*np.sin(u*6+sd), .99 - .56*v], -1), 9, 26, 'robe_f', CLOTH, 3, sd)
 cloth(lambda u, v: np.stack([np.sin(u*1.55)*(.185+.07*v), .02 + np.cos(u*1.55)*(.155+.10*v) + .016*np.sin(u*13), 1.0 - .74*v], -1), 40, 30, 'robe_b', CLOTH, 9, 5)
@@ -145,8 +145,7 @@ def skull():
         rx, ry = np.interp(z, zz, [.104,.100,.106,.106,.099,.085,.064,.040,.016,.002]), np.interp(z, zz, [.118,.112,.126,.130,.124,.110,.088,.060,.030,.004]); p = 1.45; cx, sy = np.sin(th), -np.cos(th); q = (np.abs(cx)**p + np.abs(sy)**p) ** (-1/p); V.append(np.stack([cx*q*rx, sy*q*ry*(1 + .10*np.exp(-(cx/.16)**2)) - .012 - .020*max(0, z)/.25, 0*cx + 1.80 + z], -1)); C_.append(np.stack([.22 + .7*np.exp(-(cx/.10)**2), np.ones(57), np.zeros(57)], -1))
     V, C_ = np.array(V), np.array(C_); F = [f for f in grid(26, 57) if not (V.reshape(-1,3)[list(f)][:, 2].mean() < 1.862 and V.reshape(-1,3)[list(f)][:, 1].mean() < -.030)]; add(V.reshape(-1, 3), F, hb, IRON, C_.reshape(-1, 3))
 skull()
-for i_ in range(2): hp([(.075-.045*i_,.100+.006*i_,.138+.008*i_,.004),(.040-.040*i_,.107+.004*i_,.148+.006*i_,.007),(.000-.020*i_,.108+.003*i_,.150+.005*i_,.009)], 1.55, n=45, drop=.004, cusps=0, keel=.16, up=0, bord=.003, vee=.052)
-for s in (-1, 1): plate([(.050,.112,.150,.006),(.004,.112,.150,.006)], .36, hb, rot(0,0,s*1.02), (0,-.008,1.812), n=15, drop=.030, cusps=1, keel=.10, th=.006, sk=.020)
+for i_ in range(2): hp([(.105-.045*i_,.100+.006*i_,.138+.008*i_,.004),(.070-.040*i_,.107+.004*i_,.148+.006*i_,.007),(.030-.020*i_,.108+.003*i_,.150+.005*i_,.009)], 1.55, n=45, drop=.004, cusps=0, keel=.16, up=0, bord=.003, vee=.040)
 blade((0,-.166,1.812), (0,.16,1), .185, .036, hb, (0,-1,0), EDGE, (0,.42,0)); blade((0,-.166,1.835), (0,.16,-1), .185, .021, hb, (0,-1,0), EDGE, (0,.10,0))
 for s in (-1, 1): # cheeks: long, folded, meeting at the chin and leaving a black slit either side of the nose
     zc = [-.018,-.03,-.075,-.12,-.165,-.200]; a0 = [.30,.25,.21,.17,.10,.02]; a1 = [1.72,1.72,1.66,1.50,1.10,.50]; rx = [.101,.102,.100,.094,.082,.066]; ry = [.142,.144,.143,.138,.130,.120]; K_, N_ = 13, 15; G_ = np.empty((K_, N_, 3)); W_ = np.empty((K_, N_, 3))
@@ -156,7 +155,7 @@ for s in (-1, 1): # cheeks: long, folded, meeting at the chin and leaving a blac
 for s in (-1, 1): e = np.array([[s*.020,-.1600,1.7985],[s*.052,-.1530,1.8130],[s*.088,-.1230,1.8310],[s*.056,-.1530,1.8010],[s*.024,-.1605,1.7885]]); add(np.concatenate([e, e+[0,.02,0]]), [(0,1,3,4),(1,2,3)] if s > 0 else [(4,3,1,0),(3,2,1)], hb, VOID, (0,1,9.))
 for s in (-1, 1): # horns: slim, ridged, rising from the temples and closing over him
     t = np.linspace(0, 1, 22); P = np.stack([s*(.098 + .050*np.sin(t*PI*.62) - .020*t**3), -.030 + .010*t - .035*t*t, 1.815 + .300*t], 1); rr = (.021*(1-t)**.75+.0012) * (1 + .07*np.sin(t*46)); tube(P, rr, hb, IRON, 8, .72, np.stack([np.repeat(.35+.6*t, 8), np.ones(176), np.zeros(176)], 1))
-    plate([(.030,.030,.040,0),(-.030,.030,.040,0)], 1.3, hb, rot(0,0,s*PI/2), (s*.082,-.020,1.815), n=13, drop=.028, cusps=1, up=.040, keel=.25, th=.005); blade((s*.100,-.01,1.800), (s*.55,.55,.62), .070, .020, hb, (s,-.6,0), bend=(0,0,.3))
+    blade((s*.100,-.01,1.800), (s*.55,.55,.62), .070, .020, hb, (s,-.6,0), bend=(0,0,.3))
 shell([(1.660,.098,.105,.0),(1.60,.118,.118,.0),(1.535,.170,.148,.0)], -PI, PI, 'spine_03', CLOTH, n=44, k=6, rim=0)
 for i in range(2): plate([(1.665-.045*i,.104+.018*i,.112+.014*i,0),(1.60-.045*i,.128+.022*i,.128+.018*i,0)], PI*.97, 'spine_03', rot(0,0,PI), (0,0,0), n=49, drop=.024, cusps=6, up=.012, keel=0)
 # ------------------------------------------------ shoulders: a great one on the left, a broken one on the right

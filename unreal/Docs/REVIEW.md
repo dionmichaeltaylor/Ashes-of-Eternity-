@@ -8,12 +8,12 @@ Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules an
 
 | Part | State |
 |---|---|
-| First build on the owner's PC | **Running, no result yet.** Unreal's header tool passed on Windows (75 generated files). MSVC 14.44 is compiling |
+| First build on the owner's PC | **Succeeded, 24 December 2026.** MSVC 14.44, Unreal 5.9.0, 41 steps. One error on the way: `C4458`, a local called `Player` hiding `APlayerController::Player` in `AOEPlayerController.cpp`. Fixed. The game process starts; what it shows has not been checked yet |
 | Import script `Tools/setup_project.py` | Being written |
 | Void Knight | Being resculpted to match the latest menu art, on the same skeleton |
 | Husk body, Greyhaven, sounds | Not in Unreal yet |
 
-Nothing here has run in Unreal yet. A part is only called working once it has been built and run on the owner's PC.
+No gameplay has been checked in Unreal yet. A part is only called working once it has been built and run on the owner's PC.
 
 ## Changes since the handoff
 
@@ -22,7 +22,7 @@ Nothing here has run in Unreal yet. A part is only called working once it has be
 
 ## Decisions by the owner
 
-- For testing, the Void Knight looks like the knight in the latest menu.
+- For testing, the Void Knight looks like the knight in the latest menu. Dark fantasy and realistic, never cartoony, and never stiff. The first resculpt was turned down for being smooth and silver.
 - In the finished game the player does **not** start in that armour. They start in basic rags. So the body and its armour must become separate, swappable pieces before the opening is built.
 
 ## Useful things to review
