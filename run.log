@@ -1,0 +1,32 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.318 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 20.1.2, 256 bits)
+
+  used true
+picture s_01_flame_arc
+Flame Arc: harm 278 of 278, moved 0.0, veil -3.9, ward 0, walls 0, zones 0, wait 1.5
+  used true
+picture s_02_burning_ground
+Burning Ground: harm 278 of 278, moved 0.0, veil -3.7, ward 0, walls 0, zones 1, wait 5.7
+picture s_03_inferno
+Inferno: harm 278 of 278, moved 0.0, veil -4.3, ward 0, walls 0, zones 0, wait 0.0
+  used true
+picture s_11_water_veil
+Water Veil: harm 0 of 278, moved 0.0, veil 3.1, ward 0, walls 0, zones 0, wait 8.8
+  used true
+picture s_12_rushing_tide
+Rushing Tide: harm 234 of 278, moved 0.0, veil -3.3, ward 0, walls 0, zones 0, wait 4.1
+picture s_13_frost_bind
+Frost Bind: harm 278 of 278, moved 0.0, veil -4.6, ward 0, walls 0, zones 0, wait 0.1
+  used true
+picture s_21_earthen_wall
+Earthen Wall: harm 100 of 278, moved 0.0, veil -3.6, ward 0, walls 1, zones 0, wait 6.8
+  used true
+picture s_22_root_snare
+Root Snare: harm 144 of 278, moved 0.0, veil -3.8, ward 0, walls 0, zones 0, wait 4.6
+picture s_23_shatterquake
+Shatterquake: harm 278 of 278, moved 0.0, veil -4.0, ward 0, walls 0, zones 0, wait 0.5
+done spells_a
+WARNING: 5 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
