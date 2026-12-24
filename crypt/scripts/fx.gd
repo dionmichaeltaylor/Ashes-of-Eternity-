@@ -373,7 +373,7 @@ func smoke_puff(at: Vector3, n: int) -> void:
 	burst("smoke", at, n, {speed = 2.2, damp = 3.0, size = 0.55, life = 0.8, rad = 0.3, grow = [[0.0, 0.5], [1.0, 1.5]], color = [[0.0, Color(0.02, 0.012, 0.02, 0.8)], [1.0, Color(0.02, 0.012, 0.02, 0.0)]]})
 	burst("spark", at, 16, {speed = 5.0, damp = 2.0, size = 0.045, life = 0.5, color = [[0.0, Color(1, 0.6, 0.3)], [1.0, Color(1, 0.1, 0.0, 0)]]})
 func lick(at: Vector3) -> void:
-	burst("fire", at, 4, {dir = Vector3.UP, spread = 25.0, speed = 1.3, size = 0.26, life = 0.55, rad = 0.28, offset = 0.3, grow = [[0.0, 0.7], [1.0, 1.0]]})
+	burst("fire", at, 4, {dir = Vector3.UP, spread = 25.0, speed = 1.3, size = 0.34, life = 0.55, rad = 0.28, offset = 0.05, grow = [[0.0, 0.7], [1.0, 1.0]]})
 func slam(at: Vector3) -> void:
 	g.sfx.play("earth", at, 0.0, 0.85)
 	at.y = g.ground(at.x, at.z)
@@ -608,6 +608,25 @@ func clear() -> void:
 	for i in STAINS:
 		stain_d[i] = null
 		stains.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -5, 0)))
+## Standing flames: one drawing for as many as you like. Each is a place, a width and a height.
+func flames(l: Array, k := 1.0) -> MultiMeshInstance3D:
+	if not mats.has("flame"):
+		mats.flame = sh("flame")
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = QuadMesh.new()
+	mm.instance_count = l.size()
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = mats.flame
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = 3.0
+	for i in l.size():
+		flame_put(mi, i, l[i], k)
+	return mi
+func flame_put(mi: MultiMeshInstance3D, i: int, f: Array, k: float) -> void:
+	k = maxf(k, 0.001)
+	mi.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(f[1] * k, f[2] * k, 1)), f[0]))
 func quiet(p: GPUParticles3D) -> void:
 	if is_instance_valid(p):
 		p.emitting = false

@@ -907,10 +907,12 @@ func put(p: Vector3, y := 0.0) -> void:
 	go(0.2)
 func brawl(limit: float, until: Callable) -> bool:
 	var n := 0
+	player.took_ = 0.0
 	while n < int(limit * 60):
 		n += 1
 		if until.call():
 			auto = Vector2.ZERO
+			print("  fight took %.0f s, he would have lost %.0f of %.0f health" % [n / 60.0, player.took_, player.max_hp])
 			return true
 		var a := aim(24)
 		var foes := enemies.filter(func(e): return e.alive)
@@ -1020,7 +1022,7 @@ func ash_shots(dir: String) -> void:
 	await snap(dir + "/c5_soldiers")
 	hud.visible = true
 	for f in land.fires:
-		print("  fire ", f[3], " emitting ", f[0].emitting, " at ", f[0].global_position)
+		pass
 	dist = 17.0
 	for e in enemies:
 		e.on = false

@@ -23,6 +23,8 @@ var front := -9.0
 var fires: Array = []
 var chims: Array = []
 var pick := 0.0
+var roof: MultiMeshInstance3D   # what burns on the roofs
+var roof_l: Array = []
 var noise: Texture2D
 static func tex(n: String) -> Texture2D:
 	return load("res://art/" + n)
@@ -320,6 +322,20 @@ func dressing() -> void:
 			m.extra_cull_margin = 0.5
 			m.transform = Transform3D(Basis(x, Vector3.UP, x.cross(Vector3.UP)), o)
 			add_child(m)
+	var bz: Array = J.get("blaze", [])
+	if not bz.is_empty():
+		var R := RandomNumberGenerator.new()
+		R.seed = 9
+		for b in bz:
+			for i in 9:
+				var a := R.randf() * TAU
+				var r := sqrt(R.randf()) * float(b[3]) * 0.42
+				var h := R.randf_range(1.5, 3.6) * clampf(b[3] / 4.5, 0.7, 1.25)
+				roof_l.append([Vector3(b[0] + cos(a) * r, b[1] + 0.55 + h * 0.2 - r * 0.25, b[2] + sin(a) * r * 0.6), h * 0.62, h, 0.0])
+		roof = g.fx.flames(roof_l, 0.0)
+		roof.custom_aabb = AABB(Vector3(-40, -4, -32), Vector3(80, 22, 64))
+		roof.visible = false
+		add_child(roof)
 	if J.has("sails"):
 		make_sails()
 	if look.sky != "":
@@ -340,7 +356,7 @@ func dressing() -> void:
 		sky.sorting_offset = -100
 		add_child(sky)
 	for i in J.get("smoke", []).size():
-		var p: GPUParticles3D = keepgoing("smoke", 14, {once = false, explode = 0.0, life = 5.5, dir = Vector3.UP, spread = 9.0, speed = 0.9, slow = 0.7, damp = 0.05, gravity = 0.10, size = 0.62, rad = 0.10, offset = 0.4, grow = [[0.0, 0.35], [1.0, 2.0]], color = [[0.0, Color(0.30, 0.22, 0.22, 0.0)], [0.12, Color(0.30, 0.22, 0.22, 0.30)], [1.0, Color(0.34, 0.24, 0.24, 0.0)]]})
+		var p: GPUParticles3D = keepgoing("smoke", 14, {once = false, explode = 0.0, life = 5.5, dir = Vector3.UP, spread = 9.0, speed = 0.9, slow = 0.7, damp = 0.05, gravity = 0.10, size = 0.70, rad = 0.10, offset = 0.12, grow = [[0.0, 0.35], [1.0, 2.0]], color = [[0.0, Color(0.30, 0.22, 0.22, 0.0)], [0.12, Color(0.30, 0.22, 0.22, 0.30)], [1.0, Color(0.34, 0.24, 0.24, 0.0)]]})
 		p.global_position = at("smoke", i)
 		chims.append(p)
 	if id == "chapel": # light standing in the damp air
@@ -423,6 +439,13 @@ func tick(dt: float) -> void:
 	if sails:
 		(sails.get_meta("spin") as Node3D).rotate_z(-dt * lerpf(0.32, 0.75, ash))
 	if burning > 0.0:
+		if roof: # each catches when the burning reaches it
+			roof.visible = true
+			for i in roof_l.size():
+				var f: Array = roof_l[i]
+				if f[3] < 1.0 and Vector2(f[0].x + 26.0, f[0].z - 6.0).length() < front - 1.0:
+					f[3] = minf(1.0, f[3] + dt * 0.35)
+					g.fx.flame_put(roof, i, f, f[3])
 		pick -= dt
 		if pick <= 0.0:
 			pick = 0.35
@@ -438,8 +461,8 @@ func tend() -> void:
 	l.sort_custom(func(a, b): return a[0] < b[0])
 	var most: int = [4, 7, 10][g.quality]
 	while fires.size() < mini(most, l.size()):
-		var f: GPUParticles3D = keepgoing("fire", 26, {once = false, explode = 0.0, life = 1.1, dir = Vector3.UP, spread = 16.0, speed = 2.6, damp = 0.6, size = 1.05, rad = 1.5, offset = 0.3, grow = [[0.0, 0.7], [0.5, 1.0], [1.0, 0.45]], color = [[0.0, Color(1, 0.8, 0.6, 0.85)], [1.0, Color(0.8, 0.25, 0.08, 0)]]})
-		var s: GPUParticles3D = keepgoing("smoke", 14, {once = false, explode = 0.0, life = 4.2, dir = Vector3(0.3, 1, 0.1), spread = 14.0, speed = 2.2, slow = 0.6, damp = 0.1, gravity = 0.4, size = 1.5, rad = 1.2, offset = 0.4, grow = [[0.0, 0.5], [1.0, 2.2]], color = [[0.0, Color(0.20, 0.07, 0.03, 0.0)], [0.14, Color(0.055, 0.040, 0.038, 0.62)], [1.0, Color(0.020, 0.018, 0.020, 0.0)]]})
+		var f: GPUParticles3D = keepgoing("fire", 26, {once = false, explode = 0.0, life = 1.1, dir = Vector3.UP, spread = 16.0, speed = 2.6, damp = 0.6, size = 1.15, rad = 1.5, offset = 0.0, grow = [[0.0, 0.7], [0.5, 1.0], [1.0, 0.45]], color = [[0.0, Color(1, 0.8, 0.6, 0.85)], [1.0, Color(0.8, 0.25, 0.08, 0)]]})
+		var s: GPUParticles3D = keepgoing("smoke", 14, {once = false, explode = 0.0, life = 4.2, dir = Vector3(0.3, 1, 0.1), spread = 14.0, speed = 2.2, slow = 0.6, damp = 0.1, gravity = 0.4, size = 1.7, rad = 1.2, offset = 0.12, grow = [[0.0, 0.5], [1.0, 2.2]], color = [[0.0, Color(0.20, 0.07, 0.03, 0.0)], [0.14, Color(0.055, 0.040, 0.038, 0.62)], [1.0, Color(0.020, 0.018, 0.020, 0.0)]]})
 		var e: GPUParticles3D = keepgoing("spark", 24, {once = false, explode = 0.0, life = 2.8, dir = Vector3(0.4, 1, 0.1), spread = 26.0, speed = 3.4, gravity = 0.5, damp = 0.2, size = 0.030, rad = 1.6, swirl = 1.6, color = [[0.0, Color(1, 0.75, 0.4)], [0.6, Color(1, 0.3, 0.06)], [1.0, Color(0.6, 0.05, 0.0, 0.0)]]})
 		fires.append([f, s, e, Vector3.INF])
 	var want := l.slice(0, fires.size())

@@ -409,9 +409,18 @@ func burning_ground(at: Vector3) -> void:
 	g.sfx.play("fire", at, 1.0, 0.65)
 	fx.scorch(at, 6.0, Color(1.0, 0.45, 0.12))
 	fx.burst("fire", at + Vector3(0, 0.2, 0), 24, {speed = 5.0, damp = 6.0, size = 0.7, life = 0.7, rad = 0.6, spread = 86.0, offset = 0.1, grow = [[0.0, 0.5], [1.0, 1.2]]})
-	zones.append({at = at, t = 0.0, r = 2.6, n = 0.0, f = 0.0, last = 5.5})
+	var l := []
+	for i in 22:
+		var w := randf() * TAU
+		var r := sqrt(randf()) * 2.4
+		var h := randf_range(0.7, 1.5) * (1.15 - r * 0.18)
+		var p := at + Vector3(cos(w) * r, 0, sin(w) * r)
+		l.append([Vector3(p.x, g.ground(p.x, p.z) + h * 0.38, p.z), h * 0.62, h])
+	var m := fx.flames(l, 0.0)
+	add_child(m)
+	zones.append({at = at, t = 0.0, r = 2.6, n = 0.0, f = 0.0, last = 5.5, m = m, l = l})
 	if zones.size() > 3:
-		zones.pop_front()
+		zones.pop_front().m.queue_free()
 ## A wave from one side of him to the other, that carries off whatever it meets.
 func tide(P: Player, a: Vector3) -> void:
 	g.sfx.play("water", P.chest(), 2.0, 0.7)
@@ -638,7 +647,12 @@ func guard(P: Player, dt: float) -> void:
 			for e in near(z.at, z.r):
 				e.burn = maxf(e.burn, 1.2)
 				hurt(e, 7.0, Vector3.UP, {dot = true})
+		if z.t < 0.5 or z.t > z.last - 0.9:
+			var k: float = minf(z.t / 0.35, 1.0) * clampf((z.last - z.t) / 0.8, 0.0, 1.0)
+			for j in z.l.size():
+				fx.flame_put(z.m, j, z.l[j], k)
 		if z.t > z.last:
+			z.m.queue_free()
 			zones.remove_at(i)
 	for i in range(g.walls.size() - 1, -1, -1):
 		g.walls[i].t -= dt
@@ -1021,6 +1035,8 @@ func clear() -> void:
 	for q in hexes:
 		q.m.queue_free()
 	hexes.clear()
+	for z in zones:
+		z.m.queue_free()
 	zones.clear()
 	veil.clear()
 	for q in shots:

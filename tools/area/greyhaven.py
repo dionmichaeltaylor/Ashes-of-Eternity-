@@ -42,8 +42,10 @@ def shingles(w, d, z, rise, over, thick, tint, sag):
             x = X0-U(0, .1); base = U(.86, 1.10)
             while x < X1-.04:
                 q = min(U(.13, .30), X1+.05-x); sl = U(-.03, .035)+(U(.05, .14) if U() < .05 else 0); k0, k1 = j/nc-.012, (j+1.30)/nc; tn = tint*base*U(.62, 1.22)
-                if U() > .018:
+                gone = U() <= .018; keep_ = rnd.bit_generator.state
+                if True:
                     a, b = at(x+.006, max(0, k0), s), at(x+q-.006, max(0, k0), s); c, e = at(x+q-.006, min(1.03, k1), s)+dn*sl, at(x+.006, min(1.03, k1), s)+dn*(sl+U(-.02, .02)); up = .030+U(0, .022); a = a+n_*.004; b = b+n_*.004; c = c+n_*up; e = e+n_*(up+U(-.01, .01)); o = len(V); V += [a, b, c, e, e, c, c-n_*(up+.004), e-n_*(up+.004)]; f = [[o, o+3, o+2, o+1], [o+4, o+7, o+6, o+5]]; F += f if s < 0 else [h[::-1] for h in f]; ou = U(0, 9, 2); UV += [ou, ou+[q, 0], ou+[q, .46], ou+[0, .46], ou+[0, .46], ou+[q, .46], ou+[q, .5], ou+[0, .5]]; lx = lambda x_: np.clip((x_-X0)/(X1-X0), 0, 1); lk = lambda k_: np.clip(k_, 0, 1); LU += [(lx(x), lk(k0)), (lx(x+q), lk(k0)), (lx(x+q), lk(k1)), (lx(x), lk(k1))]+[(lx(x), lk(k1)), (lx(x+q), lk(k1))]*1+[(lx(x+q), lk(k1)), (lx(x), lk(k1))]; TN += [tn]*4+[tn*.45]*4
+                if gone: rnd.bit_generator.state = keep_
                 x += q
         add('wood', np.array(V), np.array(F), np.array(UV), np.array(LU), (X1-X0, SL), np.array(TN), .8)
         for e in (-1, 1): beam((e*(w/2+over*.86), s*.02, z+rise+thick*.42), at(e*(w/2+over*.86), 1.0, s)-n_*.10, .10, .22, tint=.62)

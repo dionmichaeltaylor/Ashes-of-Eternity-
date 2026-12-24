@@ -25,7 +25,7 @@ var drop := 0.0
 var trod := [{on = false, at = Vector3.ZERO, w = 0.0, h = 0.0}, {on = false, at = Vector3.ZERO, w = 0.0, h = 0.0}]
 var drag := Vector3.ZERO # the loose plates are slower than he is
 var drag_v := Vector3.ZERO
-var lost_t := 0.0
+var took_ := 0.0
 var move := ""      # what the staff is doing
 var move_t := 0.0
 var from := []      # where the staff was when the move began
@@ -137,6 +137,8 @@ func know_all() -> void:
 			know(e, s)
 ## src: where the blow came from.
 func hurt(d: float, src: Vector3, heavy := false) -> void:
+	if god and not dead and safe <= 0: # tests only: how much he would have lost
+		took_ += d
 	if dead or safe > 0 or god:
 		return
 	if ward > 0.0:
