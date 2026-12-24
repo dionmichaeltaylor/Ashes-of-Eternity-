@@ -7,7 +7,7 @@
 
 class AAOECharacter;
 
-/** Placeholder canvas HUD: crosshair, interaction prompt, level, messages and the character screen. UMG replaces it later. */
+/** Placeholder canvas HUD: cursor, interaction prompt, level, messages and the character screen. UMG replaces it later. */
 UCLASS()
 class ASHESOFETERNITY_API AAOEHUD : public AHUD
 {

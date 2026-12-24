@@ -13,7 +13,7 @@
 
 # 1. PROJECT VISION
 
-Build an ambitious, immersive, third-person and first-person open-world dark fantasy RPG in Unreal Engine 5.
+Build an ambitious, immersive, **isometric** open-world dark fantasy action RPG in Unreal Engine 5.
 
 The game should combine:
 
@@ -40,7 +40,7 @@ These decisions have already been established and should not be unnecessarily re
 
 | Category | Decision |
 |---|---|
-| Camera | Switchable first-person and third-person |
+| Camera | **Permanent isometric camera, no rotation, no other view.** Owner's decision, 24 December 2026. See `Camera.md`. It overrides any line below that says otherwise |
 | Combat | Fast-paced action RPG |
 | Magic | Unrestricted mastery of all schools |
 | World | Fully open, seamless exploration |
@@ -986,9 +986,8 @@ Build the playable character.
 
 Tasks:
 
-- Third-person movement.
-- First-person camera.
-- Camera switching.
+- Isometric movement and cursor aim.
+- Isometric camera.
 - Camera collision.
 - Walking, sprinting and jumping.
 - Camera controls.
@@ -999,7 +998,7 @@ Tasks:
 
 Acceptance criteria:
 
-The player can seamlessly switch perspective, explore the test environment and interact with objects.
+The player can explore the test environment and interact with objects.
 
 ## PHASE 2 — COMBAT FOUNDATION
 
@@ -1188,7 +1187,7 @@ This is a small, controlled section of the world.
 It should contain:
 
 - One playable character.
-- Both camera perspectives.
+- The isometric camera.
 - One sword.
 - One bow.
 - One staff.
@@ -1304,7 +1303,7 @@ Then proceed in this order:
 4. Create the core folder structure.
 5. Configure the initial test level.
 6. Implement the character controller.
-7. Implement first/third-person camera switching.
+7. Implement the isometric camera.
 8. Establish a performance benchmark.
 9. Begin combat development.
 

@@ -218,7 +218,7 @@ struct F {
 # Walls between the isometric camera and the knight open in a soft, dithered circle. Their shadows stay whole.
 CUTAWAY = """
 float3 a = Eye, ab = Cut.xyz + float3(0, 0, 30) - a; float far_ = length(ab); ab /= far_; float along = dot(World - a, ab); float r = length(World - a - ab * along);
-float open_ = smoothstep(360.0, 210.0, r) * smoothstep(far_ - 90.0, far_ - 170.0, along) * smoothstep(-30.0, 40.0, World.z - Cut.z) * Cut.w;
+float open_ = smoothstep(WIDE, NARROW, r) * smoothstep(far_ - 90.0, far_ - 170.0, along) * smoothstep(-30.0, 40.0, World.z - Cut.z) * WHEN;
 float2 px = Parameters.SvPosition.xy + 5.588238 * float(View.StateFrameIndexMod8); return (open_ > 0.001 && frac(52.9829189 * frac(dot(px, float2(0.06711056, 0.00583715)))) < open_ * 1.02) ? 0.0 : Solid;
 """
 
@@ -236,7 +236,7 @@ def view_parameters():
     return asset
 
 
-def cutaway(g, solid=None, pin="", clip=0.02):
+def cutaway(g, solid=None, pin="", clip=0.02, always=False):
     """solid: what the mask was before, for leaves; nothing for walls."""
     g.m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
     g.m.set_editor_property("opacity_mask_clip_value", clip)
@@ -244,7 +244,9 @@ def cutaway(g, solid=None, pin="", clip=0.02):
     where = g.node(unreal.MaterialExpressionCollectionParameter)
     where.set_editor_property("collection", view_parameters())
     where.set_editor_property("parameter_name", "Cutaway")
-    hole = g.code(CUTAWAY, 1, [("Eye", g.node(unreal.MaterialExpressionCameraPositionWS)), ("Cut", where), ("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Solid", solid, pin)])
+    # Roofs open only when they hide him. Trees never cross the middle of the picture at all: he is not the only one to be seen.
+    text = CUTAWAY.replace("WIDE", "900.0" if always else "360.0").replace("NARROW", "520.0" if always else "210.0").replace("WHEN", "1.0" if always else "Cut.w")
+    hole = g.code(text, 1, [("Eye", g.node(unreal.MaterialExpressionCameraPositionWS)), ("Cut", where), ("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Solid", solid, pin)])
     both = g.node(unreal.MaterialExpressionShadowReplace)
     g.link(hole, both, "Default")
     g.link(solid, both, "Shadow", pin)
@@ -388,7 +390,7 @@ def effects():
 float2 q = u; q.y += age * 0.35; float3 s = float3(q * 1.7, seed * 31.0 + T * 0.9); q += (float2(fn.b(s + 3.0), fn.b(s + 11.0)) - 0.5) * 0.85;
 float body = 1.0 - length(q * float2(1.15, 0.92)); float n1 = fn.b(float3(u * 2.6 + float2(0, -T * 1.1), seed * 57.0)); float heat = body * 1.25 + (n1 - 0.52) * 1.5 - age * 0.80;
 alpha = smoothstep(0.0, 0.30, heat) * smoothstep(1.0, 0.86, r) * power; float h = saturate(heat * 1.25);
-col = lerp(float3(0.55, 0.045, 0.004), float3(1.0, 0.27, 0.035), smoothstep(0.05, 0.42, h)); col = lerp(col, float3(1.0, 0.72, 0.34), smoothstep(0.50, 0.95, h)); col *= 13.0 * (0.35 + h);""")
+col = lerp(float3(0.55, 0.045, 0.004), float3(1.0, 0.27, 0.035), smoothstep(0.05, 0.42, h)); col = lerp(col, float3(1.0, 0.72, 0.34), smoothstep(0.50, 0.95, h)); col *= 6.5 * (0.35 + h);""")
     sheet("M_FxEmber", add, "float2 q = u * float2(1.0, 2.4); float core = exp(-dot(q, q) * 7.0); alpha = core * (1.0 - age * age) * power * smoothstep(1.0, 0.8, r); col = lerp(Tint, 1.0, core * 0.45) * 26.0 * (1.15 - age);")
     sheet("M_FxSmoke", see, """
 float3 s = float3(u * 1.5, seed * 41.0 + T * 0.12); float d = fn.b(s + fn.b(s * 1.8 + 5.0) * 1.3); alpha = smoothstep(0.30, 0.75, d + (1.0 - r) * 0.55 - 0.28) * smoothstep(1.0, 0.45, r) * power * smoothstep(0.0, 0.12, age) * (1.0 - age); col = Tint * (0.5 + d) * 1.2;""")
@@ -587,7 +589,7 @@ def build_map(layout, meshes, sky):
 
 
 def lane():
-    """The rebuilt first lane, made for the isometric camera. See Docs/IsometricTransition.md. The old village map stays."""
+    """The rebuilt first lane, made for the isometric camera. See Docs/Camera.md. The old village map stays."""
     src, to = os.path.join(ART, "World", "Lane"), "/Game/World/Lane"
     tex = {}
     for file in sorted(os.listdir(os.path.join(src, "Textures"))):
@@ -608,7 +610,7 @@ n.z = sqrt(saturate(1.0 - dot(n.xy, n.xy))) + 0.1; Bump = normalize(n); Rough = 
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Ao")
         g.out(g.node(unreal.MaterialExpressionConstant, r=0.35), P.MP_SPECULAR)
         if cut:
-            cutaway(g)
+            cutaway(g, always=name == "Bark")
         return g.done()
 
     many = INSTANCED
@@ -636,8 +638,9 @@ float w1 = saturate((Shade.r * 1.7 - 0.35 + (mh.g - lh.g) * 0.8) * 3.0), w2 = sa
 float3 a = lerp(lerp(lc, mc, w1), cc, w2); float2 n = lerp(lerp(ln_.xy, mn.xy, w1), cn.xy, w2); float h = lerp(lerp(lh.g, mh.g, w1), ch.g, w2), ao = lerp(lerp(lh.r, mh.r, w1), ch.r, w2);
 a *= 0.78 + 0.5 * big.r; float wet = saturate((Shade.b * 1.3 - h * 0.8) * 2.5); float pool = saturate((Shade.b * 1.15 - h * 1.25 - 0.18) * 5.0);
 a *= lerp(1.0, 0.45, wet); a = lerp(a, a * 0.45, pool); n *= lerp(1.0, 0.12, pool); a *= (0.45 + 0.55 * ao) * (0.35 + 0.65 * Edge);
-Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.50, wet), 0.20, pool); Ao = ao * Edge; return a;""", 3,
-               [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS)), ("Shade", vc), ("Edge", vc, "A"), ("Noise", g.tex(tex["Noise"], "data"))] + sets, [("Bump", 3), ("Rough", 1), ("Ao", 1)])
+Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.70, wet), 0.46, pool); Ao = ao * Edge; Shine = lerp(0.30, 0.09, wet); return a;""", 3,
+               [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS)), ("Shade", vc), ("Edge", vc, "A"), ("Noise", g.tex(tex["Noise"], "data"))] + sets, [("Bump", 3), ("Rough", 1), ("Ao", 1), ("Shine", 1)])
+    g.out(c, P.MP_SPECULAR, "Shine")
     g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Ao")
     mats["M_L_Ground"] = g.done()
 
@@ -672,6 +675,34 @@ Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.50
     lane_map(layout, meshes, sky)
 
 
+def standins():
+    """A plain ash copy of the knight to fight against until creatures are approved. Cheaper to draw, since there are many."""
+    path = "/Game/Testing/SK_Shade"
+    if EAL.does_asset_exist(path):
+        EAL.delete_asset(path)
+    mesh = EAL.duplicate_asset("/Game/Characters/VoidKnight/SK_VoidKnight", path)
+    if not mesh:
+        raise RuntimeError("the knight could not be copied")
+    g = Graph("/Game/Testing/M_Shade", usage=SKIN, two_sided=True)
+    c = g.code(NOISE + "float n = fn.b(Place * 0.09); float edge = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(N)))), 3.0); Emit = float3(0.10, 0.03, 0.02) * edge * 0.6; return float3(0.050, 0.044, 0.040) * (0.4 + 1.3 * n);", 3,
+               [("Place", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS))], [("Emit", 3)])
+    g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Emit"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.9), P.MP_ROUGHNESS)
+    plain = g.done()
+    slots = list(mesh.get_editor_property("materials"))
+    for index, slot in enumerate(slots):
+        slot.set_editor_property("material_interface", plain); slots[index] = slot
+    mesh.set_editor_property("materials", slots)
+    try:
+        library = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem) if hasattr(unreal, "SkeletalMeshEditorSubsystem") else unreal.EditorSkeletalMeshLibrary
+        done = library.regenerate_lod(mesh, 4)
+        least = unreal.PerPlatformInt(); least.set_editor_property("default", 3); mesh.set_editor_property("min_lod", least)
+        note("stand-in detail levels: %s, corners in each %s" % (done, [library.get_num_verts(mesh, i) for i in range(4)]))
+    except Exception as error:
+        note("stand-in kept at full detail: %s" % error)
+    EAL.save_loaded_asset(mesh)
+    EAL.save_directory("/Game/Testing")
+
+
 def lane_map(layout, meshes, sky):
     levels, actors, path = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem), unreal.get_editor_subsystem(unreal.EditorActorSubsystem), "/Game/Maps/Greyhaven_Lane"
     if EAL.does_asset_exist(path):
@@ -695,7 +726,9 @@ def lane_map(layout, meshes, sky):
         return actor
 
     for name in layout["meshes"]:
-        model(meshes[name], solid=name == "SM_L_Ground")
+        part = model(meshes[name], solid=name == "SM_L_Ground").static_mesh_component
+        if name == "SM_L_Cottage":  # answers only to the camera, by its true shape, so roofs open when they hide him
+            unreal.AOEScatter.mark_as_cover(part)
     cube = EAL.load_asset("/Engine/BasicShapes/Cube")
     for i, (x, y, z, sx, sy, sz, yaw) in enumerate(layout["solid"]):
         model(cube, (x, y, z), (sx / 100, sy / 100, sz / 100), yaw, "Solid %02d" % i, "Solid", True, False, True)
@@ -705,7 +738,7 @@ def lane_map(layout, meshes, sky):
     for name, places in layout["scatter"].items():
         actor = put(scatter, label=name + " scatter", folder="Scatter")
         tree = "Tree" in name
-        actor.fill(meshes[name], [unreal.Vector4(p[0], p[1], p[2], p[3]) for p in places], [p[4] for p in places], tree or "Stone" in name or name in ("SM_L_GrassA", "SM_L_GrassB"), 9000.0 if tree else 4500.0)
+        actor.fill(meshes[name], [unreal.Vector4(p[0], p[1], p[2], p[3]) for p in places], [p[4] for p in places], tree or "Stone" in name or name in ("SM_L_GrassA", "SM_L_GrassB"), 9000.0 if tree else 4500.0, tree)
 
     def light(kind, at, turn, label, **props):
         part = put(kind, at, turn, label, "Light").get_component_by_class(unreal.LightComponentBase)
@@ -757,8 +790,9 @@ def lane_map(layout, meshes, sky):
     volume.set_editor_property("settings", look)
     x, y, z = layout["start"]
     put(unreal.PlayerStart, (x, y, z + 100), (0, 0), "Start here")
-    for i, at in enumerate(layout["tour"]):
-        put(unreal.TargetPoint, at, label="Tour %d" % i, folder="Tour").set_editor_property("tags", ["Tour%d" % i])
+    for i, at in enumerate(layout["film"]):
+        put(unreal.TargetPoint, at, label="Film %02d" % i, folder="Film").set_editor_property("tags", ["Film%d" % i])
+    put(unreal.TargetPoint, layout["arena"], label="Arena", folder="Film").set_editor_property("tags", ["Arena"])
     mood = put(unreal.load_class(None, "/Script/AshesOfEternity.AOELevelMood"), label="Mood")
     mood.set_editor_property("music", "greyhaven"); mood.set_editor_property("ambience", "wind"); mood.set_editor_property("opens_on_title", False)
     unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world().get_world_settings().set_editor_property("default_game_mode", unreal.load_class(None, "/Script/AshesOfEternity.AOEGameMode"))
@@ -768,7 +802,7 @@ def lane_map(layout, meshes, sky):
 
 
 # The husk stage waits until its new body has been approved. See Docs/CreatureDirection.md.
-STAGES = [knight, staff, effects, sounds, greyhaven, lane]
+STAGES = [knight, staff, effects, sounds, greyhaven, lane, standins]
 HUSKS_READY = False
 
 

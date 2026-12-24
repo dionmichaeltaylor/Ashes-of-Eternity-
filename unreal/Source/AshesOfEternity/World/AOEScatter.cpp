@@ -1,6 +1,7 @@
 #include "World/AOEScatter.h"
 
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Core/AshesOfEternity.h"
 #include "Engine/StaticMesh.h"
 
 AAOEScatter::AAOEScatter()
@@ -11,11 +12,25 @@ AAOEScatter::AAOEScatter()
 	SetRootComponent(Copies);
 }
 
-void AAOEScatter::Fill(UStaticMesh* Mesh, const TArray<FVector4>& Places, const TArray<float>& Sizes, bool bShadows, float FadeDistance)
+void AAOEScatter::MarkAsCover(UPrimitiveComponent* Scenery)
+{
+	if (Scenery)
+	{
+		Scenery->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		Scenery->SetCollisionResponseToAllChannels(ECR_Ignore);
+		Scenery->SetCollisionResponseToChannel(AOECameraViewChannel, ECR_Block);
+	}
+}
+
+void AAOEScatter::Fill(UStaticMesh* Mesh, const TArray<FVector4>& Places, const TArray<float>& Sizes, bool bShadows, float FadeDistance, bool bCanHidePlayer)
 {
 	Copies->ClearInstances();
 	Copies->SetStaticMesh(Mesh);
 	Copies->SetCastShadow(bShadows);
+	if (bCanHidePlayer)
+	{
+		MarkAsCover(Copies);
+	}
 	Copies->SetCullDistances(FMath::RoundToInt32(FadeDistance * 0.8f), FMath::RoundToInt32(FadeDistance));
 	TArray<FTransform> All;
 	All.Reserve(Places.Num());

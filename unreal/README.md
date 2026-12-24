@@ -40,22 +40,22 @@ Press **Play**. A grey-box test arena builds itself, so no level setup is needed
 
 | Input | Keyboard and mouse | Gamepad |
 |---|---|---|
-| Move, look | WASD, mouse | Sticks |
+| Move, aim | WASD, mouse cursor | Sticks |
+| Zoom | Mouse wheel, or Z for near, middle, far | Right stick click |
 | Jump | Space | A |
 | Sprint | Left Shift | Left stick click |
 | Walk | Left Alt | - |
 | Interact | E | X |
-| Switch camera | V | D-pad up |
 | Quick save, quick load | F6, F7 | - |
 | Character screen | K, then arrow keys and Enter | View, D-pad, B |
 
 | Check | Expected |
 |---|---|
-| Press V while moving | The camera glides between views. Your body is hidden in first person but keeps its shadow |
-| Climb the stairs in both views | The camera rises smoothly, with no jolt per step |
-| Walk through the low corridor in third person | The camera pulls in and never goes through a wall |
+| Run, dodge, turn about | The camera follows smoothly and never turns |
+| Climb the stairs | The camera rises smoothly, with no jolt per step |
+| Walk behind the cottage in Greyhaven_Lane | The roof opens round him in a soft circle, and closes after |
 | Break a wall with E, save, rebuild it, load | The wall is broken again |
-| Save, stop Play, press Play, load | Position, camera view and walls are restored |
+| Save, stop Play, press Play, load | Position, zoom and walls are restored |
 | Use the altar (the cylinder) four times | Two spheres grow spikes gradually. The third, a thrall, is spiked from the start and does not change |
 | Use the altar a fifth time | The two spheres heal |
 | Look at a limb on one of the three dummies and press E | The limb swells and bursts into chunks and blood. Every third hit cuts it off whole instead |
@@ -113,7 +113,7 @@ Move around during each run. Results are added to `Saved/Benchmarks/benchmarks.c
 | Folder | Contents |
 |---|---|
 | Core | Game mode, player controller, input bindings |
-| Characters | Player, camera perspectives, health/mana/stamina |
+| Characters | Player, isometric camera, health/mana/stamina |
 | Characters/Corruption | Mutation system for wildlife and thralls |
 | Combat/Gore | Limb damage, cutting and bursting, blood and chunks |
 | Progression | Classes, levels, skills and perks. Balance lives in `AOEProgressionTable.inl` |

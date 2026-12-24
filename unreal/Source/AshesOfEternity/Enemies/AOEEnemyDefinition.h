@@ -56,6 +56,8 @@ class ASHESOFETERNITY_API UAOEEnemyDefinition : public UPrimaryDataAsset
 public:
 	/** The first enemy: a villager who is no longer in charge of his own body. */
 	static UAOEEnemyDefinition* CreateHusk(UObject* Outer);
+	/** Not an enemy of the finished game: the knight's own body in plain ash, to fight against until creatures are approved. */
+	static UAOEEnemyDefinition* CreateShade(UObject* Outer, bool bLarge);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy")
 	FText DisplayName;
@@ -117,6 +119,14 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
 	TArray<FAOEEnemyAttack> Attacks;
+
+	/** The camera always makes room for a boss, from further away. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera")
+	bool bBoss = false;
+
+	/** Space the camera keeps round it: its reach, more or less. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "0", Units = "cm"))
+	float FramingMargin = 150.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
 	float Experience = 14.f;

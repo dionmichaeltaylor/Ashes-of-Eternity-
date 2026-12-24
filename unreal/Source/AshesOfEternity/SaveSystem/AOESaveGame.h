@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Characters/AOEPerspectiveComponent.h"
 #include "GameFramework/SaveGame.h"
 #include "Progression/AOEProgressionTypes.h"
 #include "World/AOEWorldStateTypes.h"
@@ -18,11 +17,9 @@ struct ASHESOFETERNITY_API FAOEPlayerRecord
 	UPROPERTY(SaveGame)
 	float ActorYaw = 0.f;
 
+	/** The player's own zoom. Older saves also held a view and a look direction; both are ignored now. */
 	UPROPERTY(SaveGame)
-	FRotator ControlRotation = FRotator::ZeroRotator;
-
-	UPROPERTY(SaveGame)
-	EAOEPerspective Perspective = EAOEPerspective::ThirdPerson;
+	float CameraDistance = 1850.f;
 
 	UPROPERTY(SaveGame)
 	float Health = 100.f;

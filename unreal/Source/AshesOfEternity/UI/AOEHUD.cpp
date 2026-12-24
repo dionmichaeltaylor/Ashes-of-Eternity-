@@ -41,17 +41,12 @@ void AAOEHUD::DrawHUD()
 		return;
 	}
 
-	const float CentreX = Canvas->ClipX * 0.5f;
 	const float CentreY = Canvas->ClipY * 0.5f;
 	const AAOEPlayerController* Player = Cast<AAOEPlayerController>(GetOwningPlayerController());
 	FVector2D Cursor;
 	if (Player && Player->GetCursor(Cursor))
 	{
 		DrawReticle(Cursor);
-	}
-	else if (!Player || !Player->bShowMouseCursor)
-	{
-		DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.7f), CentreX - 1.5f, CentreY - 1.5f, 3.f, 3.f);
 	}
 
 	if (Character)

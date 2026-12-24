@@ -47,7 +47,7 @@ AAOEFireProjectile* AAOEFireProjectile::Launch(UWorld* World, AActor* Caster, co
 		Bolt->LastFlame[0] = Bolt->LastFlame[1] = From;
 		Bolt->Shape->SetSphereRadius(16.f + 22.f * InCharge);
 		Bolt->Light->SetLightColor(InSpell.Colour);
-		Bolt->Light->SetIntensity(38.f + 110.f * InCharge);
+		Bolt->Light->SetIntensity(20.f + 45.f * InCharge);
 	}
 	return Bolt;
 }
@@ -255,7 +255,8 @@ void AAOEFireProjectile::Explode(const FHitResult& Hit)
 		Smoke.Radius = 20.f;
 		Smoke.Colour = FLinearColor(0.06f, 0.05f, 0.045f, 0.5f);
 		Fx->Burst(At + Away * 12.0, Smoke);
-		Fx->Flash(At + Away * 25.0, Spell->Colour, 130.f + 520.f * Charge, 850.f * Big, 0.32f + 0.4f * Charge);
+		// Held above the ground: seen from high up, a light lying on it only burns a white hole.
+		Fx->Flash(At + Away * 25.0 + FVector(0.0, 0.0, 120.0), Spell->Colour, 44.f + 120.f * Charge, 850.f * Big, 0.32f + 0.4f * Charge);
 	}
 	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
 	{

@@ -28,13 +28,13 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> Move;
 
-	/** Mouse look: raw per-frame delta. */
+	/** The mouse moved. Only says that the mouse is in use: nothing turns the camera. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
-	TObjectPtr<UInputAction> Look;
+	TObjectPtr<UInputAction> Pointer;
 
-	/** Gamepad look: a rate, so it is scaled by delta time. */
+	/** Right stick: the direction to aim in. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
-	TObjectPtr<UInputAction> LookStick;
+	TObjectPtr<UInputAction> AimStick;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> Jump;
@@ -60,9 +60,9 @@ public:
 	TObjectPtr<UInputAction> Interact;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
-	TObjectPtr<UInputAction> TogglePerspective;
+	TObjectPtr<UInputAction> ZoomStep;
 
-	/** Mouse wheel: closer or further, in the isometric view. */
+	/** Mouse wheel: closer or further. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> Zoom;
 

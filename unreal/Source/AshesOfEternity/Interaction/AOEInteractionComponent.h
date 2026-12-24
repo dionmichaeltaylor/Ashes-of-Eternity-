@@ -4,7 +4,7 @@
 #include "Components/ActorComponent.h"
 #include "AOEInteractionComponent.generated.h"
 
-/** Finds the interactable under the crosshair. Behaves the same in both camera perspectives. */
+/** Finds the nearest thing within reach that can be used. */
 UCLASS(ClassGroup = (AOE), meta = (BlueprintSpawnableComponent))
 class ASHESOFETERNITY_API UAOEInteractionComponent : public UActorComponent
 {
@@ -23,12 +23,8 @@ public:
 	FText GetFocusedPrompt() const;
 
 protected:
-	/** Reach measured from the character, not the camera, so third person gains no advantage. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interaction", meta = (ClampMin = "0", Units = "cm"))
 	float Reach = 250.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interaction", meta = (ClampMin = "0", Units = "cm"))
-	float TraceRadius = 12.f;
 
 private:
 	AActor* FindFocus() const;

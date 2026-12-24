@@ -25,7 +25,7 @@
 namespace
 {
 	constexpr int32 MaxAttackingAtOnce = 2;
-	const FName MotionNames[] = { TEXT("Idle"), TEXT("Walk"), TEXT("Run"), TEXT("Stagger"), TEXT("AttackClaw"), TEXT("AttackLunge"), TEXT("AttackHack"), TEXT("FallBack"), TEXT("FallForward"), TEXT("GetUp") };
+	const FName MotionNames[] = { TEXT("Idle"), TEXT("Walk"), TEXT("Run"), TEXT("Stagger"), TEXT("FallBack"), TEXT("FallForward"), TEXT("GetUp") };
 }
 
 AAOEEnemy::AAOEEnemy()
@@ -97,7 +97,12 @@ void AAOEEnemy::BeginPlay()
 
 	if (UAOEAnimInstance* Animation = GetAnimation())
 	{
-		Animation->SetMotions(UAOEMotionSet::LoadFolder(this, Definition->MotionFolder, Definition->MotionPrefix, MotionNames));
+		TArray<FName> Names(MotionNames, UE_ARRAY_COUNT(MotionNames));
+		for (const FAOEEnemyAttack& Attack : Definition->Attacks)
+		{
+			Names.AddUnique(Attack.Motion);
+		}
+		Animation->SetMotions(UAOEMotionSet::LoadFolder(this, Definition->MotionFolder, Definition->MotionPrefix, Names));
 		Animation->WalkStride = Definition->WalkStrideMetres;
 		Animation->RunStride = Definition->RunStrideMetres;
 		Animation->RunSpeed = Definition->ChaseSpeed * 0.85f;

@@ -71,10 +71,10 @@ void AAOEAmbience::Tick(float DeltaTime)
 		Puff.Speed = 42.f;
 		Puff.Drag = 0.02f;
 		Puff.Radius = 20.f;
-		Puff.SizeStart = 260.f;
-		Puff.SizeEnd = 420.f;
+		Puff.SizeStart = 520.f;
+		Puff.SizeEnd = 760.f;
 		Puff.Life = 9.f;
-		Puff.Colour = FLinearColor(0.060f, 0.075f, 0.100f, 0.13f);
+		Puff.Colour = FLinearColor(0.060f, 0.075f, 0.100f, 0.085f);
 		for (; Debt >= 1.f; Debt -= 1.f)
 		{
 			Fx->Burst(Here + FVector(FMath::FRandRange(-1300.f, 1300.f), FMath::FRandRange(-1100.f, 1300.f), FMath::FRandRange(-85.f, -30.f)), Puff);

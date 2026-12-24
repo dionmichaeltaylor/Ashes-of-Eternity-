@@ -12,8 +12,8 @@ Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules an
 | Import script `Tools/setup_project.py` | **Works.** Knight, 12 animations, staff, fire, ember and smoke materials, 18 sounds, Greyhaven map. No failed stage |
 | Greyhaven at dusk with the Void Knight | **Seen running** in the game window: body, cape, staff with flame, village, HUD |
 | Walking, casting, charging, dodging | **Seen working** in both views, driven through the real input actions by `-AOECompare`. No person has played it yet. Jumping not tested |
-| Isometric view | **Prototype running.** Third view on V. Not the default until the owner approves. See `IsometricTransition.md` |
-| Frame rate, GTX 1660 Ti, 12 stand-ins, 1066x600 | Third person 6.9 ms, isometric 6.3 ms on average. Small window, simple stand-ins: 1080p with real creatures is **not** measured |
+| Isometric camera | **Permanent, running, the only camera.** Filmed in Unreal through the real controls. In 1,312 recorded frames the angle never changed (yaw 42, pitch -50) and the player stayed between 42% and 65% of the way across and down the screen. See `Camera.md` |
+| Frame rate, GTX 1660 Ti, 1920x1080, 12 animated stand-ins fighting | 13.4 ms average (74 frames a second), 99% under 15.1 ms. Graphics card 12.6 ms, game code 5.2 ms |
 | Rebuilt first lane, `Maps/Greyhaven_Lane` | **Running in Unreal.** Picture: `Images/greyhaven-lane-in-unreal.jpg`. 12.4 ms average (81 frames a second) at 1920x1080 on the GTX 1660 Ti, no enemies. The old village map is untouched |
 | Void Knight look | Better, not approved. Loose plates poke through the cape |
 | Ashen Hollow | Sculpt in progress, see `AshenHollow.md` |
@@ -24,14 +24,14 @@ Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules an
 - `AshesOfEternity.Build.cs`: added `PhysicsCore`, `Slate` and `SlateCore`. Added as a precaution, not because of a link error.
 - `Build and Open.bat`: also finds Unreal in the user's own folder, runs the import script after a build, then starts the game. It writes `BuildLog.txt`, `SetupLog.txt` and `GameLog.txt`.
 
-## Isometric prototype: known faults
+## Known faults
 
-- Ground is too dark away from the fire, and he blends into it. Lighting was made for the low camera.
-- Grass cards read as crosses from above. They need real clumps lying in all directions.
-- Roof is an even pattern of flat boards. Roof and ground are now most of the picture.
-- Walls opening round him: compiled, but he never stood behind one in the film, so not seen working.
-- Fire hides him in close fights. Enemy bars overlap.
-- Enemies are plain posts on purpose. No creature body is approved.
+- A tree in the foreground is cut above the waist and leaves a dark stump.
+- Houses have no inside. When a roof opens you see bare earth.
+- Stand-ins are nearly as dark as the ground. They are the knight's body in ash, for testing only: no creature is approved.
+- Opening works for the player. An enemy behind a wall stays hidden.
+- No boss arena and no dungeon exists yet, so framing there is untested. It was tested with one enemy 1.7 times normal size.
+- Nobody has played it by hand yet. A pad has not been tried.
 
 ## How the lane is made
 
@@ -40,11 +40,11 @@ Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules an
 - `lane()` in `Tools/setup_project.py`: materials, lights, scatter and the map.
 - Bark, leaves and the grain of the stone come from sample textures installed with Unreal Engine 5.9 (Quixel and template content). They may be used in Unreal projects but must **not** be put in this public repository.
 
-Known faults in the lane: wheel ruts shine too white, small bright specks at the knight's feet, lantern brackets not joined to their posts, mist too faint to notice, only about 40 m of village.
+Known faults in the lane: lantern brackets not joined to their posts, only about 40 m of village.
 
 ## Decisions by the owner
 
-- 24 December 2026: the game is an **isometric action RPG**. This replaces the first and third person camera in `GameSpec.md`. A full camera redesign waits for the owner to see the comparison.
+- 24 December 2026: the game is an **isometric action RPG**. The isometric camera is **permanent**: no rotation and no other view. See `Camera.md`.
 - 24 December 2026: visual quality comes before new gameplay features.
 
 - For testing, the Void Knight looks like the knight in the latest menu. Dark fantasy and realistic, never cartoony, and never stiff. The first resculpt was turned down for being smooth and silver.

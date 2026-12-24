@@ -20,14 +20,16 @@ public:
 	/** Shows the title over the world and plays its music. Any button begins. */
 	void ShowTitle(FName MusicAfterwards);
 
-	/** On: the mouse moves a cursor over the world. Off: it turns the camera. */
-	void SetCursorAim(bool bOn);
+	/** Does nothing, on purpose: no input may ever turn the camera. */
+	virtual void UpdateRotation(float DeltaTime) override {}
+
 	/** Where the cursor is, in pixels. False when it is outside the window or there is none. */
 	bool GetCursor(FVector2D& OutPixels) const;
-	/** The camera comparison plays itself, so it brings its own cursor. */
+	/** A film plays itself, so it brings its own cursor. */
 	TOptional<FVector2D> ScriptedCursor;
 
 protected:
+	virtual void BeginPlay() override;
 	virtual void SetupInputComponent() override;
 
 	/** Optional. Leave empty to use the built-in bindings. */

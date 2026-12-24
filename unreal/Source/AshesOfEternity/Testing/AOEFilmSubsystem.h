@@ -1,0 +1,65 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "AOEFilmSubsystem.generated.h"
+
+class AAOECharacter;
+class AAOEEnemy;
+class AAOEPlayerController;
+class UInputAction;
+
+/**
+ * Plays the game by itself and films it from inside. Start the game with -AOEFilm.
+ *
+ * It presses the real controls (through Enhanced Input) and steps the clock 1/30 s per frame, so slow
+ * saving cannot change what happens. Two films land in Saved/Film as .mjpeg: a walk with zooming and a
+ * pass behind a house, then a fight that grows and ends with something large. camera.csv beside them
+ * records, frame by frame, what the camera did. After that it measures the frame rate and closes the game.
+ *
+ * The map marks the way with target points tagged Film0, Film1 and so on, and the fight with Arena.
+ */
+UCLASS()
+class ASHESOFETERNITY_API UAOEFilmSubsystem : public UTickableWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Deinitialize() override;
+	virtual void Tick(float DeltaTime) override;
+	virtual TStatId GetStatId() const override;
+
+private:
+	enum class EStep : uint8 { WarmUp, Walk, Fight, Measure, Done };
+
+	void Go(EStep NewStep);
+	void OpenFilm(const TCHAR* Name);
+	void PlayWalk(float DeltaTime);
+	void PlayFight(float DeltaTime);
+	void Summon(int32 Count, bool bLarge);
+	void Press(const UInputAction* Action, bool bDown);
+	void Wheel(float Notches);
+	void Walk(const FVector& Direction);
+	void PointAt(const FVector& Place, float DeltaTime);
+	void Record();
+	AAOEEnemy* Nearest() const;
+	void OnPicture(int32 Width, int32 Height, const TArray<FColor>& Pixels);
+	FString Folder() const;
+
+	TWeakObjectPtr<AAOECharacter> Knight;
+	TWeakObjectPtr<AAOEPlayerController> Player;
+	TArray<TWeakObjectPtr<AAOEEnemy>> Crowd;
+	TUniquePtr<FArchive> Film;
+	FDelegateHandle PictureHandle;
+	TArray<FVector> Stops;
+	FVector Arena = FVector::ZeroVector;
+	FString Notes;
+	EStep Step = EStep::WarmUp;
+	int32 NextStop = 0;
+	int32 Pictures = 0;
+	int32 Wave = 0;
+	float StepTime = 0.f;
+	double Began = 0.0;
+};

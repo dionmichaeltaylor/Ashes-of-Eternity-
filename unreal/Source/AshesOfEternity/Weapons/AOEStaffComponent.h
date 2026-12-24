@@ -52,7 +52,7 @@ public:
 	UAOESpellDefinition* GetSpell() const { return Spell; }
 	void SetSpell(UAOESpellDefinition* InSpell) { Spell = InSpell; }
 
-	/** Shown and hidden together with the body in first person. */
+	/** For lighting it together with the body. */
 	UStaticMeshComponent* GetStaffMesh() const { return Staff; }
 
 	FAOEAimSignature OnAim;

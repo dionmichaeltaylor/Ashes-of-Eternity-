@@ -10,13 +10,11 @@
 
 class UAOEAttributeSet;
 class UAOEInteractionComponent;
-class UAOEPerspectiveComponent;
+class UAOEIsometricCamera;
 class UAOEProgressionComponent;
 class UAOEStaffComponent;
 class UAOEVoidCoreComponent;
-class UCameraComponent;
 class UPointLightComponent;
-class USpringArmComponent;
 class UStaticMeshComponent;
 struct FAOEPlayerRecord;
 struct FGameplayAttribute;
@@ -51,6 +49,7 @@ public:
 
 	UAOEInteractionComponent* GetInteraction() const { return Interaction; }
 	UAOEProgressionComponent* GetProgression() const { return Progression; }
+	UAOEIsometricCamera* GetCamera() const { return Camera; }
 
 	/** Save system hooks. The character decides what about itself is worth saving. */
 	void WriteSaveRecord(FAOEPlayerRecord& OutRecord) const;
@@ -59,14 +58,9 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
+	/** The only camera there is. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
-	TObjectPtr<USpringArmComponent> CameraBoom;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
-	TObjectPtr<UCameraComponent> Camera;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
-	TObjectPtr<UAOEPerspectiveComponent> Perspective;
+	TObjectPtr<UAOEIsometricCamera> Camera;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction")
 	TObjectPtr<UAOEInteractionComponent> Interaction;
@@ -132,18 +126,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat", meta = (Units = "s"))
 	float RespawnSeconds = 4.5f;
 
-	/** Degrees of turn per mouse unit. */
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
-	float MouseSensitivity = 1.f;
-
-	/** Degrees per second at full stick deflection. */
-	UPROPERTY(EditDefaultsOnly, Category = "Input")
-	float StickLookRate = 160.f;
-
 private:
 	void OnMove(const FInputActionValue& Value);
-	void OnLook(const FInputActionValue& Value);
-	void OnLookStick(const FInputActionValue& Value);
+	void OnPointer();
+	void OnAimStick(const FInputActionValue& Value);
 	void OnSprint(const FInputActionValue& Value);
 	void OnWalk(const FInputActionValue& Value);
 	void OnInteract();
@@ -155,6 +141,7 @@ private:
 	/** False on the title screen, and when he is dead. */
 	bool CanAct() const;
 
+	/** Where a spell goes: under the cursor, or along the right stick on a pad, with help towards enemies. */
 	FVector FindAim() const;
 	bool SpendMana(float Cost);
 	void ChangeAttribute(const FGameplayAttribute& Attribute, float By);
@@ -162,11 +149,8 @@ private:
 	void Die();
 	void Respawn();
 	void LoadBody();
-	void OnTogglePerspective();
 	void OnZoom(const FInputActionValue& Value);
-	bool IsIsometric() const;
-	/** Aim for the isometric view: the cursor, or the right stick on a pad. */
-	FVector FindAimFromAbove() const;
+	void OnZoomStep();
 	void UpdateMoveSpeed();
 
 	/** Pushes level, class and perk totals into health, mana, stamina and speed. */
@@ -185,7 +169,6 @@ private:
 	/** He has run himself out and has to get his breath back first. */
 	bool bWinded = false;
 	bool bFacingAim = false;
-	bool bCursorAim = false;
 	/** True while a pad was the last thing to aim with. */
 	bool bPadAim = false;
 	FVector2D StickAim = FVector2D::ZeroVector;

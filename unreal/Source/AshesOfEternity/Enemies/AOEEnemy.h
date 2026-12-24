@@ -58,6 +58,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Enemy")
 	float GetHealthShare() const;
 
+	/** Awake and after someone. The camera frames these. */
+	bool IsFighting() const { return State != EAOEEnemyState::Idle && State != EAOEEnemyState::Dead; }
+
 	/** Seconds since it was last hurt. The health bar uses this. */
 	float GetTimeSinceHurt() const { return SinceHurt; }
 	const UAOEEnemyDefinition* GetDefinition() const { return Definition; }

@@ -2,6 +2,8 @@
 
 Read this first in a new session. Last updated 24 December 2026.
 
+> **Camera, permanent (owner, 24 December 2026):** one isometric camera, no rotation, no other view, everywhere. See `Camera.md`.
+
 ## Rules that stand
 - PC-first Unreal Engine 5.9.0 C++ project, in `unreal/` on branch `unreal/phase-1`.
 - The Godot/iPad game (branches `main`, `crypt`, `areas`, `rpg`) stays intact. It is paused, not dropped.

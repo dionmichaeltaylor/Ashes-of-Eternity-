@@ -35,8 +35,8 @@ UAOEInputConfig* UAOEInputConfig::CreateDefault(UObject* Outer)
 	UAOEInputConfig* Config = NewObject<UAOEInputConfig>(Outer);
 
 	Config->Move = MakeAction(Config, TEXT("IA_Move"), EInputActionValueType::Axis2D);
-	Config->Look = MakeAction(Config, TEXT("IA_Look"), EInputActionValueType::Axis2D);
-	Config->LookStick = MakeAction(Config, TEXT("IA_LookStick"), EInputActionValueType::Axis2D);
+	Config->Pointer = MakeAction(Config, TEXT("IA_Pointer"), EInputActionValueType::Axis2D);
+	Config->AimStick = MakeAction(Config, TEXT("IA_AimStick"), EInputActionValueType::Axis2D);
 	Config->Jump = MakeAction(Config, TEXT("IA_Jump"), EInputActionValueType::Boolean);
 	Config->Sprint = MakeAction(Config, TEXT("IA_Sprint"), EInputActionValueType::Boolean);
 	Config->Walk = MakeAction(Config, TEXT("IA_Walk"), EInputActionValueType::Boolean);
@@ -44,7 +44,7 @@ UAOEInputConfig* UAOEInputConfig::CreateDefault(UObject* Outer)
 	Config->ChargedAttack = MakeAction(Config, TEXT("IA_ChargedAttack"), EInputActionValueType::Boolean);
 	Config->Dodge = MakeAction(Config, TEXT("IA_Dodge"), EInputActionValueType::Boolean);
 	Config->Interact = MakeAction(Config, TEXT("IA_Interact"), EInputActionValueType::Boolean);
-	Config->TogglePerspective = MakeAction(Config, TEXT("IA_TogglePerspective"), EInputActionValueType::Boolean);
+	Config->ZoomStep = MakeAction(Config, TEXT("IA_ZoomStep"), EInputActionValueType::Boolean);
 	Config->Zoom = MakeAction(Config, TEXT("IA_Zoom"), EInputActionValueType::Axis1D);
 	Config->QuickSave = MakeAction(Config, TEXT("IA_QuickSave"), EInputActionValueType::Boolean);
 	Config->QuickLoad = MakeAction(Config, TEXT("IA_QuickLoad"), EInputActionValueType::Boolean);
@@ -70,8 +70,8 @@ UAOEInputConfig* UAOEInputConfig::CreateDefault(UObject* Outer)
 	MapAxisKey(Context, Config->Move, EKeys::D, false, false);
 	Context->MapKey(Config->Move, EKeys::Gamepad_Left2D).Modifiers.Add(NewObject<UInputModifierDeadZone>(Context));
 
-	Context->MapKey(Config->Look, EKeys::Mouse2D);
-	Context->MapKey(Config->LookStick, EKeys::Gamepad_Right2D).Modifiers.Add(NewObject<UInputModifierDeadZone>(Context));
+	Context->MapKey(Config->Pointer, EKeys::Mouse2D);
+	Context->MapKey(Config->AimStick, EKeys::Gamepad_Right2D).Modifiers.Add(NewObject<UInputModifierDeadZone>(Context));
 
 	Context->MapKey(Config->Jump, EKeys::SpaceBar);
 	Context->MapKey(Config->Jump, EKeys::Gamepad_FaceButton_Bottom);
@@ -86,8 +86,8 @@ UAOEInputConfig* UAOEInputConfig::CreateDefault(UObject* Outer)
 	Context->MapKey(Config->Dodge, EKeys::Gamepad_FaceButton_Right);
 	Context->MapKey(Config->Interact, EKeys::E);
 	Context->MapKey(Config->Interact, EKeys::Gamepad_FaceButton_Left);
-	Context->MapKey(Config->TogglePerspective, EKeys::V);
-	Context->MapKey(Config->TogglePerspective, EKeys::Gamepad_DPad_Up);
+	Context->MapKey(Config->ZoomStep, EKeys::Z);
+	Context->MapKey(Config->ZoomStep, EKeys::Gamepad_RightThumbstick);
 	Context->MapKey(Config->Zoom, EKeys::MouseWheelAxis);
 
 	// F5 and F9 are engine debug keys (shader complexity, screenshot), so saving uses F6 and F7.
@@ -101,6 +101,7 @@ UAOEInputConfig* UAOEInputConfig::CreateDefault(UObject* Outer)
 	Context->MapKey(Config->MenuRight, EKeys::Right);
 	Context->MapKey(Config->MenuRight, EKeys::Gamepad_DPad_Right);
 	Context->MapKey(Config->MenuUp, EKeys::Up);
+	Context->MapKey(Config->MenuUp, EKeys::Gamepad_DPad_Up);
 	Context->MapKey(Config->MenuDown, EKeys::Down);
 	Context->MapKey(Config->MenuDown, EKeys::Gamepad_DPad_Down);
 	Context->MapKey(Config->MenuConfirm, EKeys::Enter);

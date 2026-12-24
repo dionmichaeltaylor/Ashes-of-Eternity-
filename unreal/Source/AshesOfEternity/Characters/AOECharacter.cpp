@@ -4,9 +4,8 @@
 #include "Animation/AOEAnimInstance.h"
 #include "Animation/AOEMotionSet.h"
 #include "Audio/AOEAudioSubsystem.h"
-#include "Camera/CameraComponent.h"
 #include "Characters/AOEAttributeSet.h"
-#include "Characters/AOEPerspectiveComponent.h"
+#include "Characters/AOEIsometricCamera.h"
 #include "Characters/AOEVoidCoreComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
@@ -23,7 +22,6 @@
 #include "EnhancedInputComponent.h"
 #include "FX/AOEFxSubsystem.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "GameFramework/SpringArmComponent.h"
 #include "InputAction.h"
 #include "InputActionValue.h"
 #include "Interaction/AOEInteractionComponent.h"
@@ -37,30 +35,25 @@
 AAOECharacter::AAOECharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	bUseControllerRotationYaw = false;
 
 	GetCapsuleComponent()->InitCapsuleSize(38.f, 92.f);
 
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	Movement->MaxWalkSpeed = RunSpeed;
-	// He wears steel: it takes him a moment to get going, to stop and to come about.
-	Movement->MaxAcceleration = 1700.f;
-	Movement->BrakingDecelerationWalking = 1500.f;
+	// He wears steel, but from above weight reads as delay: quick to start, stop and come about.
+	Movement->bOrientRotationToMovement = true;
+	Movement->MaxAcceleration = 3400.f;
+	Movement->BrakingDecelerationWalking = 3000.f;
 	Movement->GroundFriction = 6.f;
-	Movement->RotationRate = FRotator(0.f, 540.f, 0.f);
+	Movement->RotationRate = FRotator(0.f, 1080.f, 0.f);
 	Movement->JumpZVelocity = 480.f;
 	Movement->GravityScale = 1.3f;
 	Movement->AirControl = 0.3f;
 
-	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
-	CameraBoom->SetupAttachment(GetRootComponent());
-	CameraBoom->bUsePawnControlRotation = true;
-	CameraBoom->bDoCollisionTest = true;
-	CameraBoom->ProbeSize = 14.f;
+	Camera = CreateDefaultSubobject<UAOEIsometricCamera>(TEXT("Camera"));
+	Camera->SetupAttachment(GetRootComponent());
 
-	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
-	Camera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
-
-	Perspective = CreateDefaultSubobject<UAOEPerspectiveComponent>(TEXT("Perspective"));
 	Interaction = CreateDefaultSubobject<UAOEInteractionComponent>(TEXT("Interaction"));
 
 	AbilitySystem = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystem"));
@@ -99,18 +92,12 @@ AAOECharacter::AAOECharacter()
 	HeroLight->SetSourceRadius(40.f);
 	HeroLight->SetCastShadows(false);
 	HeroLight->SetLightingChannels(false, true, false);
-	HeroLight->SetIntensity(0.f);
+	HeroLight->SetIntensity(13.f);
 }
 
 void AAOECharacter::BeginPlay()
 {
 	LoadBody();
-
-	// Components begin play inside Super, so the camera has to be wired up first.
-	Perspective->Initialise(CameraBoom, Camera);
-	Perspective->AddBodyPart(GetMesh());
-	Perspective->AddBodyPart(PlaceholderBody);
-	Perspective->AddBodyPart(PlaceholderVisor);
 
 	const bool bHasRealMesh = GetMesh()->GetSkeletalMeshAsset() != nullptr;
 	PlaceholderBody->SetVisibility(!bHasRealMesh);
@@ -165,8 +152,9 @@ void AAOECharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 
 	const UAOEInputConfig* Config = PlayerController->GetInputConfig();
 	Input->BindAction(Config->Move, ETriggerEvent::Triggered, this, &AAOECharacter::OnMove);
-	Input->BindAction(Config->Look, ETriggerEvent::Triggered, this, &AAOECharacter::OnLook);
-	Input->BindAction(Config->LookStick, ETriggerEvent::Triggered, this, &AAOECharacter::OnLookStick);
+	Input->BindAction(Config->Pointer, ETriggerEvent::Triggered, this, &AAOECharacter::OnPointer);
+	Input->BindAction(Config->AimStick, ETriggerEvent::Triggered, this, &AAOECharacter::OnAimStick);
+	Input->BindAction(Config->AimStick, ETriggerEvent::Completed, this, &AAOECharacter::OnAimStick);
 	Input->BindAction(Config->Jump, ETriggerEvent::Started, this, &AAOECharacter::OnJump);
 	Input->BindAction(Config->Jump, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
 	Input->BindAction(Config->Sprint, ETriggerEvent::Started, this, &AAOECharacter::OnSprint);
@@ -179,42 +167,27 @@ void AAOECharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 	Input->BindAction(Config->ChargedAttack, ETriggerEvent::Completed, this, &AAOECharacter::OnCharge);
 	Input->BindAction(Config->Dodge, ETriggerEvent::Started, this, &AAOECharacter::OnDodge);
 	Input->BindAction(Config->Interact, ETriggerEvent::Started, this, &AAOECharacter::OnInteract);
-	Input->BindAction(Config->LookStick, ETriggerEvent::Completed, this, &AAOECharacter::OnLookStick);
 	Input->BindAction(Config->Zoom, ETriggerEvent::Triggered, this, &AAOECharacter::OnZoom);
-	Input->BindAction(Config->TogglePerspective, ETriggerEvent::Started, this, &AAOECharacter::OnTogglePerspective);
+	Input->BindAction(Config->ZoomStep, ETriggerEvent::Started, this, &AAOECharacter::OnZoomStep);
 }
 
 void AAOECharacter::OnMove(const FInputActionValue& Value)
 {
 	const FVector2D Axis = Value.Get<FVector2D>();
-	const FRotationMatrix YawMatrix(FRotator(0.f, Perspective->GetMoveYaw(), 0.f));
+	const FRotationMatrix YawMatrix(FRotator(0.f, Camera->GetGroundYaw(), 0.f));
 	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::X), static_cast<float>(Axis.Y));
 	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::Y), static_cast<float>(Axis.X));
 }
 
-void AAOECharacter::OnLook(const FInputActionValue& Value)
+void AAOECharacter::OnPointer()
 {
-	const FVector2D Axis = Value.Get<FVector2D>() * MouseSensitivity;
-	bPadAim = false;
-	if (IsIsometric())
-	{
-		return; // The mouse is a cursor here.
-	}
-	AddControllerYawInput(static_cast<float>(Axis.X));
-	AddControllerPitchInput(static_cast<float>(Axis.Y));
+	bPadAim = false; // The mouse is a cursor. Nothing turns the camera.
 }
 
-void AAOECharacter::OnLookStick(const FInputActionValue& Value)
+void AAOECharacter::OnAimStick(const FInputActionValue& Value)
 {
 	StickAim = Value.Get<FVector2D>();
 	bPadAim = true;
-	if (IsIsometric())
-	{
-		return;
-	}
-	const FVector2D Axis = StickAim * StickLookRate * GetWorld()->GetDeltaSeconds();
-	AddControllerYawInput(static_cast<float>(Axis.X));
-	AddControllerPitchInput(static_cast<float>(Axis.Y));
 }
 
 void AAOECharacter::OnSprint(const FInputActionValue& Value)
@@ -290,30 +263,21 @@ void AAOECharacter::OnInteract()
 	}
 }
 
-void AAOECharacter::OnTogglePerspective()
-{
-	Perspective->TogglePerspective();
-}
-
 void AAOECharacter::OnZoom(const FInputActionValue& Value)
 {
-	if (IsIsometric())
-	{
-		Perspective->Zoom(Value.Get<float>());
-	}
+	Camera->Zoom(Value.Get<float>());
 }
 
-bool AAOECharacter::IsIsometric() const
+void AAOECharacter::OnZoomStep()
 {
-	return Perspective->GetPerspective() == EAOEPerspective::Isometric;
+	Camera->CycleZoom();
 }
 
 void AAOECharacter::WriteSaveRecord(FAOEPlayerRecord& OutRecord) const
 {
 	OutRecord.Location = GetActorLocation();
 	OutRecord.ActorYaw = static_cast<float>(GetActorRotation().Yaw);
-	OutRecord.ControlRotation = GetControlRotation();
-	OutRecord.Perspective = Perspective->GetPerspective();
+	OutRecord.CameraDistance = Camera->GetZoom();
 	OutRecord.Health = Attributes->GetHealth();
 	OutRecord.Mana = Attributes->GetMana();
 	OutRecord.Stamina = Attributes->GetStamina();
@@ -328,11 +292,8 @@ void AAOECharacter::ApplySaveRecord(const FAOEPlayerRecord& Record)
 	}
 	GetCharacterMovement()->StopMovementImmediately();
 	SetActorLocationAndRotation(Record.Location, FRotator(0.f, Record.ActorYaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
-	if (AController* CurrentController = GetController())
-	{
-		CurrentController->SetControlRotation(Record.ControlRotation);
-	}
-	Perspective->SetPerspective(Record.Perspective, true);
+	Camera->SetZoom(Record.CameraDistance);
+	Camera->Snap();
 
 	// Progress first: it sets the maximums that the saved values are clamped against.
 	Progression->SetRecord(Record.Progression);
@@ -418,13 +379,7 @@ void AAOECharacter::Tick(float DeltaTime)
 	SafeLeft -= DeltaTime;
 	DodgeWait -= DeltaTime;
 	StaminaPause -= DeltaTime;
-	if (AAOEPlayerController* Player = Cast<AAOEPlayerController>(GetController()); Player && bCursorAim != IsIsometric())
-	{
-		bCursorAim = IsIsometric();
-		Player->SetCursorAim(bCursorAim);
-	}
-	HeroLight->SetIntensity(IsIsometric() ? 13.f : 0.f);
-	HeroLight->SetWorldLocation(GetActorLocation() + FRotator(0.0, Perspective->GetMoveYaw(), 0.0).RotateVector(FVector(-190.0, -150.0, 270.0)));
+	HeroLight->SetWorldLocation(GetActorLocation() + FRotator(0.0, Camera->GetGroundYaw(), 0.0).RotateVector(FVector(-190.0, -150.0, 270.0)));
 	if (bDead)
 	{
 		return;
@@ -461,21 +416,20 @@ void AAOECharacter::Tick(float DeltaTime)
 
 void AAOECharacter::FaceAim(float DeltaTime)
 {
-	const bool bSeesHimself = Perspective->GetPerspective() != EAOEPerspective::FirstPerson;
-	const bool bWanted = bSeesHimself && Staff->WantsToFace();
+	const bool bWanted = Staff->WantsToFace();
 	if (bWanted != bFacingAim)
 	{
 		bFacingAim = bWanted;
-		GetCharacterMovement()->bOrientRotationToMovement = bSeesHimself && !bWanted;
+		GetCharacterMovement()->bOrientRotationToMovement = !bWanted;
 	}
 	if (bWanted)
 	{
 		const FRotator Goal(0.0, (FindAim() - GetActorLocation()).Rotation().Yaw, 0.0);
-		SetActorRotation(FMath::RInterpTo(GetActorRotation(), Goal, DeltaTime, IsIsometric() ? 22.f : 14.f));
+		SetActorRotation(FMath::RInterpTo(GetActorRotation(), Goal, DeltaTime, 22.f));
 	}
 }
 
-FVector AAOECharacter::FindAimFromAbove() const
+FVector AAOECharacter::FindAim() const
 {
 	const FVector Here = GetActorLocation();
 	const AAOEPlayerController* Player = Cast<AAOEPlayerController>(GetController());
@@ -492,7 +446,7 @@ FVector AAOECharacter::FindAimFromAbove() const
 	}
 	else if (bPadAim && StickAim.SizeSquared() > 0.1)
 	{
-		Towards = FRotator(0.0, Perspective->GetMoveYaw(), 0.0).RotateVector(FVector(StickAim.Y, StickAim.X, 0.0));
+		Towards = FRotator(0.0, Camera->GetGroundYaw(), 0.0).RotateVector(FVector(StickAim.Y, StickAim.X, 0.0));
 	}
 	Towards = Towards.GetSafeNormal2D(UE_SMALL_NUMBER, GetActorForwardVector());
 
@@ -530,49 +484,6 @@ FVector AAOECharacter::FindAimFromAbove() const
 		}
 	}
 	return Chosen ? Chosen->GetAimPoint() : Here + Towards * 1400.0 + FVector(0.0, 0.0, 20.0);
-}
-
-FVector AAOECharacter::FindAim() const
-{
-	if (IsIsometric())
-	{
-		return FindAimFromAbove();
-	}
-	const FVector Eye = Camera->GetComponentLocation();
-	const FVector Look = GetControlRotation().Vector();
-	// Nothing between the camera and his back counts.
-	const double Behind = FMath::Max(0.0, FVector::DotProduct(GetActorLocation() - Eye, Look));
-	const FVector From = Eye + Look * Behind;
-	const FVector Far = Eye + Look * 6000.0;
-	FCollisionQueryParams Params(SCENE_QUERY_STAT(AOEAim), true, this);
-
-	// A little help: whoever is closest to the crosshair, as long as they are nearly under it.
-	TArray<FOverlapResult> Near;
-	GetWorld()->OverlapMultiByObjectType(Near, GetActorLocation(), FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeSphere(2600.f), Params);
-	double Best = FMath::Cos(FMath::DegreesToRadians(4.5));
-	const IAOEDamageable* Chosen = nullptr;
-	for (const FOverlapResult& Overlap : Near)
-	{
-		const IAOEDamageable* Other = Cast<IAOEDamageable>(Overlap.GetActor());
-		if (Other && Other->IsAlive())
-		{
-			const double Match = FVector::DotProduct((Other->GetAimPoint() - Eye).GetSafeNormal(), Look);
-			FHitResult Between;
-			FCollisionQueryParams Past = Params;
-			Past.AddIgnoredActor(Overlap.GetActor());
-			if (Match > Best && !GetWorld()->LineTraceSingleByChannel(Between, GetAimPoint(), Other->GetAimPoint(), ECC_Visibility, Past))
-			{
-				Best = Match;
-				Chosen = Other;
-			}
-		}
-	}
-	if (Chosen)
-	{
-		return Chosen->GetAimPoint();
-	}
-	FHitResult Hit;
-	return GetWorld()->LineTraceSingleByChannel(Hit, From, Far, ECC_Visibility, Params) ? FVector(Hit.ImpactPoint) : Far;
 }
 
 // ---------------------------------------------------------------- Fighting
@@ -615,14 +526,8 @@ void AAOECharacter::OnDodge()
 		return;
 	}
 	const FVector Wanted = GetLastMovementInputVector().GetSafeNormal2D();
-	bool bStanding = Wanted.IsNearlyZero();
-	DodgeDirection = bStanding ? -GetActorForwardVector() : Wanted;
-	if (bStanding && IsIsometric())
-	{
-		// From above you point where you want to be.
-		DodgeDirection = (FindAimFromAbove() - GetActorLocation()).GetSafeNormal2D(UE_SMALL_NUMBER, GetActorForwardVector());
-		bStanding = false;
-	}
+	// Standing still, he goes where you point.
+	DodgeDirection = Wanted.IsNearlyZero() ? (FindAim() - GetActorLocation()).GetSafeNormal2D(UE_SMALL_NUMBER, GetActorForwardVector()) : Wanted;
 	DodgeLeft = DodgeSeconds;
 	DodgeWait = DodgeSeconds + 0.22f;
 	SafeLeft = DodgeSeconds * 0.85f;
@@ -631,15 +536,11 @@ void AAOECharacter::OnDodge()
 	Staff->Interrupt();
 	VoidCore->Surge(2.2f);
 
-	const bool bFirstPerson = Perspective->GetPerspective() == EAOEPerspective::FirstPerson;
-	if (!bStanding && !bFirstPerson)
-	{
-		SetActorRotation(FRotator(0.0, DodgeDirection.Rotation().Yaw, 0.0));
-	}
+	SetActorRotation(FRotator(0.0, DodgeDirection.Rotation().Yaw, 0.0));
 	if (UAOEAnimInstance* Animation = Cast<UAOEAnimInstance>(GetMesh()->GetAnimInstance()))
 	{
-		// A driving stride forwards, or the first part of a recorded backward stumble, caught in time.
-		Animation->PlayAction(bStanding ? TEXT("FallBack") : TEXT("Sprint"), bStanding ? 0.9f : 1.25f, 0.05f, 0.20f, EAOEBodyMask::Full, bStanding ? 0.6f : 0.85f, 0.05f);
+		// A driving stride, thrown forwards.
+		Animation->PlayAction(TEXT("Sprint"), 1.25f, 0.05f, 0.20f, EAOEBodyMask::Full, 0.85f, 0.05f);
 		Animation->Jolt(-DodgeDirection, 7.f);
 	}
 	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
@@ -727,6 +628,7 @@ void AAOECharacter::Respawn()
 	Hurt = 0.f;
 	SetActorLocationAndRotation(Start.GetLocation(), Start.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	Camera->Snap();
 	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), Attributes->GetMaxHealth());
 	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetManaAttribute(), Attributes->GetMaxMana());
 	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetStaminaAttribute(), Attributes->GetMaxStamina());

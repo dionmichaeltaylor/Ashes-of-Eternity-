@@ -66,21 +66,16 @@ void AAOEPlayerController::ShowTitle(FName MusicAfterwards)
 	}
 }
 
-void AAOEPlayerController::SetCursorAim(bool bOn)
+void AAOEPlayerController::BeginPlay()
 {
-	bShowMouseCursor = bOn;
-	CurrentMouseCursor = bOn ? EMouseCursor::None : EMouseCursor::Default; // The screen draws its own.
-	if (bOn)
-	{
-		FInputModeGameAndUI Mode;
-		Mode.SetHideCursorDuringCapture(false);
-		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::LockInFullscreen);
-		SetInputMode(Mode);
-	}
-	else
-	{
-		SetInputMode(FInputModeGameOnly());
-	}
+	Super::BeginPlay();
+	// The mouse is always a cursor over the world. The screen draws its own.
+	bShowMouseCursor = true;
+	CurrentMouseCursor = EMouseCursor::None;
+	FInputModeGameAndUI Mode;
+	Mode.SetHideCursorDuringCapture(false);
+	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::LockInFullscreen);
+	SetInputMode(Mode);
 }
 
 bool AAOEPlayerController::GetCursor(FVector2D& OutPixels) const

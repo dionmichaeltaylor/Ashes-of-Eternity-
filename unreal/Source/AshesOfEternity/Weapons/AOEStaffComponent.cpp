@@ -213,7 +213,7 @@ void UAOEStaffComponent::Release()
 		Sparks.Life = 0.55f;
 		Sparks.Swirl = 500.f;
 		Fx->Burst(Tip, Sparks);
-		Fx->Flash(Tip, Spell->Colour, 60.f + 200.f * Loaded, 900.f, 0.28f + 0.2f * Loaded);
+		Fx->Flash(Tip, Spell->Colour, 22.f + 60.f * Loaded, 900.f, 0.28f + 0.2f * Loaded);
 	}
 	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
 	{
