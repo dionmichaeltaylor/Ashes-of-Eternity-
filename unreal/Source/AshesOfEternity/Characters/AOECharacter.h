@@ -15,6 +15,7 @@ class UAOEProgressionComponent;
 class UAOEStaffComponent;
 class UAOEVoidCoreComponent;
 class UCameraComponent;
+class UPointLightComponent;
 class USpringArmComponent;
 class UStaticMeshComponent;
 struct FAOEPlayerRecord;
@@ -84,6 +85,10 @@ protected:
 
 	UPROPERTY()
 	TObjectPtr<UAOEAttributeSet> Attributes;
+
+	/** From the camera's side, on him and his staff only, so he reads against dark ground without lighting it. */
+	UPROPERTY(VisibleAnywhere, Category = "Camera")
+	TObjectPtr<UPointLightComponent> HeroLight;
 
 	/** Stand-in body, shown until a skeletal mesh is assigned. */
 	UPROPERTY(VisibleAnywhere, Category = "Placeholder")

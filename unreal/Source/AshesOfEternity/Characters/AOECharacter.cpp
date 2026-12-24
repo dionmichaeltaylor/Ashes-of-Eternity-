@@ -9,6 +9,7 @@
 #include "Characters/AOEPerspectiveComponent.h"
 #include "Characters/AOEVoidCoreComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/AOEInputConfig.h"
@@ -87,6 +88,18 @@ AAOECharacter::AAOECharacter()
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -92.f), FRotator(0.f, -90.f, 0.f));
 	GetMesh()->SetAnimInstanceClass(UAOEAnimInstance::StaticClass());
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GetMesh()->SetLightingChannels(true, true, false);
+
+	HeroLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("HeroLight"));
+	HeroLight->SetupAttachment(GetRootComponent());
+	HeroLight->SetUsingAbsoluteLocation(true);
+	HeroLight->SetIntensityUnits(ELightUnits::Candelas);
+	HeroLight->SetLightColor(FLinearColor(0.86f, 0.90f, 1.f));
+	HeroLight->SetAttenuationRadius(900.f);
+	HeroLight->SetSourceRadius(40.f);
+	HeroLight->SetCastShadows(false);
+	HeroLight->SetLightingChannels(false, true, false);
+	HeroLight->SetIntensity(0.f);
 }
 
 void AAOECharacter::BeginPlay()
@@ -108,6 +121,10 @@ void AAOECharacter::BeginPlay()
 	Start = GetActorTransform();
 	VoidCore->Initialise(GetMesh());
 	Staff->Initialise(GetMesh(), VoidCore);
+	if (Staff->GetStaffMesh())
+	{
+		Staff->GetStaffMesh()->SetLightingChannels(true, true, false);
+	}
 	Staff->OnAim.BindUObject(this, &AAOECharacter::FindAim);
 	Staff->OnSpendMana.BindUObject(this, &AAOECharacter::SpendMana);
 	if (UAOEAnimInstance* Animation = Cast<UAOEAnimInstance>(GetMesh()->GetAnimInstance()))
@@ -406,6 +423,8 @@ void AAOECharacter::Tick(float DeltaTime)
 		bCursorAim = IsIsometric();
 		Player->SetCursorAim(bCursorAim);
 	}
+	HeroLight->SetIntensity(IsIsometric() ? 13.f : 0.f);
+	HeroLight->SetWorldLocation(GetActorLocation() + FRotator(0.0, Perspective->GetMoveYaw(), 0.0).RotateVector(FVector(-190.0, -150.0, 270.0)));
 	if (bDead)
 	{
 		return;

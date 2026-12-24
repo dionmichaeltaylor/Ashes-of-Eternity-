@@ -38,10 +38,11 @@ echo.
 echo Step 3 of 3: starting the game.
 set "MAP="
 set "EXTRA="
-if exist "%~dp0Tools\run_compare.txt" set "EXTRA=-AOECompare"
+if exist "%~dp0Tools\run_compare.txt" set /p EXTRA=<"%~dp0Tools\run_compare.txt"
 del "%~dp0Tools\run_compare.txt" 2>nul
 if exist "%~dp0Content\Maps\Greyhaven.umap" set "MAP=/Game/Maps/Greyhaven"
-start "" "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0AshesOfEternity.uproject" %MAP% %EXTRA% -game -windowed -ResX=1600 -ResY=900 -abslog="%~dp0GameLog.txt"
+if exist "%~dp0Content\Maps\Greyhaven_Lane.umap" set "MAP=/Game/Maps/Greyhaven_Lane"
+start "" "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0AshesOfEternity.uproject" %MAP% %EXTRA% -game -windowed -ResX=1920 -ResY=1080 -EnableHighDPI -abslog="%~dp0GameLog.txt"
 exit /b 0
 
 :failed

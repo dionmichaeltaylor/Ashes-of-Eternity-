@@ -140,13 +140,44 @@ void AAOEHUD::DrawVitals(const AAOECharacter& Character)
 	const UAOEAttributeSet* Stats = Character.GetAttributes();
 	const float Health = Stats->GetHealth() / FMath::Max(Stats->GetMaxHealth(), 1.f);
 	HealthTrail = Health > HealthTrail ? Health : FMath::FInterpTo(HealthTrail, Health, RenderDelta, 2.2f);
-	const float X = Canvas->ClipX * 0.03f;
-	const float Y = Canvas->ClipY * 0.05f;
-	const float Width = Canvas->ClipX * 0.19f;
-	DrawBar(X, Y, Width, 15.f, Health, HealthTrail, FLinearColor(0.33f, 0.018f, 0.014f, 1.f));
-	DrawBar(X, Y + 23.f, Width * 0.86f, 9.f, Stats->GetMana() / FMath::Max(Stats->GetMaxMana(), 1.f), 0.f, FLinearColor(0.09f, 0.045f, 0.36f, 1.f));
-	DrawBar(X, Y + 40.f, Width * 0.72f, 5.f, Stats->GetStamina() / FMath::Max(Stats->GetMaxStamina(), 1.f), 0.f, FLinearColor(0.27f, 0.22f, 0.10f, 1.f));
-	DrawText(FString::Printf(TEXT("%d / %d"), FMath::CeilToInt(Stats->GetHealth()), FMath::RoundToInt(Stats->GetMaxHealth())), FLinearColor(0.86f, 0.82f, 0.74f, 0.9f), X + Width + 12.f, Y - 1.f, GEngine->GetSmallFont());
+	// Health in the middle, thin lines of mana and stamina under it, held between two points of old gold.
+	const float Unit = Canvas->ClipY / 1080.f;
+	const float Middle = Canvas->ClipX * 0.5f;
+	const float Foot = Canvas->ClipY - 62.f * Unit;
+	for (int32 Band = 0; Band < 14; ++Band)
+	{
+		const float Rise = 11.f * Unit * static_cast<float>(Band);
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.055f), Middle - 520.f * Unit + Rise * 1.6f, Canvas->ClipY - 154.f * Unit + Rise, 1040.f * Unit - Rise * 3.2f, 154.f * Unit - Rise);
+	}
+	const auto Line = [this, Middle](float Y, float Half, float Tall, float Share, float Trail, const FLinearColor& Deep, const FLinearColor& Bright)
+	{
+		DrawRect(FLinearColor(0.42f, 0.31f, 0.16f, 0.95f), Middle - Half - 2.f, Y - 1.5f, Half * 2.f + 4.f, 1.5f);
+		DrawRect(FLinearColor(0.20f, 0.15f, 0.09f, 0.95f), Middle - Half - 2.f, Y + Tall, Half * 2.f + 4.f, 1.5f);
+		DrawRect(FLinearColor(0.008f, 0.007f, 0.008f, 0.90f), Middle - Half, Y, Half * 2.f, Tall);
+		// Drains towards the middle from both ends.
+		DrawRect(FLinearColor(0.62f, 0.50f, 0.36f, 0.8f), Middle - Half * Trail, Y, Half * 2.f * Trail, Tall);
+		DrawRect(Deep, Middle - Half * Share, Y, Half * 2.f * Share, Tall);
+		DrawRect(Bright, Middle - Half * Share, Y, Half * 2.f * Share, Tall * 0.38f);
+	};
+	const auto Point = [this, Unit](float X, float Y, float Size, const FLinearColor& Fill)
+	{
+		for (float Row = -Size; Row <= Size; Row += 1.f)
+		{
+			const float Half = (Size - FMath::Abs(Row)) * 0.62f;
+			DrawRect(FLinearColor(0.52f, 0.39f, 0.20f, 1.f), X - Half, Y + Row, Half * 2.f, 1.f);
+			const float Inner = Half - 2.2f * Unit;
+			if (Inner > 0.f)
+			{
+				DrawRect(Fill, X - Inner, Y + Row, Inner * 2.f, 1.f);
+			}
+		}
+	};
+	const float Wide = 330.f * Unit;
+	Line(Foot - 20.f * Unit, Wide, 16.f * Unit, FMath::Clamp(Health, 0.f, 1.f), FMath::Clamp(HealthTrail, 0.f, 1.f), FLinearColor(0.20f, 0.006f, 0.006f), FLinearColor(0.42f, 0.030f, 0.020f));
+	Line(Foot + 4.f * Unit, Wide * 0.80f, 6.f * Unit, FMath::Clamp(Stats->GetMana() / FMath::Max(Stats->GetMaxMana(), 1.f), 0.f, 1.f), 0.f, FLinearColor(0.055f, 0.022f, 0.22f), FLinearColor(0.16f, 0.08f, 0.46f));
+	Line(Foot + 17.f * Unit, Wide * 0.60f, 3.f * Unit, FMath::Clamp(Stats->GetStamina() / FMath::Max(Stats->GetMaxStamina(), 1.f), 0.f, 1.f), 0.f, FLinearColor(0.16f, 0.13f, 0.06f), FLinearColor(0.34f, 0.28f, 0.14f));
+	Point(Middle - Wide - 16.f * Unit, Foot - 12.f * Unit, 22.f * Unit, FLinearColor(0.10f, 0.004f, 0.004f));
+	Point(Middle + Wide + 16.f * Unit, Foot - 12.f * Unit, 22.f * Unit, FLinearColor(0.035f, 0.014f, 0.12f));
 
 	if (Character.GetStaff()->IsCharging())
 	{
@@ -189,23 +220,23 @@ void AAOEHUD::DrawEnemies(const AAOECharacter& Character)
 void AAOEHUD::DrawLevel(const UAOEProgressionComponent& Progression)
 {
 	const FAOEProgressionRecord& Record = Progression.GetRecord();
-	const float Width = Canvas->ClipX * 0.22f;
+	const float Unit = Canvas->ClipY / 1080.f;
+	const float Width = 396.f * Unit;
 	const float Left = (Canvas->ClipX - Width) * 0.5f;
-	const float Top = Canvas->ClipY - 28.f;
+	const float Top = Canvas->ClipY - 24.f * Unit;
 	const float Share = FMath::Clamp(Record.XP / FAOEProgressionCatalogue::XPToNextLevel(Record.Level), 0.f, 1.f);
-	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.55f), Left, Top, Width, 4.f);
-	DrawRect(FLinearColor(0.65f, 0.52f, 0.30f, 0.9f), Left, Top, Width * Share, 4.f);
+	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.6f), Left, Top, Width, 2.f);
+	DrawRect(FLinearColor(0.60f, 0.45f, 0.22f, 0.9f), Left, Top, Width * Share, 2.f);
 
-	FString Text = FString::Printf(TEXT("Level %d"), Record.Level);
-	if (Record.ClassId.IsNone())
+	// Only when there is something to do about it.
+	if (Record.ClassId.IsNone() || Record.PerkPoints > 0 || Record.AttributePoints > 0)
 	{
-		Text += TEXT("   [K] Choose your class");
+		const FString Text = Record.ClassId.IsNone() ? TEXT("K   Choose your path") : TEXT("K   Points to spend");
+		float TextWidth = 0.f;
+		float TextHeight = 0.f;
+		GetTextSize(Text, TextWidth, TextHeight, GEngine->GetSmallFont());
+		DrawText(Text, FLinearColor(0.60f, 0.50f, 0.34f, 0.85f), Canvas->ClipX - TextWidth - 28.f * Unit, Canvas->ClipY - 40.f * Unit, GEngine->GetSmallFont());
 	}
-	else if (Record.PerkPoints > 0 || Record.AttributePoints > 0)
-	{
-		Text += TEXT("   [K] Points to spend");
-	}
-	DrawCentredText(Text, Top - 26.f, FLinearColor(0.86f, 0.82f, 0.74f));
 }
 
 void AAOEHUD::DrawMenu(const UAOEProgressionComponent& Progression)

@@ -9,7 +9,9 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/HitResult.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/TargetPoint.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "EnhancedInputSubsystems.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformTime.h"
@@ -28,6 +30,7 @@
 namespace
 {
 	constexpr float FilmSeconds = 17.f;
+	constexpr float TourSeconds = 20.f;
 	constexpr float MeasureSeconds = 15.f;
 	const EAOEPerspective Views[] = { EAOEPerspective::ThirdPerson, EAOEPerspective::Isometric };
 	const TCHAR* const ViewNames[] = { TEXT("third-person"), TEXT("isometric") };
@@ -35,7 +38,7 @@ namespace
 
 bool UAOECompareSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
-	return Super::ShouldCreateSubsystem(Outer) && FParse::Param(FCommandLine::Get(), TEXT("AOECompare"));
+	return Super::ShouldCreateSubsystem(Outer) && FParse::Param(FCommandLine::Get(), TEXT("AOECompare")) || FParse::Param(FCommandLine::Get(), TEXT("AOETour"));
 }
 
 TStatId UAOECompareSubsystem::GetStatId() const
@@ -94,7 +97,7 @@ void UAOECompareSubsystem::BeginView()
 	// The same dozen every time, waiting further down the lane.
 	const FVector Along = Start.GetRotation().GetForwardVector();
 	const FVector Across = FVector::CrossProduct(FVector::UpVector, Along);
-	for (int32 Index = 0; Index < 12; ++Index)
+	for (int32 Index = 0; Index < (bTour ? 0 : 12); ++Index)
 	{
 		const FVector At = Start.GetLocation() + Along * (2050.0 + 150.0 * (Index / 4)) + Across * (150.0 * (Index % 4 - 1.5) + 60.0 * (Index / 4 % 2));
 		FHitResult Floor;
@@ -161,6 +164,28 @@ void UAOECompareSubsystem::PointAt(const FVector& Place, float DeltaTime)
 	Player->SetControlRotation(FMath::RInterpTo(Player->GetControlRotation(), (Place - Eye).Rotation(), DeltaTime, 7.f));
 }
 
+void UAOECompareSubsystem::Stroll(float Time, float DeltaTime)
+{
+	const UAOEInputConfig* Keys = Player->GetInputConfig();
+	const FVector Here = Knight->GetActorLocation();
+	const FVector Along = Start.GetRotation().GetForwardVector();
+	PointAt(Here + Along * 700.0, DeltaTime);
+	if (Time < 1.5f || Stops.IsEmpty())
+	{
+		return;
+	}
+	if (FVector::Dist2D(Here, Stops[0]) > 70.0)
+	{
+		Walk((Stops[0] - Here).GetSafeNormal2D() * 0.62);
+	}
+	else if (Stops.Num() > 1)
+	{
+		Stops.RemoveAt(0);
+	}
+	Press(Keys->Attack, Time > 15.f && Time < 16.6f);
+	Press(Keys->ChargedAttack, Time > 17.2f && Time < 18.4f);
+}
+
 void UAOECompareSubsystem::Play(float Time, float DeltaTime)
 {
 	const UAOEInputConfig* Keys = Player->GetInputConfig();
@@ -192,6 +217,8 @@ void UAOECompareSubsystem::Tick(float DeltaTime)
 	StepTime += DeltaTime;
 	if (Step == EStep::WarmUp)
 	{
+		bTour = FParse::Param(FCommandLine::Get(), TEXT("AOETour"));
+		View = bTour ? 1 : 0;
 		bool bBusy = FPlatformTime::Seconds() - Began < 12.0;
 #if WITH_EDITOR
 		bBusy |= GShaderCompilingManager && GShaderCompilingManager->IsCompiling() && FPlatformTime::Seconds() - Began < 900.0;
@@ -203,6 +230,16 @@ void UAOECompareSubsystem::Tick(float DeltaTime)
 			return;
 		}
 		Start = Knight->GetActorTransform();
+		for (int32 Index = 0; Index < 16; ++Index)
+		{
+			for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It)
+			{
+				if (It->ActorHasTag(FName(*FString::Printf(TEXT("Tour%d"), Index))))
+				{
+					Stops.Add(It->GetActorLocation());
+				}
+			}
+		}
 		FApp::SetFixedDeltaTime(1.0 / 30.0);
 		FApp::SetUseFixedTimeStep(true);
 		BeginView();
@@ -221,16 +258,16 @@ void UAOECompareSubsystem::Tick(float DeltaTime)
 		PointAt(Knight->GetActorLocation() + Start.GetRotation().GetForwardVector() * 900.0, DeltaTime);
 		if (StepTime > 3.f)
 		{
-			Film = TUniquePtr<FArchive>(IFileManager::Get().CreateFileWriter(*(Folder() / FString::Printf(TEXT("%s.mjpeg"), ViewNames[View]))));
+			Film = TUniquePtr<FArchive>(IFileManager::Get().CreateFileWriter(*(Folder() / FString::Printf(TEXT("%s.mjpeg"), bTour ? TEXT("tour") : ViewNames[View]))));
 			Pictures = 0;
 			Step = EStep::Film;
 			StepTime = 0.f;
 		}
 		break;
 	case EStep::Film:
-		Play(StepTime, DeltaTime);
+		bTour ? Stroll(StepTime, DeltaTime) : Play(StepTime, DeltaTime);
 		FScreenshotRequest::RequestScreenshot(FString(TEXT("compare")), false, false);
-		if (StepTime > FilmSeconds)
+		if (StepTime > (bTour ? TourSeconds : FilmSeconds))
 		{
 			Film.Reset();
 			UE_LOG(LogAOE, Display, TEXT("Compare: %s filmed, %d pictures"), ViewNames[View], Pictures);

@@ -14,6 +14,7 @@ Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules an
 | Walking, casting, charging, dodging | **Seen working** in both views, driven through the real input actions by `-AOECompare`. No person has played it yet. Jumping not tested |
 | Isometric view | **Prototype running.** Third view on V. Not the default until the owner approves. See `IsometricTransition.md` |
 | Frame rate, GTX 1660 Ti, 12 stand-ins, 1066x600 | Third person 6.9 ms, isometric 6.3 ms on average. Small window, simple stand-ins: 1080p with real creatures is **not** measured |
+| Rebuilt first lane, `Maps/Greyhaven_Lane` | **Running in Unreal.** Picture: `Images/greyhaven-lane-in-unreal.jpg`. 12.4 ms average (81 frames a second) at 1920x1080 on the GTX 1660 Ti, no enemies. The old village map is untouched |
 | Void Knight look | Better, not approved. Loose plates poke through the cape |
 | Ashen Hollow | Sculpt in progress, see `AshenHollow.md` |
 | Husk enemies | Old bodies rejected. None are placed in the village |
@@ -31,6 +32,15 @@ Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules an
 - Walls opening round him: compiled, but he never stood behind one in the film, so not seen working.
 - Fire hides him in close fights. Enemy bars overlap.
 - Enemies are plain posts on purpose. No creature body is approved.
+
+## How the lane is made
+
+- `Tools/Art/ground_tiles.py`: mud, leaf litter and cobbles. Thousands of small modelled objects seen from above and baked into repeating surfaces.
+- `Tools/Art/lane.py`: every stone, shake, beam and blade of grass as geometry, laid out for the 50 degree camera.
+- `lane()` in `Tools/setup_project.py`: materials, lights, scatter and the map.
+- Bark, leaves and the grain of the stone come from sample textures installed with Unreal Engine 5.9 (Quixel and template content). They may be used in Unreal projects but must **not** be put in this public repository.
+
+Known faults in the lane: wheel ruts shine too white, small bright specks at the knight's feet, lantern brackets not joined to their posts, mist too faint to notice, only about 40 m of village.
 
 ## Decisions by the owner
 

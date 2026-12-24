@@ -36,6 +36,8 @@ private:
 	void Press(const UInputAction* Action, bool bDown);
 	void Walk(const FVector& Direction);
 	void PointAt(const FVector& Place, float DeltaTime);
+	/** A quiet walk past the places marked Tour in the map, to look at the world. Start with -AOETour. */
+	void Stroll(float Time, float DeltaTime);
 	AAOEEnemy* Nearest() const;
 	void OnPicture(int32 Width, int32 Height, const TArray<FColor>& Pixels);
 	FString Folder() const;
@@ -46,6 +48,8 @@ private:
 	TUniquePtr<FArchive> Film;
 	FDelegateHandle PictureHandle;
 	FTransform Start;
+	TArray<FVector> Stops;
+	bool bTour = false;
 	EStep Step = EStep::WarmUp;
 	int32 View = 0;
 	int32 Pictures = 0;

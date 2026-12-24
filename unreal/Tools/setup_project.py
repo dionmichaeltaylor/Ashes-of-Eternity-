@@ -586,8 +586,189 @@ def build_map(layout, meshes, sky):
     note("map saved with %d things in it" % len(actors.get_all_level_actors()))
 
 
+def lane():
+    """The rebuilt first lane, made for the isometric camera. See Docs/IsometricTransition.md. The old village map stays."""
+    src, to = os.path.join(ART, "World", "Lane"), "/Game/World/Lane"
+    tex = {}
+    for file in sorted(os.listdir(os.path.join(src, "Textures"))):
+        key = file[4:-4]
+        tex[key] = texture(os.path.join(src, "Textures", file), to + "/Textures", "normal" if key.endswith("_Normal") else "data" if key.endswith("_AOH") or key == "Noise" else "color")
+
+    def tint(rgb):
+        return "float3(%f, %f, %f)" % tuple(rgb)
+
+    def surface(name, picture, su, sv, lo, hi, rough, green=1.0, bump=1.1, usage=(), cut=True, moss=(.050, .050, .022)):
+        g = Graph(to + "/M_L_" + name, usage=usage)
+        vc = g.node(unreal.MaterialExpressionVertexColor)
+        c = g.code("""
+float2 w = Uv * float2(%f, %f); float3 t = Texture2DSample(Base, BaseSampler, w).rgb; float3 a = t * lerp(%s, %s, Shade.g); float3 n = Texture2DSample(Relief, ReliefSampler, w).xyz * 2.0 - 1.0; n = float3(n.x, n.y * %f, 0) * %f;
+float m = saturate((Shade.b * 1.45 - 0.66 + (0.45 - dot(t, 0.33)) * 0.8) * 2.0) * step(0.02, Shade.b); a = lerp(a, %s * (0.7 + 1.2 * t.g), m * 0.9); float shadow_ = pow(saturate(Shade.r), %f); a *= shadow_;
+n.z = sqrt(saturate(1.0 - dot(n.xy, n.xy))) + 0.1; Bump = normalize(n); Rough = saturate(%f + 0.1 * m - (t.g - 0.35) * 0.15); Ao = saturate(shadow_ * 1.1); return a;""" % (su, sv, tint(lo), tint(hi), green, bump, tint(moss), 0.42 if name == "Shake" else 0.75, rough), 3,
+                   [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("Shade", vc), ("Base", g.tex(tex[picture + "_BaseColor"])), ("Relief", g.tex(tex[picture + "_Normal"], "normal"))], [("Bump", 3), ("Rough", 1), ("Ao", 1)])
+        g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Ao")
+        g.out(g.node(unreal.MaterialExpressionConstant, r=0.35), P.MP_SPECULAR)
+        if cut:
+            cutaway(g)
+        return g.done()
+
+    many = INSTANCED
+    mats = {"M_L_Stone": surface("Stone", "Stone", .52, .52, (.42, .40, .37), (1.0, .95, .86), .86, -1.0, usage=many), "M_L_Timber": surface("Timber", "Timber", .8, .4, (.34, .25, .18), (.75, .62, .50), .82, -1.0),
+            "M_L_Shake": surface("Shake", "Timber", 1.1, .55, (.95, .84, .76), (2.3, 2.15, 1.98), .84, -1.0), "M_L_Plaster": surface("Plaster", "Stone", .45, .45, (1.5, 1.32, 1.05), (1.7, 1.52, 1.25), .92, -1.0),
+            "M_L_Bark": surface("Bark", "Bark", 1.0, .5, (.6, .55, .5), (1.0, .95, .9), .92, usage=many)}
+    for name, rgb, rough, metal in (("Iron", (.035, .032, .030), .55, .6), ("Cloth", (.055, .012, .012), .95, 0), ("Wax", (.6, .5, .35), .5, 0)):
+        g = Graph(to + "/M_L_" + name, two_sided=name == "Cloth")
+        g.out(g.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*rgb, 1)), P.MP_BASE_COLOR); g.out(g.node(unreal.MaterialExpressionConstant, r=rough), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=metal), P.MP_METALLIC)
+        mats["M_L_" + name] = g.done()
+    g = Graph(to + "/M_L_Glow", unlit=True)
+    g.out(g.code("return float3(1.0, 0.36, 0.09) * 9.0 * (0.92 + 0.08 * sin(T * 11.0 + World.x) * sin(T * 7.3 + World.y));", 3, [("T", g.node(unreal.MaterialExpressionTime)), ("World", g.node(unreal.MaterialExpressionWorldPosition))]), P.MP_EMISSIVE_COLOR)
+    mats["M_L_Glow"] = g.done()
+
+    g = Graph(to + "/M_L_Ground")
+    g.m.set_editor_property("tangent_space_normal", False)
+    vc = g.node(unreal.MaterialExpressionVertexColor)
+    sets = [(k + e, g.tex(tex[k + "_" + f], kind)) for k in ("mud", "litter", "cobble") for e, f, kind in (("C", "BaseColor", "color"), ("N", "Normal", "normal"), ("H", "AOH", "data"))]
+    c = g.code("""
+float2 p = World.xy * 0.01; float2 w = float2(p.x, -p.y) * 0.25; float3 big = Texture2DSample(Noise, NoiseSampler, p * 0.043).rgb;
+float3 mc = Texture2DSample(mudC, mudCSampler, w).rgb, lc = Texture2DSample(litterC, litterCSampler, w).rgb, cc = Texture2DSample(cobbleC, cobbleCSampler, w).rgb;
+float3 mn = Texture2DSample(mudN, mudNSampler, w).xyz * 2.0 - 1.0, ln_ = Texture2DSample(litterN, litterNSampler, w).xyz * 2.0 - 1.0, cn = Texture2DSample(cobbleN, cobbleNSampler, w).xyz * 2.0 - 1.0;
+float2 mh = Texture2DSample(mudH, mudHSampler, w).rg, lh = Texture2DSample(litterH, litterHSampler, w).rg, ch = Texture2DSample(cobbleH, cobbleHSampler, w).rg;
+float w1 = saturate((Shade.r * 1.7 - 0.35 + (mh.g - lh.g) * 0.8) * 3.0), w2 = saturate((Shade.g * 1.5 + ch.g * 0.7 - 0.95) * 4.0);
+float3 a = lerp(lerp(lc, mc, w1), cc, w2); float2 n = lerp(lerp(ln_.xy, mn.xy, w1), cn.xy, w2); float h = lerp(lerp(lh.g, mh.g, w1), ch.g, w2), ao = lerp(lerp(lh.r, mh.r, w1), ch.r, w2);
+a *= 0.78 + 0.5 * big.r; float wet = saturate((Shade.b * 1.3 - h * 0.8) * 2.5); float pool = saturate((Shade.b * 1.15 - h * 1.25 - 0.18) * 5.0);
+a *= lerp(1.0, 0.45, wet); a = lerp(a, a * 0.45, pool); n *= lerp(1.0, 0.12, pool); a *= (0.45 + 0.55 * ao) * (0.35 + 0.65 * Edge);
+Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.50, wet), 0.20, pool); Ao = ao * Edge; return a;""", 3,
+               [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS)), ("Shade", vc), ("Edge", vc, "A"), ("Noise", g.tex(tex["Noise"], "data"))] + sets, [("Bump", 3), ("Rough", 1), ("Ao", 1)])
+    g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Ao")
+    mats["M_L_Ground"] = g.done()
+
+    for name in ("Grass", "Leaf"):
+        g = Graph(to + "/M_L_" + name, two_sided=True, usage=many, blend=unreal.BlendMode.BLEND_MASKED if name == "Leaf" else None)
+        g.m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+        vc, world, luck = g.node(unreal.MaterialExpressionVertexColor), g.node(unreal.MaterialExpressionWorldPosition), g.node(unreal.MaterialExpressionPerInstanceRandom)
+        if name == "Grass":
+            c = g.code("float3 a = lerp(float3(0.16, 0.13, 0.060), float3(0.44, 0.34, 0.17), saturate(Shade.g * 0.7 + Luck * 0.4)); a = lerp(a, a * float3(0.80, 0.90, 0.60), step(0.72, frac(Luck * 7.3)) * 0.7); a = lerp(float3(0.030, 0.024, 0.013), a, Shade.r); Ao = 0.35 + 0.65 * Shade.r; Through = a * 0.35 * Shade.r; return a;", 3, [("Shade", vc), ("Luck", luck)], [("Ao", 1), ("Through", 3)])
+            g.out(g.code("float k = Shade.r * Shade.r; float s = sin(T * 1.6 + World.x * 0.008 + World.y * 0.006) * 0.6 + sin(T * 0.55 + World.x * 0.0023) * 0.9 + sin(T * 5.1 + Luck * 40.0) * 0.18; return float3(s, s * -0.55, -abs(s) * 0.25) * k * 4.5;", 3, [("Shade", vc), ("World", world), ("T", g.node(unreal.MaterialExpressionTime)), ("Luck", luck)]), P.MP_WORLD_POSITION_OFFSET)
+        else:
+            c = g.code("float4 t = Texture2DSample(Pic, PicSampler, Uv); Cut = t.a; float l = dot(t.rgb, float3(0.3, 0.55, 0.15)); Ao = 1; float3 a = l * lerp(float3(2.4, 0.75, 0.22), float3(2.6, 1.6, 0.7), Shade.g) * 0.8; Through = a * 0.3; return a;", 3, [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("Shade", vc), ("Pic", g.tex(tex["Leaf"]))], [("Ao", 1), ("Through", 3), ("Cut", 1)])
+            g.out(c, P.MP_OPACITY_MASK, "Cut")
+        g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_AMBIENT_OCCLUSION, "Ao"); g.out(c, P.MP_SUBSURFACE_COLOR, "Through"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.88), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.2), P.MP_SPECULAR)
+        mats["M_L_" + name] = g.done()
+
+    g = Graph(to + "/M_L_Night", unlit=True, two_sided=True)
+    g.m.set_editor_property("is_sky", True)
+    g.out(g.code("float3 d = normalize(-Look); return float3(0.110, 0.150, 0.225) * (0.75 + 0.5 * saturate(dot(d, normalize(float3(0.62, 0.62, 0.6)))));", 3, [("Look", g.node(unreal.MaterialExpressionCameraVectorWS))]), P.MP_EMISSIVE_COLOR)
+    sky = g.done()
+
+    layout = json.load(open(os.path.join(src, "layout.json")))
+    meshes = {}
+    for name in layout["meshes"] + layout["kit"]:
+        mesh = meshes[name] = fbx(os.path.join(src, name + ".fbx"), to + "/Pieces", name)
+        assign(mesh, mats)
+        body = mesh.get_editor_property("body_setup")
+        if body and name == "SM_L_Ground":
+            body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+        EAL.save_loaded_asset(mesh)
+    EAL.save_directory(to)
+    lane_map(layout, meshes, sky)
+
+
+def lane_map(layout, meshes, sky):
+    levels, actors, path = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem), unreal.get_editor_subsystem(unreal.EditorActorSubsystem), "/Game/Maps/Greyhaven_Lane"
+    if EAL.does_asset_exist(path):
+        levels.load_level(path)
+        for actor in actors.get_all_level_actors():
+            actors.destroy_actor(actor)
+    else:
+        levels.new_level(path)
+    V, R = unreal.Vector, unreal.Rotator
+
+    def put(kind, at=(0, 0, 0), turn=(0, 0), label=None, folder=None):
+        actor = actors.spawn_actor_from_class(kind, V(*at), R(roll=0, pitch=turn[0], yaw=turn[1]))
+        actor.set_actor_label(label) if label else None
+        actor.set_folder_path(folder) if folder else None
+        return actor
+
+    def model(mesh, at=(0, 0, 0), size=(1, 1, 1), yaw=0, label=None, folder="Lane", solid=False, shadow=True, hidden=False):
+        actor = put(unreal.StaticMeshActor, at, (0, yaw), label or mesh.get_name(), folder)
+        part = actor.static_mesh_component
+        part.set_mobility(unreal.ComponentMobility.STATIC); part.set_static_mesh(mesh); actor.set_actor_scale3d(V(*size)); part.set_collision_profile_name("BlockAll" if solid else "NoCollision"); part.set_cast_shadow(shadow); actor.set_actor_hidden_in_game(hidden)
+        return actor
+
+    for name in layout["meshes"]:
+        model(meshes[name], solid=name == "SM_L_Ground")
+    cube = EAL.load_asset("/Engine/BasicShapes/Cube")
+    for i, (x, y, z, sx, sy, sz, yaw) in enumerate(layout["solid"]):
+        model(cube, (x, y, z), (sx / 100, sy / 100, sz / 100), yaw, "Solid %02d" % i, "Solid", True, False, True)
+    for at, size in (((-900, 200, 200), (.5, 40, 12)), ((2900, 200, 200), (.5, 40, 12)), ((1000, -1000, 200), (42, .5, 12)), ((1000, 1500, 200), (42, .5, 12))):
+        model(cube, at, size, 0, "Edge", "Solid", True, False, True)
+    scatter = unreal.load_class(None, "/Script/AshesOfEternity.AOEScatter")
+    for name, places in layout["scatter"].items():
+        actor = put(scatter, label=name + " scatter", folder="Scatter")
+        tree = "Tree" in name
+        actor.fill(meshes[name], [unreal.Vector4(p[0], p[1], p[2], p[3]) for p in places], [p[4] for p in places], tree or "Stone" in name or name in ("SM_L_GrassA", "SM_L_GrassB"), 9000.0 if tree else 4500.0)
+
+    def light(kind, at, turn, label, **props):
+        part = put(kind, at, turn, label, "Light").get_component_by_class(unreal.LightComponentBase)
+        part.set_mobility(unreal.ComponentMobility.MOVABLE)
+        for key, value in props.items():
+            part.set_editor_property(key, value)
+        return part
+
+    def colour(r, g, b):
+        return unreal.Color(int(b * 255), int(g * 255), int(r * 255), 255)
+
+    light(unreal.DirectionalLight, (0, 0, 3000), (-34.4, -135), "Cold light", intensity=1.7, light_color=colour(.80, .88, 1.0), dynamic_shadow_distance_movable_light=4200.0, dynamic_shadow_cascades=3, light_source_angle=2.0)
+    dome = model(EAL.load_asset("/Engine/BasicShapes/Sphere"), size=(900, 900, 900), label="Sky", folder="Light", shadow=False)
+    dome.static_mesh_component.set_material(0, sky)
+    light(unreal.SkyLight, (0, 0, 800), (0, 0), "Sky light", intensity=1.0, real_time_capture=False, sky_distance_threshold=15000.0, lower_hemisphere_is_black=False)
+    fog = put(unreal.ExponentialHeightFog, (0, 0, -80), label="Cold air", folder="Light").get_component_by_class(unreal.ExponentialHeightFogComponent)
+    for key, value in dict(fog_density=0.035, fog_height_falloff=0.35, start_distance=1500.0, fog_max_opacity=0.8, fog_inscattering_luminance=unreal.LinearColor(0.030, 0.042, 0.066, 1)).items():
+        try:
+            fog.set_editor_property(key, value)
+        except Exception as error:
+            note("fog: %s" % error)
+    ambience = unreal.load_class(None, "/Script/AshesOfEternity.AOEAmbience")
+    E = next((getattr(unreal, n) for n in dir(unreal) if "MovingAir" in n), None)
+
+    def air(kind, at, label):
+        actor = put(ambience, at, label=label, folder="Air")
+        actor.set_editor_property("kind", kind)
+
+    power = dict(window=(18.0, 1100.0, 20.0), lantern=(10.5, 900.0, 5.0), candle=(3.8, 600.0, 14.0))
+    for i, (x, y, z, kind) in enumerate(layout["lights"]):
+        cd, reach, size = power[kind]
+        light(unreal.PointLight, (x, y, z), (0, 0), "%s %d" % (kind, i), intensity_units=unreal.LightUnits.CANDELAS, intensity=cd, light_color=colour(1.0, .62, .30), attenuation_radius=reach, cast_shadows=kind != "candle", source_radius=size)
+        if E:
+            air(E.CANDLES, (x, y, z), "Sparks %d" % i)
+    if E:
+        air(E.CHIMNEY, layout["smoke"], "Chimney smoke"); air(E.MIST, (0, 0, 0), "Mist")
+    else:
+        note("no ambience: the name of its list of kinds was not found; candidates %s" % [n for n in dir(unreal) if "mbience" in n])
+
+    volume = put(unreal.PostProcessVolume, label="Look", folder="Light")
+    volume.set_editor_property("unbound", True)
+    look = volume.get_editor_property("settings")
+    for key, value in dict(auto_exposure_method=unreal.AutoExposureMethod.AEM_MANUAL, auto_exposure_apply_physical_camera_exposure=False, auto_exposure_bias=1.7, bloom_intensity=0.6, vignette_intensity=0.42, film_grain_intensity=0.10, ambient_occlusion_intensity=0.8, ambient_occlusion_radius=70.0,
+                           color_saturation=unreal.Vector4(0.95, 0.95, 0.95, 1.0), color_contrast=unreal.Vector4(1.04, 1.04, 1.04, 1.0), motion_blur_amount=0.0).items():
+        try:
+            look.set_editor_property("override_" + key, True); look.set_editor_property(key, value)
+        except Exception as error:
+            note("look: %s" % error)
+    volume.set_editor_property("settings", look)
+    x, y, z = layout["start"]
+    put(unreal.PlayerStart, (x, y, z + 100), (0, 0), "Start here")
+    for i, at in enumerate(layout["tour"]):
+        put(unreal.TargetPoint, at, label="Tour %d" % i, folder="Tour").set_editor_property("tags", ["Tour%d" % i])
+    mood = put(unreal.load_class(None, "/Script/AshesOfEternity.AOELevelMood"), label="Mood")
+    mood.set_editor_property("music", "greyhaven"); mood.set_editor_property("ambience", "wind"); mood.set_editor_property("opens_on_title", False)
+    unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world().get_world_settings().set_editor_property("default_game_mode", unreal.load_class(None, "/Script/AshesOfEternity.AOEGameMode"))
+    if not levels.save_current_level():
+        raise RuntimeError("the lane could not be saved")
+    note("lane saved with %d things in it" % len(actors.get_all_level_actors()))
+
+
 # The husk stage waits until its new body has been approved. See Docs/CreatureDirection.md.
-STAGES = [knight, staff, effects, sounds, greyhaven]
+STAGES = [knight, staff, effects, sounds, greyhaven, lane]
 HUSKS_READY = False
 
 

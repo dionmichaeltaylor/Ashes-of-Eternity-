@@ -1,0 +1,38 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "AOEAmbience.generated.h"
+
+UENUM(BlueprintType)
+enum class EAOEMovingAir : uint8
+{
+	/** Slow smoke from a chimney. */
+	Chimney,
+	/** Small flames and now and then a spark: candles, lanterns. The nearest light flickers with them. */
+	Candles,
+	/** Low mist drifting past, and ash in the air, wherever the player is. */
+	Mist
+};
+
+/** Air that moves. Uses the shared effects, so it never adds a draw call. */
+UCLASS()
+class ASHESOFETERNITY_API AAOEAmbience : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AAOEAmbience();
+	virtual void Tick(float DeltaTime) override;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ambience")
+	EAOEMovingAir Kind = EAOEMovingAir::Mist;
+
+	/** 1 is as designed. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ambience", meta = (ClampMin = "0"))
+	float Amount = 1.f;
+
+private:
+	float Debt = 0.f;
+	float SparkDebt = 0.f;
+};
