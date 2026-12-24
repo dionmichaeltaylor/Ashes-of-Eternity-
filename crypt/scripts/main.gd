@@ -791,8 +791,8 @@ func shots(dir: String) -> void:
 	menu.visible = false
 	menu.set_process(false)
 	player.god = true
-	if part in ["village", "ash", "chapel", "spells_a", "spells_b"]:
-		await call({village = "village_shots", ash = "ash_shots", chapel = "chapel_shots", spells_a = "spell_shots", spells_b = "spell_shots"}[part], dir)
+	if part in ["stress", "village", "ash", "chapel", "spells_a", "spells_b"]:
+		await call({stress = "stress", village = "village_shots", ash = "ash_shots", chapel = "chapel_shots", spells_a = "spell_shots", spells_b = "spell_shots"}[part], dir)
 		print("done ", part)
 		get_tree().quit()
 		return
@@ -936,6 +936,14 @@ func brawl(limit: float, until: Callable) -> bool:
 		advance(1.0 / 60, 0.016)
 	auto = Vector2.ZERO
 	print("  STUCK at ", player.position)
+	print("    vel ", player.vel, " auto ", auto, " dash ", player.dash, " next ", player.next, " stop ", stop_t, " clock ", clock, " move ", player.move, " yaw ", player.yaw, " dead ", player.dead, " film ", film, " stage ", story.st())
+	var p0 := player.position
+	auto = Vector2(1, 0)
+	go(0.5)
+	print("    pushed right: ", player.position - p0, " vel ", player.vel)
+	for e in enemies:
+		if e.alive:
+			print("    stun ", e.stun, " cool ", e.cool, " time ", e.time, " round ", e.round_, " caught ", e.caught, " snared ", e.snared, " frozen ", e.frozen, " vel ", e.vel, " dist ", e.position.distance_to(player.position))
 	for e in enemies:
 		if e.alive:
 			print("    ", e.kind, " ", e.state, " hp ", e.hp, " tag ", e.tag, " at ", e.position, " crawl ", e.crawl)
@@ -1183,3 +1191,23 @@ func spell_shots(dir: String) -> void:
 			player.veil = 0
 			player.ward = 0
 	dist = 17.0
+
+## The same fights again and again with different luck, looking for one that cannot be finished.
+func stress(_dir: String) -> void:
+	for i in 14:
+		seed(7 + i)
+		story.fresh()
+		story.now.stage = 1
+		story.learn([[1, 0], [1, 1]])
+		mode = "play"
+		enter("crypt")
+		travel("greyhaven")
+		go(1.5)
+		use_thing("tam")
+		go(4.0)
+		print("seed %d wheat %s" % [7 + i, brawl(40, func(): return story.st() == 3)])
+		if story.st() != 3:
+			continue
+		put(story.elira.position + Vector3(3, 0, 4))
+		go(12.0)
+		print("  ash %s" % brawl(120, func(): return story.st() == 5))
