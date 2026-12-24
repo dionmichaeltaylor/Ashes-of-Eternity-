@@ -12,7 +12,6 @@ var grown: Array = []
 var lights: Array[OmniLight3D] = []
 var mats := {}
 var gore := {}
-var slashes: Array = []
 const STAINS := 260
 
 func tex(n: String) -> Texture2D:
@@ -73,7 +72,7 @@ func curve(a: Array) -> CurveTexture:
 func make(game: Node3D) -> Fx:
 	g = game
 	noise = tex("noise.png")
-	mats.fire = sheet("explosion.webp", true, 0.72)
+	mats.fire = sheet("explosion.webp", true, 0.46)
 	mats.smoke = sheet("smoke.webp", false, 1.0)
 	mats.spark = spark_mat(Color(1, 0.55, 0.2), 7.0)
 	mats.blood = blood_mat()
@@ -81,16 +80,27 @@ func make(game: Node3D) -> Fx:
 	mats.molten = sh("molten", {rock_tex = tex("rock.webp")})
 	mats.scar = sh("scar")
 	mats.shock = sh("shock")
-	mats.slash = sh("slash")
 	mats.ball = sh("fire_ball")
-	mats.stone = StandardMaterial3D.new()
-	mats.stone.albedo_texture = tex("rock.webp")
-	mats.stone.albedo_color = Color(0.7, 0.66, 0.62)
-	mats.stone.roughness = 0.9
-	mats.stone.emission_enabled = true
-	mats.stone.emission = Color(1, 1, 1)
-	mats.stone.emission_texture = tex("rock.webp")
-	mats.stone.emission_energy_multiplier = 0.16
+	mats.stone = ShaderMaterial.new() # lit by the room, like everything else in it
+	mats.stone.shader = load("res://shaders/body.gdshader")
+	mats.stone.set_shader_parameter("albedo_tex", tex("rock.webp"))
+	mats.stone.set_shader_parameter("normal_tex", tex("rock_n.webp"))
+	mats.stone.set_shader_parameter("rough_tex", tex("noise.png"))
+	mats.stone.set_shader_parameter("lift", 1.5)
+	for k in ["probe_moon", "probe_fire", "probe_dir"]:
+		mats.stone.set_shader_parameter(k, tex(k + ".png"))
+	mats.mote = spark_mat(Color(1, 1, 1), 5.0)
+	mats.star = spark_mat(Color(1.0, 0.92, 0.86), 3.4)
+	mats.star.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mats.star.billboard_keep_scale = true
+	mats.drop = StandardMaterial3D.new()
+	mats.drop.albedo_color = Color(0.10, 0.20, 0.28, 0.75)
+	mats.drop.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mats.drop.roughness = 0.04
+	mats.drop.rim_enabled = true
+	mats.drop.rim = 1.0
+	mats.drop.emission_enabled = true
+	mats.drop.emission = Color(0.06, 0.13, 0.19)
 	# blood on the floor, all in one draw
 	stains = MultiMeshInstance3D.new()
 	var mm := MultiMesh.new()
@@ -153,20 +163,50 @@ func blood_mat() -> StandardMaterial3D:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
-## One burst of particles that cleans up after itself.
+## One burst of particles. Finished ones are kept and used again, so a busy fight never has to build new ones.
+var spare := {}
 func burst(kind: String, at: Vector3, n: int, o := {}) -> GPUParticles3D:
+	n = maxi(1, n) if n < 8 else ceili(n / 8.0) * 8
+	var once: bool = o.get("once", true)
+	var d: Vector3 = o.get("dir", Vector3.UP)
+	var key := kind + str(n)
+	for k in o:
+		if k != "dir":
+			key += k + str(o[k])
+	var p: GPUParticles3D
+	if once and spare.has(key) and not spare[key].is_empty():
+		p = spare[key].pop_back()
+	else:
+		p = brew(kind, n, o)
+		add_child(p)
+	d = d.normalized() if d.length() > 0.001 else Vector3.UP
+	var x := d.cross(Vector3(0.12, 0.31, 0.94)).normalized()
+	p.global_transform = Transform3D(Basis(x, d, x.cross(d)), at)
+	p.visible = true
+	p.restart()
+	p.emitting = true
+	if once:
+		timers.append([p.lifetime * 1.6 + 0.2, rest.bind(p, key)])
+	return p
+func rest(p: GPUParticles3D, key: String) -> void:
+	p.emitting = false
+	p.visible = false
+	if not spare.has(key):
+		spare[key] = []
+	spare[key].append(p)
+func brew(kind: String, n: int, o: Dictionary) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
-	p.amount = maxi(1, n)
+	p.amount = n
 	p.one_shot = o.get("once", true)
 	p.explosiveness = o.get("explode", 0.92)
 	p.lifetime = o.get("life", 1.0)
 	p.randomness = 0.5
 	p.fixed_fps = 0
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	p.visibility_aabb = AABB(Vector3(-9, -4, -9), Vector3(18, 14, 18))
+	p.visibility_aabb = AABB(Vector3(-9, -9, -9), Vector3(18, 18, 18))
 	p.local_coords = false
 	var m := ParticleProcessMaterial.new()
-	m.direction = o.get("dir", Vector3.UP)
+	m.direction = Vector3.UP
 	m.spread = o.get("spread", 180.0)
 	var v: float = o.get("speed", 3.0)
 	m.initial_velocity_min = v * o.get("slow", 0.25)
@@ -179,7 +219,7 @@ func burst(kind: String, at: Vector3, n: int, o := {}) -> GPUParticles3D:
 	var s: float = o.get("size", 1.0)
 	m.scale_min = s * 0.6
 	m.scale_max = s * 1.25
-	m.scale_curve = curve(o.get("grow", [[0.0, 0.5], [1.0, 1.0]]))
+	m.scale_curve = curve(o.get("grow", [[0.0, 0.5], [0.15, 1.0], [1.0, 0.2]] if kind == "star" else [[0.0, 0.5], [1.0, 1.0]]))
 	m.color_ramp = grad(o.get("color", [[0.0, Color.WHITE], [1.0, Color(1, 1, 1, 0)]]))
 	m.lifetime_randomness = 0.45
 	if kind in ["fire", "smoke", "mist"]:
@@ -190,33 +230,69 @@ func burst(kind: String, at: Vector3, n: int, o := {}) -> GPUParticles3D:
 		m.anim_offset_max = o.get("offset", 0.05)
 		m.angular_velocity_min = -40
 		m.angular_velocity_max = 40
-	if kind in ["spark", "blood"]:
+	if kind in ["spark", "mote", "blood", "drop"]:
 		m.particle_flag_align_y = true
 	if o.has("swirl"):
 		m.turbulence_enabled = true
 		m.turbulence_noise_strength = o.swirl
 		m.turbulence_noise_scale = 2.5
 	p.process_material = m
-	var q: Mesh
-	if kind == "blood":
-		var c := SphereMesh.new()
-		c.radius = 0.5
-		c.height = 2.6
-		c.radial_segments = 6
-		c.rings = 3
-		q = c
-	else:
-		var c := QuadMesh.new()
-		c.size = Vector2(0.45, 3.4) if kind == "spark" else Vector2(2, 2)
-		q = c
-	q.surface_set_material(0, mats[kind])
-	p.draw_pass_1 = q
-	add_child(p)
-	p.global_position = at
-	p.emitting = true
-	if p.one_shot:
-		timers.append([p.lifetime * 1.6 + 0.2, p.queue_free])
+	if not quads.has(kind):
+		var q: Mesh
+		if kind == "blood" or kind == "drop":
+			var c := SphereMesh.new()
+			c.radius = 0.5
+			c.height = 2.6 if kind == "blood" else 1.7
+			c.radial_segments = 6 if kind == "blood" else 8
+			c.rings = 3 if kind == "blood" else 5
+			q = c
+		else:
+			var c := QuadMesh.new()
+			c.size = Vector2(0.45, 3.4) if kind in ["spark", "mote"] else Vector2(2, 2)
+			q = c
+		q.surface_set_material(0, mats[kind])
+		quads[kind] = q
+	p.draw_pass_1 = quads[kind]
 	return p
+var quads := {}
+var _drop: SphereMesh
+func drop_mesh() -> Mesh:
+	if not _drop:
+		_drop = SphereMesh.new()
+		_drop.radius = 0.6
+		_drop.height = 1.2
+		_drop.radial_segments = 14
+		_drop.rings = 8
+	return _drop
+## A rough six-sided crystal, one high and about one wide, standing on its base.
+var _cry: ArrayMesh
+func crystal_mesh() -> ArrayMesh:
+	if _cry:
+		return _cry
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var R := [0.42, 0.55, 0.38, 0.50, 0.40, 0.58]
+	var T := [0.70, 0.62, 0.74, 0.58, 0.68, 0.64]
+	var P := func(i: int, y: float, k: float) -> Vector3:
+		var a := (i % 6) * TAU / 6 + 0.17 * sin(i % 6 * 2.7)
+		return Vector3(cos(a) * R[i % 6] * k, y, sin(a) * R[i % 6] * k)
+	var top := Vector3(0.06, 1.0, -0.04)
+	for i in 6:
+		var a0: Vector3 = P.call(i, -0.05, 0.86)
+		var b0: Vector3 = P.call(i + 1, -0.05, 0.86)
+		var a1: Vector3 = P.call(i, T[i], 0.80)
+		var b1: Vector3 = P.call(i + 1, T[(i + 1) % 6], 0.80)
+		for t in [[a0, a1, b0], [b0, a1, b1], [a1, top, b1]]:
+			var n: Vector3 = (t[2] - t[0]).cross(t[1] - t[0]).normalized()
+			if n.dot((t[0] + t[1] + t[2]) / 3.0 - Vector3(0, 0.4, 0)) < 0:
+				n = -n
+				t = [t[0], t[2], t[1]]
+			for v in t:
+				st.set_normal(n)
+				st.set_uv(Vector2(i * 0.37 + v.x * 0.6 + v.z * 0.6, v.y * 1.1))
+				st.add_vertex(v)
+	_cry = st.commit()
+	return _cry
 func flash(at: Vector3, c: Color, e: float, r: float, d: float) -> void:
 	var b := lights[0]
 	for l in lights:
@@ -238,6 +314,12 @@ func blood(at: Vector3, d: Vector3, n: int, sp: float) -> void:
 		var q := at + d * randf_range(0.3, 1.0) * sp * 0.33 + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6))
 		after(randf_range(0.25, 0.5), stain.bind(q, randf_range(0.10, 0.34)))
 func stain(at: Vector3, r: float) -> void:
+	if r > 0.35: # a pool on top of a pool only spreads it
+		for s in stain_d:
+			if s and s[1] > 0.35 and Vector2(s[0].x - at.x, s[0].z - at.z).length() < 0.75:
+				s[1] = minf(1.25, s[1] + r * 0.12)
+				s[3] = minf(s[3], 0.9)
+				return
 	var i := stain_n % STAINS
 	stain_n += 1
 	var a := randf() * TAU
@@ -249,7 +331,7 @@ func stain_put(i: int) -> void:
 	stains.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, d[2]).scaled(Vector3(s, 1, s) + Vector3.ONE * 0.001), d[0]))
 	stains.multimesh.set_instance_color(i, Color(d[4], 0, 0, 1))
 func pool(at: Vector3, r: float) -> void:
-	after(0.45, stain.bind(at + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3)), r))
+	after(0.45, stain.bind(at + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3)), r * 0.85))
 func gib(n: String, at: Vector3, v: Vector3, s := 1.0, mt: Material = null) -> void:
 	if not gore.has(n) or gibs.size() > 90:
 		return
@@ -284,7 +366,7 @@ func stump(sk: Skeleton3D, b: String, _s: float) -> void:
 	a.add_child(m)
 	var p := burst("blood", Vector3.ZERO, 26, {spread = 22.0, speed = 2.6, gravity = -9.8, damp = 0.1, size = 0.024, life = 0.6, rad = 0.02, once = false, explode = 0.35, grow = [[0.0, 1.0], [1.0, 0.7]], color = [[0.0, Color.WHITE], [1.0, Color.WHITE]]})
 	p.reparent(m, false)
-	p.position = Vector3.ZERO
+	p.transform = Transform3D.IDENTITY
 	after(1.7, quiet.bind(p))
 func dust(at: Vector3, n: int, s := 1.0) -> void:
 	burst("smoke", at + Vector3(0, 0.15, 0), n, {speed = 1.8 * s, damp = 2.2, size = 0.42 * s, life = 1.5, rad = 0.35 * s, spread = 85.0, grow = [[0.0, 0.4], [1.0, 1.4]], offset = 0.25, color = [[0.0, Color(0.15, 0.125, 0.105, 0.0)], [0.12, Color(0.15, 0.125, 0.105, 0.42)], [1.0, Color(0.10, 0.085, 0.075, 0.0)]]})
@@ -297,58 +379,12 @@ func slam(at: Vector3) -> void:
 	at.y = g.ground(at.x, at.z)
 	dust(at, 22, 1.4)
 	rocks(at, 9, 4.0, false)
-func rocks(at: Vector3, n: int, v: float, hot: bool) -> void:
+func rocks(at: Vector3, n: int, v: float, hot: bool, big := 1.0) -> void:
 	for i in n:
 		var a := randf() * TAU
-		gib("SM_Bone_Shard_A" if false else "rock", at, Vector3(cos(a) * randf_range(0.3, 1) * v, randf_range(0.6, 1.5) * v, sin(a) * randf_range(0.3, 1) * v), randf_range(0.6, 1.9), mats.molten if hot and i % 3 == 0 else mats.stone)
-
-func flame_slash(P: Player, a: Vector3, n: int) -> void:
-	after(0.09, func():
-		var m := MeshInstance3D.new()
-		m.mesh = arc_mesh()
-		m.material_override = mats.slash
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(m)
-		m.global_position = P.position + Vector3(0, 1.05, 0) + a * 0.3
-		m.rotation = Vector3([0.10, -0.12, 0.30][n % 3], atan2(a.x, a.z), [0.18, -0.22, 0.55][n % 3])
-		if n % 2:
-			m.scale.x = -1.0
-		slashes.append([m, 0.0, a * 7.0])
-		flash(P.position + a * 1.8 + Vector3(0, 1.3, 0), Color(1, 0.45, 0.14), 5.5, 7.5, 0.28)
-		burst("spark", P.position + a * 1.4 + Vector3(0, 1.1, 0), 26, {dir = a + Vector3(0, 0.25, 0), spread = 48.0, speed = 9.0, gravity = -7.0, damp = 1.5, size = 0.042, life = 0.55, rad = 0.5, swirl = 1.2, color = [[0.0, Color(1, 0.85, 0.6)], [0.4, Color(1, 0.45, 0.15)], [1.0, Color(0.8, 0.08, 0.0, 0.0)]]})
-		burst("fire", P.position + a * 1.8 + Vector3(0, 0.9, 0), 9, {dir = a, spread = 40.0, speed = 5.5, damp = 6.0, size = 0.42, life = 0.42, rad = 0.7, offset = 0.22, color = [[0.0, Color(1, 0.8, 0.6, 0.9)], [1.0, Color(1, 0.4, 0.2, 0.0)]]})
-		for e: Enemy in g.enemies:
-			if not e.alive or (e.state == "rise" and e.time < 0):
-				continue
-			var d := e.position - P.position
-			d.y = 0
-			var l := d.length()
-			if l < 3.6 + e.rad() and d.normalized().dot(a) > 0.25:
-				e.hurt(randf_range(12, 17), d.normalized(), {push = 3.5})
-				if randf() < 0.35:
-					e.burn = 2.5)
-var _arc: ArrayMesh
-func arc_mesh() -> ArrayMesh:
-	if _arc:
-		return _arc
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 40
-	for i in n + 1:
-		var t := i / float(n)
-		var a := lerpf(-1.45, 1.45, t)
-		for j in 2:
-			var r := (1.0 + 0.5 * sin(t * PI)) if j == 0 else 2.75 + 0.35 * sin(t * PI)
-			st.set_uv(Vector2(t, j))
-			st.add_vertex(Vector3(sin(a) * r, 0.0, cos(a) * r))
-	for i in n:
-		for e in [0, 1, 2, 1, 3, 2]:
-			st.add_index(i * 2 + e)
-	_arc = st.commit()
-	return _arc
-
+		gib("rock", at, Vector3(cos(a) * randf_range(0.3, 1) * v, randf_range(0.6, 1.5) * v, sin(a) * randf_range(0.3, 1) * v), pow(randf(), 2.0) * 1.1 * big + 0.28, mats.molten if hot and i % 3 == 0 else mats.stone)
 ## The meteor: molten stone, a skin of fire, a tail, and the light it throws on everything.
-func meteor(at: Vector3) -> void:
+func meteor(at: Vector3, power := 1.0) -> void:
 	at.y = g.ground(at.x, at.z)
 	var from := at + Vector3(-5.5, 13.0, -3.6)
 	var N := Node3D.new()
@@ -385,7 +421,7 @@ func meteor(at: Vector3) -> void:
 	var f := burst("fire", from, 60, {once = false, explode = 0.0, life = 0.55, dir = b, spread = 14.0, speed = 5.0, damp = 2.0, size = 0.85, rad = 0.45, offset = 0.15, color = [[0.0, Color(1, 0.8, 0.6, 0.9)], [1.0, Color(1, 0.35, 0.15, 0)]]})
 	var sm := burst("smoke", from, 40, {once = false, explode = 0.0, life = 1.7, dir = b, spread = 20.0, speed = 2.0, damp = 1.0, size = 0.9, rad = 0.4, grow = [[0.0, 0.5], [1.0, 1.8]], color = [[0.0, Color(0.10, 0.05, 0.03, 0.0)], [0.15, Color(0.06, 0.045, 0.04, 0.5)], [1.0, Color(0.03, 0.028, 0.028, 0.0)]]})
 	var sp := burst("spark", from, 90, {once = false, explode = 0.0, life = 0.9, dir = b, spread = 30.0, speed = 7.0, gravity = -4.0, size = 0.05, rad = 0.6, swirl = 1.5, color = [[0.0, Color(1, 0.8, 0.5)], [1.0, Color(1, 0.1, 0.0, 0)]]})
-	meteors.append({n = N, core = core, t = 0.0, from = from, at = at, parts = [f, sm, sp]})
+	meteors.append({n = N, core = core, t = 0.0, from = from, at = at, parts = [f, sm, sp], k = power})
 	var warn := MeshInstance3D.new()
 	var q := PlaneMesh.new()
 	q.size = Vector2(5.6, 5.6)
@@ -398,8 +434,8 @@ func meteor(at: Vector3) -> void:
 	warn.global_position = at + Vector3(0, 0.02, 0)
 	warn.set_instance_shader_parameter("seed", randf() * 9.0)
 	grown.append({m = warn, t = -0.62, kind = "scar"})
-func impact(at: Vector3) -> void:
-	g.shake(1.0)
+func impact(at: Vector3, power := 1.0) -> void:
+	g.shake(minf(1.0, power))
 	g.stop(0.055)
 	flash(at + Vector3(0, 1.6, 0), Color(1, 0.42, 0.13), 24.0, 19.0, 0.75)
 	flash(at + Vector3(0, 0.6, 0), Color(1, 0.30, 0.06), 6.0, 9.0, 2.8)
@@ -410,15 +446,7 @@ func impact(at: Vector3) -> void:
 	burst("smoke", at + Vector3(0, 0.6, 0), 30, {speed = 5.0, gravity = 1.2, damp = 3.4, size = 1.5, life = 2.7, rad = 0.9, spread = 90.0, offset = 0.2, grow = [[0.0, 0.5], [1.0, 1.7]], color = [[0.0, Color(0.9, 0.28, 0.07, 0.0)], [0.10, Color(0.22, 0.085, 0.040, 0.62)], [0.35, Color(0.060, 0.050, 0.047, 0.50)], [1.0, Color(0.035, 0.032, 0.033, 0.0)]]})
 	dust(at, 26, 2.3)
 	rocks(at + Vector3(0, 0.3, 0), 24, 6.5, true)
-	var r := MeshInstance3D.new()
-	var q := PlaneMesh.new()
-	q.size = Vector2(13, 13)
-	r.mesh = q
-	r.material_override = mats.shock
-	r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(r)
-	r.global_position = at + Vector3(0, 0.5, 0)
-	grown.append({m = r, t = 0.0, kind = "shock"})
+	ring(at, 0.55, 13.0)
 	for e: Enemy in g.enemies:
 		if not e.alive or (e.state == "rise" and e.time < 0):
 			continue
@@ -429,12 +457,33 @@ func impact(at: Vector3) -> void:
 			var f := 1.0 - 0.6 * l / 4.7
 			var v := (d.normalized() if l > 0.1 else Vector3.RIGHT) + Vector3(0, 0.35, 0)
 			e.burn = 4.0
-			e.hurt(95.0 * f, v.normalized(), {push = 10.0 * f, lift = 6.5 * f, burst = true, limb = 1.8})
+			e.hurt(95.0 * f * power, v.normalized(), {push = 10.0 * f, lift = 6.5 * f, burst = true, limb = 1.8})
 			if not e.alive and l < 2.1:
 				e.shatter(v)
 
-func _process(_d: float) -> void:
-	pass
+## A ripple in the air.
+func ring(at: Vector3, last: float, size: float) -> void:
+	var r := MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = Vector2(size, size)
+	r.mesh = q
+	r.material_override = mats.shock
+	r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(r)
+	r.global_position = at + Vector3(0, 0.5, 0)
+	grown.append({m = r, t = 0.0, kind = "shock", last = last})
+func scorch(at: Vector3, size: float, c: Color) -> void:
+	var m := MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = Vector2(size, size)
+	m.mesh = q
+	m.material_override = mats.scar
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	m.global_position = at + Vector3(0, 0.02, 0)
+	m.set_instance_shader_parameter("seed", randf() * 9.0)
+	m.set_instance_shader_parameter("hue", Color(c, 1))
+	grown.append({m = m, t = 0.7, kind = "scar"})
 func tick(dt: float) -> void:
 	for i in range(timers.size() - 1, -1, -1):
 		var t: Array = timers[i]
@@ -453,14 +502,6 @@ func tick(dt: float) -> void:
 		if s and s[3] < 1.0:
 			s[3] += dt * 1.6
 			stain_put(i)
-	for i in range(slashes.size() - 1, -1, -1):
-		var s: Array = slashes[i]
-		s[1] += dt / 0.34
-		s[0].set_instance_shader_parameter("t", minf(1, s[1]))
-		s[0].global_position += s[2] * dt * (1.0 - minf(1, s[1])) * 0.55
-		if s[1] >= 1:
-			s[0].queue_free()
-			slashes.remove_at(i)
 	for i in range(grown.size() - 1, -1, -1):
 		var e: Dictionary = grown[i]
 		e.t += dt
@@ -471,9 +512,25 @@ func tick(dt: float) -> void:
 			if e.t > 28:
 				e.m.queue_free()
 				grown.remove_at(i)
-		else:
-			e.m.set_instance_shader_parameter("k", e.t / 0.55)
-			if e.t > 0.55:
+		elif e.kind == "shock":
+			e.m.set_instance_shader_parameter("k", e.t / e.last)
+			if e.t > e.last:
+				e.m.queue_free()
+				grown.remove_at(i)
+		elif e.kind == "sigil":
+			e.m.set_instance_shader_parameter("open", 0.2 + 0.8 * (1.0 - pow(1.0 - minf(1.0, e.t / 0.35), 3.0)))
+			e.m.set_instance_shader_parameter("tint", Color(e.c, clampf((e.last - e.t) * 2.5, 0.0, 1.0)))
+			if e.t > e.last:
+				e.m.queue_free()
+				grown.remove_at(i)
+		elif e.t >= 0: # crystals burst up, stand, and crumble
+			var up := minf(1.0, e.t / 0.13)
+			up = 1.0 + 1.6 * pow(up - 1.0, 3.0) + 0.6 * pow(up - 1.0, 2.0)
+			var out := clampf((e.last - e.t) / 0.35, 0.0, 1.0)
+			e.m.visible = true
+			e.m.basis = e.b.scaled_local(Vector3(e.s.x * (0.5 + 0.5 * up), e.s.y * maxf(up, 0.02), e.s.z * (0.5 + 0.5 * up)) * maxf(out, 0.02))
+			if e.t > e.last:
+				burst("smoke", e.at + Vector3(0, 0.2, 0), 2, {speed = 0.8, damp = 1.5, size = 0.35, life = 0.8, offset = 0.3, color = [[0.0, Color(0.16, 0.16, 0.17, 0.22)], [1.0, Color(0.1, 0.1, 0.1, 0.0)]]})
 				e.m.queue_free()
 				grown.remove_at(i)
 	for i in range(meteors.size() - 1, -1, -1):
@@ -491,7 +548,7 @@ func tick(dt: float) -> void:
 				after(q.lifetime + 0.3, q.queue_free)
 			m.n.queue_free()
 			meteors.remove_at(i)
-			impact(m.at)
+			impact(m.at, m.k)
 	for i in range(gibs.size() - 1, -1, -1):
 		var b: Dictionary = gibs[i]
 		b.t += dt
@@ -521,8 +578,14 @@ func tick(dt: float) -> void:
 			if b.v.length() < 0.25:
 				b.rest = true
 
-## Takes away everything lying about.
+## Takes away everything lying about, and whatever was still to come.
 func clear() -> void:
+	timers = timers.filter(func(t): return t[1].is_valid() and String(t[1].get_method()) in ["rest", "queue_free", "quiet"])
+	for m in meteors:
+		m.n.queue_free()
+		for q in m.parts:
+			q.queue_free()
+	meteors.clear()
 	for b in gibs:
 		b.m.queue_free()
 	gibs.clear()

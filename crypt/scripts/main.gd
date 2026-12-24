@@ -5,6 +5,10 @@ var mode := "menu"
 var player: Player
 var enemies: Array[Enemy] = []
 var fx: Fx
+var magic: Magic
+var shaking := true
+var kicked := Vector3.ZERO
+var save := {}
 var hud: Hud
 var menu: Menu
 var cam := Camera3D.new()
@@ -37,6 +41,9 @@ func _ready() -> void:
 	add_child(fx)
 	fx.make(self)
 	fx.gore["rock"] = [rock_mesh(), Basis.IDENTITY]
+	magic = Magic.new()
+	add_child(magic)
+	magic.make(self)
 	player = Player.new()
 	add_child(player)
 	player.make(self)
@@ -68,6 +75,8 @@ func _ready() -> void:
 	hud = Hud.new()
 	c.add_child(hud)
 	hud.make(self)
+	magic.wake(player)
+	load_save()
 	quality = load_quality()
 	menu = Menu.new()
 	menu.make(self)
@@ -309,9 +318,11 @@ func reset() -> void:
 	kills = 0
 	wave = 0
 	wait = 2.2
-func begin() -> void:
+func begin(at := 0) -> void:
 	fx.clear()
+	magic.clear()
 	reset()
+	wave = maxi(0, at - 1)
 	mode = "play"
 	hud.say("The Chapel Crypt", "Something under the altar has been feeding")
 func fallen() -> void:
@@ -345,6 +356,10 @@ func waves(dt: float) -> void:
 		return
 	wave += 1
 	wait = 2.0
+	if not pilot:
+		save.wave = wave
+		save.best = maxi(int(save.get("best", 0)), wave)
+		write_save()
 	if wave > 1:
 		player.hp = minf(player.max_hp, player.hp + 45)
 		hud.say(["", "They heard that", "Something heavier", "All of them"][mini(wave - 1, 3)], "", 1.8)
@@ -396,7 +411,25 @@ func target(a: Vector3, r: float) -> Vector3:
 			best = n
 			out = e.position + e.vel * 0.3
 	return out
+func write_save() -> void:
+	save.element = player.el
+	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(save))
+func load_save() -> void:
+	if FileAccess.file_exists("user://save.json"):
+		var j = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
+		if j is Dictionary:
+			save = j
+	shaking = save.get("shake", true)
+	player.choose(int(save.get("element", 0)))
+## A small push of the view in the direction of a blow.
+func kick(d: Vector3, k: float) -> void:
+	if shaking:
+		kicked += d * k
 func shake(k: float) -> void:
+	if not shaking:
+		return
 	shake_k = minf(1.3, shake_k + k)
 func stop(t: float) -> void:
 	stop_t = t
@@ -417,11 +450,12 @@ func advance(dt: float, real: float) -> void:
 		if player.dead:
 			end_t -= dt
 			if end_t < 0:
-				begin()
+				begin(int(save.get("wave", 0)))
 	player.tick(dt)
 	for e in enemies:
 		if e.on:
 			e.tick(dt)
+	magic.tick(dt)
 	fx.tick(dt)
 	camera(dt)
 func camera(dt: float) -> void:
@@ -431,7 +465,8 @@ func camera(dt: float) -> void:
 	view = view.lerp(p, 1.0 - exp(-dt * 6.0))
 	shake_k = maxf(0, shake_k - dt * 2.4)
 	var s := shake_k * shake_k * 0.34
-	var o := Vector3(sin(clock * 61) * s, sin(clock * 47 + 1) * s, 0)
+	kicked *= exp(-dt * 12.0)
+	var o := Vector3(sin(clock * 61) * s, sin(clock * 47 + 1) * s, 0) + kicked
 	var asp := get_viewport().get_visible_rect().size
 	var d := dist * (1.0 if asp.x / asp.y < 1.6 else 0.90)
 	cam.position = view + Vector3(0, 0.9, 0) + Vector3(0, sin(PITCH), cos(PITCH)) * d + o
@@ -477,7 +512,13 @@ func warm() -> void:
 	fx.gib("rock", at, Vector3.UP, 1.0, fx.mats.molten)
 	fx.gib("rock", at, Vector3.UP, 1.0, fx.mats.stone)
 	fx.gib("SM_Chunk_Meat_A", at, Vector3.UP)
-	fx.meteor(at)
+	for i in 5:
+		player.choose(i)
+		magic.basic(player, Vector3.FORWARD, "sweep")
+		magic.basic(player, Vector3.FORWARD, "thrust")
+		magic.special(player, at, Vector3.FORWARD, 0.0)
+	magic.grow(at, 1.0, 0.2, Vector3.ZERO, Color.WHITE, 1.0)
+	player.choose(int(save.get("element", 0)))
 	for k in ["HuskMan", "HuskWoman", "HuskOld", "Burst", "Crusher"]:
 		call_up(k, 0.0, at + Vector3(randf_range(-3, 3), 0, randf_range(-3, 0)))
 
@@ -496,9 +537,11 @@ func go(t: float) -> void:
 ## The same, but drawn, so particles move too.
 func roll(t: float) -> void:
 	RenderingServer.render_loop_enabled = true
+	get_viewport().scaling_3d_scale = 0.25 # nobody looks at the frames in between
 	for i in int(t * 60):
 		advance(1.0 / 60, 0.016)
 		await get_tree().process_frame
+	get_viewport().scaling_3d_scale = 1.0
 	RenderingServer.render_loop_enabled = false
 func finger(i: int, at: Vector2, kind: int) -> void:
 	var e: InputEvent
@@ -526,23 +569,32 @@ func thumbs() -> void:
 	player.mana = 100
 	player.meteor_cd = 0
 	finger(2, b[1][1], 1)
+	go(0.5)
+	var held_ := player.charge
 	finger(2, b[1][1], 0)
 	var cast := player.meteor_cd > 0
+	var el0 := player.el
+	finger(4, b[3][1], 1)
+	finger(4, b[3][1], 0)
+	var swapped := player.el != el0
 	finger(3, b[2][1], 1)
 	var stepped := player.dash_cd > 0
 	finger(3, b[2][1], 0)
 	finger(0, hud.home(), 0)
 	go(0.4)
-	print("touch: walked %.1f m, swings %d, meteor %s, step %s, stopped %s, screen %s" % [moved, swings, cast, stepped, hud.move() == Vector2.ZERO, hud.size])
+	print("touch: walked %.1f m, swings %d, charge %.2f, cast %s, element changed %s, step %s, stopped %s, screen %s" % [moved, swings, held_, cast, swapped, stepped, hud.move() == Vector2.ZERO, hud.size])
 	pilot = true
 func shots(dir: String) -> void:
-	await get_tree().create_timer(2.6).timeout
-	menu.bolt = 0.0
-	menu.next = 99.0
-	await snap(dir + "/1_menu")
-	menu.strike()
-	menu.next = 99.0
-	await snap(dir + "/2_menu_lightning")
+	var part := "room"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--part="):
+			part = a.get_slice("=", 1)
+	if part == "room":
+		await get_tree().create_timer(2.6).timeout
+		await snap(dir + "/1_menu")
+		menu.settings(true)
+		await get_tree().create_timer(0.7).timeout
+		await snap(dir + "/2_settings")
 	pilot = true
 	menu.visible = false
 	menu.set_process(false)
@@ -550,6 +602,15 @@ func shots(dir: String) -> void:
 	hud.say_t = 0
 	player.god = true
 	go(1.2)
+	if part == "room":
+		await room_shots(dir)
+	elif part == "moves":
+		await move_shots(dir)
+	else:
+		await element_shots(dir, int(part))
+	print("nodes ", get_tree().get_node_count(), " ribbons ", magic.ribbons.size(), " shots ", magic.shots.size(), " pool ", fx.spare.size())
+	get_tree().quit()
+func room_shots(dir: String) -> void:
 	await snap(dir + "/3_crypt")
 	player.position = Vector3(0, 0, -2.0)
 	go(1.0)
@@ -562,25 +623,15 @@ func shots(dir: String) -> void:
 	wait = 0
 	go(3.4)
 	await snap(dir + "/6_mob")
-	player.attack()
-	await roll(0.2)
-	await snap(dir + "/7_slash")
-	go(0.8)
-	player.mana = 100
-	player.meteor()
-	await roll(0.45)
-	await snap(dir + "/8_meteor")
-	await roll(0.32)
-	await snap(dir + "/9_impact")
-	await roll(0.22)
-	await snap(dir + "/10_impact_after")
-	await roll(0.7)
-	await snap(dir + "/11_after")
 	thumbs()
 	var t0 := Time.get_ticks_usec()
 	go(2.0)
 	print("one step of the whole fight: %.2f ms with %d enemies" % [(Time.get_ticks_usec() - t0) / 120000.0, enemies.filter(func(e): return e.on).size()])
-	dist = 7.0
+	dist = 6.0
+	player.charging = false
+	player.move = ""
+	player.yaw = 0
+	player.position = Vector3(0, 0, -3.6)
 	go(0.6)
 	await snap(dir + "/12_close")
 	dist = 17.0
@@ -593,12 +644,60 @@ func shots(dir: String) -> void:
 		auto = Vector2(a.x, a.z) if not enemies.any(func(e): return e.alive and e.position.distance_to(player.position) < 3.0) else Vector2(-a.z, a.x)
 		player.attack()
 		if i % 130 == 0:
-			player.meteor()
+			player.hold()
+		if i % 130 == 40:
+			player.release()
+		if i % 400 == 390:
+			player.choose(player.el + 1)
 		if i % 260 == 200:
 			player.step()
 		advance(1.0 / 60, 0.016)
 		lo = minf(lo, player.hp / player.max_hp)
 	print("auto play: wave %d, %d slain, lowest health %.2f, dead %s" % [wave, kills, lo, player.dead])
 	await snap(dir + "/13_later")
-	print("nodes ", get_tree().get_node_count(), " orphans ", Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
-	get_tree().quit()
+## The ordinary attack, the gathering, and the great one.
+func element_shots(dir: String, n: int) -> void:
+	for x in 1: # one element: the ordinary attack, and the great one
+		player.choose(n)
+		player.next = 0
+		player.move = ""
+		player.position = Vector3(0.6, 0, 1.6)
+		for e in enemies: # a fresh crowd in front of him
+			e.on = false
+			e.visible = false
+		for q in 13:
+			call_up(["HuskMan", "HuskWoman", "HuskOld", "HuskMan", "Burst", "Crusher"][q % 6], 0.0, Vector3(0.6 + (q % 5 - 2) * 1.15, 0, -2.6 - int(q / 5.0) * 1.2))
+		go(1.5)
+		dist = 11.0
+		player.blow = n
+		player.attack()
+		await roll(Staff.MOVES[player.move].hit + 0.13)
+		await snap(dir + "/7_%s_basic" % Magic.NAMES[n])
+		await roll(0.35)
+		player.mana = 100
+		player.meteor_cd = 0
+		player.hold()
+		await roll(0.75)
+		await snap(dir + "/7_%s_charge" % Magic.NAMES[n])
+		player.release()
+		dist = 15.0
+		await roll([1.12, 1.22, 0.78, 1.05, 1.55][n])
+		await snap(dir + "/7_%s_great" % Magic.NAMES[n])
+		await roll([0.12, 0.7, 0.5, 0.35, 0.55][n])
+		await snap(dir + "/7_%s_great2" % Magic.NAMES[n])
+		await roll(1.2)
+## The staff's movement, step by step.
+func move_shots(dir: String) -> void:
+	player.choose(4)
+	player.position = Vector3(0, 0, 3)
+	go(0.5)
+	for m in ["thrust", "wheel", "sweep"]: # the staff's movement, step by step
+		dist = 5.5
+		player.next = 0
+		player.blow = ["thrust", "wheel", "sweep"].find(m) + 2
+		player.attack()
+		for q in 6:
+			await roll(0.075)
+			await snap(dir + "/8_%s_%d" % [m, q])
+		go(0.6)
+	dist = 17.0

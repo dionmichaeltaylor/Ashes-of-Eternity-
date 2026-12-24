@@ -6,3 +6,6 @@
 - **Game engine (`crypt/`):** Godot Engine (MIT)
 - **3D engine (`game/`):** three.js (MIT), loaded from jsDelivr
 - **Fonts:** Grenze Gotisch and Alegreya Sans (SIL Open Font License)
+
+- **Title artwork:** supplied by the project owner; split into layers, extended and animated for the menu
+- **Lettering:** Uncial Antiqua (title, reshaped) and EB Garamond, both SIL Open Font License

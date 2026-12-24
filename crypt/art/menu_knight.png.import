@@ -9,7 +9,7 @@ source_file="res://art/menu_knight.png"
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=true
 compress/lossy_quality=0.8
 compress/hdr_compression=1

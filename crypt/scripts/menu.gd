@@ -1,121 +1,156 @@
 class_name Menu extends Control
+## The start menu: the painting in layers, so the fires burn, the plates drift and the void breathes. Sizes are in the painting's own pixels.
+const ART := Vector2(1672, 941)
 var g: Node3D
-var pic := ColorRect.new()
+var back := ColorRect.new()
 var mat := ShaderMaterial.new()
-var bolt := 0.0
-var next := 1.6
-var again := 0
+var front := ColorRect.new()
+var fmat := ShaderMaterial.new()
+var logo := TextureRect.new()
+var lmat := ShaderMaterial.new()
+var sub := Label.new()
+var shards := Control.new()
+var data: Dictionary
+var strip: Texture2D
+var box := Control.new()
+var page := ""
 var fade := 0.0
 var out := false
-var box: VBoxContainer
-var note: Label
+var start := 0
+var t := 0.0
+var s := 1.0       # screen pixels per painting pixel
+var bx := 0.0      # how far the background and the knight are moved left to fit
+var kx := 0.0
+var beat := 0.0
 func make(game: Node3D) -> Menu:
 	g = game
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	data = JSON.parse_string(FileAccess.get_file_as_string("res://art/menu.json"))
+	strip = load("res://art/menu_shards.png")
 	mat.shader = load("res://shaders/menu.gdshader")
-	for k in ["castle", "castle_bolt", "knight", "knight_void"]:
-		mat.set_shader_parameter(k, load("res://art/menu_%s.png" % k))
-	mat.set_shader_parameter("noise_tex", load("res://art/noise.png"))
-	pic.material = mat
-	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(pic)
-	var title: Font = load("res://art/title.woff2")
-	var font: Font = load("res://art/body.woff2")
-	var m := MarginContainer.new()
-	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for s in ["left", "right", "top", "bottom"]:
-		m.add_theme_constant_override("margin_" + s, 58)
-	add_child(m)
-	var col := VBoxContainer.new()
-	col.alignment = BoxContainer.ALIGNMENT_END
-	col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	col.add_theme_constant_override("separation", 6)
-	m.add_child(col)
-	var t := Label.new()
-	t.text = "Ashes of\nEternity"
-	t.add_theme_font_override("font", title)
-	t.add_theme_font_size_override("font_size", 92)
-	t.add_theme_constant_override("line_spacing", -34)
-	t.add_theme_color_override("font_color", Color(0.97, 0.91, 0.84))
-	t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
-	t.add_theme_constant_override("shadow_outline_size", 18)
-	col.add_child(t)
-	var u := Label.new()
-	u.text = "The Forsaken Valley"
-	u.add_theme_font_override("font", font)
-	u.add_theme_font_size_override("font_size", 27)
-	u.add_theme_color_override("font_color", Color(0.93, 0.66, 0.50))
-	col.add_child(u)
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 24
-	col.add_child(gap)
-	box = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	col.add_child(box)
-	button("Enter the Chapel Crypt", true, func(): out = true)
-	var q := button("", false, Callable())
-	q.text = g.quality_name()
-	q.pressed.connect(func(): g.next_quality(); q.text = g.quality_name())
-	note = Label.new()
-	note.text = "Touch, controller, or keyboard and mouse"
-	note.add_theme_font_override("font", font)
-	note.add_theme_font_size_override("font_size", 19)
-	note.add_theme_color_override("font_color", Color(0.80, 0.72, 0.68, 0.85))
-	col.add_child(note)
+	mat.set_shader_parameter("back", load("res://art/menu_back.png"))
+	mat.set_shader_parameter("knight", load("res://art/menu_knight.png"))
+	fmat.shader = load("res://shaders/menu_front.gdshader")
+	lmat.shader = load("res://shaders/logo.gdshader")
+	lmat.set_shader_parameter("sway", load("res://art/logo_w.png"))
+	for m in [mat, fmat, lmat]:
+		m.set_shader_parameter("noise_tex", load("res://art/noise.png"))
+	back.material = mat
+	front.material = fmat
+	front.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	logo.texture = load("res://art/logo.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.material = lmat
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shards.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shards.draw.connect(draw_shards)
+	sub.text = "T H E   F O R S A K E N   V A L L E Y"
+	sub.add_theme_font_override("font", load("res://art/body.woff2"))
+	sub.add_theme_color_override("font_color", Color(0.80, 0.76, 0.73))
+	sub.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for c in [back, shards, front, sub, logo, box]:
+		add_child(c)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return self
-func button(t: String, main: bool, f: Callable) -> Button:
-	var b := Button.new()
-	b.text = t
-	b.custom_minimum_size = Vector2(360, 66 if main else 54)
-	b.add_theme_font_override("font", load("res://art/title.woff2") if main else load("res://art/body.woff2"))
-	b.add_theme_font_size_override("font_size", 31 if main else 22)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	for s in ["normal", "hover", "pressed", "focus"]:
-		var x := StyleBoxFlat.new()
-		x.bg_color = (Color(0.40, 0.035, 0.045, 0.92) if main else Color(0.05, 0.035, 0.045, 0.80)).lightened(0.10 if s == "hover" else 0.0).darkened(0.25 if s == "pressed" else 0.0)
-		x.border_color = Color(1.0, 0.45, 0.28, 0.75) if main else Color(0.75, 0.62, 0.56, 0.35)
-		x.set_border_width_all(1)
-		x.content_margin_left = 22
-		x.content_margin_right = 22
-		x.set_corner_radius_all(3)
-		if s == "focus":
-			x.draw_center = false
-			x.border_color = Color(1, 0.92, 0.85, 0.9)
-			x.set_border_width_all(2)
-		b.add_theme_stylebox_override(s, x)
-	b.add_theme_color_override("font_color", Color(0.98, 0.92, 0.86))
-	if f.is_valid():
-		b.pressed.connect(f)
-	box.add_child(b)
-	return b
-func strike() -> void:
-	bolt = 1.0
-	mat.set_shader_parameter("bolt_at", Vector2(randf_range(-0.50, 0.12), randf_range(-0.22, -0.12)))
-	mat.set_shader_parameter("bolt_seed", randf() * 10.0)
 func _ready() -> void:
+	resized.connect(place)
+	place()
+func place() -> void:
+	s = maxf(maxf(size.y / ART.y, size.x / ART.x), 0.05)
+	var lack := maxf(0.0, ART.x - size.x / s)
+	bx = lack * 0.24
+	kx = lack * 0.73
+	for c in [back, front, shards]:
+		c.position = Vector2.ZERO
+		c.size = size
+	for m in [mat, fmat]:
+		m.set_shader_parameter("size", size)
+		m.set_shader_parameter("scale", s)
+		m.set_shader_parameter("shift", Vector2(bx, kx))
+	logo.position = Vector2(146 - bx, 2) * s
+	logo.size = Vector2(590, 354) * s
+	sub.position = Vector2(146 - bx, 322) * s
+	sub.size = Vector2(590, 34) * s
+	sub.add_theme_font_size_override("font_size", int(17 * s))
+	settings(page == "settings")
+## Shows the settings, or the first page.
+func settings(on: bool) -> void:
+	page = "settings" if on else "first"
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+	var y := 388.0
+	if on:
+		y = plate(g.quality_name(), y, true, func(): g.next_quality(); settings(true))
+		y = plate("Camera Shake: " + ("On" if g.shaking else "Off"), y, false, func(): g.shaking = not g.shaking; g.save.shake = g.shaking; g.write_save(); settings(true))
+		y = plate("Back", y, false, func(): settings(false))
+	else:
+		var w := int(g.save.get("wave", 0))
+		if w > 1:
+			y = plate("Continue", y, true, func(): go(w))
+		y = plate("New Game", y, w <= 1, func(): go(0))
+		y = plate("Settings", y, false, func(): settings(true))
 	box.get_child(0).grab_focus()
+func go(w: int) -> void:
+	start = w
+	out = true
+func plate(text: String, y: float, main: bool, f: Callable) -> float:
+	var b := Button.new()
+	var z := Vector2(420, 78) if main else Vector2(358, 68)
+	b.text = text
+	b.position = Vector2(441 - bx - z.x * 0.5, y) * s
+	b.custom_minimum_size = z * s
+	b.size = z * s
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_theme_font_override("font", load("res://art/body.woff2"))
+	b.add_theme_font_size_override("font_size", int((33 if main else 29) * s))
+	for q in ["font_color", "font_hover_color", "font_focus_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(q, Color(0.98, 0.90, 0.82) if main else Color(0.80, 0.755, 0.71))
+	b.add_theme_color_override("font_pressed_color", Color.WHITE)
+	b.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	for q in ["normal", "hover", "pressed", "focus"]:
+		var x: StyleBox
+		if q == "focus":
+			x = StyleBoxEmpty.new()
+		else:
+			x = StyleBoxTexture.new()
+			x.texture = load("res://art/plate_hot.png" if main else "res://art/plate.png")
+			x.modulate_color = Color(1.0, 1.0, 1.0) if q == "normal" else Color(1.35, 1.25, 1.2) if q == "hover" else Color(1.9, 1.5, 1.35)
+		b.add_theme_stylebox_override(q, x)
+	b.pressed.connect(f)
+	b.focus_entered.connect(func(): b.modulate = Color(1.22, 1.16, 1.12))
+	b.focus_exited.connect(func(): b.modulate = Color.WHITE)
+	box.add_child(b)
+	return y + (z.y + 6)
 func _process(dt: float) -> void:
 	if not visible:
 		return
-	next -= dt
-	bolt *= exp(-dt * 5.5)
-	if next < 0:
-		if again > 0:
-			again -= 1
-			bolt = randf_range(0.6, 1.0)
-			next = randf_range(0.05, 0.12)
-		else:
-			strike()
-			again = randi_range(1, 3)
-			next = 0.07
-		if again == 0:
-			next = randf_range(2.5, 6.5)
+	t += dt
+	beat = pow(0.5 + 0.5 * sin(t * 1.25), 6.0)
 	fade = minf(1, fade + dt * 0.8) if not out else maxf(0, fade - dt * 1.8)
-	mat.set_shader_parameter("size", size)
-	mat.set_shader_parameter("bolt", bolt)
-	mat.set_shader_parameter("fade", fade)
-	mat.set_shader_parameter("look", Vector2(sin(Time.get_ticks_msec() * 0.00017), cos(Time.get_ticks_msec() * 0.00023) * 0.5))
-	modulate.a = 1.0
+	var look := Vector2(sin(t * 0.17), cos(t * 0.23) * 0.5)
+	for m in [mat, fmat]:
+		m.set_shader_parameter("fade", fade)
+		m.set_shader_parameter("beat", beat)
+		m.set_shader_parameter("look", look)
+	lmat.set_shader_parameter("fade", fade)
+	for c in [sub, box, shards]:
+		c.modulate.a = fade
+	shards.queue_redraw()
 	if out and fade <= 0:
 		visible = false
-		g.begin()
+		g.begin(start)
+## The broken plates hang beside him, and draw a little further away with each beat.
+func draw_shards() -> void:
+	var look := Vector2(sin(t * 0.17), cos(t * 0.23) * 0.5)
+	var i := 0
+	for q in data.shards:
+		var c := Vector2(q[4], q[5])
+		var d := (c - Vector2(1150, 360)).normalized()
+		var w := 0.6 + 0.13 * i
+		var p := c + d * (3.0 + beat * 9.0) + Vector2(sin(t * w + i * 2.0) * 3.0, sin(t * w * 1.3 + i * 4.0) * 6.0) + look * Vector2(9, 5) * 1.4 - Vector2(kx, 0)
+		shards.draw_set_transform(p * s, sin(t * w * 0.7 + i) * 0.07 + beat * 0.05 * (1 if i % 2 else -1), Vector2.ONE * s * 0.5)
+		shards.draw_texture_rect_region(strip, Rect2(-Vector2(q[2], q[3]) * 0.5, Vector2(q[2], q[3])), Rect2(q[0], q[1], q[2], q[3]), Color(1.0 + beat * 0.25, 1.0 + beat * 0.1, 1.0 + beat * 0.45))
+		i += 1
+	shards.draw_set_transform(Vector2.ZERO)

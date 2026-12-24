@@ -38,6 +38,14 @@ var speed := 3.0
 var from := Vector3.ZERO
 var spin := Vector3.ZERO
 var was := ""
+var frozen := 0.0
+var chill := 0.0
+var shock := 0.0
+var frost := 0.0
+var stag := 9.0     # time since a blow knocked him off balance
+var stag_n := "fallBack"
+var stag_k := 1.0
+var poise := 0.0
 
 func make(game: Node3D, kd: String) -> Enemy:
 	kind = kd
@@ -74,6 +82,12 @@ func spawn(at: Vector3, delay := 0.0) -> void:
 	crawl = 0
 	stun = 0
 	down = 0
+	frozen = 0
+	chill = 0
+	shock = 0
+	frost = 0
+	stag = 9.0
+	poise = 0
 	y_off = 0
 	vel = Vector3.ZERO
 	gait = 0
@@ -96,6 +110,7 @@ func spawn(at: Vector3, delay := 0.0) -> void:
 	tint = TINTS.pick_random()
 	mesh.set_instance_shader_parameter("mood", Color(tint, 0.0))
 	mesh.set_instance_shader_parameter("burn", 0.0)
+	mesh.set_instance_shader_parameter("frost", 0.0)
 	for c in sk.get_children():
 		if c is BoneAttachment3D:
 			c.queue_free()
@@ -126,10 +141,27 @@ func hurt(d: float, dir: Vector3, o := {}) -> void:
 			state = "air"
 			time = 0
 			spin = Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
-	if d > max_hp * 0.22 and not k.has("slam"):
-		stun = maxf(stun, 0.3)
+	if not o.get("dot", false) and poise <= 0 and (d > max_hp * 0.15 or o.has("stagger")) and (not k.has("slam") or d > 55):
+		# knocked off balance, away from where the blow came from
+		var flat := Vector3(dir.x, 0, dir.z).normalized()
+		stag = 0.0
+		stag_n = "fallFwd" if flat.dot(Vector3(sin(yaw), 0, cos(yaw))) > 0.2 else "fallBack"
+		stag_k = clampf(0.55 + d / max_hp, 0.6, 1.0)
+		stun = maxf(stun, 0.42)
+		poise = 0.95
+		vel += flat * 1.6
 	if hp <= 0:
-		die(dir)
+		if frozen > 0:
+			break_up(dir)
+		else:
+			die(dir)
+## Frozen through, he comes apart like ice.
+func break_up(dir: Vector3) -> void:
+	die(dir)
+	frozen = 0
+	for i in 7:
+		g.magic.shard(chest() + Vector3(randf_range(-0.3, 0.3), randf_range(-0.6, 0.6), randf_range(-0.3, 0.3)), dir * 3.0 + Vector3(randf_range(-3, 3), randf_range(1, 4.5), randf_range(-3, 3)))
+	shatter(dir)
 func lose(b: String, dir: Vector3, burst: bool) -> void:
 	if lost.has(b):
 		return
@@ -163,8 +195,30 @@ func tick(dt: float) -> void:
 	if not on:
 		return
 	time += dt
-	flash = maxf(0.0, flash - dt * 6.0)
+	flash = maxf(0.0, flash - dt * 9.0)
 	bar -= dt
+	stag += dt
+	poise -= dt
+	shock -= dt
+	chill -= dt
+	var ice := 1.0 if frozen > 0 else 0.45 if chill > 0 and state != "dead" else 0.0
+	if frost != ice:
+		frost = move_toward(frost, ice, dt * 5.0)
+		mesh.set_instance_shader_parameter("frost", frost)
+	if frozen > 0 and state != "dead" and state != "rise":
+		frozen -= dt
+		mesh.set_instance_shader_parameter("mood", Color(tint, flash))
+		position.y = lerpf(position.y, g.ground(position.x, position.z), minf(1, dt * 10))
+		time -= dt
+		return
+	if shock > 0 and state != "dead":
+		jolt(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), 3.0)
+		if randf() < dt * 9:
+			var q := chest()
+			g.magic.bolt(q + Vector3(randf_range(-0.4, 0.4), randf_range(-0.8, 0.5), randf_range(-0.4, 0.4)), q + Vector3(randf_range(-0.5, 0.5), randf_range(-0.8, 0.5), randf_range(-0.5, 0.5)), Magic.TINT[3], 0.022, 0.3, 0, 0.14)
+	if chill > 0 and state != "dead" and state != "air" and state != "dead_air":
+		time -= dt * 0.45
+		dt *= 0.55
 	mesh.set_instance_shader_parameter("mood", Color(tint, flash))
 	var P: Player = g.player
 	var gy: float = g.ground(position.x, position.z)
@@ -318,6 +372,10 @@ func human(dt: float, sp: float) -> void:
 		else:
 			down = maxf(0, down - dt * 5)
 			pose.mix("getup", G2.n, down, Moves.full, mir)
+	elif stag < 0.46: # a step taken to keep from falling
+		var e := sin(clampf(stag / 0.46, 0, 1) * PI)
+		pose.mix(stag_n, 2.0 + 11.0 * e, ease2(minf(1.0, e * 1.6)) * stag_k, Moves.full, mir)
+		turn("head", Vector3.RIGHT, (0.35 if stag_n == "fallFwd" else -0.35) * e)
 	elif stun > 0:
 		sway += dt * 40
 		pose.mix("walkDrunk", sway, 0.8, Moves.full, mir)

@@ -12,10 +12,16 @@ var say_t := 0.0
 var say_a := ""
 var say_b := ""
 var hp_show := 1.0
+var pics := {}
+var gem_t := 0.0
 func make(game: Node3D) -> Hud:
 	g = game
 	font = load("res://art/body.woff2")
 	title = load("res://art/title.woff2")
+	for n in ["medal", "bar", "i_hit", "i_fire", "i_frost", "i_earth", "i_storm", "i_stars", "i_step", "i_face"]:
+		pics[n] = load("res://art/ui_%s.png" % n)
+	pics.noise = load("res://art/noise.png")
+	pics.spark = load("res://art/spark.png")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return self
@@ -29,7 +35,7 @@ func safe_area() -> Rect2:
 func buttons() -> Array:
 	var a := safe_area()
 	var c := a.end - Vector2(150, 140)
-	return [["hit", c, 62.0], ["meteor", c + Vector2(-138, 16), 46.0], ["step", c + Vector2(-88, -108), 38.0]]
+	return [["hit", c, 64.0], ["great", c + Vector2(-142, 14), 52.0], ["step", c + Vector2(-100, -108), 41.0], ["gem", c + Vector2(22, -132), 37.0]]
 func home() -> Vector2:
 	var a := safe_area()
 	return Vector2(a.position.x + 145, a.end.y - 145)
@@ -53,6 +59,8 @@ func _input(e: InputEvent) -> void:
 				stick_at = e.position
 				stick = Vector2.ZERO
 		else:
+			if held.get(e.index, "") == "great":
+				g.player.release()
 			held.erase(e.index)
 			if e.index == stick_id:
 				stick_id = -1
@@ -64,23 +72,42 @@ func _input(e: InputEvent) -> void:
 				stick_at = e.position - d.normalized() * 74
 		if e.index == stick_id:
 			stick = ((e.position - stick_at) / 74.0).limit_length(1.0)
-	elif e is InputEventJoypadButton and e.pressed:
+	elif e is InputEventJoypadButton and not e.pressed:
+		if e.button_index == JOY_BUTTON_X:
+			g.player.release()
+	elif e is InputEventJoypadButton:
 		touch = false
 		if e.button_index == JOY_BUTTON_X:
-			press("meteor")
+			press("great")
+		elif e.button_index in [JOY_BUTTON_Y, JOY_BUTTON_DPAD_RIGHT]:
+			press("gem")
+		elif e.button_index == JOY_BUTTON_DPAD_LEFT:
+			g.player.choose(g.player.el - 1)
+			gem_t = 1.6
 		elif e.button_index in [JOY_BUTTON_A, JOY_BUTTON_B]:
 			press("step")
-	elif e is InputEventKey and e.pressed and not e.echo:
+	elif e is InputEventKey and not e.pressed:
+		if e.keycode == KEY_Q:
+			g.player.release()
+	elif e is InputEventKey and not e.echo:
 		touch = false
-		if e.keycode in [KEY_1, KEY_Q]:
-			press("meteor")
+		if e.keycode == KEY_Q:
+			press("great")
+		elif e.keycode == KEY_E:
+			press("gem")
+		elif e.keycode >= KEY_1 and e.keycode <= KEY_5:
+			g.player.choose(e.keycode - KEY_1)
+			gem_t = 1.6
 		elif e.keycode == KEY_SPACE:
 			press("step")
 func press(b: String) -> void:
 	if b == "hit":
 		g.player.attack()
-	elif b == "meteor":
-		g.player.meteor()
+	elif b == "great":
+		g.player.hold()
+	elif b == "gem":
+		g.player.choose(g.player.el + 1)
+		gem_t = 1.6
 	else:
 		g.player.step()
 func holding() -> bool:
@@ -96,29 +123,33 @@ func move() -> Vector2:
 	return Vector2(k.call(KEY_A, KEY_D), k.call(KEY_W, KEY_S)).limit_length(1.0)
 func _process(dt: float) -> void:
 	say_t -= dt
+	gem_t -= dt
 	if g.mode == "play":
 		hp_show = lerpf(hp_show, g.player.hp / g.player.max_hp, minf(1, dt * 7))
 		queue_redraw()
-func ring(c: Vector2, r: float, col: Color, cd: float, down: bool, pic: String) -> void:
-	draw_circle(c, r, Color(0.035, 0.026, 0.034, 0.72 if not down else 0.92), true, -1, true)
-	draw_arc(c, r, 0, TAU, 56, Color(col, 0.85), 2.5, true)
-	draw_arc(c, r - 5, 0, TAU, 56, Color(col, 0.18), 1.5, true)
-	var k := r / 46.0
-	var w := Color(1.0, 0.86, 0.72)
-	if pic == "hit":
-		for i in 3:
-			draw_arc(c + Vector2(-7, 9) * k, (15 + i * 8) * k, -1.75 + i * 0.10, 0.35 - i * 0.06, 20, Color(col.lerp(w, i * 0.35), 0.95), (6 - i * 1.4) * k, true)
-	elif pic == "meteor":
-		draw_circle(c + Vector2(-7, 9) * k, 11 * k, col.lerp(w, 0.55), true, -1, true)
-		for i in 3:
-			var o := Vector2(i * 9 - 9, i * 9 - 9) * k * 0.9
-			draw_line(c + Vector2(3, -3) * k + o, c + Vector2(20, -21) * k + o * 0.75, Color(col, 0.95), 4.0 * k, true)
-	else:
-		for i in 2:
-			var o := Vector2(i * 13 - 12, 0) * k
-			draw_polyline(PackedVector2Array([c + o + Vector2(-4, -13) * k, c + o + Vector2(9, 0) * k, c + o + Vector2(-4, 13) * k]), Color(0.78, 0.68, 1.0, 0.95), 4.5 * k, true)
+## An iron medallion with a picture set into it.
+func medal(c: Vector2, r: float, pic: String, cd := 0.0, down := false, tint := Color.WHITE) -> void:
+	var k := 0.94 if down else 1.0
+	r *= k
+	draw_circle(c + Vector2(0, 3), r * 1.10, Color(0, 0, 0, 0.35), true, -1, true)
+	draw_circle(c, r, Color(0.020, 0.017, 0.022, 0.92), true, -1, true)
+	if pic != "":
+		draw_texture_rect(pics[pic], Rect2(c - Vector2(r, r) * 0.93, Vector2(r, r) * 1.86), false, tint.darkened(0.35) if cd > 0.03 else tint)
 	if cd > 0.03:
-		draw_arc(c, r * 0.5, -PI / 2, -PI / 2 + TAU * minf(cd, 1.0), 40, Color(0.0, 0.0, 0.0, 0.58), r * 0.92, false)
+		draw_arc(c, r * 0.46, -PI / 2, -PI / 2 + TAU * minf(cd, 1.0), 40, Color(0.0, 0.0, 0.0, 0.66), r * 0.90, false)
+	var q := r * 1.44
+	draw_texture_rect(pics.medal, Rect2(c - Vector2(q, q), Vector2(q, q) * 2.0), false, Color(1.45, 1.42, 1.42) if down else Color.WHITE)
+func vial(at: Vector2, w: float, v: float, c: Color) -> void:
+	var h := w / 8.0
+	var a := at + Vector2(w * 0.075, h * 0.27)
+	var s := Vector2(w * 0.85, h * 0.46)
+	draw_rect(Rect2(a, s), Color(0.016, 0.012, 0.016, 0.90))
+	var f := Vector2(s.x * clampf(v, 0, 1), s.y)
+	draw_rect(Rect2(a, f), c)
+	draw_texture_rect_region(pics.noise, Rect2(a, f), Rect2(fposmod(g.clock * 14.0, 512.0), 90, f.x * 0.9, 30), Color(c.lightened(0.25), 0.40))
+	draw_rect(Rect2(a, Vector2(f.x, s.y * 0.30)), Color(1, 1, 1, 0.10))
+	draw_rect(Rect2(a + Vector2(0, s.y * 0.72), Vector2(f.x, s.y * 0.28)), Color(0, 0, 0, 0.30))
+	draw_texture_rect(pics.bar, Rect2(at, Vector2(w, h)), false)
 func words(f: Font, at: Vector2, t: String, s: int, col: Color, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
 	draw_string_outline(f, at, t, al, w, s, 8, Color(0, 0, 0, 0.55 * col.a))
 	draw_string(f, at, t, al, w, s, col)
@@ -128,15 +159,11 @@ func _draw() -> void:
 		return
 	var P: Player = g.player
 	var a := safe_area()
-	var o := a.position + Vector2(26, 24)
-	var bar := func(y: float, h: float, w: float, v: float, c: Color):
-		draw_rect(Rect2(o + Vector2(-3, y - 3), Vector2(w + 6, h + 6)), Color(0.02, 0.014, 0.018, 0.82))
-		draw_rect(Rect2(o + Vector2(0, y), Vector2(w * clampf(v, 0, 1), h)), c)
-		draw_rect(Rect2(o + Vector2(0, y), Vector2(w * clampf(v, 0, 1), h * 0.38)), Color(1, 1, 1, 0.13))
-		draw_rect(Rect2(o + Vector2(-3, y - 3), Vector2(w + 6, h + 6)), Color(0.62, 0.50, 0.40, 0.45), false, 1.5)
-	bar.call(0.0, 18.0, 310.0, hp_show, Color(0.62, 0.05, 0.08))
-	bar.call(28.0, 8.0, 310.0, P.mana / 100.0, Color(0.93, 0.42, 0.10))
-	words(font, Vector2(a.position.x, a.position.y + 42), "%d slain" % g.kills, 24, Color(0.93, 0.88, 0.80), HORIZONTAL_ALIGNMENT_RIGHT, a.size.x - 28)
+	var o := a.position + Vector2(74, 74)
+	vial(o + Vector2(28, -44), 372.0, hp_show, Color(0.50, 0.018, 0.030))
+	vial(o + Vector2(38, -6), 268.0, P.mana / 100.0, Color(0.20, 0.10, 0.46))
+	medal(o, 46.0, "i_face")
+	words(font, Vector2(a.position.x, a.position.y + 42), "%d slain" % g.kills, 25, Color(0.93, 0.88, 0.80), HORIZONTAL_ALIGNMENT_RIGHT, a.size.x - 28)
 	for e: Enemy in g.enemies:
 		if e.alive and e.bar > 0 and e.hp > 0:
 			var q: Vector2 = g.cam.unproject_position(e.position + Vector3(0, e.k.tall * e.big + 0.35, 0))
@@ -147,13 +174,30 @@ func _draw() -> void:
 		var c := stick_at if stick_id >= 0 else home()
 		draw_circle(c, 74, Color(0, 0, 0, 0.22), true, -1, true)
 		draw_arc(c, 74, 0, TAU, 60, Color(1, 0.92, 0.85, 0.30 if stick_id >= 0 else 0.18), 2.0, true)
-		draw_circle(c + stick * 60, 30, Color(1, 0.92, 0.85, 0.42 if stick_id >= 0 else 0.22), true, -1, true)
+		draw_circle(c + stick * 60, 30, Color(0.80, 0.76, 0.76, 0.42 if stick_id >= 0 else 0.22), true, -1, true)
 		for b in buttons():
-			ring(b[1], b[2], Color(1.0, 0.45, 0.14) if b[0] != "step" else Color(0.62, 0.45, 1.0), 0.0 if b[0] == "hit" else P.meteor_cd / 1.6 if b[0] == "meteor" else P.dash_cd / 1.6, held.values().has(b[0]), b[0])
+			var on: bool = held.values().has(b[0])
+			match b[0]:
+				"hit": medal(b[1], b[2], "i_hit", 0.0, on)
+				"great":
+					medal(b[1], b[2], ["i_fire", "i_frost", "i_earth", "i_storm", "i_stars"][P.el], P.meteor_cd / 1.6, on, Color(0.5, 0.5, 0.5) if P.mana < 25 else Color.WHITE)
+					if P.charging:
+						draw_arc(b[1], b[2] * 1.02, -PI / 2, -PI / 2 + TAU * P.charge, 48, Color(Magic.TINT[P.el].lightened(0.3), 0.95), 4.0, true)
+				"step": medal(b[1], b[2], "i_step", P.dash_cd / 1.6, on)
+				"gem":
+					medal(b[1], b[2], "", 0.0, on)
+					var c2: Color = Magic.TINT[P.el]
+					for q in [[1.5, 0.55], [0.85, 0.9], [0.40, 1.0]]:
+						var z: float = b[2] * q[0]
+						draw_texture_rect(pics.spark, Rect2(b[1] - Vector2(z, z), Vector2(z, z) * 2), false, Color(c2.lerp(Color.WHITE, 0.75 if q[0] < 0.5 else 0.0), q[1]))
+	if gem_t > 0:
+		var k := clampf(gem_t * 2.0, 0, 1)
+		var at: Vector2 = buttons()[3][1] if touch else Vector2(size.x - 150, size.y - 70)
+		words(title, Vector2(size.x - 420, at.y - 58), Magic.NAMES[P.el].to_upper(), 25, Color(Magic.TINT[P.el].lightened(0.45), k), HORIZONTAL_ALIGNMENT_RIGHT, 372)
 	if P.flash > 0 or P.hp < P.max_hp * 0.3:
 		var k := maxf(P.flash * 0.35, 0.16 if P.hp < P.max_hp * 0.3 else 0.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.5, 0.0, 0.02, k))
 	if say_t > 0:
 		var k := clampf(say_t * 1.5, 0, 1)
-		words(title, Vector2(0, size.y * 0.24), say_a, 62, Color(0.96, 0.90, 0.82, k), HORIZONTAL_ALIGNMENT_CENTER, size.x)
-		words(font, Vector2(0, size.y * 0.24 + 38), say_b, 25, Color(0.86, 0.78, 0.70, k), HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		words(title, Vector2(0, size.y * 0.24), say_a.to_upper(), 44, Color(0.96, 0.90, 0.82, k), HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		words(font, Vector2(0, size.y * 0.24 + 38), say_b, 27, Color(0.86, 0.78, 0.70, k), HORIZONTAL_ALIGNMENT_CENTER, size.x)

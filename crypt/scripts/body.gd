@@ -29,6 +29,8 @@ func setup(game: Node3D, kind: String) -> void:
 	tilt.add_child(m)
 	sk = m.find_children("*", "Skeleton3D", true, false)[0]
 	mesh = m.find_children("*", "MeshInstance3D", true, false)[0]
+	if kind == "Knight" and not cache.has(kind):
+		cache[kind] = [armour(), Moves.fit(sk)]
 	if not cache.has(kind):
 		var sm := ShaderMaterial.new()
 		sm.shader = load("res://shaders/body.gdshader")
@@ -60,6 +62,48 @@ func setup(game: Node3D, kind: String) -> void:
 		a.play("x/own")
 		a.seek(randf() * an.length)
 		extra = a
+
+static func armour() -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://shaders/armour.gdshader")
+	for k in {rock_tex = 0, rock_n = 0, cloth_n = 0}:
+		sm.set_shader_parameter(k, load("res://art/%s.webp" % String(k).replace("_tex", "")))
+	for k in ["probe_moon", "probe_fire", "probe_dir"]:
+		sm.set_shader_parameter(k, load("res://art/%s.png" % k))
+	sm.set_shader_parameter("noise_tex", load("res://art/noise.png"))
+	return sm
+## Bends an arm so its hand reaches a place in the world.
+func reach(side: String, at: Vector3, pole: Vector3, w: float) -> void:
+	if w <= 0.001:
+		return
+	var U := sk.find_bone("upperarm" + side)
+	var L := sk.find_bone("lowerarm" + side)
+	var H := sk.find_bone("hand" + side)
+	var inv := sk.global_transform.affine_inverse()
+	var T := inv * at
+	var p := (inv.basis * pole).normalized()
+	var gu := sk.get_bone_global_pose(U)
+	var gl := sk.get_bone_global_pose(L)
+	var gh := sk.get_bone_global_pose(H)
+	var l1 := gu.origin.distance_to(gl.origin)
+	var l2 := gl.origin.distance_to(gh.origin)
+	var d := T - gu.origin
+	var l := clampf(d.length(), absf(l1 - l2) + 0.02, l1 + l2 - 0.004)
+	var n := d.normalized()
+	var ca := clampf((l1 * l1 + l * l - l2 * l2) / (2.0 * l1 * l), -1.0, 1.0)
+	var side_v := (p - n * p.dot(n)).normalized()
+	var el := n * ca * l1 + side_v * sqrt(maxf(0.0, 1.0 - ca * ca)) * l1
+	bend(U, (gl.origin - gu.origin).normalized(), el.normalized(), w)
+	gl = sk.get_bone_global_pose(L)
+	gh = sk.get_bone_global_pose(H)
+	bend(L, (gh.origin - gl.origin).normalized(), (gu.origin + n * l - gl.origin).normalized(), w)
+func bend(b: int, from: Vector3, to: Vector3, w: float) -> void:
+	if from.dot(to) < -0.9999 or not to.is_finite():
+		return
+	var r := Quaternion(from, to)
+	var pq := sk.get_bone_global_pose(sk.get_bone_parent(b)).basis.get_rotation_quaternion()
+	var g0 := sk.get_bone_global_pose(b).basis.get_rotation_quaternion()
+	sk.set_bone_pose_rotation(b, (pq.inverse() * Quaternion.IDENTITY.slerp(r, w) * g0).normalized())
 
 func begin(dt: float) -> void:
 	idle_t += dt * 30.0
