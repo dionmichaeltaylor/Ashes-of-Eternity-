@@ -289,7 +289,7 @@ def knight():
     steel = painted(to + "/M_VoidKnight", t["BaseColor"], t["Normal"], t["ORM"], glow=t["Glow"], extra=[("Pulse", 0.0), ("Rim", 0.05)],
                     more=lambda g: [("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("Out", g.node(unreal.MaterialExpressionPixelNormalWS))],
                     # Sky light grazing the upper edges, so his outline holds against dark ground. The cape is lifted a little.
-                    body="float cape = saturate(1.0 - orm.b * 2.0); c *= lerp(1.0, 1.30, cape); float graze = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(Out)))), 3.0); e = float3(0.30, 0.06, 1.0) * gl * gl * (2.0 + 9.0 * Pulse) + float3(0.42, 0.50, 0.72) * graze * saturate(normalize(Out).z * 0.6 + 0.5) * orm.r * Rim;")
+                    body="float cape = saturate(1.0 - orm.b * 2.0); orm.g = max(orm.g, lerp(orm.g, 0.52, orm.b)); /* old steel: a broad dull sheen, not white lines */ c *= lerp(1.0, 1.30, cape); float graze = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(Out)))), 3.0); e = float3(0.30, 0.06, 1.0) * gl * gl * (1.3 + 6.0 * Pulse) + float3(0.42, 0.50, 0.72) * graze * saturate(normalize(Out).z * 0.6 + 0.5) * orm.r * Rim;")
 
     # The wound: a night sky with real depth. Each pixel looks along its own line into the chest.
     g = Graph(to + "/M_VoidCore", usage=SKIN, two_sided=True)
@@ -405,10 +405,10 @@ def effects():
 col = float3(0.55, 0.030, 0.002) * smoothstep(0.04, 0.30, h) + float3(1.9, 0.42, 0.035) * smoothstep(0.24, 0.60, h) + float3(3.4, 1.75, 0.38) * smoothstep(0.58, 0.95, h) + float3(2.6, 2.2, 1.3) * smoothstep(0.92, 1.25, h);
 float edge = smoothstep(1.0, 0.80, r); col *= power * edge * HOT; alpha = saturate(smoothstep(0.03, 0.42, h) * 0.75 + soot * SMOKE) * edge * power * smoothstep(1.0, 0.75, age); col *= smoothstep(1.0, 0.8, age);"""
     sheet("M_FxFlame", both, HEAT.replace("GAIN", "1.15").replace("SMOKE", "0.15").replace("HOT", "1.25"), pic["Lick"], (4, 16))
-    sheet("M_FxBlast", both, HEAT.replace("GAIN", "1.25").replace("SMOKE", "0.75").replace("HOT", "1.35"), pic["Burst"], (2, 32))
+    sheet("M_FxBlast", both, HEAT.replace("GAIN", "lerp(0.74, 1.22, smoothstep(0.0, 0.22, age))").replace("SMOKE", "0.75").replace("HOT", "1.2"), pic["Burst"], (2, 32))
     sheet("M_FxEmber", add, "float2 q = u * float2(1.0, 2.4); float core = exp(-dot(q, q) * 7.0); alpha = core * (1.0 - age * age) * power * smoothstep(1.0, 0.8, r); col = lerp(Tint, 1.0, core * 0.45) * 26.0 * (1.15 - age);")
     sheet("M_FxSmoke", see, """
-float3 s = float3(u * 1.5, seed * 41.0 + T * 0.12); float d = fn.b(s + fn.b(s * 1.8 + 5.0) * 1.3); alpha = smoothstep(0.30, 0.75, d + (1.0 - r) * 0.55 - 0.28) * smoothstep(1.0, 0.45, r) * power * smoothstep(0.0, 0.12, age) * (1.0 - age); col = Tint * (0.5 + d) * 1.2;""")
+float3 s = float3(u * 1.5, seed * 41.0 + T * 0.12); float3 bend = sin(s.yzx * 2.6 + seed * 17.0) * 0.38; float d = fn.b(s * 1.25 + bend + bend.zxy * 0.6); alpha = smoothstep(0.30, 0.75, d + (1.0 - r) * 0.55 - 0.28) * smoothstep(1.0, 0.45, r) * power * smoothstep(0.0, 0.12, age) * (1.0 - age); col = Tint * (0.5 + d) * 1.2;""")
 
     # Liquid is solid, not a glow: it is lit by the lanterns and the moon like everything else, and shines where it is wet.
     def liquid(name, code, film=None, films=(1, 1)):
@@ -416,9 +416,9 @@ float3 s = float3(u * 1.5, seed * 41.0 + T * 0.12); float d = fn.b(s + fn.b(s * 
         g.m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
         g.m.set_editor_property("enable_responsive_aa", True)
         strip = STRIP.replace("FILMS", "%.1f" % films[0]).replace("LONG", "%.1f" % films[1]) if film else ""
-        c = g.code(START + strip + "float3 n = float3(0, 0, 1); float thick = 1;\n" + code + "\nBump = normalize(n); Cut = saturate(alpha) * lerp(0.80, 1.0, saturate(thick * 1.5)); return Tint * lerp(2.4, 0.8, saturate(thick));", 3, basics(g) + ([("Pic", g.tex(film, "data"))] if film else []), [("Bump", 3), ("Cut", 1)])
+        c = g.code(START + strip + "float3 n = float3(0, 0, 1); float thick = 1;\n" + code + "\nBump = normalize(n); Cut = saturate(alpha) * lerp(0.90, 1.0, saturate(thick * 1.5)); return Tint * lerp(1.15, 0.38, saturate(thick * 1.3));", 3, basics(g) + ([("Pic", g.tex(film, "data"))] if film else []), [("Bump", 3), ("Cut", 1)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_OPACITY, "Cut")
-        g.out(g.node(unreal.MaterialExpressionConstant, r=0.16), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.55), P.MP_SPECULAR)
+        g.out(g.node(unreal.MaterialExpressionConstant, r=0.48), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.10), P.MP_SPECULAR)
         g.done()
     liquid("M_FxBlood", "float4 s = Texture2DSample(Pic, PicSampler, frac(at) < 0.5 ? g0 : g1); n = float3((s.rg * 2.0 - 1.0) * float2(1, 1) * 1.1, 0.75); thick = s.b * 1.6; alpha = s.a;", pic["Splash"], (4, 16))
     liquid("M_FxDrop", "float2 q = u + float2(0.12 * sin(u.y * 5.0 + seed * 40.0), 0.15 * sin(u.x * 4.0 + seed * 90.0)); r = length(q); n = float3(q * 0.9, sqrt(saturate(1.0 - r * r)) + 0.1); alpha = r < 0.55 + 0.4 * frac(seed * 31.0) ? 1.0 : 0.0; thick = 0.7;")
@@ -457,16 +457,16 @@ if (kind == 3) { q.x += (fn.n(float3(wp.x * 2.0, wp.y * 2.0, wp.z * 60.0)) - 0.5
 float3 t = Texture2DSample(Shapes, ShapesSampler, (float2(shape - (shape / 4) * 4, shape / 4) + clamp(q, 0.004, 0.996)) * 0.25).rgb; float here = smoothstep(1.0 - reach * 1.08, 1.06 - reach * 1.08, t.r) * smoothstep(0.0, 0.035, t.r); float thick = t.g * here;
 float grain = fn.b(wp * 34.0);
 float3 fresh = lerp(float3(0.105, 0.0075, 0.0055), float3(0.022, 0.0022, 0.0020), saturate(thick * 1.25)), old = float3(0.026, 0.0105, 0.0070);
-if (kind == 0) { float h = Texture2DSample(mudH, mudHSampler, w).g; float soak = smoothstep(0.02, 0.45, thick + (0.5 - h) * 0.5); alpha = here * soak * 0.90 * smoothstep(0.05, 0.30, t.g); fresh = lerp(fresh, old, 0.35) * 0.9; rough = lerp(0.42 + 0.2 * h, 0.92, saturate(dry * 1.2)); shine = lerp(0.40, 0.15, dry); }
+if (kind == 0) { float h = Texture2DSample(mudH, mudHSampler, w).g; float soak = smoothstep(0.02, 0.45, thick + (0.5 - h) * 0.5); alpha = here * soak * 0.90 * smoothstep(0.05, 0.30, t.g); fresh = lerp(fresh, old, 0.35) * 0.9; rough = lerp(0.42 + 0.2 * h, 0.92, saturate(dry * 1.2)); shine = lerp(0.28, 0.12, dry); }
 else if (kind == 1) { float h = Texture2DSample(litterH, litterHSampler, w).g; float on = smoothstep(0.18, 0.50, h * 0.75 + thick * 0.55 - grain * 0.25); alpha = here * on * 0.88 * smoothstep(0.05, 0.30, t.g); rough = lerp(0.50, 0.85, dry); shine = lerp(0.30, 0.15, dry); }
-else if (kind == 2) { bool wall = shape >= 12; float h = wall ? grain : Texture2DSample(cobbleH, cobbleHSampler, w).g; float joint = wall ? smoothstep(0.52, 0.38, grain) : smoothstep(0.52, 0.22, h); alpha = here * saturate(thick * (0.62 + 0.9 * joint) + 0.25 * joint * here) * 0.95 * smoothstep(0.05, 0.25, t.g); fresh = lerp(fresh, float3(0.018, 0.0018, 0.0016), joint); rough = lerp(0.26 + 0.12 * grain, 0.66, dry); shine = lerp(0.45, 0.25, dry); }
+else if (kind == 2) { bool wall = shape >= 12; float h = wall ? grain : Texture2DSample(cobbleH, cobbleHSampler, w).g; float joint = wall ? smoothstep(0.52, 0.38, grain) : smoothstep(0.52, 0.22, h); alpha = here * saturate(thick * (0.62 + 0.9 * joint) + 0.25 * joint * here) * 0.95 * smoothstep(0.05, 0.25, t.g); fresh = lerp(fresh, float3(0.018, 0.0018, 0.0016), joint); rough = lerp(0.42 + 0.14 * grain, 0.74, dry); shine = lerp(0.20, 0.10, dry); }
 else if (kind == 3) { float line_ = fn.n(float3(wp.x * 3.0, wp.y * 3.0, wp.z * 90.0)) * 0.6 + grain * 0.4; alpha = here * saturate(thick * 1.1 + (line_ - 0.45) * 0.6) * 0.86; fresh = lerp(fresh, old, 0.25); rough = lerp(0.30, 0.85, dry); shine = lerp(0.42, 0.16, dry); }
 else { float swirl = fn.b(float3(wp.xy * 7.0 + (fn.b(wp * 3.0) - 0.5) * 3.0, dry * 3.0)); alpha = here * thick * 0.60 * smoothstep(0.25, 0.65, swirl) * (1.0 - 0.6 * saturate(reach - 0.4)); fresh = float3(0.070, 0.0090, 0.0060); rough = 0.10; shine = 0.5; }
 a = lerp(fresh, old, saturate(dry)) * (1.0 - 0.45 * t.b * saturate(dry * 1.5)) * (0.8 + 0.4 * grain);""")
     decal("M_MarkScorch", """
 float2 u = Uv * 2.0 - 1.0; float r = length(u); float n = fn.b(wp * 5.0), f = fn.b(wp * 21.0); float body = saturate(1.05 - r * 1.05 + (n - 0.5) * 1.3); float h = Texture2DSample(mudH, mudHSampler, w).g;
 alpha = smoothstep(0.12, 0.75, body) * (0.55 + 0.45 * f) * 0.92; a = lerp(float3(0.040, 0.034, 0.030), float3(0.0075, 0.0068, 0.0065), smoothstep(0.25, 0.7, body)); a += float3(0.10, 0.095, 0.09) * smoothstep(0.66, 0.85, f) * smoothstep(0.2, 0.5, body) * saturate(dry * 6.0) * 0.5; rough = 0.95; shine = 0.12;
-float cool = saturate(1.0 - dry * 7.0); float vein = smoothstep(0.13, 0.0, abs(fn.b(wp * 13.0) - 0.5)) * smoothstep(0.35, 0.75, body + (0.5 - h) * 0.4); e = float3(1.0, 0.16, 0.012) * vein * cool * cool * 2.6 * alpha * fade;""", glow=True)
+float cool = saturate(1.0 - dry * 7.0); float bed = smoothstep(0.52, 0.74, fn.b(wp * 44.0)) * smoothstep(0.40, 0.62, n) * smoothstep(0.30, 0.80, body + (0.5 - h) * 0.5); float vein = bed; e = lerp(float3(0.8, 0.05, 0.004), float3(1.0, 0.22, 0.02), bed) * vein * cool * cool * 2.4 * alpha * fade;""", glow=True)
 
 
 def remains(src, to):
@@ -772,6 +772,62 @@ Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.72
     lane_map(layout, meshes, sky)
 
 
+SCANS = "/Game/Megascans"
+# Which scan stands in for which of my own pieces, and how wide it should be in centimetres. Without the scans the lane keeps its own.
+SWAPS = {"SM_L_StoneC": [("3D_Assets/MossyRock", 95), ("3D_Assets/MossyRocksB", 150)], "SM_L_StoneA": [("3D_Assets/MossyStonesPack", 42)], "SM_L_Log": [("3D_Assets/MossyLog", 300), ("3D_Assets/FallenFirTree", 420)],
+         "SM_L_Fern": [("3D_Plants/FernB", 78)], "SM_L_Twigs": [("3D_Plants/DeadBranches", 90)]}
+# Round the foot of every tree: how wide, and how deep it sits.
+ROOTS = [("3D_Assets/ForestRootsA", 210, 6), ("3D_Assets/ForestRootsB", 230, 6)]
+
+
+def scan_meshes(folder):
+    found = [EAL.load_asset(p.split(".")[0]) for p in sorted(EAL.list_assets(SCANS + "/" + folder, False)) if "/SM_" in p] if EAL.does_directory_exist(SCANS + "/" + folder) else []
+    return [m for m in found if isinstance(m, unreal.StaticMesh)]
+
+
+def scans():
+    """Scanned pieces from Epic's free Medieval Village sample, copied in by "Bring in scans.bat". Not in the public repository: their licence does not allow it."""
+    settings = unreal.TextureCompressionSettings
+    folders = sorted({p.split(".")[0].rsplit("/", 1)[0] for p in EAL.list_assets(SCANS, True) if "/SM_" in p}) if EAL.does_directory_exist(SCANS) else []
+    if not folders:
+        note("no scans here; the lane keeps its own pieces")
+    for folder in folders:
+        plant, pic = "3D_Plants" in folder, {}
+        for path in EAL.list_assets(folder, False):
+            base = path.split(".")[0]
+            if "/T_" not in base:
+                continue
+            kind = base.rsplit("_", 1)[1]
+            t = EAL.load_asset(base)
+            for key, value in dict(virtual_texture_streaming=False, max_texture_size=1024 if plant else 2048, srgb=kind == "A", compression_settings=settings.TC_DEFAULT if kind == "A" else settings.TC_NORMALMAP if kind == "N" else settings.TC_MASKS).items():
+                t.set_editor_property(key, value)
+            EAL.save_loaded_asset(t)
+            pic[kind] = t
+        name = folder.rsplit("/", 1)[1]
+        if "A" not in pic or "N" not in pic:
+            note("%s has no colour or relief" % name); continue
+        g = Graph(folder + "/M_Scan_" + name, two_sided=plant, usage=INSTANCED, blend=unreal.BlendMode.BLEND_MASKED if plant else None)
+        uv, rough = g.node(unreal.MaterialExpressionTextureCoordinate), pic.get("R") or pic.get("RMF")
+        inputs = [("Uv", uv), ("Base", g.tex(pic["A"])), ("Luck", g.node(unreal.MaterialExpressionPerInstanceRandom)), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS))] + ([("Rgh", g.tex(rough, "data"))] if rough else []) + ([("Hole", g.tex(pic["O"], "data"))] if "O" in pic else [])
+        # Late autumn at night: the scans were made in green summer daylight, so their greens are turned towards moss and rust and all of it is darkened.
+        c = g.code("float3 a = Texture2DSample(Base, BaseSampler, Uv).rgb; float grey = dot(a, float3(0.3, 0.55, 0.15)); float green = saturate((a.g - max(a.r, a.b)) * 9.0); a = lerp(a, grey * WARM, green * 0.72); a = lerp(grey.xxx, a, 0.86) * (0.82 + 0.30 * Luck) * DARK; "
+                   "Rough = " + ("lerp(0.62, 1.0, Texture2DSample(Rgh, RghSampler, Uv).r)" if rough else "0.9") + "; Cut = " + ("Texture2DSample(Hole, HoleSampler, Uv).r" if "O" in pic else "1.0") + "; Through = a * 0.35; return a;", 3, inputs, [("Rough", 1), ("Cut", 1), ("Through", 3)])
+        text = c.get_editor_property("code"); c.set_editor_property("code", text.replace("WARM", "float3(1.55, 0.92, 0.40)" if plant else "float3(1.10, 1.02, 0.62)").replace("DARK", "0.62" if plant else "0.72"))
+        g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.28), P.MP_SPECULAR)
+        n = g.node(unreal.MaterialExpressionTextureSample, texture=pic["N"], sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        g.link(uv, n, "UVs"); g.out(n, P.MP_NORMAL, "RGB")
+        if plant:
+            g.m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+            g.out(c, P.MP_OPACITY_MASK, "Cut"); g.out(c, P.MP_SUBSURFACE_COLOR, "Through")
+        material = g.done()
+        for mesh in scan_meshes(folder[len(SCANS) + 1:]):
+            for index in range(len(mesh.get_editor_property("static_materials"))):
+                mesh.set_material(index, material)
+            EAL.save_loaded_asset(mesh)
+            box = mesh.get_bounding_box()
+            note("%s %d x %d x %d cm, from %d, %d triangles, %d levels of detail" % (mesh.get_name(), box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z, box.min.z, mesh.get_num_triangles(0), mesh.get_num_lods()))
+
+
 def standins():
     """A plain ash copy of the knight to fight against until creatures are approved. Cheaper to draw, since there are many."""
     path, source = "/Game/Testing/SK_Shade", "/Game/Characters/VoidKnight/SK_VoidKnight"
@@ -792,9 +848,9 @@ float n = fn.b(Place * 0.09), m = fn.b(Place * 0.42 + 3.0); float edge = pow(1.0
 float4 w[4] = { float4(W0, S0), float4(W1, S1), float4(W2, S2), float4(W3, S3) };
 for (int i = 0; i < 4; ++i) { float3 d = Place - w[i].xyz; d.z *= d.z < 0 ? 0.42 : 1.0; float r = length(d) / max(w[i].w, 1.0) + (m - 0.5) * 1.3; blood = max(blood, smoothstep(1.15, 0.65, r)); deep = max(deep, smoothstep(0.55, 0.25, r)); }
 a = lerp(a, float3(0.050, 0.0045, 0.0040), blood * 0.92); a = lerp(a, float3(0.012, 0.0016, 0.0016), deep); rough = lerp(rough, 0.20 + 0.25 * m, blood);
-float char_ = saturate(Burn) * smoothstep(0.75, 0.35, n); a *= lerp(1.0, 0.22, char_); float seam = fn.n(Place * 0.13 + 9.0); float vein = smoothstep(0.045, 0.0, abs(seam - 0.5)) * smoothstep(0.50, 0.66, fn.n(Place * 0.05 + 4.0));
-Emit = float3(0.30, 0.34, 0.44) * edge * saturate(normalize(N).z * 0.6 + 0.5) * 0.16 + float3(1.0, 0.17, 0.012) * vein * saturate(Burn) * 1.1 + float3(0.5, 0.2, 0.08) * HitFlash * 0.10; Rough = rough; return a;""", 3,
-               [("Place", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)), ("Burn", g.number("Burn", 0.0)), ("HitFlash", g.number("HitFlash", 0.0))] + cuts, [("Emit", 3), ("Rough", 1)])
+float char_ = saturate(Burn) * smoothstep(0.75, 0.35, n); a *= lerp(1.0, 0.10, char_); float grit = fn.b(Place * 0.34 + 9.0), clump = fn.b(Place * 0.11 + 21.0), breath = fn.n(float3(Place.xy * 0.07, Place.z * 0.07 - T * 0.9)); float rim = smoothstep(0.02, 0.30, char_) * smoothstep(0.85, 0.35, char_); float coal = smoothstep(0.54, 0.80, grit * 0.62 + clump * 0.42) * (0.25 * char_ + 0.75 * rim) * (0.15 + 1.2 * breath * breath);
+Emit = float3(0.30, 0.34, 0.44) * edge * saturate(normalize(N).z * 0.6 + 0.5) * 0.16 + lerp(float3(0.8, 0.055, 0.004), float3(1.0, 0.26, 0.03), coal) * coal * saturate(Burn) * 1.7 + float3(0.5, 0.2, 0.08) * HitFlash * 0.10; Rough = rough; return a;""", 3,
+               [("Place", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)), ("T", g.node(unreal.MaterialExpressionTime)), ("Burn", g.number("Burn", 0.0)), ("HitFlash", g.number("HitFlash", 0.0))] + cuts, [("Emit", 3), ("Rough", 1)])
     g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Emit"); g.out(c, P.MP_ROUGHNESS, "Rough")
     plain = g.done()
     slots = list(mesh.get_editor_property("materials"))
@@ -850,10 +906,23 @@ def lane_map(layout, meshes, sky):
     squares = layout["surface"]
     put(unreal.load_class(None, "/Script/AshesOfEternity.AOESurfaceMap"), label="What the ground is").fill(unreal.Vector2D(*squares["corner"]), squares["square"], squares["columns"], squares["squares"])
     scatter = unreal.load_class(None, "/Script/AshesOfEternity.AOEScatter")
+    todo = []
     for name, places in layout["scatter"].items():
-        actor = put(scatter, label=name + " scatter", folder="Scatter")
+        choice = [(m, wide) for folder, wide in SWAPS.get(name, []) for m in scan_meshes(folder)]
+        if not choice:
+            todo.append((name, meshes[name], places, False)); continue
+        for i, (mesh, wide) in enumerate(choice):
+            box = mesh.get_bounding_box(); size = wide / max(box.max.x - box.min.x, box.max.y - box.min.y, 1.0)
+            todo.append((name, mesh, [(p[0], p[1], p[2] - box.min.z * size * p[4] - (0.0 if name in ("SM_L_Fern", "SM_L_Twigs") else 0.18) * (box.max.z - box.min.z) * size * p[4], p[3], p[4] * size) for p in places[i::len(choice)]], True))
+    trees = [p for name, places in layout["scatter"].items() if "Tree" in name for p in places]
+    for i, (folder, wide, deep) in enumerate(ROOTS):  # roots round every trunk
+        for mesh in scan_meshes(folder)[:1]:
+            box = mesh.get_bounding_box(); size = wide / max(box.max.x - box.min.x, box.max.y - box.min.y, 1.0)
+            todo.append(("Roots", mesh, [(p[0], p[1], p[2] - box.min.z * size * p[4] - deep, p[3] * 1.7 + 40, size * p[4]) for p in trees[i::len(ROOTS)]], True))
+    for name, mesh, places, scanned in todo:
+        actor = put(scatter, label=(mesh.get_name() if scanned else name) + " scatter", folder="Scatter")
         tree = "Tree" in name
-        actor.fill(meshes[name], [unreal.Vector4(p[0], p[1], p[2], p[3]) for p in places], [p[4] for p in places], tree or "Stone" in name or name in ("SM_L_GrassA", "SM_L_GrassB", "SM_L_Fern", "SM_L_Bramble", "SM_L_Log"), 9000.0 if tree else 4500.0, tree)
+        actor.fill(mesh, [unreal.Vector4(p[0], p[1], p[2], p[3]) for p in places], [p[4] for p in places], tree or "Stone" in name or name in ("Roots", "SM_L_GrassA", "SM_L_GrassB", "SM_L_Fern", "SM_L_Bramble", "SM_L_Log"), 9000.0 if tree else 4500.0, tree)
 
     def light(kind, at, turn, label, **props):
         part = put(kind, at, turn, label, "Light").get_component_by_class(unreal.LightComponentBase)
@@ -918,7 +987,7 @@ def lane_map(layout, meshes, sky):
 
 
 # The husk stage waits until its new body has been approved. See Docs/CreatureDirection.md.
-STAGES = [knight, staff, effects, sounds, greyhaven, lane, standins]
+STAGES = [knight, staff, effects, sounds, greyhaven, scans, lane, standins]
 HUSKS_READY = False
 
 

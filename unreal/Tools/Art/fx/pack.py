@@ -5,7 +5,7 @@ for n in ('fire', 'splash'): subprocess.check_call(['gcc', '-O3', '-march=native
 def sheet(films, ch): f = np.concatenate([np.fromfile(x, np.uint8).reshape(-1, 256, 256, ch) for x in films]); assert len(f) == 64, len(f); return f.reshape(8, 8, 256, 256, ch).transpose(0, 2, 1, 3, 4).reshape(2048, 2048, ch)
 for name, runs, each in (('burst', (1, 4), 32), ('lick', (2, 5, 7, 9), 16)):
     fs = []
-    for s in runs: fs.append(f'{W}/{name}{s}.raw'); subprocess.check_call([W+'/fire', name, str(s), str(each), fs[-1]])
+    for s in runs: fs.append(f'{W}/{name}{s}.raw'); subprocess.check_call([W+'/fire', {'lick': 'tongue'}.get(name, name), str(s), str(each), fs[-1]])
     a = sheet(fs, 2); cv2.imwrite(f'{O}/T_Fx_{name.title()}.png', np.dstack([a[..., 0]*0, a[..., 1], a[..., 0]]))
 fs = []
 for s in (3, 8, 11, 17): fs.append(f'{W}/sp{s}.raw'); subprocess.check_call([W+'/splash', str(s), '16', fs[-1]])

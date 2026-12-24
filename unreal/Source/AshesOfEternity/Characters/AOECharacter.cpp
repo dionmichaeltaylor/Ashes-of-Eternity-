@@ -89,11 +89,11 @@ AAOECharacter::AAOECharacter()
 	HeroLight->SetIntensityUnits(ELightUnits::Candelas);
 	HeroLight->SetLightColor(FLinearColor(0.86f, 0.90f, 1.f));
 	HeroLight->SetAttenuationRadius(900.f);
-	HeroLight->SetSourceRadius(40.f);
+	HeroLight->SetSourceRadius(70.f);
 	HeroLight->SetCastShadows(false);
 	HeroLight->SetVolumetricScatteringIntensity(0.f);
 	HeroLight->SetLightingChannels(false, true, false);
-	HeroLight->SetIntensity(10.f);
+	HeroLight->SetIntensity(8.5f);
 
 	EdgeLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("EdgeLight"));
 	EdgeLight->SetupAttachment(GetRootComponent());
@@ -101,11 +101,11 @@ AAOECharacter::AAOECharacter()
 	EdgeLight->SetIntensityUnits(ELightUnits::Candelas);
 	EdgeLight->SetLightColor(FLinearColor(0.62f, 0.74f, 1.f));
 	EdgeLight->SetAttenuationRadius(700.f);
-	EdgeLight->SetSourceRadius(60.f);
+	EdgeLight->SetSourceRadius(110.f);
 	EdgeLight->SetCastShadows(false);
 	EdgeLight->SetVolumetricScatteringIntensity(0.f);
 	EdgeLight->SetLightingChannels(false, true, false);
-	EdgeLight->SetIntensity(9.f);
+	EdgeLight->SetIntensity(5.f);
 }
 
 void AAOECharacter::BeginPlay()

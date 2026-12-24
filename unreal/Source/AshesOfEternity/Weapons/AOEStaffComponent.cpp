@@ -208,12 +208,12 @@ void UAOEStaffComponent::Release()
 		Sparks.Speed = 850.f;
 		Sparks.Drag = 2.4f;
 		Sparks.Rise = -260.f;
-		Sparks.SizeStart = 3.2f;
+		Sparks.SizeStart = 2.1f;
 		Sparks.SizeEnd = 0.8f;
 		Sparks.Life = 0.55f;
 		Sparks.Swirl = 500.f;
 		Fx->Burst(Tip, Sparks);
-		Fx->Flash(Tip, Spell->Colour, 22.f + 60.f * Loaded, 900.f, 0.28f + 0.2f * Loaded);
+		Fx->Flash(Tip + FVector(0.0, 0.0, 70.0), Spell->Colour, 9.f + 34.f * Loaded, 900.f, 0.28f + 0.2f * Loaded);
 	}
 	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
 	{
@@ -357,10 +357,20 @@ void UAOEStaffComponent::UpdateFire(float DeltaTime)
 			Lick.Speed = 70.f;
 			Lick.Rise = 90.f;
 			Lick.Radius = 3.f + 5.f * Held;
-			// The flame fills about a third of its picture.
-			Lick.SizeStart = 34.f + 34.f * Held;
-			Lick.SizeEnd = 30.f + 26.f * Held;
-			Lick.Life = 0.42f + 0.16f * Held;
+			Lick.SizeStart = 26.f + 34.f * Held;
+			Lick.SizeEnd = 22.f + 26.f * Held;
+			Lick.Life = 0.34f + 0.12f * Held;
+			if (Swing.Length() > 260.0)
+			{
+				// Swung through the air, the fire is dragged along and streams back off the crystal.
+				Lick.Direction = Swing;
+				Lick.bTrailing = true;
+				Lick.ConeDegrees = 6.f;
+				Lick.Speed = FMath::Min(static_cast<float>(Swing.Length()) * 0.8f, 900.f);
+				Lick.Drag = 5.f;
+				Lick.SizeStart *= 1.5f;
+				Lick.Life *= 0.75f;
+			}
 			Fx->Burst(At, Lick);
 			if (Held > 0.05f)
 			{
@@ -391,7 +401,7 @@ void UAOEStaffComponent::UpdateFire(float DeltaTime)
 		Glow->SetWorldLocation(Tip + FVector(0.0, 0.0, 60.0));
 		Glow->SetLightColor(Spell->Colour);
 		const float Flicker = 1.f + 0.16f * FMath::Sin(Life * 23.f) + 0.10f * FMath::Sin(Life * 41.f + 1.f);
-		Glow->SetIntensity((2.6f + 34.f * Held) * Flicker);
+		Glow->SetIntensity((2.4f + 20.f * Held) * Flicker);
 	}
 	if (Staff)
 	{

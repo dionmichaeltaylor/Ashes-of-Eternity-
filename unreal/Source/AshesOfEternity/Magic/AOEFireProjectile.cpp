@@ -48,7 +48,7 @@ AAOEFireProjectile* AAOEFireProjectile::Launch(UWorld* World, AActor* Caster, co
 		Bolt->LastFlame[0] = Bolt->LastFlame[1] = From;
 		Bolt->Shape->SetSphereRadius(16.f + 22.f * InCharge);
 		Bolt->Light->SetLightColor(InSpell.Colour);
-		Bolt->Light->SetIntensity(20.f + 45.f * InCharge);
+		Bolt->Light->SetIntensity(13.f + 28.f * InCharge);
 	}
 	return Bolt;
 }
@@ -122,7 +122,7 @@ void AAOEFireProjectile::Tick(float DeltaTime)
 	const FVector Ahead = Velocity.GetSafeNormal();
 	const FVector Right = FVector::CrossProduct(FVector::UpVector, Ahead).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector);
 	const FVector Up = FVector::CrossProduct(Ahead, Right);
-	const float Spread = FMath::Min(1.f, Age * 6.f) * (24.f - 10.f * Charge);
+	const float Spread = FMath::Min(1.f, Age * 6.f) * (9.f + 5.f * Charge);
 	TrailDebt += DeltaTime * (62.f + 40.f * Charge);
 	const int32 Puffs = FMath::FloorToInt(TrailDebt);
 	TrailDebt -= static_cast<float>(Puffs);
@@ -135,14 +135,17 @@ void AAOEFireProjectile::Tick(float DeltaTime)
 			FAOEFxBurst Flame;
 			Flame.Kind = EAOEFxKind::Flame;
 			Flame.Count = 1;
-			Flame.Direction = -Ahead;
-			Flame.ConeDegrees = 30.f;
-			Flame.Speed = 90.f;
+			// Carried along with the bolt, each at its own pace, so together they are one body of fire with a ragged tail.
+			Flame.Direction = Ahead;
+			Flame.bTrailing = true;
+			Flame.ConeDegrees = 2.f;
+			Flame.Speed = Velocity.Size() * 0.4f; // Any faster and it flies on through whatever the bolt hits.
+			Flame.Drag = 6.f;
 			Flame.Rise = 60.f;
 			Flame.Radius = 3.f + 9.f * Charge;
-			Flame.SizeStart = 44.f + 44.f * Charge;
-			Flame.SizeEnd = 34.f + 30.f * Charge;
-			Flame.Life = 0.34f + 0.14f * Charge;
+			Flame.SizeStart = 84.f + 80.f * Charge;
+			Flame.SizeEnd = 52.f + 60.f * Charge;
+			Flame.Life = 0.17f + 0.09f * Charge;
 			Fx->Burst(FMath::Lerp(LastFlame[Strand], At, (Puff + 0.5) / Puffs), Flame);
 		}
 		LastFlame[Strand] = At;
@@ -151,10 +154,10 @@ void AAOEFireProjectile::Tick(float DeltaTime)
 	Ember.Count = 1 + FMath::RoundToInt(2.f * Charge);
 	Ember.Direction = -Ahead;
 	Ember.ConeDegrees = 55.f;
-	Ember.Speed = 260.f;
+	Ember.Speed = 420.f;
 	Ember.Drag = 1.6f;
 	Ember.Rise = -120.f;
-	Ember.SizeStart = 2.6f;
+	Ember.SizeStart = 1.9f;
 	Ember.SizeEnd = 0.6f;
 	Ember.Life = 0.7f;
 	Ember.Radius = 12.f;
@@ -221,21 +224,21 @@ void AAOEFireProjectile::Explode(const FHitResult& Hit)
 		Fire.Speed = 60.f * Big;
 		Fire.Drag = 4.f;
 		Fire.Rise = 60.f;
-		Fire.SizeStart = 120.f * Big;
-		Fire.SizeEnd = 175.f * Big;
+		Fire.SizeStart = 58.f * Big;
+		Fire.SizeEnd = 185.f * Big;
 		Fire.Life = 0.62f + 0.35f * Charge;
 		Fire.Radius = Charge > 0.4f ? 34.f : 6.f;
 		Fx->Burst(At + Away * 14.0, Fire);
 		FAOEFxBurst Tongues;
 		Tongues.Kind = EAOEFxKind::Flame;
-		Tongues.Count = 4 + FMath::RoundToInt(9.f * Charge);
+		Tongues.Count = 5 + FMath::RoundToInt(9.f * Charge);
 		Tongues.Direction = Away + FVector(0.0, 0.0, 0.5);
 		Tongues.ConeDegrees = 80.f;
 		Tongues.Speed = 330.f * Big;
 		Tongues.Drag = 4.5f;
 		Tongues.Rise = 90.f;
-		Tongues.SizeStart = 58.f * Big;
-		Tongues.SizeEnd = 88.f * Big;
+		Tongues.SizeStart = 62.f * Big;
+		Tongues.SizeEnd = 105.f * Big;
 		Tongues.Life = 0.5f + 0.25f * Charge;
 		Tongues.Radius = 12.f * Big;
 		Fx->Burst(At + Away * 8.0, Tongues);
@@ -246,7 +249,7 @@ void AAOEFireProjectile::Explode(const FHitResult& Hit)
 		Sparks.Speed = 900.f * FMath::Sqrt(Big);
 		Sparks.Drag = 1.3f;
 		Sparks.Rise = -980.f;
-		Sparks.SizeStart = 3.f;
+		Sparks.SizeStart = 2.2f;
 		Sparks.SizeEnd = 0.8f;
 		Sparks.Life = 0.9f;
 		Fx->Burst(At, Sparks);
@@ -273,7 +276,7 @@ void AAOEFireProjectile::Explode(const FHitResult& Hit)
 		Smoke.Colour = FLinearColor(0.035f, 0.030f, 0.028f, 0.42f);
 		Fx->Burst(At + Away * 12.0, Smoke);
 		// Held above the ground: seen from high up, a light lying on it only burns a white hole.
-		Fx->Flash(At + Away * 25.0 + FVector(0.0, 0.0, 120.0), Spell->Colour, 30.f + 85.f * Charge, 900.f * Big, 0.32f + 0.4f * Charge);
+		Fx->Flash(At + Away * 25.0 + FVector(0.0, 0.0, 120.0), Spell->Colour, 15.f + 48.f * Charge, 900.f * Big, 0.32f + 0.4f * Charge);
 	}
 	// The ground under it is burnt, whether it met a body or the earth.
 	FHitResult Ground;

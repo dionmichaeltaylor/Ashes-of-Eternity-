@@ -442,26 +442,44 @@ void AAOEEnemy::TickBurning(float DeltaTime)
 	Burning -= DeltaTime;
 	BurnTick -= DeltaTime;
 	GetMesh()->SetScalarParameterValueOnMaterials(TEXT("Burn"), FMath::Clamp(Burning, 0.f, 1.f));
-	if (BurnTick > 0.f)
+	FlameTick -= DeltaTime;
+	if (UAOEFxSubsystem* Fx = FlameTick <= 0.f ? UAOEFxSubsystem::Get(this) : nullptr)
 	{
-		return;
-	}
-	BurnTick = 0.25f;
-	if (UAOEFxSubsystem* Fx = UAOEFxSubsystem::Get(this))
-	{
+		// Small and often, all over him, dying down as it runs out. Only what is seen; the harm keeps its own time below.
+		const float Fierce = FMath::Clamp(Burning * 0.7f, 0.25f, 1.f);
+		FlameTick = FMath::Lerp(0.22f, 0.11f, Fierce);
 		static const FName Places[] = { TEXT("spine_03"), TEXT("spine_01"), TEXT("lowerarm_l"), TEXT("lowerarm_r"), TEXT("head"), TEXT("thigh_l") };
 		FAOEFxBurst Lick;
 		Lick.Kind = EAOEFxKind::Flame;
 		Lick.Count = 1;
 		Lick.ConeDegrees = 25.f;
-		Lick.Speed = 110.f;
-		Lick.Rise = 80.f;
-		Lick.Radius = 14.f;
-		Lick.SizeStart = 52.f;
-		Lick.SizeEnd = 66.f;
-		Lick.Life = 0.6f;
-		Fx->Burst(StandIn ? GetAimPoint() : GetMesh()->GetBoneLocation(Places[FMath::RandRange(0, UE_ARRAY_COUNT(Places) - 1)]), Lick);
+		Lick.Speed = 40.f;
+		Lick.Rise = 60.f;
+		Lick.Radius = 5.f;
+		Lick.SizeStart = 30.f + 26.f * Fierce;
+		Lick.SizeEnd = 24.f + 20.f * Fierce;
+		Lick.Life = 0.45f;
+		const FVector Around = GetActorRotation().RotateVector(FVector(FMath::FRandRange(-16.f, 16.f), FMath::FRandRange(-26.f, 26.f), FMath::FRandRange(-62.f, 42.f)));
+		Fx->Burst(StandIn && IsAlive() ? GetActorLocation() + Around : GetMesh()->GetBoneLocation(Places[FMath::RandRange(0, UE_ARRAY_COUNT(Places) - 1)]), Lick);
+		if (FMath::FRand() < 0.12f)
+		{
+			FAOEFxBurst Smoke;
+			Smoke.Kind = EAOEFxKind::Smoke;
+			Smoke.Count = 1;
+			Smoke.Speed = 25.f;
+			Smoke.Rise = 60.f;
+			Smoke.SizeStart = 16.f;
+			Smoke.SizeEnd = 60.f;
+			Smoke.Life = 1.5f;
+			Smoke.Colour = FLinearColor(0.030f, 0.027f, 0.025f, 0.28f);
+			Fx->Burst(GetActorLocation() + FVector(0.0, 0.0, 50.0), Smoke);
+		}
 	}
+	if (BurnTick > 0.f)
+	{
+		return;
+	}
+	BurnTick = 0.25f;
 	if (IsAlive())
 	{
 		FAOEHit Sting;

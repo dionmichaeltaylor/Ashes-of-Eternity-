@@ -120,6 +120,7 @@ private:
 	float Boredom = 0.f;
 	float Burning = 0.f;
 	float BurnTick = 0.f;
+	float FlameTick = 0.f;
 	float SinceHurt = 100.f;
 	/** Cannot be knocked off balance again until this runs out, so nothing can be held still for ever. */
 	float Steady = 0.f;

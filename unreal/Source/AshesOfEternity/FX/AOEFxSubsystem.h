@@ -10,7 +10,7 @@ class UPointLightComponent;
 UENUM(BlueprintType)
 enum class EAOEFxKind : uint8
 {
-	/** A lick of fire that curls upwards. Filmed from a simulation of hot gas (Tools/Art/fx/fire.c). */
+	/** A tongue of fire. The size is its length, and it stands on the point it is given. Filmed from a simulation of hot gas (Tools/Art/fx/fire.c). */
 	Flame,
 	/** A hot point that stretches along its flight. */
 	Ember,
@@ -71,6 +71,10 @@ struct FAOEFxBurst
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
 	float Swirl = 0.f;
 
+	/** Flames only: the tip streams out behind instead of leaning the way it is carried. For fire on something that is moving fast. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
+	bool bTrailing = false;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
 	FLinearColor Colour = FLinearColor(1.f, 0.55f, 0.2f);
 };
@@ -119,6 +123,7 @@ private:
 		float Swirl = 0.f;
 		float Seed = 0.f;
 		float Roll = 0.f;
+		bool bTrailing = false;
 	};
 
 	struct FFlash

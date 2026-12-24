@@ -140,6 +140,7 @@ void UAOEFxSubsystem::Burst(const FVector& Location, const FAOEFxBurst& Burst)
 		Particle.Swirl = Burst.Swirl;
 		Particle.Seed = Random.FRand();
 		Particle.Roll = Random.FRandRange(0.f, UE_TWO_PI);
+		Particle.bTrailing = Burst.bTrailing;
 	}
 }
 
@@ -293,9 +294,12 @@ void UAOEFxSubsystem::Draw(int32 Kind, const FVector& Eye, const FVector& EyeUp)
 		}
 		case EAOEFxKind::Flame:
 		{
-			// Its tip leans the way it is carried.
-			const FVector Up = EyeUp + Particle.Velocity * 0.006;
-			Long = FVector::CrossProduct(Out, Up).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector).RotateAngleAxisRad((Particle.Seed - 0.5f) * 0.9f, Out);
+			// Its tip leans the way it is carried, or streams out behind.
+			const FVector Up = Particle.bTrailing ? EyeUp * 0.15 - Particle.Way : EyeUp + Particle.Velocity * 0.006;
+			Long = FVector::CrossProduct(Out, Up).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector).RotateAngleAxisRad((Particle.Seed - 0.5f) * (Particle.bTrailing ? 0.3f : 0.8f), Out);
+			// The picture has its root near the bottom edge. The root is what belongs at this point.
+			Place += FVector::CrossProduct(Long, Out).GetSafeNormal() * Size * 0.36;
+			Scale.X *= 1.35;
 			Scale.X *= FMath::Frac(Particle.Seed * 7.f) > 0.5f ? -1.0 : 1.0;
 			break;
 		}
