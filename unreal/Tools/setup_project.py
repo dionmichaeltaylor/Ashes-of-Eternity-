@@ -118,7 +118,7 @@ def assign(mesh, materials):
         label = str(slot.get_editor_property("imported_material_slot_name")) or str(slot.get_editor_property("material_slot_name"))
         found = next((materials[key] for key in sorted(materials, key=len, reverse=True) if label.lower().startswith(key.lower())), None)
         if not found:
-            note("no material for slot %s of %s" % (label, mesh.get_name()))
+            note("no material for slot %s of %s" % (label[:40], mesh.get_name()))
             continue
         if skeletal:
             slot.set_editor_property("material_interface", found)
@@ -499,12 +499,12 @@ def build_map(layout, meshes, sky):
     def colour(r, g, b):
         return unreal.LinearColor(r, g, b, 1).to_rgbe() if False else unreal.Color(int(b * 255), int(g * 255), int(r * 255), 255)
 
-    light(unreal.DirectionalLight, (0, 0, 3000), (0, -11, 152), "Last sun", intensity=7.0, light_color=colour(1.0, 0.56, 0.36), dynamic_shadow_distance_movable_light=6500.0, dynamic_shadow_cascades=3, light_source_angle=1.2)
+    light(unreal.DirectionalLight, (0, 0, 3000), (0, -11, 152), "Last sun", intensity=9.0, light_color=colour(1.0, 0.56, 0.36), dynamic_shadow_distance_movable_light=6500.0, dynamic_shadow_cascades=3, light_source_angle=1.2)
     dome = model(EAL.load_asset("/Engine/BasicShapes/Sphere"), size=(900, 900, 900), label="Sky", folder="Light", solid=False, shadow=False)
     dome.static_mesh_component.set_material(0, sky)
-    light(unreal.SkyLight, (0, 0, 800), (0, 0, 0), "Sky light", intensity=1.0, real_time_capture=False, light_color=colour(0.80, 0.82, 1.0), lower_hemisphere_is_black=False)
+    light(unreal.SkyLight, (0, 0, 800), (0, 0, 0), "Sky light", intensity=2.6, real_time_capture=False, sky_distance_threshold=15000.0, light_color=colour(0.80, 0.82, 1.0), lower_hemisphere_is_black=False)
     fog = put(unreal.ExponentialHeightFog, (0, 0, -60), label="Cold fog", folder="Light").get_component_by_class(unreal.ExponentialHeightFogComponent)
-    for key, value in dict(fog_density=0.05, fog_height_falloff=0.11, start_distance=250.0, fog_max_opacity=0.94, fog_inscattering_luminance=unreal.LinearColor(0.085, 0.070, 0.085, 1), directional_inscattering_luminance=unreal.LinearColor(0.50, 0.17, 0.07, 1), directional_inscattering_exponent=7.0).items():
+    for key, value in dict(fog_density=0.05, fog_height_falloff=0.11, start_distance=250.0, fog_max_opacity=0.94, fog_inscattering_luminance=unreal.LinearColor(0.14, 0.13, 0.17, 1), directional_inscattering_luminance=unreal.LinearColor(0.50, 0.17, 0.07, 1), directional_inscattering_exponent=7.0).items():
         try:
             fog.set_editor_property(key, value)
         except Exception as error:
@@ -519,7 +519,7 @@ def build_map(layout, meshes, sky):
     volume = put(unreal.PostProcessVolume, label="Look", folder="Light")
     volume.set_editor_property("unbound", True)
     look = volume.get_editor_property("settings")
-    for key, value in dict(auto_exposure_min_brightness=0.6, auto_exposure_max_brightness=2.6, auto_exposure_bias=-0.35, bloom_intensity=0.75, vignette_intensity=0.55, film_grain_intensity=0.18, ambient_occlusion_intensity=0.75, ambient_occlusion_radius=90.0,
+    for key, value in dict(auto_exposure_min_brightness=0.2, auto_exposure_max_brightness=2.2, auto_exposure_bias=0.35, bloom_intensity=0.75, vignette_intensity=0.55, film_grain_intensity=0.18, ambient_occlusion_intensity=0.75, ambient_occlusion_radius=90.0,
                            color_saturation=unreal.Vector4(0.86, 0.86, 0.90, 1.0), color_contrast=unreal.Vector4(1.10, 1.10, 1.10, 1.0), motion_blur_amount=0.0).items():
         try:
             look.set_editor_property("override_" + key, True)

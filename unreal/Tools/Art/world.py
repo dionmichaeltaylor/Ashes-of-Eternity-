@@ -14,7 +14,7 @@ def husk(src='HuskMan', name='SK_Husk'):
     ob.name = name; centimetres(arm, ob); fbx([arm, ob], d+name+'.fbx'); print(name, len(ob.data.polygons), 'triangles', [round(x) for x in ob.dimensions])
 def greyhaven():
     out = SA+'World/Greyhaven/'; os.makedirs(out+'Textures', exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=ART+'greyhaven.glb'); obs = sorted([o for o in bpy.data.objects if o.type == 'MESH'], key=lambda o: o.name)
-    for m in bpy.data.materials: m.name = 'M_GH_'+m.name.split('.')[0].title()
+    for m in list(bpy.data.materials): m.name = 'M_GH_'+m.name.split('.')[0].title()
     J = json.load(open(ART+'greyhaven.json')); H = np.fromfile(ART+'greyhaven.bin', np.float32).reshape(J['height'][4], J['height'][3])
     def ground(x, z): u = np.clip((x-J['height'][0])/J['height'][2], 0, J['height'][3]-1.01); v = np.clip((z-J['height'][1])/J['height'][2], 0, J['height'][4]-1.01); i, j = int(u), int(v); a, b = u-i, v-j; return float((H[j, i]*(1-a)+H[j, i+1]*a)*(1-b)+(H[j+1, i]*(1-a)+H[j+1, i+1]*a)*b)
     def solid(x, z, r=0.):
