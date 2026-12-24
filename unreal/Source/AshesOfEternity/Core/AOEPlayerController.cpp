@@ -84,8 +84,8 @@ void AAOEPlayerController::DismissTitle()
 
 UAOEProgressionComponent* AAOEPlayerController::GetProgression() const
 {
-	const AAOECharacter* Player = Cast<AAOECharacter>(GetPawn());
-	return Player ? Player->GetProgression() : nullptr;
+	const AAOECharacter* Knight = Cast<AAOECharacter>(GetPawn());
+	return Knight ? Knight->GetProgression() : nullptr;
 }
 
 void AAOEPlayerController::ToggleMenu()
