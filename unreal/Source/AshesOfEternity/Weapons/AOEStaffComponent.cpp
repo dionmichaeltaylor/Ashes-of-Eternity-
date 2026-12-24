@@ -12,6 +12,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "FX/AOEFxSubsystem.h"
+#include "FX/AOESpellVFX.h"
 #include "Magic/AOEFireProjectile.h"
 #include "Magic/AOESpellDefinition.h"
 #include "UObject/ConstructorHelpers.h"
@@ -187,34 +188,7 @@ void UAOEStaffComponent::Release()
 	{
 		Void->Surge(1.2f + 5.f * Loaded);
 	}
-	if (UAOEFxSubsystem* Fx = UAOEFxSubsystem::Get(this))
-	{
-		// The fire lets go of the staff: a tongue forwards, sparks round it, light on everything near.
-		FAOEFxBurst Tongue;
-		Tongue.Kind = EAOEFxKind::Flame;
-		Tongue.Count = 7 + FMath::RoundToInt(10.f * Loaded);
-		Tongue.Direction = Direction;
-		Tongue.ConeDegrees = 22.f;
-		Tongue.Speed = 480.f;
-		Tongue.Drag = 5.f;
-		Tongue.SizeStart = 26.f;
-		Tongue.SizeEnd = 62.f + 70.f * Loaded;
-		Tongue.Life = 0.36f;
-		Fx->Burst(Tip, Tongue);
-		FAOEFxBurst Sparks;
-		Sparks.Count = 18 + FMath::RoundToInt(40.f * Loaded);
-		Sparks.Direction = Direction;
-		Sparks.ConeDegrees = 38.f;
-		Sparks.Speed = 850.f;
-		Sparks.Drag = 2.4f;
-		Sparks.Rise = -260.f;
-		Sparks.SizeStart = 3.2f;
-		Sparks.SizeEnd = 0.8f;
-		Sparks.Life = 0.55f;
-		Sparks.Swirl = 500.f;
-		Fx->Burst(Tip, Sparks);
-		Fx->Flash(Tip, Spell->Colour, 22.f + 60.f * Loaded, 900.f, 0.28f + 0.2f * Loaded);
-	}
+	FAOESpellVFX::FireCast(this, Tip, Direction, Loaded);
 	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
 	{
 		Audio->PlayAt(this, TEXT("fire"), Tip, 0.8f, 1.f - 0.25f * Loaded);
