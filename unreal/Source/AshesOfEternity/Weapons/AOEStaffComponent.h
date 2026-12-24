@@ -1,0 +1,107 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "Weapons/AOEStaffMoves.h"
+#include "AOEStaffComponent.generated.h"
+
+class UAOEAnimInstance;
+class UAOESpellDefinition;
+class UAOEVoidCoreComponent;
+class UPointLightComponent;
+class USkeletalMeshComponent;
+class UStaticMeshComponent;
+
+/** Asks the owner where a spell should go. Returns a point in the world. */
+DECLARE_DELEGATE_RetVal(FVector, FAOEAimSignature);
+/** Tries to spend mana. A negative cost gives it back. Returns false when there is not enough. */
+DECLARE_DELEGATE_RetVal_OneParam(bool, FAOESpendManaSignature, float);
+
+/**
+ * The staff: where it is, whose hands are on it, and what leaves it.
+ *
+ * It moves along a written path, the hands are placed on it, and the body turns with it. Fire is
+ * drawn in along the way and leaves at the exact moment the movement lands.
+ */
+UCLASS(ClassGroup = (AOE), meta = (BlueprintSpawnableComponent))
+class ASHESOFETERNITY_API UAOEStaffComponent : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UAOEStaffComponent();
+
+	void Initialise(USkeletalMeshComponent* InBody, UAOEVoidCoreComponent* InVoid);
+
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
+	/** Hold to keep attacking. */
+	void SetAttacking(bool bInAttacking) { bAttacking = bInAttacking; }
+	void BeginCharge();
+	void ReleaseCharge();
+	/** Drops whatever was being cast, as when he is knocked down or dodges. */
+	void Interrupt();
+
+	bool IsCasting() const { return Move != nullptr; }
+	bool IsCharging() const { return bCharging; }
+	float GetCharge() const { return Charge; }
+	/** True while he should face where he is aiming. */
+	bool WantsToFace() const { return FaceTime > 0.f; }
+
+	FVector GetTip() const;
+	UAOESpellDefinition* GetSpell() const { return Spell; }
+	void SetSpell(UAOESpellDefinition* InSpell) { Spell = InSpell; }
+
+	/** Shown and hidden together with the body in first person. */
+	UStaticMeshComponent* GetStaffMesh() const { return Staff; }
+
+	FAOEAimSignature OnAim;
+	FAOESpendManaSignature OnSpendMana;
+	/** Multiplies every spell's damage. The owner fills it in from level and perks. */
+	float Power = 1.f;
+	float BurstBonus = 0.f;
+
+protected:
+	virtual void OnUnregister() override;
+
+	/** Empty uses Ember Bolt. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Staff")
+	TObjectPtr<UAOESpellDefinition> Spell;
+
+private:
+	void StartMove(FName Name, float InPace);
+	void Release();
+	void UpdateStaff(float DeltaTime);
+	void UpdateFire(float DeltaTime);
+
+	UPROPERTY(Transient)
+	TObjectPtr<USkeletalMeshComponent> Body;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAOEVoidCoreComponent> Void;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> Staff;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UPointLightComponent> Glow;
+
+	const FAOEStaffMove* Move = nullptr;
+	FAOEStaffKey Now;
+	FAOEStaffKey From;
+	FVector LastTip = FVector::ZeroVector;
+	float MoveTime = 0.f;
+	float Pace = 1.f;
+	float Blend = 1.f;
+	float Wait = 0.f;
+	float FaceTime = 0.f;
+	float Charge = 0.f;
+	/** Charge carried by the spell about to leave. */
+	float Loaded = 0.f;
+	float Life = 0.f;
+	float FireDebt = 0.f;
+	int32 Combo = 0;
+	bool bAttacking = false;
+	bool bCharging = false;
+	bool bReleased = true;
+};

@@ -1,0 +1,123 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "AbilitySystemInterface.h"
+#include "Combat/AOEDamageable.h"
+#include "Combat/Gore/AOEGoreProfile.h"
+#include "GameFramework/Character.h"
+#include "AOEEnemy.generated.h"
+
+class UAOEAnimInstance;
+class UAOEAttributeSet;
+class UAOEDismembermentComponent;
+class UAOEEnemyDefinition;
+
+UENUM(BlueprintType)
+enum class EAOEEnemyState : uint8
+{
+	/** Has not noticed anyone. Stands, looks about, wanders a little. */
+	Idle,
+	/** Coming for the player, or circling while others take their turn. */
+	Chase,
+	/** Raising a blow. This is the warning. */
+	WindUp,
+	/** The blow itself, and being open after it. */
+	Strike,
+	/** Knocked off balance. */
+	Stagger,
+	Dead
+};
+
+/**
+ * The foundation every enemy stands on: it notices, approaches, waits its turn, attacks with a
+ * warning, takes hits, loses its balance and dies. What it looks like and how it fights is all in its
+ * definition, so a new enemy needs no new code until it does something none of these can.
+ */
+UCLASS()
+class ASHESOFETERNITY_API AAOEEnemy : public ACharacter, public IAbilitySystemInterface, public IAOEDamageable
+{
+	GENERATED_BODY()
+
+public:
+	AAOEEnemy();
+
+	virtual void Tick(float DeltaTime) override;
+	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
+
+	virtual void ReceiveHit(const FAOEHit& Hit) override;
+	virtual bool IsAlive() const override { return State != EAOEEnemyState::Dead; }
+	virtual FVector GetAimPoint() const override;
+
+	/** Notices the player at once, and tells the others nearby. */
+	UFUNCTION(BlueprintCallable, Category = "Enemy")
+	void Alert(APawn* Who);
+
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	EAOEEnemyState GetState() const { return State; }
+
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	float GetHealthShare() const;
+
+	/** Seconds since it was last hurt. The health bar uses this. */
+	float GetTimeSinceHurt() const { return SinceHurt; }
+	const UAOEEnemyDefinition* GetDefinition() const { return Definition; }
+
+	/** Empty makes a Husk. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy")
+	TObjectPtr<UAOEEnemyDefinition> Definition;
+
+protected:
+	virtual void BeginPlay() override;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Enemy")
+	TObjectPtr<UAbilitySystemComponent> AbilitySystem;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Enemy")
+	TObjectPtr<UAOEDismembermentComponent> Dismemberment;
+
+	UPROPERTY()
+	TObjectPtr<UAOEAttributeSet> Attributes;
+
+private:
+	void Enter(EAOEEnemyState NewState);
+	void TickIdle(float DeltaTime);
+	void TickChase(float DeltaTime);
+	void TickWindUp(float DeltaTime);
+	void TickStrike(float DeltaTime);
+	void TickBurning(float DeltaTime);
+
+	bool CanSee(const APawn* Who) const;
+	/** Only a few may strike at once. The rest go round, looking for an opening. */
+	bool IsMyTurn() const;
+	void ChooseAttack(float Distance);
+	void Land();
+	void TurnTowards(const FVector& Point, float DegreesPerSecond, float DeltaTime);
+	void Walk(const FVector& Direction, float Speed);
+	void Die(const FAOEHit& Hit);
+	UAOEAnimInstance* GetAnimation() const;
+
+	UFUNCTION()
+	void HandleLimbLost(FName Limb, EAOELimbFate Fate, bool bFatal);
+
+	UPROPERTY(Transient)
+	TWeakObjectPtr<APawn> Target;
+
+	FVector Home = FVector::ZeroVector;
+	FVector WanderPoint = FVector::ZeroVector;
+	FVector LastLocation = FVector::ZeroVector;
+	EAOEEnemyState State = EAOEEnemyState::Idle;
+	int32 AttackIndex = INDEX_NONE;
+	float StateTime = 0.f;
+	float Cooldown = 0.f;
+	float Boredom = 0.f;
+	float Burning = 0.f;
+	float BurnTick = 0.f;
+	float SinceHurt = 100.f;
+	/** Cannot be knocked off balance again until this runs out, so nothing can be held still for ever. */
+	float Steady = 0.f;
+	float Stuck = 0.f;
+	float GoRound = 0.f;
+	float Side = 1.f;
+	float FlashLeft = 0.f;
+	bool bLanded = false;
+};

@@ -1,0 +1,50 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Progression/AOEProgressionTypes.h"
+
+class UAOEProgressionComponent;
+
+/**
+ * What the character screen shows and which row is selected. It knows nothing about drawing,
+ * so the placeholder canvas version can be swapped for UMG without touching the logic.
+ */
+class FAOECharacterMenu
+{
+public:
+	struct FRow
+	{
+		FText Title;
+		FText Value;
+		FText Detail;
+		FText Status;
+		FName Id;
+		bool bAvailable = false;
+		bool bOwned = false;
+	};
+
+	void Toggle(const UAOEProgressionComponent& Progression);
+	bool IsOpen() const { return bOpen; }
+
+	void MovePage(int32 Step);
+	void MoveRow(int32 Step, const UAOEProgressionComponent& Progression);
+
+	/** Picks a class, spends an attribute point or buys a perk, depending on the page. */
+	bool Confirm(UAOEProgressionComponent& Progression);
+
+	FText GetPageTitle(const UAOEProgressionComponent& Progression) const;
+	TArray<FRow> BuildRows(const UAOEProgressionComponent& Progression) const;
+	int32 GetSelectedRow() const { return SelectedRow; }
+
+private:
+	/** Class and attributes, then one page per skill, then combined perks. */
+	static constexpr int32 ClassPage = 0;
+	static constexpr int32 AttributePage = 1;
+	static constexpr int32 FirstSkillPage = 2;
+	static constexpr int32 CombinedPage = FirstSkillPage + static_cast<int32>(EAOESkill::Count);
+	static constexpr int32 PageCount = CombinedPage + 1;
+
+	bool bOpen = false;
+	int32 Page = ClassPage;
+	int32 SelectedRow = 0;
+};

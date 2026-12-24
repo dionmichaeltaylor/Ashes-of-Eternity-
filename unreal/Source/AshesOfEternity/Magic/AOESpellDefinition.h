@@ -1,0 +1,84 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DataAsset.h"
+#include "Progression/AOEProgressionTypes.h"
+#include "AOESpellDefinition.generated.h"
+
+/** How a spell reaches its target. Each new way of casting is one more value and one more actor. */
+UENUM(BlueprintType)
+enum class EAOESpellDelivery : uint8
+{
+	/** Flies until it meets something. */
+	Projectile
+};
+
+/**
+ * One spell, as data. The staff reads this and nothing else, so a new spell in a delivery that
+ * already exists needs no code.
+ */
+UCLASS(BlueprintType)
+class ASHESOFETERNITY_API UAOESpellDefinition : public UPrimaryDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	/** The first Fire attack, built in code so the game runs before any asset exists. */
+	static UAOESpellDefinition* CreateEmberBolt(UObject* Outer);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell")
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell")
+	EAOESkill School = EAOESkill::Pyromancy;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell")
+	EAOESpellDelivery Delivery = EAOESpellDelivery::Projectile;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0"))
+	float ManaCost = 0.f;
+
+	/** Mana given back when a plain attack leaves the staff. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0"))
+	float ManaReturn = 0.f;
+
+	/** Extra mana spent on a full charge. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0"))
+	float ChargeCost = 25.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0"))
+	float Damage = 20.f;
+
+	/** What a full charge multiplies the damage by. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "1"))
+	float ChargeDamage = 3.2f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0", Units = "cm"))
+	float BlastRadius = 110.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0", Units = "cm/s"))
+	float Speed = 1700.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0", Units = "s"))
+	float Lifetime = 1.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0", Units = "s"))
+	float BurnSeconds = 2.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0", Units = "cm/s"))
+	float Push = 260.f;
+
+	/** Staff movements, taken in turn. Names are in AOEStaffMoves.cpp. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Staff")
+	TArray<FName> Moves;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Staff")
+	FName ChargedMove = TEXT("CastDown");
+
+	/** How quickly this school casts. 1 is the speed each movement was written at. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Staff", meta = (ClampMin = "0.2"))
+	float Pace = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
+	FLinearColor Colour = FLinearColor(1.f, 0.40f, 0.11f);
+};

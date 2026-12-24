@@ -1,0 +1,148 @@
+#include "Core/AOEPlayerController.h"
+
+#include "Audio/AOEAudioSubsystem.h"
+#include "Characters/AOECharacter.h"
+#include "Core/AOEInputConfig.h"
+#include "Core/AshesOfEternity.h"
+#include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "InputAction.h"
+#include "InputMappingContext.h"
+#include "Progression/AOEProgressionComponent.h"
+#include "SaveSystem/AOESaveSubsystem.h"
+#include "UI/AOEHUD.h"
+
+UAOEInputConfig* AAOEPlayerController::GetInputConfig()
+{
+	if (!InputConfig)
+	{
+		InputConfig = UAOEInputConfig::CreateDefault(this);
+	}
+	return InputConfig;
+}
+
+void AAOEPlayerController::SetupInputComponent()
+{
+	Super::SetupInputComponent();
+
+	const UAOEInputConfig* Config = GetInputConfig();
+	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
+	{
+		Subsystem->AddMappingContext(Config->MappingContext, 0);
+	}
+
+	UEnhancedInputComponent* Input = Cast<UEnhancedInputComponent>(InputComponent);
+	if (!Input)
+	{
+		UE_LOG(LogAOE, Error, TEXT("Enhanced Input is not the default input component. Check Config/DefaultInput.ini."));
+		return;
+	}
+	// Through the plain input component: "any key at all" is not a game action, so Enhanced Input has no word for it.
+	InputComponent->BindKey(EKeys::AnyKey, IE_Released, this, &AAOEPlayerController::DismissTitle);
+	Input->BindAction(Config->QuickSave, ETriggerEvent::Started, this, &AAOEPlayerController::QuickSave);
+	Input->BindAction(Config->QuickLoad, ETriggerEvent::Started, this, &AAOEPlayerController::QuickLoad);
+	Input->BindAction(Config->Menu, ETriggerEvent::Started, this, &AAOEPlayerController::ToggleMenu);
+	Input->BindAction(Config->MenuLeft, ETriggerEvent::Started, this, &AAOEPlayerController::MenuLeft);
+	Input->BindAction(Config->MenuRight, ETriggerEvent::Started, this, &AAOEPlayerController::MenuRight);
+	Input->BindAction(Config->MenuUp, ETriggerEvent::Started, this, &AAOEPlayerController::MenuUp);
+	Input->BindAction(Config->MenuDown, ETriggerEvent::Started, this, &AAOEPlayerController::MenuDown);
+	Input->BindAction(Config->MenuConfirm, ETriggerEvent::Started, this, &AAOEPlayerController::MenuConfirm);
+}
+
+void AAOEPlayerController::ShowTitle(FName MusicAfterwards)
+{
+	AfterTitle = MusicAfterwards;
+	if (AAOEHUD* HUD = GetHUD<AAOEHUD>())
+	{
+		HUD->SetTitleShown(true);
+		SetIgnoreMoveInput(true);
+		SetIgnoreLookInput(true);
+	}
+	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
+	{
+		Audio->PlayMusic(this, TEXT("menu"), 1.5f);
+	}
+}
+
+void AAOEPlayerController::DismissTitle()
+{
+	AAOEHUD* HUD = GetHUD<AAOEHUD>();
+	if (!HUD || !HUD->IsTitleShown())
+	{
+		return;
+	}
+	HUD->SetTitleShown(false);
+	SetIgnoreMoveInput(false);
+	SetIgnoreLookInput(false);
+	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
+	{
+		Audio->PlayMusic(this, AfterTitle, 4.f);
+	}
+}
+
+UAOEProgressionComponent* AAOEPlayerController::GetProgression() const
+{
+	const AAOECharacter* Player = Cast<AAOECharacter>(GetPawn());
+	return Player ? Player->GetProgression() : nullptr;
+}
+
+void AAOEPlayerController::ToggleMenu()
+{
+	AAOEHUD* HUD = GetHUD<AAOEHUD>();
+	const UAOEProgressionComponent* Progression = GetProgression();
+	if (!HUD || !Progression)
+	{
+		return;
+	}
+	HUD->GetMenu().Toggle(*Progression);
+	// The world freezes while choosing, so reading a perk is never punished.
+	SetPause(HUD->GetMenu().IsOpen());
+}
+
+void AAOEPlayerController::MoveMenu(int32 PageStep, int32 RowStep)
+{
+	AAOEHUD* HUD = GetHUD<AAOEHUD>();
+	const UAOEProgressionComponent* Progression = GetProgression();
+	if (!HUD || !Progression || !HUD->GetMenu().IsOpen())
+	{
+		return;
+	}
+	if (PageStep != 0)
+	{
+		HUD->GetMenu().MovePage(PageStep);
+	}
+	if (RowStep != 0)
+	{
+		HUD->GetMenu().MoveRow(RowStep, *Progression);
+	}
+}
+
+void AAOEPlayerController::MenuConfirm()
+{
+	AAOEHUD* HUD = GetHUD<AAOEHUD>();
+	UAOEProgressionComponent* Progression = GetProgression();
+	if (HUD && Progression && HUD->GetMenu().IsOpen())
+	{
+		HUD->GetMenu().Confirm(*Progression);
+	}
+}
+
+void AAOEPlayerController::QuickSave()
+{
+	const bool bSaved = GetGameInstance()->GetSubsystem<UAOESaveSubsystem>()->SaveToSlot(UAOESaveSubsystem::QuickSaveSlot);
+	if (AAOEHUD* HUD = GetHUD<AAOEHUD>())
+	{
+		HUD->ShowMessage(bSaved ? TEXT("Game saved") : TEXT("Save failed - see the Output Log"));
+	}
+}
+
+void AAOEPlayerController::QuickLoad()
+{
+	const bool bLoaded = GetGameInstance()->GetSubsystem<UAOESaveSubsystem>()->LoadFromSlot(UAOESaveSubsystem::QuickSaveSlot);
+	if (AAOEHUD* HUD = GetHUD<AAOEHUD>())
+	{
+		HUD->ShowMessage(bLoaded ? TEXT("Game loaded") : TEXT("Could not load - see the Output Log"));
+	}
+}

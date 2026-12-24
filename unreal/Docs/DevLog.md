@@ -1,0 +1,79 @@
+# Development log
+
+## 22 December 2026: Phase 0 and Phase 1 foundation
+
+**Written, not yet compiled or run**
+
+| System | State |
+|---|---|
+| Project, build and config files | Written. Lumen, Nanite, virtual shadow maps and ray tracing are off |
+| First and third person with smooth switching | Written, with stair smoothing |
+| Walk, run, sprint, jump | Written. Sprint does not use stamina yet |
+| Keyboard, mouse and gamepad input | Written |
+| Interaction | Written |
+| Gameplay Ability System base | Health, mana and stamina only |
+| World state with unique object IDs | Written |
+| Save and load | Written. Same map only |
+| Corruption system | Written ahead of schedule, because enemy art depends on it |
+| Benchmark commands | Written |
+
+**Phase 1 still to do:** the animation framework. The player is a cylinder until there is a character mesh and animation set.
+
+**Decisions**
+
+- Unreal 5.9 instead of 5.8, because 5.9 is the version the code was checked against. To use 5.8, change `EngineAssociation` in the `.uproject`.
+- One camera on a spring arm, instead of two cameras.
+- The world state stores only what has changed.
+- Quick save is F6 and quick load is F7. F5 and F9 are engine debug keys.
+- Mutations blend in over time and never pop.
+
+**Checks**
+
+- Every `#include` resolves in the 5.9 source.
+- Engine functions were compared by hand with their 5.9 declarations.
+- Build result: none yet.
+- Performance result: none yet. 1080p at 60 FPS is unproven.
+
+**Known limits**
+
+- Loading a save made on another map is refused, with a message in the log.
+- All shapes are engine placeholders.
+- Quick save writes to disk on the game thread. Fine at this size; it must become asynchronous before regions grow, or saving will hitch.
+
+**Next**
+
+1. First compile on the development PC, then the README test table.
+2. Baseline benchmark.
+3. Character mesh, locomotion animation and foot IK, to finish Phase 1.
+4. Phase 2: sword combat.
+
+## 22 December 2026, evening: World, gore and progression
+
+**Written, not yet compiled or run**
+
+| System | State |
+|---|---|
+| Limb cutting and bursting, blood, chunks, gore setting | Written. Works on placeholder bodies and by bone name on real ones |
+| Levels, attributes, eleven skills, ten classes, 119 perks | Written |
+| Character screen | Placeholder, keyboard and gamepad |
+| Save format version 2 | Written. Version 1 saves load as level 1 |
+
+**What perks do today:** those that change health, mana, stamina, running speed and experience gain have an effect. The rest are saved and counted, but need combat and spells before they do anything.
+
+**Made:** terrain for Eryndor, the Forsaken Valley and Aetherdeep; 13 gore meshes; six blood splashes; a script that places markers and water.
+
+**Checks:** heightmaps are 16-bit with no clipped values, and ground masks add up to exactly 255 everywhere. Every perk's requirements exist, with no loops. Includes and braces pass. No build, no import into Unreal and no performance result yet.
+
+**Next:** the first compile comes before any further system. Then sword combat, which gives limb damage and most sword perks something to act on.
+
+**Added later the same evening:** the Sorcerer class, the Sorcery tree (ten perks) and the spell list with six cataclysms. The class and perks are data in `AOEProgressionTable.inl`. The spells are design only: there is no casting code yet.
+
+## 23 December 2026: handoff package
+
+Added an illustrated breakdown, instructions for other AI tools (`AGENTS.md`), and a one-file offline build of the browser demo. The offline demo was opened with the network off: it loaded, started wave 1 and cast a spell with no errors. No Unreal code changed, and it still has not been compiled.
+
+## 23 December 2026, afternoon: top-down prototype
+
+Direction from the user: top-down, Diablo-like, still open world, iPad M2 as the target, procedurally generated dungeons, large mobs, detailed skill trees, gear with unique perks, everything over the top. Four trees: blood, fire, void, earth.
+
+Built as a browser prototype: 640 x 640 m valley, three dungeon themes generated from a seed, 17 spells, 86 skills, 27 relics, the Herd as a boss, saving. Checked in Chromium with simulated touches, a simulated controller and a bot that played from level 1. Not run on a real iPad, so its frame rate there is unknown.
