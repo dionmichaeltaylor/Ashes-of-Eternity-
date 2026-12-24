@@ -8,6 +8,8 @@ Read this first in a new session. Last updated 24 December 2026.
 - Never overwrite, reset or commit to `chatgpt/greyhaven-chapel-design`.
 - Realistic gothic, never cartoony. Its own identity; do not copy Diablo. No concept art shown as gameplay.
 - Do not say something works unless it was built and run. The repository is public: the story outline stays out of it unless the owner asks.
+- For testing the player looks like the knight in the latest menu. In the finished game they start in basic rags, so armour must become swappable.
+- Push to GitHub at every step and keep `Docs/REVIEW.md` current: the owner has it reviewed elsewhere.
 
 ## State
 | Part | State |
