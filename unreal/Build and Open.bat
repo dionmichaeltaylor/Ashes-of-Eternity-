@@ -9,10 +9,10 @@ if not defined UE if exist "%USERPROFILE%\Epic Games\UE_5.9\Engine\Build\BatchFi
 if not defined UE set "UE=C:\Program Files\Epic Games\UE_5.9"
 if not exist "%UE%\Engine\Build\BatchFiles\Build.bat" goto noengine
 
-if exist "%~dp0_unpack\code.zip" (
-  echo Unpacking the game files...
-  for %%Z in ("%~dp0_unpack\*.zip") do tar -xf "%%Z" -C "%~dp0." || goto nounpack
-  ren "%~dp0_unpack" "_unpacked_can_be_deleted"
+for %%Z in ("%~dp0_unpack\*.zip") do (
+  echo Unpacking %%~nxZ
+  tar -xf "%%Z" -C "%~dp0." || goto nounpack
+  ren "%%Z" "%%~nxZ.done"
 )
 del "%~dp0BuildResult.txt" 2>nul
 set "HERE=%~dp0"
@@ -24,15 +24,19 @@ call "%UE%\Engine\Build\BatchFiles\Build.bat" AshesOfEternityEditor Win64 Develo
 if errorlevel 1 goto failed
 echo BUILD SUCCEEDED > "%~dp0BuildResult.txt"
 
-if not exist "%~dp0Tools\setup_project.py" goto opengame
+if not exist "%~dp0Tools\run_setup.txt" goto opengame
 echo.
 echo Step 2 of 3: importing the art. Unreal opens by itself, works, and closes again. Do not click in it.
 start "" /wait "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0AshesOfEternity.uproject" -ExecutePythonScript="%HERE%Tools/setup_project.py" -nosplash -unattended -log -abslog="%~dp0SetupLog.txt"
 
+del "%~dp0Tools\run_setup.txt"
+
 :opengame
 echo.
 echo Step 3 of 3: starting the game.
-start "" "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0AshesOfEternity.uproject" -game -windowed -ResX=1600 -ResY=900 -abslog="%~dp0GameLog.txt"
+set "MAP="
+if exist "%~dp0Content\Maps\Greyhaven.umap" set "MAP=/Game/Maps/Greyhaven"
+start "" "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0AshesOfEternity.uproject" %MAP% -game -windowed -ResX=1600 -ResY=900 -abslog="%~dp0GameLog.txt"
 exit /b 0
 
 :failed
