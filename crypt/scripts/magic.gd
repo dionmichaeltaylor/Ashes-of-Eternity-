@@ -202,6 +202,15 @@ func basic(P: Player, a: Vector3, combo: String) -> void:
 	if P.dead:
 		return
 	var at := P.tip()
+	var by := near(P.position, 1.0) # someone right on top of him: it goes into them, wherever they have got to
+	if not by.is_empty():
+		by.sort_custom(func(x, y): return x.position.distance_squared_to(P.position) < y.position.distance_squared_to(P.position))
+		var d: Vector3 = by[0].position - P.position
+		d.y = 0
+		if d.length() > 0.05:
+			a = d.normalized()
+			at = P.position + a * 0.45 + Vector3(0, 1.25, 0)
+			P.turn_to(a, 0.25)
 	var fan := combo in ["sweep", "pour", "rake"]
 	g.sfx.play(VOICE[P.el], at, -5.0, 1.0)
 	var c: Color = TINT[P.el]

@@ -422,8 +422,8 @@ func crowd(e: Enemy) -> void:
 	var pq := px * px + pz * pz
 	if pq < pm * pm and pq > 0.0001 and player.dash <= 0:
 		var pl := sqrt(pq)
-		e.position.x += px / pl * (pm - pl) * 0.4
-		e.position.z += pz / pl * (pm - pl) * 0.4
+		e.position.x += px / pl * (pm - pl)
+		e.position.z += pz / pl * (pm - pl)
 	for o in enemies:
 		if o == e or not o.alive or o.state == "air" or o.state == "rise":
 			continue
