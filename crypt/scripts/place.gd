@@ -1,8 +1,8 @@
 class_name Place extends Node3D
 ## One outdoor area: its land, its light, what grows on it, and what stands in the way.
 const LOOKS := {
-	greyhaven = {sun = Color(1.0, 0.66, 0.42), sun_e = 1.0, fire_a = Vector3(3.6, 1.75, 0.60), fire_b = Vector3(1.5, 0.52, 0.13), blaze = -9.0, sky = "sky_dusk.webp", cloud = Vector3(0.95, 0.42, 0.40), day = Vector3(1.0, 0.62, 0.36), shade = Vector3(0.20, 0.17, 0.24), fog = Color(0.42, 0.22, 0.20), fog_d = 0.0035, grass = Vector3(1.15, 1.02, 0.80), mud = Vector3(0.92, 0.80, 0.70), leaf = [0.05, 0.55], gale = 0.8, expose = 1.55, back = Color(0.10, 0.05, 0.06), forest = 0.0},
-	chapel = {sun = Color(0.62, 0.74, 1.0), sun_e = 0.95, fire_a = Vector3(2.4, 1.15, 0.38), fire_b = Vector3(0.62, 0.20, 1.45), blaze = 999.0, sky = "", cloud = Vector3(0.24, 0.30, 0.42), day = Vector3(0.40, 0.50, 0.68), shade = Vector3(0.10, 0.13, 0.17), fog = Color(0.085, 0.105, 0.145), fog_d = 0.011, grass = Vector3(0.72, 0.86, 0.70), mud = Vector3(0.62, 0.62, 0.62), leaf = [0.0, 0.35], gale = 0.45, expose = 1.75, back = Color(0.030, 0.038, 0.055), forest = 1.0}}
+	greyhaven = {sun = Color(1.0, 0.66, 0.42), sun_e = 1.0, fire_a = Vector3(3.6, 1.75, 0.60), fire_b = Vector3(1.5, 0.52, 0.13), blaze = -9.0, sky = "sky_dusk.webp", cloud = Vector3(0.95, 0.42, 0.40), day = Vector3(0.62, 0.36, 0.20), shade = Vector3(0.12, 0.095, 0.115), fog = Color(0.42, 0.22, 0.20), fog_d = 0.0035, day_k = Vector3(1.55, 1.85, 2.25), low = Vector3(0.075, 0.066, 0.082), body = 0.52, grass = Vector3(0.86, 1.12, 0.62), mud = Vector3(0.80, 0.84, 0.82), leaf = [0.05, 0.55], gale = 0.8, expose = 1.55, back = Color(0.10, 0.05, 0.06), forest = 0.0},
+	chapel = {sun = Color(0.62, 0.74, 1.0), sun_e = 0.95, fire_a = Vector3(2.4, 1.15, 0.38), fire_b = Vector3(0.62, 0.20, 1.45), blaze = 999.0, sky = "", cloud = Vector3(0.24, 0.30, 0.42), day = Vector3(0.28, 0.34, 0.44), shade = Vector3(0.075, 0.095, 0.12), fog = Color(0.085, 0.105, 0.145), fog_d = 0.011, day_k = Vector3(1.35, 1.35, 1.35), low = Vector3(0.030, 0.038, 0.052), body = 0.72, grass = Vector3(0.72, 0.86, 0.70), mud = Vector3(0.62, 0.62, 0.62), leaf = [0.0, 0.35], gale = 0.45, expose = 1.75, back = Color(0.030, 0.038, 0.055), forest = 1.0}}
 var g: Node3D
 var id := ""
 var J: Dictionary
@@ -105,7 +105,7 @@ func stone_and_soil() -> void:
 	gl.shader = Shader.new()
 	gl.shader.code = "shader_type spatial; render_mode unshaded, cull_disabled, shadows_disabled; uniform vec3 hue; uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable; varying vec3 w; void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; } void fragment() { float n = texture(noise_tex, w.xy * 0.35 + w.zz * 0.3 + vec2(0.0, TIME * 0.02)).r; float n2 = texture(noise_tex, w.xy * 1.6 + 0.3).g; ALBEDO = hue * (0.45 + 1.1 * n) * (0.6 + 0.6 * n2) * (0.92 + 0.08 * sin(TIME * 7.0 + w.x * 2.0)); }"
 	gl.set_shader_parameter("noise_tex", noise)
-	gl.set_shader_parameter("hue", Vector3(3.2, 1.25, 0.34) if F < 0.5 else Vector3(1.05, 0.42, 2.7))
+	gl.set_shader_parameter("hue", Vector3(2.0, 0.62, 0.13) if F < 0.5 else Vector3(0.80, 0.26, 2.1))
 	M.glass = gl
 	var sc: Node = load("res://art/%s.glb" % id).instantiate()
 	add_child(sc)
@@ -121,7 +121,7 @@ func card(w: float, h: float, cross: bool, sink := 0.06) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in (2 if cross else 1):
-		var x := Vector3(1, 0, 0).rotated(Vector3.UP, k * PI * 0.5 + 0.4)
+		var x := Vector3(1, 0, 0).rotated(Vector3.UP, k * PI * 0.5)
 		var n := x.cross(Vector3.UP)
 		for q in [[-1, 0], [-1, 1], [1, 1], [-1, 0], [1, 1], [1, 0]]:
 			st.set_normal(n)
@@ -160,7 +160,7 @@ func plants() -> void:
 	nz.seed = 3
 	nz.frequency = 0.09
 	var z: float = B[1] - wide
-	var st: float = [0.95, 0.72, 0.58][g.quality]
+	var st: float = [0.80, 0.56, 0.43][g.quality]
 	var Q: Array = J.get("field", [0, 0, 0, 0])
 	var pl: Array = J.get("plow", [0, 0, 0, 0])
 	while z < B[3] + wide:
@@ -238,7 +238,7 @@ func plants() -> void:
 		sm.set_shader_parameter("sunlight", look.day)
 		sm.set_shader_parameter("skylight", look.shade)
 		mats[k] = sm
-	var meshes := {tuft = card(0.95, 0.80, true), leaf = twig()}
+	var meshes := {tuft = card(1.05, 0.86, false), leaf = twig()}
 	for k in pat:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -404,7 +404,9 @@ func wear() -> void: # give the whole game this place's light
 	Body.relight(id + "_")
 	tint()
 func tint() -> void:
-	share("moon_k", Vector3.ONE.lerp(Vector3(0.58, 0.27, 0.24), ash))
+	share("moon_k", (look.day_k as Vector3).lerp(Vector3(0.95, 0.52, 0.48), ash))
+	share("low_light", (look.low as Vector3).lerp(Vector3(0.075, 0.034, 0.030), ash))
+	share("body_k", look.body)
 	share("blaze", Vector3(-26.0, 6.0, front) if id == "greyhaven" else Vector3(0, 0, front))
 	share("gale", lerpf(look.gale, 1.7, ash))
 	g.env.fog_light_color = (look.fog as Color).lerp(Color(0.26, 0.055, 0.030), ash)

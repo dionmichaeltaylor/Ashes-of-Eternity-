@@ -291,8 +291,8 @@ func _draw() -> void:
 			words(font, Vector2(0, at.y + 40), "Its voice is broken", 22, Color(0.95, 0.82, 0.52), HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	if line_t > 0:
 		var k := clampf(line_t * 2.0, 0, 1)
-		var y := size.y - 176.0
-		var w := minf(760.0, size.x - 560.0)
+		var y := size.y - 236.0
+		var w := minf(720.0, size.x - 540.0)
 		var x := (size.x - w) * 0.5
 		var n := font.get_multiline_string_size(line_b, HORIZONTAL_ALIGNMENT_CENTER, w, 27)
 		draw_rect(Rect2(x - 30, y - 44 - n.y, w + 60, n.y + 58), Color(0.012, 0.010, 0.014, 0.62 * k))

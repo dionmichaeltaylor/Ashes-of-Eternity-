@@ -9,6 +9,7 @@ uniform sampler2D probe_moon : filter_linear, repeat_disable;
 uniform sampler2D probe_fire : filter_linear, repeat_disable;
 uniform sampler2D probe_dir : filter_linear, repeat_disable;
 uniform float lift = 3.8;
+global uniform float body_k;
 uniform float painted = 0.0; // 1: the colour is in the vertices, and the picture only gives it grain
 instance uniform vec4 mood : source_color = vec4(1.0, 1.0, 1.0, 0.0); // colour, and how hard it was just hit
 instance uniform float burn = 0.0;
@@ -27,5 +28,5 @@ void fragment() {
 	float s = pow(max(dot(wn, normalize(fd + wv)), 0.0), mix(10.0, 90.0, g));
 	float ice = frost * smoothstep(0.15, 0.55, frost * 0.6 + a.g * 1.5 + wn.y * 0.25 + sin(wpos.y * 31.0 + wpos.x * 23.0) * 0.08); a = mix(a, vec3(0.075, 0.125, 0.165) + a * 0.35, ice * 0.85); ro = mix(ro, 0.12, ice);
 	ALBEDO = a; ROUGHNESS = clamp(ro * 0.82, 0.18, 1.0); SPECULAR = 0.5;
-	EMISSION = a * amb * lift + ice * (vec3(0.10, 0.24, 0.36) * fr * 2.0 + vec3(0.012, 0.03, 0.045)) + (f * fl * s * g * 1.5) + fr * (m * 0.22 + f * 0.30 + vec3(0.012, 0.014, 0.020)) + (a + 0.015) * vec3(1.0, 0.72, 0.62) * mood.a * 1.6 + vec3(1.0, 0.24, 0.03) * burn * (0.05 + 0.75 * fr + 0.9 * smoothstep(0.62, 0.80, fract(sin(dot(floor(wpos * 26.0), vec3(12.9, 78.2, 37.7))) * 43758.5) * 0.35 + 0.5 * (0.5 + 0.5 * sin(wpos.y * 17.0 + wpos.x * 11.0 + TIME * 3.0)))) * (0.7 + 0.3 * sin(TIME * 21.0 + wpos.y * 9.0));
+	EMISSION = a * amb * lift * body_k + ice * (vec3(0.10, 0.24, 0.36) * fr * 2.0 + vec3(0.012, 0.03, 0.045)) + (f * fl * s * g * 1.5) + fr * (m * 0.22 + f * 0.30 + vec3(0.012, 0.014, 0.020)) + (a + 0.015) * vec3(1.0, 0.72, 0.62) * mood.a * 1.6 + vec3(1.0, 0.24, 0.03) * burn * (0.05 + 0.75 * fr + 0.9 * smoothstep(0.62, 0.80, fract(sin(dot(floor(wpos * 26.0), vec3(12.9, 78.2, 37.7))) * 43758.5) * 0.35 + 0.5 * (0.5 + 0.5 * sin(wpos.y * 17.0 + wpos.x * 11.0 + TIME * 3.0)))) * (0.7 + 0.3 * sin(TIME * 21.0 + wpos.y * 9.0));
 }

@@ -48,6 +48,7 @@ func make(game: Node3D) -> Magic:
 	mats.well = fx.sh("well")
 	bubble = ball(1.0)
 	bubble.scale = Vector3(0.95, 1.25, 0.95)
+	bubble.material_override = fx.sh("bubble")
 	bubble.visible = false
 	add_child(bubble)
 	orb = ball(0.16)
@@ -425,7 +426,7 @@ func wall(P: Player, a: Vector3) -> void:
 	for i in 9:
 		var p := c + side * (i - 4) * 0.52 + a * randf_range(-0.12, 0.12)
 		p.y = g.ground(p.x, p.z) - 0.1
-		grow(p, randf_range(1.5, 2.2) * (1.0 - 0.05 * absf(i - 4)), randf_range(0.42, 0.56), side * randf_range(-0.10, 0.10) + a * randf_range(-0.08, 0.14), Color(0.17, 0.145, 0.125), 6.0, absf(i - 4) * 0.03, 0.0)
+		grow(p, randf_range(1.9, 2.6) * (1.0 - 0.05 * absf(i - 4)), randf_range(0.85, 1.10), side * randf_range(-0.10, 0.10) + a * randf_range(-0.08, 0.14), Color(0.17, 0.145, 0.125), 6.0, absf(i - 4) * 0.03, 0.0)
 		if i % 2 == 0:
 			fx.dust(p, 6, 1.0)
 	fx.rocks(c, 8, 3.6, false, 0.7)
@@ -618,7 +619,7 @@ func guard(P: Player, dt: float) -> void:
 	bubble.visible = on and P.ward > 0.0
 	if bubble.visible:
 		bubble.global_position = P.position + Vector3(0, 1.0, 0)
-		bubble.set_instance_shader_parameter("tint", Color(TINT[4] * (0.10 + 0.25 * P.flash), 0.35))
+		bubble.set_instance_shader_parameter("tint", Color(TINT[4], 0.8 + 2.0 * P.flash))
 	for i in range(zones.size() - 1, -1, -1):
 		var z: Dictionary = zones[i]
 		z.t += dt
@@ -983,7 +984,7 @@ func roll(q: Dictionary, dt: float) -> void:
 				var p: Vector3 = q.p + side * f * 2.0 - a * (f * f * 0.7 + 0.25 * j)
 				p.y = g.ground(p.x, p.z) + maxf(0.12, tall * (1.0 - f * f * 0.55) * (1.0 - 0.45 * j) + sin(life * 19.0 + i * 1.7) * 0.08)
 				pts.append(p)
-			line(1, pts, TINT[1] if j else Color(0.55, 0.85, 1.0), 0.34 + 0.12 * j, 0.24)
+			line(1, pts, TINT[1] if j else Color(0.55, 0.85, 1.0), 0.36 + 0.12 * j, 0.11)
 		var p: Vector3 = q.p + side * randf_range(-1.8, 1.8) + Vector3(0, tall * 0.7, 0)
 		fx.burst("drop", p, 8, {dir = a + Vector3(0, 0.7, 0), spread = 32.0, speed = 5.0, gravity = -10.0, size = 0.055, life = 0.6, rad = 0.4})
 		fx.burst("smoke", p, 3, {speed = 1.4, damp = 2.0, size = 0.55, life = 0.6, offset = 0.3, rad = 0.4, color = [[0.0, Color(0.40, 0.52, 0.60, 0.26)], [1.0, Color(0.3, 0.45, 0.6, 0.0)]]})

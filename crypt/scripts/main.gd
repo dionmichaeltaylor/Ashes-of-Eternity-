@@ -75,7 +75,7 @@ func _ready() -> void:
 	add_child(v)
 	var vm := ShaderMaterial.new()
 	vm.shader = Shader.new()
-	vm.shader.code = "shader_type canvas_item; void fragment() { vec2 p = UV - 0.5; COLOR = vec4(0.012, 0.006, 0.012, smoothstep(0.16, 0.62, dot(p, p) * 1.7) * 0.86); }"
+	vm.shader.code = "shader_type canvas_item; void fragment() { vec2 p = UV - 0.5; COLOR = vec4(0.012, 0.006, 0.012, smoothstep(0.16, 0.62, dot(p, p) * 1.7) * 0.72); }"
 	veil.material = vm
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -272,7 +272,7 @@ func enter(a: String) -> void:
 		pitch = PITCH
 		room = JSON.parse_string(FileAccess.get_file_as_string("res://art/crypt.json"))
 		build_room()
-		for q in [["sun_dir", dir.normalized()], ["probe_rect", Vector4(-12, -10, 24, 19)], ["fire_two", 0.0], ["moon_k", Vector3.ONE], ["gale", 0.3]]:
+		for q in [["sun_dir", dir.normalized()], ["probe_rect", Vector4(-12, -10, 24, 19)], ["fire_two", 0.0], ["moon_k", Vector3.ONE], ["gale", 0.3], ["low_light", Vector3.ZERO], ["body_k", 1.0]]:
 			Place.share(q[0], q[1])
 		Body.relight("")
 		sun.light_color = Color(0.62, 0.74, 1.0)
@@ -788,8 +788,8 @@ func shots(dir: String) -> void:
 	menu.visible = false
 	menu.set_process(false)
 	player.god = true
-	if part in ["village", "chapel", "spells_a", "spells_b"]:
-		await call({village = "village_shots", chapel = "chapel_shots", spells_a = "spell_shots", spells_b = "spell_shots"}[part], dir)
+	if part in ["village", "ash", "chapel", "spells_a", "spells_b"]:
+		await call({village = "village_shots", ash = "ash_shots", chapel = "chapel_shots", spells_a = "spell_shots", spells_b = "spell_shots"}[part], dir)
 		print("done ", part)
 		get_tree().quit()
 		return
@@ -944,17 +944,18 @@ func tell(w: String) -> void:
 func village_shots(dir: String) -> void:
 	begin(0)
 	tell("begin")
-	await roll(0.7)
+	await roll(0.3)
 	await snap(dir + "/a1_opening")
-	await roll(2.4)
+	go(2.4)
+	await roll(0.1)
 	await snap(dir + "/a2_opening")
 	go(4.5)
-	await roll(0.6)
+	await roll(0.15)
 	await snap(dir + "/a3_arrival")
 	for q in [["a4_green", Vector3(0.6, 0, 4.0)], ["a5_market", Vector3(-1.6, 0, -0.4)], ["a6_farm", Vector3(-15.0, 0, 6.6)], ["a7_pasture", Vector3(9.4, 0, -11.0)], ["a8_field", Vector3(16.0, 0, 11.0)], ["a9_mill", Vector3(-20.0, 0, -9.4)]]:
 		put(q[1])
 		go(1.0)
-		await roll(0.4)
+		await roll(0.12)
 		await snap(dir + "/" + q[0])
 	var t0 := Time.get_ticks_usec()
 	go(2.0)
@@ -970,22 +971,31 @@ func village_shots(dir: String) -> void:
 	await snap(dir + "/b2_wheat")
 	print("wheat won ", brawl(40, func(): return story.st() == 3))
 	tell("tam saved")
+func ash_shots(dir: String) -> void:
+	story.fresh()
+	story.now.stage = 1
+	story.learn([[1, 0], [1, 1]])
+	mode = "play"
+	travel("greyhaven", "elira")
+	go(1.5)
+	story.now.stage = 3
 	put(story.elira.position + Vector3(3, 0, 4))
 	go(0.3)
-	await roll(2.2)
+	go(2.0)
+	await roll(0.15)
 	await snap(dir + "/c1_warning")
 	go(6.5)
 	tell("ashfall")
 	go(2.5)
-	await roll(0.5)
+	await roll(0.4)
 	await snap(dir + "/c2_ashfall")
 	print("ash held ", brawl(100, func(): return story.group >= 2))
-	await roll(0.8)
+	await roll(0.35)
 	await snap(dir + "/c3_ashfall")
 	print("ash won ", brawl(120, func(): return story.st() == 5))
 	put(Vector3(-3, 0, 5))
 	go(1.0)
-	await roll(0.8)
+	await roll(0.35)
 	await snap(dir + "/c4_burning")
 	tell("fled")
 	use_thing("out")
@@ -1006,21 +1016,21 @@ func chapel_shots(dir: String) -> void:
 	travel("chapel")
 	go(2.0)
 	tell("chapel")
-	await roll(0.6)
+	await roll(0.15)
 	await snap(dir + "/d1_forest")
 	put(Vector3(4.0, 0, 25.6), PI)
 	go(0.6)
-	await roll(0.3)
+	await roll(0.15)
 	await snap(dir + "/d2_forest")
 	print("wood won ", brawl(40, func(): return story.done("wood")))
 	print("deer won ", brawl(60, func(): return story.done("deer")))
 	put(Vector3(0, 0, 13.4), PI)
 	go(0.5)
-	await roll(0.3)
+	await roll(0.15)
 	await snap(dir + "/d3_gate")
 	put(Vector3(0, 0, 4.4), PI)
 	go(0.5)
-	await roll(0.3)
+	await roll(0.15)
 	await snap(dir + "/d4_court")
 	print("court won ", brawl(60, func(): return story.done("court")))
 	use_thing("grave")
@@ -1028,12 +1038,12 @@ func chapel_shots(dir: String) -> void:
 	await snap(dir + "/d5_grave")
 	put(Vector3(0, 0, -8.0), PI)
 	go(0.6)
-	await roll(0.4)
+	await roll(0.15)
 	await snap(dir + "/d6_nave")
 	print("nave won ", brawl(90, func(): return story.done("nave")))
 	put(Vector3(10.0, 0, -15.4), PI * 0.5)
 	go(0.5)
-	await roll(0.3)
+	await roll(0.15)
 	await snap(dir + "/d7_reliquary")
 	print("bones won ", brawl(40, func(): return story.done("bones")))
 	use_thing("relic")
@@ -1041,7 +1051,7 @@ func chapel_shots(dir: String) -> void:
 	tell("before the shrine")
 	put(Vector3(0, 0, -26.8), PI)
 	go(1.2)
-	await roll(0.4)
+	await roll(0.15)
 	await snap(dir + "/e1_boss")
 	dist = 9.0
 	put(Vector3(0.4, 0, -28.4), PI)
@@ -1050,10 +1060,11 @@ func chapel_shots(dir: String) -> void:
 	dist = 17.0
 	print("choir won ", brawl(150, func(): return story.done("choir")))
 	go(2.0)
-	await roll(0.4)
+	await roll(0.15)
 	await snap(dir + "/e3_after")
 	use_thing("shrine")
-	await roll(3.4)
+	go(3.0)
+	await roll(0.4)
 	await snap(dir + "/e4_shrine")
 	go(9.0)
 	tell("shrine")
@@ -1068,7 +1079,7 @@ func chapel_shots(dir: String) -> void:
 	use_thing("back")
 	go(2.0)
 	tell("back")
-	await roll(0.6)
+	await roll(0.15)
 	await snap(dir + "/e7_ruin")
 func spell_shots(dir: String) -> void:
 	begin(1)
@@ -1081,6 +1092,8 @@ func spell_shots(dir: String) -> void:
 			for x in enemies:
 				x.on = false
 				x.visible = false
+			wait = 99.0
+			hud.say_t = 0
 			player.choose(e)
 			player.mana = 100
 			player.next = 0

@@ -52,6 +52,14 @@ moon_k={
 "type": "vec3",
 "value": Vector3(1, 1, 1)
 }
+low_light={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+body_k={
+"type": "float",
+"value": 1.0
+}
 fire_a={
 "type": "vec3",
 "value": Vector3(1, 1, 1)
