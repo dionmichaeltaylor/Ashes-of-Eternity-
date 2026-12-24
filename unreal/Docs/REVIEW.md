@@ -1,6 +1,6 @@
 # Review notes
 
-For anyone reviewing this branch, human or AI. Updated at every push. Last updated 24 December 2026, 17:15.
+For anyone reviewing this branch, human or AI. Updated at every push. Last updated 24 December 2026, 18:05.
 
 Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules and expected asset paths are in `Handoff.md`.
 
@@ -41,9 +41,8 @@ Built and seen running on the PC, not yet approved by the owner:
 - Ground: moss, puddles, broken-up repeats. Ferns, ground plants, brambles, twigs, logs. Lit mist.
 - Fire from a gas simulation instead of procedural blobs. Scorched ground that glows and cools.
 - Blood settings page, marks on five kinds of surface, wounds on bodies, hit reactions, a short hold on impact.
-- Frame time, 1920x1080, GTX 1660 Ti: 14.98 ms with 12 stand-ins, 15.28 ms with 24 (worst 45 ms). A later run measured 24 ms, with another Unreal project open and a large download running, so it does not count. To be measured again.
-
-**Known to be wrong in the last build seen:** blood in the air was a blurred red wedge and marks on the ground were smears. Cause: the engine kept only the lowest-quality copy of those pictures. The fix (`never_stream`) is in this commit and compiled at 17:13 but has **not been seen yet**. The same goes for removing the fine red haze and turning down the purple light on the knight's chest.
+- Frame time, 1920x1080, GTX 1660 Ti: 13.52 ms with 12 stand-ins, 13.75 ms with 24 (worst single frame 47 ms, cause not found).
+- Fire rebuilt as tongues of flame, charred bodies, duller armour, and scanned scenery. Before and after, and what is still untested: last entry of `DevLog.md`.
 
 The ten files in `SourceArt/FX` are not in this commit: the large-file upload was refused. They are made by `Tools/Art/fx/`, so a fresh clone must run those scripts before the import.
 

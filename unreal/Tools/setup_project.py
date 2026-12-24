@@ -774,10 +774,10 @@ Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.72
 
 SCANS = "/Game/Megascans"
 # Which scan stands in for which of my own pieces, and how wide it should be in centimetres. Without the scans the lane keeps its own.
-SWAPS = {"SM_L_StoneC": [("3D_Assets/MossyRock", 95), ("3D_Assets/MossyRocksB", 150)], "SM_L_StoneA": [("3D_Assets/MossyStonesPack", 42)], "SM_L_Log": [("3D_Assets/MossyLog", 300), ("3D_Assets/FallenFirTree", 420)],
-         "SM_L_Fern": [("3D_Plants/FernB", 78)], "SM_L_Twigs": [("3D_Plants/DeadBranches", 90)]}
+SWAPS = {"SM_L_StoneC": [("3D_Assets/MossyRock", 110), ("3D_Assets/MossyRocksB", 190)], "SM_L_StoneA": [("3D_Assets/MossyStonesPack", 42)], "SM_L_Log": [("3D_Assets/MossyLog", 300), ("3D_Assets/FallenFirTree", 420)],
+         "SM_L_Fern": [("3D_Plants/FernB", 140)], "SM_L_Twigs": [("3D_Plants/DeadBranches", 90)]}
 # Round the foot of every tree: how wide, and how deep it sits.
-ROOTS = [("3D_Assets/ForestRootsA", 210, 6), ("3D_Assets/ForestRootsB", 230, 6)]
+ROOTS = [("3D_Assets/ForestRootsA", 300, 5), ("3D_Assets/ForestRootsB", 320, 5)]
 
 
 def scan_meshes(folder):
@@ -810,9 +810,9 @@ def scans():
         uv, rough = g.node(unreal.MaterialExpressionTextureCoordinate), pic.get("R") or pic.get("RMF")
         inputs = [("Uv", uv), ("Base", g.tex(pic["A"])), ("Luck", g.node(unreal.MaterialExpressionPerInstanceRandom)), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS))] + ([("Rgh", g.tex(rough, "data"))] if rough else []) + ([("Hole", g.tex(pic["O"], "data"))] if "O" in pic else [])
         # Late autumn at night: the scans were made in green summer daylight, so their greens are turned towards moss and rust and all of it is darkened.
-        c = g.code("float3 a = Texture2DSample(Base, BaseSampler, Uv).rgb; float grey = dot(a, float3(0.3, 0.55, 0.15)); float green = saturate((a.g - max(a.r, a.b)) * 9.0); a = lerp(a, grey * WARM, green * 0.72); a = lerp(grey.xxx, a, 0.86) * (0.82 + 0.30 * Luck) * DARK; "
+        c = g.code("float3 a = Texture2DSample(Base, BaseSampler, Uv).rgb; float grey = dot(a, float3(0.3, 0.55, 0.15)); float green = saturate((a.g - a.r) / max(a.g, 0.01) * 5.0 + 0.1); a = lerp(a, grey * WARM, green * lerp(DEAD, 0.55, step(0.72, frac(Luck * 7.3)))); a = lerp(grey.xxx, a, 0.86) * (0.82 + 0.30 * Luck) * DARK; "
                    "Rough = " + ("lerp(0.62, 1.0, Texture2DSample(Rgh, RghSampler, Uv).r)" if rough else "0.9") + "; Cut = " + ("Texture2DSample(Hole, HoleSampler, Uv).r" if "O" in pic else "1.0") + "; Through = a * 0.35; return a;", 3, inputs, [("Rough", 1), ("Cut", 1), ("Through", 3)])
-        text = c.get_editor_property("code"); c.set_editor_property("code", text.replace("WARM", "float3(1.55, 0.92, 0.40)" if plant else "float3(1.10, 1.02, 0.62)").replace("DARK", "0.62" if plant else "0.72"))
+        text = c.get_editor_property("code"); c.set_editor_property("code", text.replace("WARM", "float3(1.75, 0.88, 0.32)" if plant else "float3(1.10, 1.02, 0.62)").replace("DARK", "1.0").replace("DEAD", "0.97" if plant else "0.6"))
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.28), P.MP_SPECULAR)
         n = g.node(unreal.MaterialExpressionTextureSample, texture=pic["N"], sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
         g.link(uv, n, "UVs"); g.out(n, P.MP_NORMAL, "RGB")

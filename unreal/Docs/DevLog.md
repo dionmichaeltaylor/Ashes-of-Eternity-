@@ -100,3 +100,27 @@ This is the first day the Unreal project was compiled and run. Everything below 
 
 **Not tested in that recording:** play by hand, a pad, jumping, loading an older save, a dungeon, a boss arena.
 
+
+## 24 December 2026, evening: effects, blood and scenery polished in the same lane
+
+Asked for by the owner after the recording above. The camera was not changed and the map is no larger. Every line was built and watched on the owner's PC. **Not yet approved by the owner.**
+
+| | Before | Now |
+|---|---|---|
+| Fire | Soft round puffs | Tongues of flame from a gas simulation (`Tools/Art/fx/fire.c`). The bolt streams behind itself, the staff drags fire when swung |
+| Burning enemies | Orange squiggles | Charred, with smouldering edges and small flames |
+| Blood | Red bursts, pale smears | Dark and lit by the scene, different on earth, litter, stone, wood and water. Full, reduced or off |
+| Knight | White glints, strong purple light | Dull old steel, quieter light |
+| Lane | My own ferns, stones and twigs | Scanned rocks, roots, logs, branches and ferns from Epic's free Medieval Village sample. Not in this repository: the licence does not allow it. A clone without them uses the old pieces |
+
+Frame time at 1920x1080, mid-fight, blood on full:
+
+| | Average | 99% under | Worst |
+|---|---|---|---|
+| 12 stand-ins, approved recording | 13.44 ms | 15.04 ms | 35.9 ms |
+| 12 stand-ins, now | 13.52 ms | 17.90 ms | 24.6 ms |
+| 24 stand-ins, now | 13.75 ms | 18.46 ms | 46.9 ms |
+
+About 2.5 ms came back from `r.TSR.History.ScreenPercentage=100`. Compared side by side, the picture was as sharp.
+
+**Known faults:** single slow frames of up to 47 ms, cause not found. The blood setting was changed by the film's script, never by hand. A pad, jumping, older saves, a dungeon and a boss arena are still untested. The enemies are grey stand-ins: no creature has been approved.
