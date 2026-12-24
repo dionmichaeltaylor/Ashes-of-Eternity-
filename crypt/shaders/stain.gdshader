@@ -1,0 +1,14 @@
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled, cull_disabled;
+uniform sampler2D blood_tex : filter_linear_mipmap;
+uniform sampler2D probe_moon : filter_linear, repeat_disable;
+uniform sampler2D probe_fire : filter_linear, repeat_disable;
+uniform sampler2D probe_dir : filter_linear, repeat_disable;
+uniform vec4 bounds = vec4(-12.0, -10.0, 24.0, 19.0);
+varying vec3 w; varying float al; varying float cell;
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; al = COLOR.a; cell = floor(COLOR.r * 5.99); vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0); v.xyz += normalize(-v.xyz) * 0.14; POSITION = PROJECTION_MATRIX * v; }
+void fragment() {
+	vec2 u = (clamp(UV, 0.01, 0.99) + vec2(mod(cell, 3.0), floor(cell / 3.0))) / vec2(3.0, 2.0); vec4 t = texture(blood_tex, u); vec2 q = clamp((w.xz - bounds.xy) / bounds.zw, 0.01, 0.99);
+	vec3 m = texture(probe_moon, q).rgb, f = texture(probe_fire, q).rgb; m *= m * 8.0; f *= f * 8.0; vec3 d = normalize(texture(probe_dir, q).rgb * 2.0 - 1.0); vec3 wv = normalize(CAMERA_POSITION_WORLD - w); vec3 n = normalize(vec3((t.a - 0.5) * 0.35 + (texture(blood_tex, u + 0.006).a - t.a) * 3.0, 1.0, (texture(blood_tex, u + vec2(0.0, 0.006)).a - t.a) * 3.0)); float s = pow(max(dot(n, normalize(d + wv)), 0.0), 60.0) + pow(max(dot(n, normalize(vec3(0.435, 0.87, -0.365) + wv)), 0.0), 60.0) * 0.15;
+	ALBEDO = vec3(0.105, 0.003, 0.004) * (m * 0.6 + f + 0.05) * 1.5 + (f + m * 0.25) * s * 0.22; ALPHA = smoothstep(0.18, 0.55, t.a) * al * 0.94;
+}

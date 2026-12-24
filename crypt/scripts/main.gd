@@ -1,0 +1,604 @@
+extends Node3D
+## The Chapel Crypt.
+const PITCH := 0.96
+var mode := "menu"
+var player: Player
+var enemies: Array[Enemy] = []
+var fx: Fx
+var hud: Hud
+var menu: Menu
+var cam := Camera3D.new()
+var room: Dictionary
+var stone: Array[ShaderMaterial] = []
+var view := Vector3.ZERO
+var shake_k := 0.0
+var stop_t := 0.0
+var clock := 0.0
+var kills := 0
+var wave := 0
+var wait := 1.5
+var end_t := 0.0
+var quality := 2
+var auto := Vector2.ZERO
+var pilot := false
+var ft := 16.0
+var ftn := 0
+var res := 1.0
+var pool := {}
+var dist := 17.0
+var veil := ColorRect.new()
+var env: Environment
+func _ready() -> void:
+	seed(7) if "--shots" in str(OS.get_cmdline_user_args()) else randomize()
+	Moves.init()
+	room = JSON.parse_string(FileAccess.get_file_as_string("res://art/crypt.json"))
+	build_room()
+	fx = Fx.new()
+	add_child(fx)
+	fx.make(self)
+	fx.gore["rock"] = [rock_mesh(), Basis.IDENTITY]
+	player = Player.new()
+	add_child(player)
+	player.make(self)
+	var n := {HuskMan = 9, HuskWoman = 9, HuskOld = 6, Burst = 3, Crusher = 2}
+	for k in n:
+		for i in n[k]:
+			var e := Enemy.new()
+			add_child(e)
+			e.make(self, k)
+			enemies.append(e)
+	cam.fov = 36
+	cam.near = 0.5
+	cam.far = 70
+	add_child(cam)
+	cam.make_current()
+	var v := CanvasLayer.new()
+	v.layer = 1
+	add_child(v)
+	var vm := ShaderMaterial.new()
+	vm.shader = Shader.new()
+	vm.shader.code = "shader_type canvas_item; void fragment() { vec2 p = UV - 0.5; COLOR = vec4(0.012, 0.006, 0.012, smoothstep(0.16, 0.62, dot(p, p) * 1.7) * 0.86); }"
+	veil.material = vm
+	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(veil)
+	var c := CanvasLayer.new()
+	c.layer = 2
+	add_child(c)
+	hud = Hud.new()
+	c.add_child(hud)
+	hud.make(self)
+	quality = load_quality()
+	menu = Menu.new()
+	menu.make(self)
+	c.add_child(menu)
+	apply_quality()
+	reset()
+	warm()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shots="):
+			shots(a.get_slice("=", 1))
+
+# ---------------------------------------------------------------- the room
+func build_room() -> void:
+	var m: MeshInstance3D = load("res://art/crypt.glb").instantiate().find_children("*", "MeshInstance3D", true, false)[0]
+	m.get_parent().remove_child(m)
+	m.owner = null
+	add_child(m)
+	m.lod_bias = 128.0
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.transform = Transform3D.IDENTITY
+	var noise: Texture2D = load("res://art/noise.png")
+	var L := func(n): return load("res://art/" + n)
+	var S := {floor = {albedo_tex = "crack.webp", normal_tex = "crack_n.webp", scale = 0.42, bump = 1.5, gloss = 0.34, puddles = 1.0, tint = Color(0.40, 0.385, 0.38)}, wall = {albedo_tex = "rock.webp", normal_tex = "rock_n.webp", scale = 0.50, bump = 1.35, gloss = 0.16, tint = Color(0.42, 0.39, 0.36)}, flesh = {albedo_tex = "flesh.webp", normal_tex = "flesh_n.webp", scale = 1.6, bump = 1.3, gloss = 0.92, tint = Color(0.30, 0.31, 0.31), glow_through = 0.2}, cloth = {albedo_tex = "cloth.webp", normal_tex = "cloth_n.webp", scale = 1.0, bump = 0.8, gloss = 0.03, torn = 0.38, tint = Color(0.42, 0.42, 0.42)},
+		metal = {albedo_tex = "rock.webp", normal_tex = "rock_n.webp", scale = 1.3, bump = 0.7, gloss = 0.60, tint = Color(0.11, 0.09, 0.08)}, wax = {albedo_tex = "rock.webp", normal_tex = "rock_n.webp", scale = 2.0, bump = 0.2, gloss = 0.5, tint = Color(0.80, 0.66, 0.46), tex_mix = 0.15, glow_through = 1.3}, bone = {albedo_tex = "rock.webp", normal_tex = "rock_n.webp", scale = 3.0, bump = 0.6, gloss = 0.28, tint = Color(0.62, 0.53, 0.40), tex_mix = 0.55}}
+	for i in m.mesh.get_surface_count():
+		var nm: String = m.mesh.surface_get_material(i).resource_name
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://shaders/stone.gdshader")
+		sm.set_shader_parameter("noise_tex", noise)
+		sm.set_shader_parameter("moon_map", load("res://art/lm_moon.png"))
+		sm.set_shader_parameter("fire_map", load("res://art/lm_fire.png"))
+		var d: Dictionary = S[nm]
+		for k in d:
+			var x = d[k]
+			sm.set_shader_parameter(k, L.call(x) if x is String else Vector3(x.r, x.g, x.b) if x is Color else x)
+		m.set_surface_override_material(i, sm)
+		stone.append(sm)
+	var fm := ShaderMaterial.new()
+	fm.shader = load("res://shaders/flame.gdshader")
+	fm.set_shader_parameter("noise_tex", noise)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = QuadMesh.new()
+	var F: Array = room.flames
+	var B: Array = room.braziers
+	mm.instance_count = F.size() + B.size() * 6
+	var n := 0
+	for f in F:
+		mm.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(0.115, 0.21 * f[3], 1)), Vector3(f[0], f[1], f[2])))
+		n += 1
+	for b in B:
+		for i in 6:
+			var a := i * 1.05
+			var r := 0.0 if i == 0 else 0.17
+			mm.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(0.62 if i == 0 else 0.44, 1.35 if i == 0 else 0.85, 1)), Vector3(b[0] + cos(a) * r, b[1], b[2] + sin(a) * r)))
+			n += 1
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = fm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-13, -1, -11), Vector3(26, 7, 21))
+	add_child(mi)
+	# moonlight you can see in the air
+	var sh := ShaderMaterial.new()
+	sh.shader = load("res://shaders/shaft.gdshader")
+	sh.set_shader_parameter("noise_tex", noise)
+	var dir := Vector3(0.418, 0.837, -0.351).normalized()
+	for s in [[Vector3(2.6, 0, -2.0), 2.6, 1.0], [Vector3(3.4, 0, -3.2), 2.2, 0.8], [Vector3(1.6, 0, -1.2), 1.7, 0.7], [Vector3(-8.4, 0, 4.2), 1.1, 0.7], [Vector3(-2.6, 0, 7.0), 0.9, 0.6]]:
+		for k in 2:
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var side := dir.cross(Vector3(0, 0, 1) if k == 0 else Vector3(1, 0, 0.4)).normalized()
+			for q in [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]:
+				st.set_uv(Vector2(q[0] * 0.5 + 0.5, q[1]))
+				st.add_vertex(s[0] + side * q[0] * s[1] * (1.15 - 0.15 * q[1]) + dir * q[1] * 6.6)
+			var x := MeshInstance3D.new()
+			x.mesh = st.commit()
+			var sm: ShaderMaterial = sh.duplicate()
+			sm.set_shader_parameter("strength", 0.085 * s[2])
+			x.material_override = sm
+			x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(x)
+	var sun := DirectionalLight3D.new()
+	sun.light_color = Color(0.62, 0.74, 1.0)
+	sun.light_energy = 0.95
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 40
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.2
+	sun.light_angular_distance = 0.0
+	sun.shadow_blur = 1.4
+	add_child(sun)
+	sun.look_at_from_position(dir * 10, Vector3.ZERO)
+	var we := WorldEnvironment.new()
+	env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.004, 0.004, 0.007)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_energy = 0
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.35
+	env.tonemap_white = 6.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_strength = 1.0
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.15
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	for i in 7:
+		env.set_glow_level(i, [0.0, 0.6, 0.9, 1.0, 0.7, 0.3, 0.0][i])
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.10
+	env.adjustment_saturation = 1.08
+	we.environment = env
+	add_child(we)
+	# dust hanging in the light, and embers over the braziers
+	for q in [[Vector3(0, 2.4, 0), Vector3(11, 2.2, 9), 150, Color(0.42, 0.50, 0.66), 0.013, 9.0, 0.02], [Vector3(B[0][0], 1.4, B[0][2]), Vector3(0.25, 0.1, 0.25), 16, Color(1.0, 0.42, 0.10) * 5.0, 0.016, 2.6, 0.9], [Vector3(B[1][0], 1.4, B[1][2]), Vector3(0.25, 0.1, 0.25), 16, Color(1.0, 0.42, 0.10) * 5.0, 0.016, 2.6, 0.9], [Vector3(B[2][0], 1.4, B[2][2]), Vector3(0.25, 0.1, 0.25), 16, Color(1.0, 0.42, 0.10) * 5.0, 0.016, 2.6, 0.9], [Vector3(B[3][0], 1.4, B[3][2]), Vector3(0.25, 0.1, 0.25), 16, Color(1.0, 0.42, 0.10) * 5.0, 0.016, 2.6, 0.9]]:
+		var p := GPUParticles3D.new()
+		p.amount = q[2]
+		p.lifetime = q[5]
+		p.preprocess = q[5]
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pm.emission_box_extents = q[1]
+		pm.gravity = Vector3.ZERO
+		pm.direction = Vector3.UP
+		pm.spread = 30
+		pm.initial_velocity_min = q[6] * 0.5
+		pm.initial_velocity_max = q[6]
+		pm.turbulence_enabled = true
+		pm.turbulence_noise_strength = 0.35
+		pm.turbulence_noise_scale = 2.0
+		pm.scale_min = q[4] * 0.5
+		pm.scale_max = q[4]
+		p.process_material = pm
+		var ms := QuadMesh.new()
+		ms.size = Vector2(2, 2)
+		var pmt := StandardMaterial3D.new()
+		pmt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		pmt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		pmt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		pmt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		pmt.billboard_keep_scale = true
+		pmt.albedo_texture = load("res://art/spark.png")
+		pmt.albedo_color = q[3]
+		ms.material = pmt
+		p.draw_pass_1 = ms
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(p)
+		p.position = q[0]
+func rock_mesh() -> ArrayMesh:
+	var s := SphereMesh.new()
+	s.radius = 0.09
+	s.height = 0.18
+	s.radial_segments = 14
+	s.rings = 8
+	var a := s.get_mesh_arrays()
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var pl := []
+	for i in 12:
+		pl.append(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized())
+	for i in v.size():
+		var d := v[i].normalized()
+		var m := 0.55
+		for p: Vector3 in pl:
+			m = maxf(m, d.dot(p))
+		v[i] = d * 0.088 / m
+	a[Mesh.ARRAY_VERTEX] = v
+	var st := SurfaceTool.new()
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	st.create_from(am, 0)
+	st.generate_normals()
+	return st.commit()
+func ground(x: float, z: float) -> float:
+	var y := 0.0
+	var i := 1
+	for s in [[4.1, 2.0], [3.4, 1.6], [2.7, 1.2]]:
+		if absf(x) < s[0] and absf(z + 7.0) < s[1]:
+			y = 0.17 * i
+		i += 1
+	return y
+func keep_in(b: Node3D, r: float) -> void:
+	var p := b.position
+	var B: Array = room.bounds
+	p.x = clampf(p.x, B[0] + 0.5 + r, B[2] - 0.5 - r)
+	p.z = clampf(p.z, B[1] + 0.5 + r, B[3] - 0.3 - r)
+	for s in room.solid:
+		if s.k == "c":
+			var d := Vector2(p.x - s.x, p.z - s.z)
+			var l := d.length()
+			var m: float = s.r + r
+			if l < m and l > 0.001:
+				d *= m / l
+				p.x = s.x + d.x
+				p.z = s.z + d.y
+		else:
+			var dx: float = p.x - s.x
+			var dz: float = p.z - s.z
+			var ox: float = s.w / 2 + r - absf(dx)
+			var oz: float = s.d / 2 + r - absf(dz)
+			if ox > 0 and oz > 0:
+				if ox < oz:
+					p.x += ox * signf(dx)
+				else:
+					p.z += oz * signf(dz)
+	b.position = p
+func crowd(e: Enemy) -> void:
+	for o in enemies:
+		if o == e or not o.alive or o.state == "air" or o.state == "rise":
+			continue
+		var x := e.position.x - o.position.x
+		var z := e.position.z - o.position.z
+		var m := e.rad() + o.rad() + 0.08
+		var q := x * x + z * z
+		if q < m * m and q > 0.0001:
+			var l := sqrt(q)
+			var k := (m - l) * 0.28
+			e.position.x += x / l * k
+			e.position.z += z / l * k
+
+# ---------------------------------------------------------------- the fight
+func reset() -> void:
+	for e in enemies:
+		e.on = false
+		e.visible = false
+	player.position = Vector3(0, 0, 7.2)
+	player.yaw = PI
+	player.hp = player.max_hp
+	player.mana = 100
+	player.dead = false
+	player.fall = 0
+	player.tilt.rotation = Vector3.ZERO
+	player.tilt.position = Vector3.ZERO
+	player.vel = Vector3.ZERO
+	player.pose.last = [] as Array[Quaternion]
+	view = player.position
+	kills = 0
+	wave = 0
+	wait = 2.2
+func begin() -> void:
+	fx.clear()
+	reset()
+	mode = "play"
+	hud.say("The Chapel Crypt", "Something under the altar has been feeding")
+func fallen() -> void:
+	end_t = 3.4
+	hud.say("You have fallen", "The crypt keeps what it kills", 3.2)
+func killed(_e: Enemy) -> void:
+	kills += 1
+func call_up(k: String, delay: float, at = null) -> void:
+	for e in enemies:
+		if not e.on and e.kind == k:
+			var p: Vector3 = at if at != null else spot()
+			e.spawn(p, delay)
+			return
+func spot() -> Vector3:
+	for i in 30:
+		var a := randf() * TAU
+		var p := player.position + Vector3(cos(a), 0, sin(a)) * randf_range(5, 10)
+		if absf(p.x) < 10.5 and p.z > -8.6 and p.z < 7.6 and not blocked(p):
+			return p
+	return Vector3(randf_range(-4, 4), 0, randf_range(-3, 4))
+func blocked(p: Vector3) -> bool:
+	for s in room.solid:
+		if s.k == "c" and Vector2(p.x - s.x, p.z - s.z).length() < s.r + 0.5 or s.k == "b" and absf(p.x - s.x) < s.w / 2 + 0.5 and absf(p.z - s.z) < s.d / 2 + 0.5:
+			return true
+	return false
+func waves(dt: float) -> void:
+	if enemies.any(func(e): return e.on and e.state != "dead"):
+		return
+	wait -= dt
+	if wait > 0:
+		return
+	wave += 1
+	wait = 2.0
+	if wave > 1:
+		player.hp = minf(player.max_hp, player.hp + 45)
+		hud.say(["", "They heard that", "Something heavier", "All of them"][mini(wave - 1, 3)], "", 1.8)
+	for i in mini(6 + wave * 4, 22):
+		call_up(["HuskMan", "HuskWoman", "HuskOld"].pick_random(), i * 0.12)
+	if wave > 1:
+		for i in mini(wave - 1, 3):
+			call_up("Burst", 0.6 + i * 0.5)
+	if wave > 2:
+		call_up("Crusher", 1.4)
+		if wave > 4:
+			call_up("Crusher", 2.4)
+func move() -> Vector2:
+	return auto if pilot else hud.move()
+## Towards the nearest enemy in reach, or the way you are walking.
+func aim(r: float) -> Vector3:
+	var m := move()
+	var f := Vector3(m.x, 0, m.y).normalized() if m.length() > 0.2 else Vector3(sin(player.yaw), 0, cos(player.yaw))
+	var best := -9.0
+	var out := f
+	for e in enemies:
+		if not e.alive or (e.state == "rise" and e.time < 0):
+			continue
+		var d := e.position - player.position
+		d.y = 0
+		var l := d.length()
+		if l > r or l < 0.01:
+			continue
+		var s := d.normalized().dot(f) * 0.9 - l / r
+		if s > best:
+			best = s
+			out = d.normalized()
+	return out
+func target(a: Vector3, r: float) -> Vector3:
+	var best := 0.0
+	var out := player.position + a * r
+	for e in enemies:
+		if not e.alive or (e.state == "rise" and e.time < 0):
+			continue
+		var d := e.position - player.position
+		if d.length() > 12:
+			continue
+		var n := 0.0
+		for o in enemies:
+			if o.alive and o.position.distance_to(e.position) < 3.2:
+				n += 1.0
+		n -= d.length() * 0.05
+		if n > best:
+			best = n
+			out = e.position + e.vel * 0.3
+	return out
+func shake(k: float) -> void:
+	shake_k = minf(1.3, shake_k + k)
+func stop(t: float) -> void:
+	stop_t = t
+func _process(dt: float) -> void:
+	if not pilot:
+		advance(minf(dt, 0.05), dt)
+func advance(dt: float, real: float) -> void:
+	clock += dt
+	if mode == "play":
+		tune(real)
+	if stop_t > 0:
+		stop_t -= dt
+		dt *= 0.06
+	if mode == "play":
+		if hud.holding() and not pilot:
+			player.attack()
+		waves(dt)
+		if player.dead:
+			end_t -= dt
+			if end_t < 0:
+				begin()
+	player.tick(dt)
+	for e in enemies:
+		if e.on:
+			e.tick(dt)
+	fx.tick(dt)
+	camera(dt)
+func camera(dt: float) -> void:
+	var p := player.position + Vector3(player.vel.x, 0, player.vel.z) * 0.22
+	p.x = clampf(p.x, -6.5, 6.5)
+	p.z = clampf(p.z, -5.2, 5.6)
+	view = view.lerp(p, 1.0 - exp(-dt * 6.0))
+	shake_k = maxf(0, shake_k - dt * 2.4)
+	var s := shake_k * shake_k * 0.34
+	var o := Vector3(sin(clock * 61) * s, sin(clock * 47 + 1) * s, 0)
+	var asp := get_viewport().get_visible_rect().size
+	var d := dist * (1.0 if asp.x / asp.y < 1.6 else 0.90)
+	cam.position = view + Vector3(0, 0.9, 0) + Vector3(0, sin(PITCH), cos(PITCH)) * d + o
+	cam.rotation = Vector3(-PITCH, 0, sin(clock * 39) * s * 0.05)
+	var c := cam.global_transform.affine_inverse() * (player.position + Vector3(0, 1.0, 0))
+	for m in stone:
+		m.set_shader_parameter("cut", Vector4(c.x, c.y, c.z, 2.4))
+
+# ---------------------------------------------------------------- keeping it smooth
+func quality_name() -> String:
+	return "Detail: " + ["Low", "Medium", "High"][quality]
+func next_quality() -> void:
+	quality = (quality + 1) % 3
+	apply_quality()
+	var f := FileAccess.open("user://quality", FileAccess.WRITE)
+	f.store_string(str(quality))
+func load_quality() -> int:
+	return clampi(int(FileAccess.get_file_as_string("user://quality")), 0, 2) if FileAccess.file_exists("user://quality") else 2
+func apply_quality() -> void:
+	res = [0.60, 0.77, 1.0][quality]
+	get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	get_viewport().scaling_3d_scale = res
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if quality == 0 else Viewport.MSAA_2X
+func tune(real: float) -> void:
+	ft += (minf(real, 0.08) * 1000 - ft) * 0.05
+	ftn += 1
+	if ftn < 60:
+		return
+	ftn = 0
+	var top: float = [0.60, 0.77, 1.0][quality]
+	if ft > 18.6:
+		res = maxf(res * 0.92, 0.5)
+	elif ft < 16.9 and res < top:
+		res = minf(top, res * 1.03)
+	get_viewport().scaling_3d_scale = res
+## Shows every effect once behind the menu, so nothing has to be prepared in the middle of a fight.
+func warm() -> void:
+	var at := Vector3(0, 0, 3)
+	fx.burst("fire", at, 2)
+	fx.burst("smoke", at, 2)
+	fx.burst("spark", at, 2)
+	fx.blood(at + Vector3.UP, Vector3.UP, 4, 1.0)
+	fx.gib("rock", at, Vector3.UP, 1.0, fx.mats.molten)
+	fx.gib("rock", at, Vector3.UP, 1.0, fx.mats.stone)
+	fx.gib("SM_Chunk_Meat_A", at, Vector3.UP)
+	fx.meteor(at)
+	for k in ["HuskMan", "HuskWoman", "HuskOld", "Burst", "Crusher"]:
+		call_up(k, 0.0, at + Vector3(randf_range(-3, 3), 0, randf_range(-3, 0)))
+
+# ---------------------------------------------------------------- pictures for checking, taken on GitHub
+func snap(path: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg(path + ".jpg", 0.93)
+	print("picture ", path.get_file())
+	RenderingServer.render_loop_enabled = false
+func go(t: float) -> void:
+	for i in int(t * 60):
+		advance(1.0 / 60, 0.016)
+## The same, but drawn, so particles move too.
+func roll(t: float) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in int(t * 60):
+		advance(1.0 / 60, 0.016)
+		await get_tree().process_frame
+	RenderingServer.render_loop_enabled = false
+func finger(i: int, at: Vector2, kind: int) -> void:
+	var e: InputEvent
+	if kind == 2:
+		e = InputEventScreenDrag.new()
+	else:
+		e = InputEventScreenTouch.new()
+		e.pressed = kind == 1
+	e.index = i
+	e.position = at
+	hud._input(e)
+func thumbs() -> void:
+	pilot = false
+	set_process(false)
+	var p0 := player.position
+	var b := hud.buttons()
+	finger(0, hud.home(), 1)
+	finger(0, hud.home() + Vector2(0, -70), 2)
+	go(0.6)
+	var moved := p0.z - player.position.z
+	finger(1, b[0][1], 1)
+	go(0.9)
+	var swings := player.blow
+	finger(1, b[0][1], 0)
+	player.mana = 100
+	player.meteor_cd = 0
+	finger(2, b[1][1], 1)
+	finger(2, b[1][1], 0)
+	var cast := player.meteor_cd > 0
+	finger(3, b[2][1], 1)
+	var stepped := player.dash_cd > 0
+	finger(3, b[2][1], 0)
+	finger(0, hud.home(), 0)
+	go(0.4)
+	print("touch: walked %.1f m, swings %d, meteor %s, step %s, stopped %s, screen %s" % [moved, swings, cast, stepped, hud.move() == Vector2.ZERO, hud.size])
+	pilot = true
+func shots(dir: String) -> void:
+	await get_tree().create_timer(2.6).timeout
+	menu.bolt = 0.0
+	menu.next = 99.0
+	await snap(dir + "/1_menu")
+	menu.strike()
+	menu.next = 99.0
+	await snap(dir + "/2_menu_lightning")
+	pilot = true
+	menu.visible = false
+	menu.set_process(false)
+	begin()
+	hud.say_t = 0
+	player.god = true
+	go(1.2)
+	await snap(dir + "/3_crypt")
+	player.position = Vector3(0, 0, -2.0)
+	go(1.0)
+	await snap(dir + "/4_altar")
+	player.position = Vector3(-6.8, 0, -1.0)
+	go(1.0)
+	await snap(dir + "/5_tombs")
+	player.position = Vector3(0.6, 0, 1.6)
+	wave = 2
+	wait = 0
+	go(3.4)
+	await snap(dir + "/6_mob")
+	player.attack()
+	await roll(0.2)
+	await snap(dir + "/7_slash")
+	go(0.8)
+	player.mana = 100
+	player.meteor()
+	await roll(0.45)
+	await snap(dir + "/8_meteor")
+	await roll(0.32)
+	await snap(dir + "/9_impact")
+	await roll(0.22)
+	await snap(dir + "/10_impact_after")
+	await roll(0.7)
+	await snap(dir + "/11_after")
+	thumbs()
+	var t0 := Time.get_ticks_usec()
+	go(2.0)
+	print("one step of the whole fight: %.2f ms with %d enemies" % [(Time.get_ticks_usec() - t0) / 120000.0, enemies.filter(func(e): return e.on).size()])
+	dist = 7.0
+	go(0.6)
+	await snap(dir + "/12_close")
+	dist = 17.0
+	var lo := 1.0
+	player.god = false
+	for i in 60 * 60:  # a minute of fighting by itself
+		if player.dead:
+			break
+		var a := aim(20)
+		auto = Vector2(a.x, a.z) if not enemies.any(func(e): return e.alive and e.position.distance_to(player.position) < 3.0) else Vector2(-a.z, a.x)
+		player.attack()
+		if i % 130 == 0:
+			player.meteor()
+		if i % 260 == 200:
+			player.step()
+		advance(1.0 / 60, 0.016)
+		lo = minf(lo, player.hp / player.max_hp)
+	print("auto play: wave %d, %d slain, lowest health %.2f, dead %s" % [wave, kills, lo, player.dead])
+	await snap(dir + "/13_later")
+	print("nodes ", get_tree().get_node_count(), " orphans ", Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	get_tree().quit()

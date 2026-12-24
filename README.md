@@ -4,7 +4,12 @@ A top-down, open-world dark fantasy action RPG for iPad, playable in the browser
 
 **Content warning:** strong gore and body horror. Gore can be reduced or turned off in the options.
 
-## Play it on your computer
+## Two versions
+
+- **`crypt/`** is the new one, a native iPad app made with Godot 4.7.2. It starts with one room, the entrance to the Chapel Crypt. Every change builds an unsigned IPA, which appears on the [Releases](../../releases) page. Open the folder in Godot 4.7.2 to look inside.
+- **`game/`** is the first browser version, with the whole valley, kept for trying out spells and balance.
+
+## Play the browser version on your computer
 
     cd game
     python3 -m http.server 8000
@@ -26,6 +31,6 @@ Then open http://localhost:8000.
 | --- | --- |
 | `game/` | The game itself. Nothing needs building. |
 | `game/m/`, `game/t/` | Models, textures and motion data |
-| `tools/` | Scripts that made the motion data and the lighter models for phones |
+| `tools/` | Scripts that made the motion data, the crypt and its light, and the start menu |
 | `LEVELS.md` | The plan, one level at a time |
 | `CREDITS.md` | Where outside material came from |

@@ -1,0 +1,70 @@
+name: Chapel Crypt
+on:
+  push:
+    branches: [main, crypt]
+    paths: ['crypt/**', '.github/workflows/crypt.yml']
+  workflow_dispatch:
+concurrency: { group: "crypt-${{ github.ref }}", cancel-in-progress: true }
+env: { GODOT: 4.7.2-stable }
+jobs:
+  look:
+    name: Run it and take pictures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Godot
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2 >/dev/null
+          curl -fsSL -o g.zip https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip && unzip -q g.zip && sudo mv Godot_v${GODOT}_linux.x86_64 /usr/local/bin/godot
+      - name: Import
+        run: mkdir -p out && timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log | tail -40
+      - name: Check the scripts
+        run: |
+          for s in crypt/scripts/*.gd; do timeout 90 godot --headless --path crypt --check-only --script res://scripts/$(basename $s) 2>&1 | grep -A2 "SCRIPT ERROR" || true; done | tee out/check.log
+          ! grep -q "SCRIPT ERROR" out/check.log
+      - name: Play and photograph
+        run: |
+          timeout 1500 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy -- --shots=$PWD/out > out/run.log 2>&1 || echo "exit $?" >> out/run.log
+          tail -60 out/run.log
+      - name: Put the results on the "pictures" branch
+        if: always()
+        run: |
+          cd out && git init -q -b pictures && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "$GITHUB_SHA" > commit.txt && git add -A && git commit -qm "Pictures of ${GITHUB_SHA::7}"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git pictures
+  ipa:
+    name: Build the iPad app
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Godot
+        run: |
+          B=https://github.com/godotengine/godot/releases/download/$GODOT
+          curl -fsSL -o g.zip $B/Godot_v${GODOT}_macos.universal.zip && unzip -q g.zip
+          curl -fsSL -o t.tpz $B/Godot_v${GODOT}_export_templates.tpz
+          T="$HOME/Library/Application Support/Godot/export_templates/${GODOT/-/.}"; mkdir -p "$T"; unzip -q -j t.tpz 'templates/ios.zip' 'templates/version.txt' -d "$T"; ls "$T"; rm t.tpz g.zip
+      - name: Make the Xcode project
+        run: |
+          sed -i '' "s#^application/version=.*#application/version=\"$GITHUB_RUN_NUMBER\"#" crypt/export_presets.cfg
+          G=Godot.app/Contents/MacOS/Godot; mkdir -p build
+          $G --headless --path crypt --import 2>&1 | tail -20
+          $G --headless --path crypt --export-release iOS "$PWD/build/Ashes.xcodeproj" 2>&1 | tail -40; ls build
+      - name: Build
+        run: |
+          cd build && set -o pipefail
+          xcodebuild -project Ashes.xcodeproj -scheme Ashes -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tail -40
+          APP=$(find dd/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1); test -n "$APP"; mkdir Payload && cp -R "$APP" Payload/ && zip -qry AshesOfEternity.ipa Payload && ls -la AshesOfEternity.ipa "$APP"
+          plutil -p "$APP/Info.plist" | grep -E "Identifier|Version|Device" || true
+      - uses: actions/upload-artifact@v4
+        with: { name: AshesOfEternity-ipa, path: build/AshesOfEternity.ipa }
+      - name: Put the IPA on the releases page
+        if: github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view crypt-latest >/dev/null 2>&1 || gh release create crypt-latest --prerelease --title "Chapel Crypt (latest test build)" --notes "Unsigned IPA for iPad. Sign it with your sideloading app."
+          gh release upload crypt-latest build/AshesOfEternity.ipa --clobber
+          gh release edit crypt-latest --notes "Unsigned IPA for iPad, build $GITHUB_RUN_NUMBER from ${GITHUB_SHA::7}. Sign it with your sideloading app."
