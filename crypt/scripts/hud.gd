@@ -282,7 +282,7 @@ func _draw() -> void:
 	var bs: Enemy = g.story.boss
 	if bs and bs.alive: # the great enemies have their names written up
 		var w := minf(620.0, size.x * 0.5)
-		var at := Vector2((size.x - w) * 0.5, a.position.y + 74)
+		var at := Vector2((size.x - w) * 0.5, a.position.y + 122)
 		words(title, Vector2(0, at.y - 12), bs.k.get("title", "").to_upper(), 24, Color(0.93, 0.86, 0.78), HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		draw_rect(Rect2(at - Vector2(3, 3), Vector2(w + 6, 15)), Color(0.01, 0.008, 0.01, 0.85))
 		draw_rect(Rect2(at, Vector2(w * clampf(bs.hp / bs.max_hp, 0, 1), 9)), Color(0.50, 0.016, 0.028))
@@ -292,7 +292,7 @@ func _draw() -> void:
 	if line_t > 0:
 		var k := clampf(line_t * 2.0, 0, 1)
 		var y := size.y - 236.0
-		var w := minf(720.0, size.x - 540.0)
+		var w := minf(660.0, size.x - 600.0)
 		var x := (size.x - w) * 0.5
 		var n := font.get_multiline_string_size(line_b, HORIZONTAL_ALIGNMENT_CENTER, w, 27)
 		draw_rect(Rect2(x - 30, y - 44 - n.y, w + 60, n.y + 58), Color(0.012, 0.010, 0.014, 0.62 * k))

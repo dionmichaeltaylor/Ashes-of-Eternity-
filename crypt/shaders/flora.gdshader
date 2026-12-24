@@ -28,7 +28,7 @@ void vertex() {
 }
 void fragment() {
 	vec2 c = vec2(mod(floor(tone.b * 3.99), 2.0), floor(tone.b * 3.99 / 2.0)); vec2 uv = leaf > 0.5 ? UV : (UV + c) / cells; vec4 t = texture(card, uv);
-	if (leaf > 0.5) { float l = length(cut.xyz); vec3 d = cut.xyz / l; float al = dot(VERTEX, d); float rr = length(VERTEX - d * al); float n = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))); if (n < (1.0 - smoothstep(cut.w * 0.6, cut.w * 1.5, rr)) * (1.0 - smoothstep(l - 2.0, l - 0.5, al)) * 0.97) discard; }
+	if (leaf > 0.5) { float l = length(cut.xyz); vec3 d = cut.xyz / l; float al = dot(VERTEX, d); float rr = length(VERTEX - d * al); float n = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))); if (n < (1.0 - smoothstep(3.0, 5.6, rr)) * (1.0 - smoothstep(l - 2.0, l - 0.5, al)) * 0.97) discard; }
 	if (t.a < 0.42) discard;
 	vec3 hue = leaf > 0.5 ? mix(vec3(1.0), vec3(1.55, 0.62, 0.30), tone.r) * (0.62 + 0.7 * tone.g) : vec3(0.72 + 0.62 * tone.r, 0.80 + 0.42 * tone.g, 0.80 + 0.3 * tone.g) * (1.15 + 0.35 * up);
 	ALBEDO = t.rgb * hue * lit * lift;

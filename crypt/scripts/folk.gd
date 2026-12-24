@@ -25,8 +25,8 @@ func make(game: Node3D, kind: String, nm: String, at: Vector3, face: float) -> F
 	wait = randf_range(1.0, 5.0)
 	speed = randf_range(1.12, 1.4)
 	idle_n = "idleB"
-	var t := randf_range(0.82, 1.18)
-	mesh.set_instance_shader_parameter("mood", Color(t, t * randf_range(0.94, 1.04), t * randf_range(0.90, 1.04), 0.0) if nm == "" else Color(1, 1, 1, 0))
+	var t := randf_range(0.62, 0.98)
+	mesh.set_instance_shader_parameter("mood", Color(t, t * randf_range(0.94, 1.04), t * randf_range(0.90, 1.04), 0.0) if nm == "" else Color(0.8, 0.8, 0.8, 0))
 	big_ = randf_range(0.95, 1.05)
 	tilt.scale = Vector3.ONE * big_
 	return self

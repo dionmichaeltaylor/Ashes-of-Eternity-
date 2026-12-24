@@ -37,7 +37,7 @@ def shingles(w, d, z, rise, over, thick, tint, sag):
     X0, X1 = -w/2-over, w/2+over; run = d/2+over; SL = math.hypot(run, rise+rise*over/(d/2)*.9); nc = int(SL/.33); at = lambda x, k, s: A(x, s*run*k, z+rise*(1-k)-rise*over/(d/2)*k*.9-sag*(1-(2*x/w)**2)*(1-k)+thick*.55)
     for s in (-1, 1):
         n_ = A(0, s*(rise*(1+over/(d/2)*.9)), run); n_ /= np.linalg.norm(n_); dn = at(0, 1, s)-at(0, 0, s); dn[0] = 0; dn /= np.linalg.norm(dn); V, F, UV, LU, TN = [], [], [], [], []
-        g = np.linspace(X0, X1, 9); sheet('wood', np.array([[at(x, k, s)-n_*.02 for k in np.linspace(0, 1, 7)] for x in g]), 1., tint*.32, .5, flip=s > 0); sheet('wood', np.array([[at(x, k, s)-n_*.10 for k in np.linspace(0, 1, 4)] for x in g]), 1., tint*.4, .4, flip=s < 0)
+        g = np.linspace(X0, X1, 9); sheet('wood', np.array([[at(x, k, s)-n_*.02 for k in np.linspace(0, 1, 7)] for x in g]), 1., tint*.62, .5, flip=s > 0); sheet('wood', np.array([[at(x, k, s)-n_*.10 for k in np.linspace(0, 1, 4)] for x in g]), 1., tint*.4, .4, flip=s < 0)
         for j in range(nc):
             x = X0-U(0, .1); base = U(.86, 1.10)
             while x < X1-.04:

@@ -33,12 +33,12 @@ void fragment() {
 	vec3 fd = normalize(COLOR.gba * 2.0 - 1.0 + 1e-4);
 	m *= clamp((max(dot(wn, sun_dir), 0.0) + 0.30) / (max(dot(wg, sun_dir), 0.0) + 0.30), 0.35, 2.1); f *= clamp((max(dot(wn, fd), 0.0) + 0.25) / (max(dot(wg, fd), 0.0) + 0.25), 0.30, 2.4);
 	a *= COLOR.r * 1.3 * (1.0 - 0.35 * damp); a = mix(a, vec3(0.022, 0.017, 0.014), pud * 0.80); shade = m * 0.80 + f * 0.30;
-	vec3 r = reflect(-wv, wn); float fr = 0.04 + 0.96 * pow(1.0 - max(dot(wv, wn), 0.0), 4.0); vec3 cloud = sky * (0.55 + 0.9 * texture(noise_tex, r.xz * 0.35 + p * 0.02).g) * moon_k;
+	vec3 r = reflect(-wv, wn); float fr = 0.04 + 0.96 * pow(1.0 - max(dot(wv, wn), 0.0), 4.0); vec3 cloud = sky * (0.55 + 0.9 * texture(noise_tex, r.xz * 0.35 + p * 0.02).g) * mix(vec3(1.0), moon_k, 0.35) * (0.5 + 0.9 * smoothstep(0.3, 0.7, texture(noise_tex, r.xz * 0.12 + p * 0.09).b));
 	float ss = pow(max(dot(r, sun_dir), 0.0), mix(18.0, 260.0, pud)); float sf = pow(max(dot(r, fd), 0.0), mix(14.0, 60.0, pud));
 	ALBEDO = a; ROUGHNESS = mix(0.95, 0.10, max(pud, damp * 0.45)); SPECULAR = 0.3 + 0.4 * pud;
-	EMISSION = a * (m + f) + (cloud * (0.10 + 1.9 * fr) + m * ss * 2.0 + f * sf * 1.6) * pud + (m * ss * 0.35 + f * sf * 0.25) * damp * (1.0 - pud);
+	EMISSION = a * (m + f) + (cloud * (0.045 + 1.5 * fr) + m * ss * 2.0 + f * sf * 1.6) * pud + (m * ss * 0.35 + f * sf * 0.25) * damp * (1.0 - pud);
 }
 void light() {
 	if (LIGHT_IS_DIRECTIONAL) { DIFFUSE_LIGHT -= (1.0 - ATTENUATION) * shade * 0.72; }
-	else { float nl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0); DIFFUSE_LIGHT += nl * ATTENUATION * LIGHT_COLOR * 0.3183; float s = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), mix(12.0, 180.0, 1.0 - ROUGHNESS)); SPECULAR_LIGHT += s * nl * ATTENUATION * LIGHT_COLOR * (1.0 - ROUGHNESS) * 0.8; }
+	else { float nl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0); DIFFUSE_LIGHT += nl * ATTENUATION * LIGHT_COLOR * 0.3183; float s = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), mix(12.0, 180.0, 1.0 - ROUGHNESS)); SPECULAR_LIGHT += s * nl * ATTENUATION * LIGHT_COLOR * (1.0 - ROUGHNESS) * 0.10; }
 }

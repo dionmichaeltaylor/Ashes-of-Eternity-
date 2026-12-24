@@ -86,7 +86,7 @@ func wake() -> void:
 	cool = randf_range(0.5, 1.1)
 	g.sfx.play("roar" if k.has("beast") else "moan%d" % (randi() % 3), position, -4.0 if not k.has("steel") else -12.0)
 	for o in g.enemies:
-		if o != self and o.on and o.state == "idle" and o.position.distance_to(position) < 7.5:
+		if o != self and o.on and o.state == "idle" and not o.k.has("boss") and o.position.distance_to(position) < 7.5:
 			o.wake()
 func rad() -> float:
 	return 0.40 * big
@@ -158,7 +158,7 @@ func spawn(at: Vector3, delay := 0.0) -> void:
 func hurt(d: float, dir: Vector3, o := {}) -> void:
 	if not on or (state == "rise" and time < 0):
 		return
-	if state == "dead" or state == "dead_air":
+	if state == "dead" or state == "dead_air" or k.has("boss") and state == "idle":
 		return
 	wake()
 	if k.has("boss"):
@@ -353,7 +353,7 @@ func tick(dt: float) -> void:
 	var dist := to.length()
 	if state == "idle": # wandering a little, looking about
 		var ahead := to.normalized().dot(Vector3(sin(yaw), 0, cos(yaw)))
-		if not P.dead and dist < (9.5 if ahead > 0.2 else 4.8):
+		if not P.dead and not k.has("boss") and dist < (9.5 if ahead > 0.2 else 4.8):
 			wake()
 		bored -= dt
 		if bored < 0:
@@ -362,7 +362,7 @@ func tick(dt: float) -> void:
 			from = post + Vector3(cos(a), 0, sin(a)) * randf_range(0.5, 2.2)
 		var w := from - position
 		w.y = 0
-		if from != Vector3.ZERO and w.length() > 0.35 and bored > 1.0:
+		if from != Vector3.ZERO and not k.has("boss") and w.length() > 0.35 and bored > 1.0:
 			yaw += clampf(wr(atan2(w.x, w.z) - yaw), -2.4 * dt, 2.4 * dt)
 			sp = 0.32
 	elif weak > 0 and k.has("boss"):

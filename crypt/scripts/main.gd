@@ -27,6 +27,7 @@ var black := ColorRect.new()
 var dark := 0.0
 var dark_to := 0.0
 var going := []
+var hole := 2.4          # how wide a gap opens in whatever stands before him
 var film := {}             # a camera move that has the screen for a moment
 var view := Vector3.ZERO
 var shake_k := 0.0
@@ -658,7 +659,9 @@ func camera(dt: float) -> void:
 		if film.t >= film.n:
 			film = {}
 	var c := cam.global_transform.affine_inverse() * (player.position + Vector3(0, 1.0, 0))
-	Place.share("cut", Vector4(c.x, c.y, c.z, 2.4) if film.is_empty() else Vector4(0, 0, -0.01, 0.01))
+	var in_ := area == "chapel" and player.position.z < -4.2 and (absf(player.position.x) < 6.6 or player.position.z < -11.0 and player.position.z > -20.4 and player.position.x > 0.0)
+	hole = lerpf(hole, 7.5 if in_ else 2.6, minf(1.0, dt * 4.0))
+	Place.share("cut", Vector4(c.x, c.y, c.z, hole) if film.is_empty() else Vector4(0, 0, -0.01, 0.01))
 
 # ---------------------------------------------------------------- keeping it smooth
 func quality_name() -> String:
@@ -993,11 +996,31 @@ func ash_shots(dir: String) -> void:
 	await roll(0.35)
 	await snap(dir + "/c3_ashfall")
 	print("ash won ", brawl(120, func(): return story.st() == 5))
-	put(Vector3(-3, 0, 5))
+	put(Vector3(-5, 0, 6))
 	go(1.0)
-	await roll(0.35)
+	await roll(1.4)
 	await snap(dir + "/c4_burning")
 	tell("fled")
+	for e in enemies:
+		e.on = false
+		e.visible = false
+	put(Vector3(-3, 0, 5.4), 0.0)
+	var n := 0
+	for k in ["Soldier", "Chorister", "Soldier", "Crusher"]:
+		for e in enemies:
+			if not e.on and e.kind == k:
+				e.stand(player.position + Vector3(-2.4 + n * 1.6, 0, -1.6 - 0.5 * (n % 2)), 0.0, "show")
+				e.state = "stare"
+				break
+		n += 1
+	dist = 7.0
+	go(0.4)
+	await roll(0.2)
+	await snap(dir + "/c5_soldiers")
+	dist = 17.0
+	for e in enemies:
+		e.on = false
+		e.visible = false
 	use_thing("out")
 	go(3.0)
 	tell("chapel road")
@@ -1022,6 +1045,21 @@ func chapel_shots(dir: String) -> void:
 	go(0.6)
 	await roll(0.15)
 	await snap(dir + "/d2_forest")
+	for e in enemies:
+		if e.on and e.kind in ["Stag", "Rootwed", "Choir"]:
+			var o := e.position
+			var y := e.yaw
+			e.position = player.position + Vector3(0.5, 0, -2.6)
+			e.yaw = 0.35
+			e.state = "stare"
+			dist = 7.5
+			go(0.3)
+			await roll(0.1)
+			await snap(dir + "/d0_%s" % e.kind)
+			e.position = o
+			e.yaw = y
+			e.state = "idle"
+	dist = 17.0
 	print("wood won ", brawl(40, func(): return story.done("wood")))
 	print("deer won ", brawl(60, func(): return story.done("deer")))
 	put(Vector3(0, 0, 13.4), PI)
@@ -1050,7 +1088,7 @@ func chapel_shots(dir: String) -> void:
 	go(1.0)
 	tell("before the shrine")
 	put(Vector3(0, 0, -26.8), PI)
-	go(1.2)
+	go(2.4)
 	await roll(0.15)
 	await snap(dir + "/e1_boss")
 	dist = 9.0
