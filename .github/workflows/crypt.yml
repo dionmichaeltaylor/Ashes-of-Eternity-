@@ -73,3 +73,19 @@ jobs:
           gh release view crypt-latest >/dev/null 2>&1 || gh release create crypt-latest --prerelease --title "Chapel Crypt (latest test build)" --notes "Unsigned IPA for iPad. Sign it with your sideloading app."
           gh release upload crypt-latest build/AshesOfEternity.ipa --clobber
           gh release edit crypt-latest --notes "Unsigned IPA for iPad, build $GITHUB_RUN_NUMBER from ${GITHUB_SHA::7}. Sign it with your sideloading app."
+  quick:
+    name: Quick IPA (new game file in the last app)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pack the game
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          curl -fsSL -o g.zip https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip && unzip -q g.zip && mv Godot_v${GODOT}_linux.x86_64 godot && rm g.zip
+          timeout 900 ./godot --headless --path crypt --import 2>&1 | tail -5
+          timeout 900 ./godot --headless --path crypt --export-pack iOS "$PWD/Ashes.pck" 2>&1 | tail -20; ls -la Ashes.pck
+          gh release download crypt-latest -p AshesOfEternity.ipa -D q && cd q && unzip -q AshesOfEternity.ipa && ls -la Payload/Ashes.app
+          cp ../Ashes.pck Payload/Ashes.app/Ashes.pck && zip -qry AshesOfEternity-quick.ipa Payload
+          gh release upload crypt-latest AshesOfEternity-quick.ipa --clobber
