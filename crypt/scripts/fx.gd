@@ -80,6 +80,7 @@ func make(game: Node3D) -> Fx:
 	mats.molten = sh("molten", {rock_tex = tex("rock.webp")})
 	mats.scar = sh("scar")
 	mats.shock = sh("shock")
+	mats.frost = sh("frost")
 	mats.ball = sh("fire_ball")
 	mats.stone = ShaderMaterial.new() # lit by the room, like everything else in it
 	mats.stone.shader = load("res://shaders/body.gdshader")
@@ -323,13 +324,13 @@ func stain(at: Vector3, r: float) -> void:
 	var i := stain_n % STAINS
 	stain_n += 1
 	var a := randf() * TAU
-	stain_d[i] = [Vector3(at.x, g.ground(at.x, at.z) + 0.02, at.z), r, a, 0.0, randf()]
+	stain_d[i] = [Vector3(at.x, g.ground(at.x, at.z) + 0.02, at.z), r, a, 0.0, randf(), randf_range(0.62, 1.0), randf_range(-0.5, 0.5)]
 	stain_put(i)
 func stain_put(i: int) -> void:
 	var d: Array = stain_d[i]
 	var s: float = d[1] * (1.0 - pow(1.0 - minf(1.0, d[3]), 2.0))
-	stains.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, d[2]).scaled(Vector3(s, 1, s) + Vector3.ONE * 0.001), d[0]))
-	stains.multimesh.set_instance_color(i, Color(d[4], 0, 0, 1))
+	stains.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, d[2]) * Basis(Vector3(s, 0, s * d[6]), Vector3.UP, Vector3(0, 0, s * d[5] + 0.001)), d[0]))
+	stains.multimesh.set_instance_color(i, Color(d[4], fposmod(d[4] * 7.31, 1.0), 0, 1))
 func pool(at: Vector3, r: float) -> void:
 	after(0.45, stain.bind(at + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3)), r * 0.85))
 func gib(n: String, at: Vector3, v: Vector3, s := 1.0, mt: Material = null) -> void:
@@ -472,6 +473,18 @@ func ring(at: Vector3, last: float, size: float) -> void:
 	add_child(r)
 	r.global_position = at + Vector3(0, 0.5, 0)
 	grown.append({m = r, t = 0.0, kind = "shock", last = last})
+## A skin of ice spreading over the floor.
+func frost(at: Vector3, r: float) -> void:
+	var m := MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = Vector2(r, r) * 2.0
+	m.mesh = q
+	m.material_override = mats.frost
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	m.global_position = at + Vector3(0, 0.02, 0)
+	m.set_instance_shader_parameter("seed", randf() * 9.0)
+	grown.append({m = m, t = 0.0, kind = "scar", last = 5.0})
 func scorch(at: Vector3, size: float, c: Color) -> void:
 	var m := MeshInstance3D.new()
 	var q := PlaneMesh.new()
@@ -509,7 +522,7 @@ func tick(dt: float) -> void:
 			if e.t >= 0:
 				e.m.visible = true
 				e.m.set_instance_shader_parameter("age", e.t)
-			if e.t > 28:
+			if e.t > e.get("last", 28.0):
 				e.m.queue_free()
 				grown.remove_at(i)
 		elif e.kind == "shock":

@@ -1,6 +1,7 @@
 class_name Body extends Node3D
 ## Anything with a skeleton that walks.
 static var cache := {}
+static var scrap: ShaderMaterial
 var sk: Skeleton3D
 var mesh: MeshInstance3D
 var fit: Moves.Fit
@@ -41,7 +42,20 @@ func setup(game: Node3D, kind: String) -> void:
 		for k in ["probe_moon", "probe_fire", "probe_dir"]:
 			sm.set_shader_parameter(k, load("res://art/%s.png" % k))
 		cache[kind] = [sm, Moves.fit(sk)]
-	mesh.material_override = cache[kind][0]
+	if mesh.mesh.get_surface_count() > 1: # what grows out of them has its colour in the vertices
+		if scrap == null:
+			scrap = ShaderMaterial.new()
+			scrap.shader = load("res://shaders/body.gdshader")
+			scrap.set_shader_parameter("painted", 1.0)
+			scrap.set_shader_parameter("albedo_tex", load("res://art/rock.webp"))
+			scrap.set_shader_parameter("normal_tex", load("res://art/rock_n.webp"))
+			scrap.set_shader_parameter("rough_tex", load("res://art/noise.png"))
+			for k in ["probe_moon", "probe_fire", "probe_dir"]:
+				scrap.set_shader_parameter(k, load("res://art/%s.png" % k))
+		for i in mesh.mesh.get_surface_count():
+			mesh.set_surface_override_material(i, scrap if mesh.mesh.surface_get_material(i).resource_name.begins_with("scrap") else cache[kind][0])
+	else:
+		mesh.material_override = cache[kind][0]
 	fit = cache[kind][1]
 	mesh.extra_cull_margin = 1.5
 	for a: AnimationPlayer in m.find_children("*", "AnimationPlayer", true, false):

@@ -9,6 +9,7 @@ uniform sampler2D probe_fire : filter_linear, repeat_disable;
 uniform sampler2D probe_dir : filter_linear, repeat_disable;
 uniform vec4 bounds = vec4(-12.0, -10.0, 24.0, 19.0);
 uniform float lift = 3.8;
+uniform float painted = 0.0; // 1: the colour is in the vertices, and the picture only gives it grain
 instance uniform vec4 mood : source_color = vec4(1.0, 1.0, 1.0, 0.0); // colour, and how hard it was just hit
 instance uniform float burn = 0.0;
 instance uniform float frost = 0.0;
@@ -16,7 +17,7 @@ varying vec3 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 q = clamp((wpos.xz - bounds.xy) / bounds.zw, 0.01, 0.99);
-	vec3 a = texture(albedo_tex, UV).rgb * mood.rgb * (1.0 - 0.6 * burn); float ro = texture(rough_tex, UV).g;
+	vec4 pic = texture(albedo_tex, UV); vec3 a = mix(pic.rgb, COLOR.rgb * (0.35 + 2.6 * pic.g), painted) * mood.rgb * (1.0 - 0.6 * burn); float ro = mix(texture(rough_tex, UV).g, COLOR.a, painted);
 	vec3 nm = texture(normal_tex, UV).xyz * 2.0 - 1.0; vec3 n = normalize(TANGENT * nm.x + BINORMAL * nm.y + normalize(NORMAL) * nm.z); NORMAL = n;
 	vec3 wn = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz, wv = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
 	vec3 m = texture(probe_moon, q).rgb; m = m * m * 8.0; vec3 f = texture(probe_fire, q).rgb; f = f * f * 8.0; vec3 fd = normalize(texture(probe_dir, q).rgb * 2.0 - 1.0 + 1e-4);

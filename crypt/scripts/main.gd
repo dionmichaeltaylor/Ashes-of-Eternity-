@@ -324,7 +324,7 @@ func begin(at := 0) -> void:
 	reset()
 	wave = maxi(0, at - 1)
 	mode = "play"
-	hud.say("The Chapel Crypt", "Something under the altar has been feeding")
+	hud.say("The Chapel Crypt", "“You have slept long enough.”", 3.6)
 func fallen() -> void:
 	end_t = 3.4
 	hud.say("You have fallen", "The crypt keeps what it kills", 3.2)

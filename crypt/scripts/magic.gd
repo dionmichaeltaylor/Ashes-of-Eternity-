@@ -341,11 +341,17 @@ func drown(at: Vector3, k: float) -> void:
 		fx.ring(at, 0.55, 11.0)
 		fx.burst("smoke", at + Vector3(0, 0.3, 0), 24, {speed = 5.5, damp = 3.2, size = 1.0, life = 1.7, rad = 1.0, spread = 88.0, offset = 0.2, grow = [[0.0, 0.5], [1.0, 1.7]], color = [[0.0, Color(0.42, 0.56, 0.66, 0.0)], [0.12, Color(0.34, 0.47, 0.58, 0.34)], [1.0, Color(0.25, 0.36, 0.46, 0.0)]]})
 		fx.burst("mote", at + Vector3(0, 0.6, 0), 64, {speed = 9.0, gravity = -5.0, damp = 2.0, size = 0.030, life = 1.1, rad = 0.8, color = [[0.0, Color(0.8, 0.95, 1)], [1.0, Color(0.2, 0.5, 1.0, 0)]]})
-		for i in 17:
-			var t := i * 2.4
-			var r := 0.6 + 3.1 * sqrt(i / 17.0)
-			var o := Vector3(cos(t), 0, sin(t))
-			grow(at + o * r, randf_range(0.8, 1.9) * (1.15 - r * 0.12), randf_range(0.16, 0.30), o * randf_range(0.2, 0.7), Color(0.40, 0.72, 1.0), randf_range(2.2, 3.0), r * 0.035, 0.25)
+		for i in 5: # clusters that burst from one root, leaning away from the middle
+			var t := i * TAU / 5 + randf_range(-0.3, 0.3)
+			var r := 0.0 if i == 0 else randf_range(1.5, 2.6)
+			var root := at + Vector3(cos(t), 0, sin(t)) * r
+			root.y = g.ground(root.x, root.z)
+			for j in 7:
+				var q := j * TAU / 7 + randf()
+				var o := Vector3(cos(q), 0, sin(q))
+				var mid := j == 0
+				grow(root + o * (0.0 if mid else randf_range(0.10, 0.34)), randf_range(1.2, 1.7) * (1.2 if i == 0 else 0.8) if mid else randf_range(0.4, 0.95), randf_range(0.24, 0.34) if mid else randf_range(0.13, 0.24), o * (0.08 if mid else randf_range(0.35, 0.95)), Color(0.24, 0.46, 0.66), randf_range(2.2, 2.8), r * 0.05 + randf() * 0.05, 0.16)
+		fx.frost(at, 3.6)
 		for e in near(at, 3.9):
 			e.frozen = 2.4 if not e.k.has("slam") else 1.0
 			e.chill = 4.5

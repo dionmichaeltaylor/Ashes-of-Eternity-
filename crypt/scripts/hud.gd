@@ -195,8 +195,15 @@ func _draw() -> void:
 		var at: Vector2 = buttons()[3][1] if touch else Vector2(size.x - 150, size.y - 70)
 		words(title, Vector2(size.x - 420, at.y - 58), Magic.NAMES[P.el].to_upper(), 25, Color(Magic.TINT[P.el].lightened(0.45), k), HORIZONTAL_ALIGNMENT_RIGHT, 372)
 	if P.flash > 0 or P.hp < P.max_hp * 0.3:
-		var k := maxf(P.flash * 0.35, 0.16 if P.hp < P.max_hp * 0.3 else 0.0)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.5, 0.0, 0.02, k))
+		var k := maxf(P.flash * 0.75, 0.34 + 0.14 * sin(g.clock * 5.0) if P.hp < P.max_hp * 0.3 else 0.0)
+		var none := Color(0.42, 0.0, 0.012, 0.0)
+		var deep := Color(0.42, 0.0, 0.012, k)
+		var e := size.y * 0.24
+		var O := [Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]
+		var I := [Vector2(e, e), Vector2(size.x - e, e), size - Vector2(e, e), Vector2(e, size.y - e)]
+		for i in 4: # only round the edge, so the fight stays readable
+			var j := (i + 1) % 4
+			draw_polygon(PackedVector2Array([O[i], O[j], I[j], I[i]]), PackedColorArray([deep, deep, none, none]))
 	if say_t > 0:
 		var k := clampf(say_t * 1.5, 0, 1)
 		words(title, Vector2(0, size.y * 0.24), say_a.to_upper(), 44, Color(0.96, 0.90, 0.82, k), HORIZONTAL_ALIGNMENT_CENTER, size.x)
