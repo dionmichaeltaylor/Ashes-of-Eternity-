@@ -14,12 +14,24 @@ var say_b := ""
 var hp_show := 1.0
 var pics := {}
 var gem_t := 0.0
+var line_a := ""        # who is speaking
+var line_b := ""
+var line_t := 0.0
+var goal := ""          # what there is to do
+var goal_t := 0.0
+var learnt := []        # names of spells just learnt, shown one after another
+var learnt_t := 0.0
 func make(game: Node3D) -> Hud:
 	g = game
 	font = load("res://art/body.woff2")
 	title = load("res://art/title.woff2")
 	for n in ["medal", "bar", "i_hit", "i_fire", "i_frost", "i_earth", "i_storm", "i_stars", "i_step", "i_face"]:
 		pics[n] = load("res://art/ui_%s.png" % n)
+	for q in Magic.SPELLS:
+		for i in [1, 2]:
+			pics[q[i].id] = load("res://art/ui_s_%s.png" % q[i].id)
+	pics.i_use = load("res://art/ui_s_use.png")
+	pics.dot = load("res://art/spark.png")
 	pics.noise = load("res://art/noise.png")
 	pics.spark = load("res://art/spark.png")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -35,7 +47,10 @@ func safe_area() -> Rect2:
 func buttons() -> Array:
 	var a := safe_area()
 	var c := a.end - Vector2(150, 140)
-	return [["hit", c, 64.0], ["great", c + Vector2(-142, 14), 52.0], ["step", c + Vector2(-100, -108), 41.0], ["gem", c + Vector2(22, -132), 37.0]]
+	var l := [["hit", c, 64.0], ["great", c + Vector2(-146, 22), 52.0], ["step", c + Vector2(-228, -44), 39.0], ["gem", c + Vector2(40, -226), 35.0], ["one", c + Vector2(-112, -92), 43.0], ["two", c + Vector2(4, -138), 43.0]]
+	if g.story and g.story.offer != "":
+		l.append(["use", Vector2(a.position.x + a.size.x * 0.5, a.end.y - 96), 46.0])
+	return l
 func home() -> Vector2:
 	var a := safe_area()
 	return Vector2(a.position.x + 145, a.end.y - 145)
@@ -43,6 +58,17 @@ func say(a: String, b := "", t := 2.6) -> void:
 	say_a = a
 	say_b = b
 	say_t = t
+func speak(a: String, b: String, t := 0.0) -> void:
+	line_a = a
+	line_b = b
+	line_t = t if t > 0.0 else 2.0 + b.length() * 0.055
+func task(t: String) -> void:
+	if t != goal:
+		goal = t
+		goal_t = 0.0
+func learn(names: Array) -> void:
+	for n in names:
+		learnt.append(n)
 func _input(e: InputEvent) -> void:
 	if g.mode != "play":
 		return
@@ -50,7 +76,7 @@ func _input(e: InputEvent) -> void:
 		touch = true
 		if e.pressed:
 			for b in buttons():
-				if e.position.distance_to(b[1]) < b[2] * 1.25:
+				if e.position.distance_to(b[1]) < b[2] * 1.18 and shown(b[0]):
 					held[e.index] = b[0]
 					press(b[0])
 					return
@@ -79,10 +105,16 @@ func _input(e: InputEvent) -> void:
 		touch = false
 		if e.button_index == JOY_BUTTON_X:
 			press("great")
+		elif e.button_index == JOY_BUTTON_LEFT_SHOULDER:
+			press("one")
+		elif e.button_index == JOY_BUTTON_LEFT_STICK or e.button_index == JOY_BUTTON_RIGHT_STICK:
+			press("two")
+		elif e.button_index == JOY_BUTTON_A and g.story.offer != "":
+			press("use")
 		elif e.button_index in [JOY_BUTTON_Y, JOY_BUTTON_DPAD_RIGHT]:
 			press("gem")
 		elif e.button_index == JOY_BUTTON_DPAD_LEFT:
-			g.player.choose(g.player.el - 1)
+			g.player.swap(-1)
 			gem_t = 1.6
 		elif e.button_index in [JOY_BUTTON_A, JOY_BUTTON_B]:
 			press("step")
@@ -93,20 +125,47 @@ func _input(e: InputEvent) -> void:
 		touch = false
 		if e.keycode == KEY_Q:
 			press("great")
+		elif e.keycode == KEY_Z or e.keycode == KEY_R:
+			press("one")
+		elif e.keycode == KEY_X or e.keycode == KEY_T:
+			press("two")
+		elif e.keycode == KEY_E and g.story.offer != "":
+			press("use")
+		elif e.keycode == KEY_TAB:
+			press("gem")
 		elif e.keycode == KEY_E:
 			press("gem")
 		elif e.keycode >= KEY_1 and e.keycode <= KEY_5:
-			g.player.choose(e.keycode - KEY_1)
+			if g.player.has_school(e.keycode - KEY_1):
+				g.player.choose(e.keycode - KEY_1)
 			gem_t = 1.6
 		elif e.keycode == KEY_SPACE:
 			press("step")
+## Buttons for things he cannot do yet are not there.
+func shown(b: String) -> bool:
+	var P: Player = g.player
+	match b:
+		"great": return P.knows(P.el, 3)
+		"one": return P.knows(P.el, 1)
+		"two": return P.knows(P.el, 2)
+		"gem": return range(5).filter(func(e): return P.has_school(e)).size() > 1
+	return true
 func press(b: String) -> void:
+	if not shown(b):
+		return
+	if b == "one" or b == "two":
+		if g.player.use(1 if b == "one" else 2):
+			g.sfx.play("tap", null, -10.0)
+		return
+	if b == "use":
+		g.story.use()
+		return
 	if b == "hit":
 		g.player.attack()
 	elif b == "great":
 		g.player.hold()
 	elif b == "gem":
-		g.player.choose(g.player.el + 1)
+		g.player.swap()
 		gem_t = 1.6
 	else:
 		g.player.step()
@@ -123,6 +182,13 @@ func move() -> Vector2:
 	return Vector2(k.call(KEY_A, KEY_D), k.call(KEY_W, KEY_S)).limit_length(1.0)
 func _process(dt: float) -> void:
 	say_t -= dt
+	line_t -= dt
+	goal_t += dt
+	if not learnt.is_empty() and say_t <= 0:
+		learnt_t += dt
+		if learnt_t > 2.6:
+			learnt_t = 0.0
+			learnt.pop_front()
 	gem_t -= dt
 	if g.mode == "play":
 		hp_show = lerpf(hp_show, g.player.hp / g.player.max_hp, minf(1, dt * 7))
@@ -163,9 +229,9 @@ func _draw() -> void:
 	vial(o + Vector2(28, -44), 372.0, hp_show, Color(0.50, 0.018, 0.030))
 	vial(o + Vector2(38, -6), 268.0, P.mana / 100.0, Color(0.20, 0.10, 0.46))
 	medal(o, 46.0, "i_face")
-	words(font, Vector2(a.position.x, a.position.y + 42), "%d slain" % g.kills, 25, Color(0.93, 0.88, 0.80), HORIZONTAL_ALIGNMENT_RIGHT, a.size.x - 28)
+	words(font, Vector2(a.position.x, a.position.y + 42), ("%d slain" % g.kills) if g.practice else "", 25, Color(0.93, 0.88, 0.80), HORIZONTAL_ALIGNMENT_RIGHT, a.size.x - 28)
 	for e: Enemy in g.enemies:
-		if e.alive and e.bar > 0 and e.hp > 0:
+		if e.alive and e.bar > 0 and e.hp > 0 and not e.k.has("boss"):
 			var q: Vector2 = g.cam.unproject_position(e.position + Vector3(0, e.k.tall * e.big + 0.35, 0))
 			var w := 70.0 if e.k.has("slam") else 44.0
 			draw_rect(Rect2(q - Vector2(w / 2 + 1, 1), Vector2(w + 2, 6)), Color(0, 0, 0, 0.7))
@@ -176,13 +242,22 @@ func _draw() -> void:
 		draw_arc(c, 74, 0, TAU, 60, Color(1, 0.92, 0.85, 0.30 if stick_id >= 0 else 0.18), 2.0, true)
 		draw_circle(c + stick * 60, 30, Color(0.80, 0.76, 0.76, 0.42 if stick_id >= 0 else 0.22), true, -1, true)
 		for b in buttons():
+			if not shown(b[0]):
+				continue
 			var on: bool = held.values().has(b[0])
 			match b[0]:
 				"hit": medal(b[1], b[2], "i_hit", 0.0, on)
 				"great":
-					medal(b[1], b[2], ["i_fire", "i_frost", "i_earth", "i_storm", "i_stars"][P.el], P.meteor_cd / 1.6, on, Color(0.5, 0.5, 0.5) if P.mana < 25 else Color.WHITE)
+					medal(b[1], b[2], ["i_fire", "i_frost", "i_earth", "i_storm", "i_stars"][P.el], P.cds[P.el][3] / Magic.SPELLS[P.el][3].cd, on, Color(0.5, 0.5, 0.5) if P.mana < 25 else Color.WHITE)
 					if P.charging:
 						draw_arc(b[1], b[2] * 1.02, -PI / 2, -PI / 2 + TAU * P.charge, 48, Color(Magic.TINT[P.el].lightened(0.3), 0.95), 4.0, true)
+				"one", "two":
+					var i := 1 if b[0] == "one" else 2
+					var S: Dictionary = Magic.SPELLS[P.el][i]
+					medal(b[1], b[2], S.id, P.cds[P.el][i] / S.cd, on, Magic.TINT[P.el].lightened(0.45) if P.mana >= S.cost else Color(0.36, 0.36, 0.38))
+				"use":
+					medal(b[1], b[2], "i_use", 0.0, on)
+					words(font, b[1] + Vector2(-200, b[2] + 36), g.story.offer, 24, Color(0.96, 0.91, 0.84), HORIZONTAL_ALIGNMENT_CENTER, 400)
 				"step": medal(b[1], b[2], "i_step", P.dash_cd / 1.6, on)
 				"gem":
 					medal(b[1], b[2], "", 0.0, on)
@@ -194,6 +269,39 @@ func _draw() -> void:
 		var k := clampf(gem_t * 2.0, 0, 1)
 		var at: Vector2 = buttons()[3][1] if touch else Vector2(size.x - 150, size.y - 70)
 		words(title, Vector2(size.x - 420, at.y - 58), Magic.NAMES[P.el].to_upper(), 25, Color(Magic.TINT[P.el].lightened(0.45), k), HORIZONTAL_ALIGNMENT_RIGHT, 372)
+	if not touch and g.story.offer != "":
+		words(font, Vector2(0, size.y - 90), g.story.offer + "   (E)", 25, Color(0.96, 0.91, 0.84), HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	if P.ward > 0.0: # what the shield has left, over the health
+		draw_rect(Rect2(o + Vector2(56, -31), Vector2(316.0 * P.ward / 70.0, 4)), Color(0.74, 0.58, 1.0, 0.9))
+	if P.veil > 0.0:
+		draw_rect(Rect2(o + Vector2(56, -31 + (6 if P.ward > 0.0 else 0)), Vector2(316.0 * P.veil / 5.0, 4)), Color(0.42, 0.76, 1.0, 0.9))
+	if goal != "" and not g.practice:
+		var k := clampf(goal_t * 1.5, 0.0, 1.0) * (1.0 if goal_t < 6.0 else 0.72)
+		draw_line(Vector2(a.end.x - 28, a.position.y + 26), Vector2(a.end.x - 28, a.position.y + 58), Color(0.62, 0.45, 0.22, k), 2.0)
+		words(font, Vector2(a.position.x, a.position.y + 50), goal, 24, Color(0.93, 0.88, 0.80, k), HORIZONTAL_ALIGNMENT_RIGHT, a.size.x - 42)
+	var bs: Enemy = g.story.boss
+	if bs and bs.alive: # the great enemies have their names written up
+		var w := minf(620.0, size.x * 0.5)
+		var at := Vector2((size.x - w) * 0.5, a.position.y + 74)
+		words(title, Vector2(0, at.y - 12), bs.k.get("title", "").to_upper(), 24, Color(0.93, 0.86, 0.78), HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		draw_rect(Rect2(at - Vector2(3, 3), Vector2(w + 6, 15)), Color(0.01, 0.008, 0.01, 0.85))
+		draw_rect(Rect2(at, Vector2(w * clampf(bs.hp / bs.max_hp, 0, 1), 9)), Color(0.50, 0.016, 0.028))
+		draw_rect(Rect2(at + Vector2(0, 12), Vector2(w * clampf(bs.crack / 100.0, 0, 1), 3)), Color(0.86, 0.68, 0.34))
+		if bs.weak > 0.0:
+			words(font, Vector2(0, at.y + 40), "Its voice is broken", 22, Color(0.95, 0.82, 0.52), HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	if line_t > 0:
+		var k := clampf(line_t * 2.0, 0, 1)
+		var y := size.y - 176.0
+		var w := minf(760.0, size.x - 560.0)
+		var x := (size.x - w) * 0.5
+		var n := font.get_multiline_string_size(line_b, HORIZONTAL_ALIGNMENT_CENTER, w, 27)
+		draw_rect(Rect2(x - 30, y - 44 - n.y, w + 60, n.y + 58), Color(0.012, 0.010, 0.014, 0.62 * k))
+		words(font, Vector2(x, y - 14 - n.y), line_a, 22, Color(0.80, 0.62, 0.36, k), HORIZONTAL_ALIGNMENT_CENTER, w)
+		draw_multiline_string(font, Vector2(x, y + 22 - n.y), line_b, HORIZONTAL_ALIGNMENT_CENTER, w, 27, -1, Color(0.95, 0.91, 0.86, k))
+	if not learnt.is_empty() and say_t <= 0:
+		var k := clampf(minf(learnt_t * 3.0, (2.6 - learnt_t) * 2.5), 0, 1)
+		words(font, Vector2(0, size.y * 0.26 - 40), "You have learnt", 25, Color(0.84, 0.76, 0.66, k), HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		words(title, Vector2(0, size.y * 0.26 + 6), String(learnt[0]).to_upper(), 40, Color(0.98, 0.90, 0.78, k), HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	if P.flash > 0 or P.hp < P.max_hp * 0.3:
 		var k := maxf(P.flash * 0.75, 0.34 + 0.14 * sin(g.clock * 5.0) if P.hp < P.max_hp * 0.3 else 0.0)
 		var none := Color(0.42, 0.0, 0.012, 0.0)

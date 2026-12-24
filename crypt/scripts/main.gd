@@ -405,6 +405,15 @@ func keep_in(b: Node3D, r: float) -> void:
 	for s in walls:
 		p = push_out(p, s, r)
 	b.position = p
+## Only a few may strike at once; the rest wait and go round.
+func turn_free(e: Enemy) -> bool:
+	if e.k.has("slam"):
+		return true
+	var n := 0
+	for o in enemies:
+		if o.on and o != e and (o.state == "wind" or o.state == "strike") and o.k.has("cast") == e.k.has("cast"):
+			n += 1
+	return n < (2 if e.k.has("cast") else 3)
 func crowd(e: Enemy) -> void:
 	for o in enemies:
 		if o == e or not o.alive or o.state == "air" or o.state == "rise":
@@ -747,12 +756,12 @@ func thumbs() -> void:
 	var swings := player.blow
 	finger(1, b[0][1], 0)
 	player.mana = 100
-	player.meteor_cd = 0
+	player.cds[player.el][3] = 0.0
 	finger(2, b[1][1], 1)
 	go(0.5)
 	var held_ := player.charge
 	finger(2, b[1][1], 0)
-	var cast := player.meteor_cd > 0
+	var cast: bool = player.cds[player.el][3] > 0
 	var el0 := player.el
 	finger(4, b[3][1], 1)
 	finger(4, b[3][1], 0)
@@ -778,9 +787,16 @@ func shots(dir: String) -> void:
 	pilot = true
 	menu.visible = false
 	menu.set_process(false)
-	begin()
-	hud.say_t = 0
 	player.god = true
+	if part in ["village", "chapel", "spells_a", "spells_b"]:
+		await call({village = "village_shots", chapel = "chapel_shots", spells_a = "spell_shots", spells_b = "spell_shots"}[part], dir)
+		print("done ", part)
+		get_tree().quit()
+		return
+	begin(1)
+	dark = 0.0
+	dark_to = 0.0
+	hud.say_t = 0
 	go(1.2)
 	if part == "room":
 		await room_shots(dir)
@@ -855,7 +871,7 @@ func element_shots(dir: String, n: int) -> void:
 		await snap(dir + "/7_%s_basic" % Magic.NAMES[n])
 		await roll(0.35)
 		player.mana = 100
-		player.meteor_cd = 0
+		player.cds[n][3] = 0.0
 		player.hold()
 		await roll(0.75)
 		await snap(dir + "/7_%s_charge" % Magic.NAMES[n])
@@ -880,4 +896,225 @@ func move_shots(dir: String) -> void:
 			await roll(0.075)
 			await snap(dir + "/8_%s_%d" % [m, q])
 		go(0.6)
+	dist = 17.0
+
+# ---------------------------------------------------------------- playing the story through by itself
+func put(p: Vector3, y := 0.0) -> void:
+	place_player(p, y)
+	go(0.2)
+func brawl(limit: float, until: Callable) -> bool:
+	var n := 0
+	while n < int(limit * 60):
+		n += 1
+		if until.call():
+			auto = Vector2.ZERO
+			return true
+		var a := aim(24)
+		var foes := enemies.filter(func(e): return e.alive)
+		if not foes.is_empty():
+			foes.sort_custom(func(x, y): return x.position.distance_to(player.position) < y.position.distance_to(player.position))
+			a = (foes[0].position - player.position).normalized()
+			auto = Vector2(a.x, a.z) if foes[0].position.distance_to(player.position) > 3.0 else Vector2(-a.z, a.x)
+			player.attack()
+		else:
+			auto = Vector2.ZERO
+		player.mana = 100
+		if n % 150 == 20:
+			player.use(1)
+		if n % 150 == 70:
+			player.use(2)
+		if n % 150 == 100:
+			player.hold()
+		if n % 150 == 145:
+			player.release()
+			player.swap()
+		advance(1.0 / 60, 0.016)
+	auto = Vector2.ZERO
+	return false
+func use_thing(id: String) -> void:
+	for q in story.things:
+		if q.id == id:
+			put(q.at + Vector3(0.9, 0, 0.9))
+			print("  at %s: offers '%s'" % [id, story.offer])
+			story.use()
+			return
+	print("  MISSING ", id)
+func tell(w: String) -> void:
+	print("%s: area %s stage %d spells %d ash %.2f front %.0f foes %d hp %.0f at %s" % [w, area, story.st(), player.known.size(), land.ash if land else 0.0, land.front if land else 0.0, enemies.filter(func(e): return e.alive).size(), player.hp, player.position])
+func village_shots(dir: String) -> void:
+	begin(0)
+	tell("begin")
+	await roll(0.7)
+	await snap(dir + "/a1_opening")
+	await roll(2.4)
+	await snap(dir + "/a2_opening")
+	go(4.5)
+	await roll(0.6)
+	await snap(dir + "/a3_arrival")
+	for q in [["a4_green", Vector3(0.6, 0, 4.0)], ["a5_market", Vector3(-1.6, 0, -0.4)], ["a6_farm", Vector3(-15.0, 0, 6.6)], ["a7_pasture", Vector3(9.4, 0, -11.0)], ["a8_field", Vector3(16.0, 0, 11.0)], ["a9_mill", Vector3(-20.0, 0, -9.4)]]:
+		put(q[1])
+		go(1.0)
+		await roll(0.4)
+		await snap(dir + "/" + q[0])
+	var t0 := Time.get_ticks_usec()
+	go(2.0)
+	print("one step of the village: %.2f ms" % [(Time.get_ticks_usec() - t0) / 120000.0])
+	use_thing("elira")
+	go(1.0)
+	await snap(dir + "/b1_elira")
+	go(10.0)
+	tell("after Elira")
+	use_thing("tam")
+	go(4.0)
+	tell("wheat")
+	await snap(dir + "/b2_wheat")
+	print("wheat won ", brawl(40, func(): return story.st() == 3))
+	tell("tam saved")
+	put(story.elira.position + Vector3(3, 0, 4))
+	go(0.3)
+	await roll(2.2)
+	await snap(dir + "/c1_warning")
+	go(6.5)
+	tell("ashfall")
+	go(2.5)
+	await roll(0.5)
+	await snap(dir + "/c2_ashfall")
+	print("ash held ", brawl(100, func(): return story.group >= 2))
+	await roll(0.8)
+	await snap(dir + "/c3_ashfall")
+	print("ash won ", brawl(120, func(): return story.st() == 5))
+	put(Vector3(-3, 0, 5))
+	go(1.0)
+	await roll(0.8)
+	await snap(dir + "/c4_burning")
+	tell("fled")
+	use_thing("out")
+	go(3.0)
+	tell("chapel road")
+	pilot = false # does the save hold?
+	var a := JSON.stringify(story.now)
+	story.keep()
+	load_save()
+	story.resume()
+	print("save holds ", a.length(), " ", JSON.stringify(story.now).length(), " ", story.where, " ", player.known.size())
+	pilot = true
+func chapel_shots(dir: String) -> void:
+	story.fresh()
+	story.now.stage = 6
+	story.learn([[0, 1], [0, 2], [0, 3], [1, 0], [1, 1]])
+	mode = "play"
+	travel("chapel")
+	go(2.0)
+	tell("chapel")
+	await roll(0.6)
+	await snap(dir + "/d1_forest")
+	put(Vector3(4.0, 0, 25.6), PI)
+	go(0.6)
+	await roll(0.3)
+	await snap(dir + "/d2_forest")
+	print("wood won ", brawl(40, func(): return story.done("wood")))
+	print("deer won ", brawl(60, func(): return story.done("deer")))
+	put(Vector3(0, 0, 13.4), PI)
+	go(0.5)
+	await roll(0.3)
+	await snap(dir + "/d3_gate")
+	put(Vector3(0, 0, 4.4), PI)
+	go(0.5)
+	await roll(0.3)
+	await snap(dir + "/d4_court")
+	print("court won ", brawl(60, func(): return story.done("court")))
+	use_thing("grave")
+	go(2.0)
+	await snap(dir + "/d5_grave")
+	put(Vector3(0, 0, -8.0), PI)
+	go(0.6)
+	await roll(0.4)
+	await snap(dir + "/d6_nave")
+	print("nave won ", brawl(90, func(): return story.done("nave")))
+	put(Vector3(10.0, 0, -15.4), PI * 0.5)
+	go(0.5)
+	await roll(0.3)
+	await snap(dir + "/d7_reliquary")
+	print("bones won ", brawl(40, func(): return story.done("bones")))
+	use_thing("relic")
+	go(1.0)
+	tell("before the shrine")
+	put(Vector3(0, 0, -26.8), PI)
+	go(1.2)
+	await roll(0.4)
+	await snap(dir + "/e1_boss")
+	dist = 9.0
+	put(Vector3(0.4, 0, -28.4), PI)
+	go(1.0)
+	await snap(dir + "/e2_boss_close")
+	dist = 17.0
+	print("choir won ", brawl(150, func(): return story.done("choir")))
+	go(2.0)
+	await roll(0.4)
+	await snap(dir + "/e3_after")
+	use_thing("shrine")
+	await roll(3.4)
+	await snap(dir + "/e4_shrine")
+	go(9.0)
+	tell("shrine")
+	await snap(dir + "/e5_end")
+	use_thing("stair")
+	go(2.0)
+	tell("down")
+	await snap(dir + "/e6_crypt")
+	use_thing("up")
+	go(2.0)
+	tell("up")
+	use_thing("back")
+	go(2.0)
+	tell("back")
+	await roll(0.6)
+	await snap(dir + "/e7_ruin")
+func spell_shots(dir: String) -> void:
+	begin(1)
+	dark = 0.0
+	dark_to = 0.0
+	go(1.0)
+	var a := "--part=spells_a" in OS.get_cmdline_user_args()
+	for e in ([0, 1, 2] if a else [3, 4]):
+		for s in [1, 2, 3]:
+			for x in enemies:
+				x.on = false
+				x.visible = false
+			player.choose(e)
+			player.mana = 100
+			player.next = 0
+			player.move = ""
+			player.position = Vector3(0.6, 0, 2.4)
+			player.yaw = PI
+			for q in 9:
+				call_up(["HuskMan", "HuskWoman", "HuskOld", "HuskMan"][q % 4], 0.0, Vector3(0.6 + (q % 5 - 2) * 1.1, 0, -0.9 - int(q / 5.0) * 1.3))
+			go(1.4)
+			var h0 := 0.0
+			for x in enemies:
+				if x.on:
+					h0 += maxf(0, x.hp)
+			dist = 12.0
+			var S: Dictionary = Magic.SPELLS[e][s]
+			var p0 := player.position
+			if s == 3:
+				player.hold()
+				await roll(0.7)
+				player.release()
+			else:
+				print("  used ", player.use(s))
+			await roll(Staff.MOVES[S.move].hit / Magic.PACE[e] + {flame_arc = 0.12, burning_ground = 0.8, water_veil = 0.7, rushing_tide = 0.3, earthen_wall = 0.5, root_snare = 0.75, chain_spark = 0.05, stormstep = 0.10, thunderclap = 0.06, astral_shield = 0.6, gravity_well = 0.9, starfall = 0.9, inferno = 0.8, frost_bind = 0.9, shatterquake = 0.3}[S.id])
+			await snap(dir + "/s_%d%d_%s" % [e, s, S.id])
+			go(1.2)
+			var h1 := 0.0
+			for x in enemies:
+				if x.on:
+					h1 += maxf(0, x.hp)
+			print("%s: harm %.0f of %.0f, moved %.1f, veil %.1f, ward %.0f, walls %d, zones %d, wait %.1f" % [S.n, h0 - h1, h0, player.position.distance_to(p0), player.veil, player.ward, walls.size(), magic.zones.size(), player.cds[e][s]])
+			go(1.0)
+			magic.clear()
+			fx.clear()
+			walls.clear()
+			player.veil = 0
+			player.ward = 0
 	dist = 17.0

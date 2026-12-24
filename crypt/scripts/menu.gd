@@ -84,12 +84,15 @@ func settings(on: bool) -> void:
 	if on:
 		y = plate(g.quality_name(), y, true, func(): g.next_quality(); settings(true))
 		y = plate("Camera Shake: " + ("On" if g.shaking else "Off"), y, false, func(): g.shaking = not g.shaking; g.save.shake = g.shaking; g.write_save(); settings(true))
+		y = plate("Music: " + ("On" if g.sfx.music else "Off"), y, false, func(): g.sfx.music = not g.sfx.music; g.write_save(); settings(true))
+		y = plate("Sounds: " + ("On" if g.sfx.sounds else "Off"), y, false, func(): g.sfx.sounds = not g.sfx.sounds; g.write_save(); settings(true))
 		y = plate("Back", y, false, func(): settings(false))
 	else:
-		var w := int(g.save.get("wave", 0))
-		if w > 1:
-			y = plate("Continue", y, true, func(): go(w))
-		y = plate("New Game", y, w <= 1, func(): go(0))
+		var more: bool = g.save.has("story")
+		if more:
+			y = plate("Continue", y, true, func(): go(-1))
+		y = plate("New Game", y, not more, func(): go(0))
+		y = plate("The Crypt", y, false, func(): go(maxi(1, int(g.save.get("wave", 1)))))
 		y = plate("Settings", y, false, func(): settings(true))
 	box.get_child(0).grab_focus()
 func go(w: int) -> void:
@@ -118,7 +121,7 @@ func plate(text: String, y: float, main: bool, f: Callable) -> float:
 			x.texture = load("res://art/plate_hot.png" if main else "res://art/plate.png")
 			x.modulate_color = Color(1.0, 1.0, 1.0) if q == "normal" else Color(1.35, 1.25, 1.2) if q == "hover" else Color(1.9, 1.5, 1.35)
 		b.add_theme_stylebox_override(q, x)
-	b.pressed.connect(f)
+	b.pressed.connect(func(): g.sfx.play("tap", null, -2.0); f.call())
 	b.focus_entered.connect(func(): b.modulate = Color(1.22, 1.16, 1.12))
 	b.focus_exited.connect(func(): b.modulate = Color.WHITE)
 	box.add_child(b)

@@ -9,7 +9,7 @@ env: { GODOT: 4.7.2-stable }
 jobs:
   look:
     name: Pictures (${{ matrix.part }})
-    strategy: { fail-fast: false, matrix: { part: [room, moves, 0, 1, 2, 3, 4] } } # side by side
+    strategy: { fail-fast: false, matrix: { part: [room, village, chapel, spells_a, spells_b, moves, 0, 1, 2, 3, 4] } } # side by side
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions: { contents: write }
@@ -75,6 +75,7 @@ jobs:
           gh release edit crypt-latest --notes "Unsigned IPA for iPad, build $GITHUB_RUN_NUMBER from ${GITHUB_SHA::7}. Sign it with your sideloading app."
   quick:
     name: Quick IPA (new game file in the last app)
+    if: contains(github.event.head_commit.message, '[ipa]')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions: { contents: write }

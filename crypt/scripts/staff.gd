@@ -2,6 +2,8 @@ class_name Staff
 ## How the staff moves. Every move is a path for the middle of the staff and the way it points, in the knight's own space:
 ## x is his left, y is up, z is forward. The hands follow the staff, never the other way round.
 ## key: time, middle, direction, both hands (0-1), twist of the body, lean
+## The plain attack is three moves in turn, and each school has its own three.
+const TURNS := [["thrust", "wheel", "rake"], ["pour", "thrust", "sweep"], ["heave", "thrust", "sweep"], ["jab", "jab", "sweep"], ["thrust", "lift", "sweep"]]
 const REST := [Vector3(-0.47, 1.00, 0.20), Vector3(0.05, 1.0, 0.10), 0.0, 0.0, 0.0]
 const MOVES := {
 	thrust = {n = 0.62, hit = 0.18, legs = "lunge", keys = [
@@ -38,6 +40,49 @@ const MOVES := {
 		[0.36, Vector3(-0.06, 1.12, 0.52), Vector3(0.0, 0.99, 0.10), 1.0, 0.0, 0.26],
 		[0.66, Vector3(-0.06, 1.12, 0.52), Vector3(0.0, 0.99, 0.10), 1.0, 0.0, 0.20],
 		[0.82, Vector3(-0.32, 1.08, 0.32), Vector3(0.04, 0.99, 0.10), 0.3, 0.0, 0.0]]},
+	rake = {n = 0.78, hit = 0.24, legs = "cut", keys = [ # fire: dragged low from behind and thrown wide
+		[0.10, Vector3(-0.38, 0.98, -0.04), Vector3(-0.86, -0.34, -0.38), 1.0, -0.78, 0.10],
+		[0.18, Vector3(-0.18, 0.96, 0.40), Vector3(-0.62, -0.22, 0.76), 1.0, -0.20, 0.22],
+		[0.24, Vector3(0.02, 1.08, 0.54), Vector3(0.22, 0.06, 0.97), 1.0, 0.34, 0.18],
+		[0.33, Vector3(0.16, 1.24, 0.36), Vector3(0.90, 0.34, 0.26), 1.0, 0.80, 0.04],
+		[0.46, Vector3(0.02, 1.34, 0.30), Vector3(0.52, 0.85, -0.05), 0.7, 0.45, -0.06],
+		[0.62, Vector3(-0.36, 1.10, 0.26), Vector3(0.16, 0.97, 0.14), 0.1, 0.05, 0.0]]},
+	cast_down = {n = 0.80, hit = 0.34, legs = "throw", keys = [ # fire: flung at the ground ahead
+		[0.12, Vector3(-0.30, 1.40, -0.02), Vector3(-0.15, 0.86, -0.48), 0.5, -0.46, -0.14],
+		[0.24, Vector3(-0.18, 1.52, 0.24), Vector3(0.0, 0.96, 0.28), 1.0, -0.10, -0.06],
+		[0.34, Vector3(-0.06, 1.16, 0.60), Vector3(0.05, -0.30, 0.95), 1.0, 0.36, 0.30],
+		[0.46, Vector3(-0.08, 1.10, 0.58), Vector3(0.06, -0.22, 0.97), 1.0, 0.28, 0.24],
+		[0.64, Vector3(-0.38, 1.06, 0.30), Vector3(0.08, 0.86, 0.50), 0.2, 0.0, 0.04]]},
+	pour = {n = 0.94, hit = 0.42, legs = "cut", keys = [ # water: one long unbroken line, no corners in it
+		[0.12, Vector3(-0.32, 1.12, 0.16), Vector3(-0.70, 0.62, -0.35), 0.8, -0.40, 0.0],
+		[0.22, Vector3(-0.12, 1.36, 0.36), Vector3(-0.10, 0.98, 0.10), 1.0, -0.12, -0.06],
+		[0.32, Vector3(0.10, 1.28, 0.44), Vector3(0.78, 0.36, 0.50), 1.0, 0.26, 0.02],
+		[0.42, Vector3(0.0, 1.14, 0.56), Vector3(0.18, -0.08, 0.98), 1.0, 0.16, 0.18],
+		[0.54, Vector3(-0.14, 1.16, 0.48), Vector3(-0.42, 0.16, 0.89), 1.0, -0.10, 0.12],
+		[0.74, Vector3(-0.36, 1.10, 0.28), Vector3(-0.06, 0.94, 0.32), 0.3, 0.0, 0.0]]},
+	ward = {n = 0.86, hit = 0.32, legs = "", keys = [ # held upright before him, drawn in, and opened out
+		[0.12, Vector3(-0.12, 1.18, 0.40), Vector3(-0.30, 0.95, 0.05), 1.0, -0.14, 0.06],
+		[0.22, Vector3(-0.02, 1.14, 0.30), Vector3(0.0, 1.0, -0.05), 1.0, 0.0, 0.16],
+		[0.32, Vector3(-0.02, 1.36, 0.46), Vector3(0.0, 1.0, 0.06), 1.0, 0.0, -0.12],
+		[0.56, Vector3(-0.04, 1.32, 0.44), Vector3(0.0, 1.0, 0.06), 0.8, 0.0, -0.07],
+		[0.72, Vector3(-0.34, 1.10, 0.28), Vector3(0.05, 0.99, 0.10), 0.2, 0.0, 0.0]]},
+	heave = {n = 1.02, hit = 0.46, legs = "", keys = [ # earth: got under the weight of it, and lifted
+		[0.14, Vector3(-0.12, 0.92, 0.44), Vector3(0.62, -0.42, 0.66), 1.0, 0.10, 0.34],
+		[0.28, Vector3(-0.10, 0.86, 0.50), Vector3(0.40, -0.60, 0.70), 1.0, 0.06, 0.42],
+		[0.46, Vector3(-0.06, 1.44, 0.48), Vector3(0.0, 0.72, 0.70), 1.0, 0.0, -0.20],
+		[0.62, Vector3(-0.08, 1.46, 0.42), Vector3(0.0, 0.92, 0.38), 1.0, 0.0, -0.16],
+		[0.84, Vector3(-0.36, 1.10, 0.28), Vector3(0.05, 0.98, 0.14), 0.3, 0.0, 0.0]]},
+	jab = {n = 0.46, hit = 0.12, legs = "punch", keys = [ # lightning: out and back before you see it
+		[0.06, Vector3(-0.40, 1.24, 0.02), Vector3(0.10, 0.22, 0.97), 1.0, -0.34, -0.02],
+		[0.12, Vector3(-0.08, 1.36, 0.66), Vector3(0.0, 0.10, 1.0), 1.0, 0.38, 0.14],
+		[0.19, Vector3(-0.16, 1.32, 0.50), Vector3(0.05, 0.22, 0.97), 1.0, 0.18, 0.06],
+		[0.32, Vector3(-0.38, 1.12, 0.28), Vector3(0.10, 0.84, 0.50), 0.3, 0.0, 0.0]]},
+	lift = {n = 1.00, hit = 0.44, legs = "", keys = [ # the stars: raised slowly, as if it weighed nothing
+		[0.16, Vector3(-0.20, 1.26, 0.40), Vector3(0.05, 0.98, 0.16), 0.6, -0.06, 0.0],
+		[0.32, Vector3(-0.10, 1.58, 0.44), Vector3(0.0, 1.0, 0.04), 0.4, 0.0, -0.10],
+		[0.44, Vector3(-0.08, 1.60, 0.52), Vector3(0.0, 0.80, 0.58), 0.6, 0.04, -0.04],
+		[0.66, Vector3(-0.10, 1.52, 0.50), Vector3(0.0, 0.84, 0.52), 0.6, 0.02, -0.04],
+		[0.84, Vector3(-0.36, 1.12, 0.30), Vector3(0.05, 0.96, 0.24), 0.2, 0.0, 0.0]]},
 	charge = {n = 999.0, hit = 0.0, legs = "", keys = [
 		[0.16, Vector3(-0.20, 1.20, 0.42), Vector3(0.20, 0.96, 0.18), 1.0, -0.08, 0.04],
 		[0.34, Vector3(-0.05, 1.40, 0.44), Vector3(0.0, 1.0, 0.08), 1.0, 0.0, -0.10],
