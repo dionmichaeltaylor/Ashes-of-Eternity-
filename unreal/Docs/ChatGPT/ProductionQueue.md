@@ -23,6 +23,18 @@
 4. Work through Packet 005's known Greyhaven visual defects and quality checks when they do not block creature production.
 5. Packet 002 and Packet 003 remain sequenced behind the dependencies stated in their headers. Do not skip their checks just to report more completed tasks.
 
+| 006 | [Merchant and blacksmith](ProductionPacket_006_MerchantAndBlacksmith.md) | Functional general merchant and smith services | Ready after existing inventory/economy inspection |
+| 007 | [Greyhaven NPCs and daily life](ProductionPacket_007_GreyhavenNPCAndDailyLife.md) | Residents and simple routines | After merchant roles are established |
+| 008 | [Detailed dynamic weather](ProductionPacket_008_DynamicWeatherSystem.md) | Rain, wind, fog, wetness and transitions | Inspect existing ambience/weather first |
+| 009 | [Weather and world response](ProductionPacket_009_WeatherWorldResponse.md) | NPC shelter, foliage, smoke and puddle response | Depends on 008 |
+| 010 | [Starting-area layout](ProductionPacket_010_GreyhavenStartingAreaLayout.md) | Landmarks and navigation clarity in current footprint | Can run alongside 006/008 |
+| 011 | [World interactables](ProductionPacket_011_InteractablesAndWorldProps.md) | Well, board, bellows and tactile props | Reuse existing interaction system |
+| 012 | [Greyhaven soundscape](ProductionPacket_012_StartingAreaAudio.md) | Village, shop, forge and weather audio | Coordinate with 008 |
+| 013 | [Dusk lighting mood](ProductionPacket_013_StartingAreaLightingAndTimeOfDay.md) | Coherent practical lighting and wet-surface response | Can run alongside 008 |
+| 014 | [Starting-area onboarding](ProductionPacket_014_StartingAreaOnboarding.md) | Optional functional player guidance | Depends on interaction/shop UI |
+| 015 | [Starting-area integration gate](ProductionPacket_015_StartingAreaIntegrationAndPolish.md) | Integrate and verify the complete opening area | Final gate after relevant packets |
+
+
 ## Working rules
 
 - Read `unreal/Docs/REVIEW.md`, `unreal/Docs/MovementPlan.md`, `unreal/Docs/Handoff.md` and `unreal/Docs/Camera.md` before touching the project.
