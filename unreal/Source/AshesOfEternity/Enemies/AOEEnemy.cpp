@@ -26,9 +26,7 @@
 
 namespace
 {
-	constexpr int32 MaxAttackingAtOnce = 2;
 	constexpr int32 WoundsOnSkin = 4;
-	constexpr float LieSeconds = 14.f;
 	constexpr float SinkSeconds = 2.4f;
 	const FName MotionNames[] = { TEXT("Idle"), TEXT("Walk"), TEXT("Run"), TEXT("Stagger"), TEXT("FallBack"), TEXT("FallForward"), TEXT("GetUp") };
 }
@@ -141,6 +139,12 @@ void AAOEEnemy::Enter(EAOEEnemyState NewState)
 	State = NewState;
 	StateTime = 0.f;
 	bLanded = false;
+	bStruck = false;
+	Arrived = 0.f;
+	if (UAOEAnimInstance* Animation = NewState == EAOEEnemyState::Idle || NewState == EAOEEnemyState::Dead ? GetAnimation() : nullptr)
+	{
+		Animation->SetLook(0.f, 0.f);
+	}
 }
 
 void AAOEEnemy::Tick(float DeltaTime)
@@ -165,6 +169,8 @@ void AAOEEnemy::Tick(float DeltaTime)
 	switch (State)
 	{
 	case EAOEEnemyState::Idle: TickIdle(DeltaTime); break;
+	case EAOEEnemyState::Notice: TickNotice(DeltaTime); break;
+	case EAOEEnemyState::Investigate: TickInvestigate(DeltaTime); break;
 	case EAOEEnemyState::Chase: TickChase(DeltaTime); break;
 	case EAOEEnemyState::WindUp: TickWindUp(DeltaTime); break;
 	case EAOEEnemyState::Strike: TickStrike(DeltaTime); break;
@@ -174,7 +180,7 @@ void AAOEEnemy::Tick(float DeltaTime)
 			// Thrown off balance in an instant, and slow to find it again.
 			Animation->SetActionRate(StateTime < 0.16f ? 1.75f : 0.62f);
 		}
-		if (StateTime > 0.62f)
+		if (StateTime > Definition->StaggerSeconds)
 		{
 			Enter(EAOEEnemyState::Chase);
 			Cooldown = FMath::Max(Cooldown, 0.35f);
@@ -184,11 +190,157 @@ void AAOEEnemy::Tick(float DeltaTime)
 	}
 }
 
+bool AAOEEnemy::IsLaneClear(const FVector& To) const
+{
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(AOELane), false, this);
+	FCollisionObjectQueryParams Solid(ECC_WorldStatic);
+	Solid.AddObjectTypesToQuery(ECC_WorldDynamic);
+	const FVector From = GetActorLocation() + FVector(0.0, 0.0, 10.0);
+	return !GetWorld()->SweepTestByObjectType(From, FVector(To.X, To.Y, From.Z), FQuat::Identity, Solid, FCollisionShape::MakeSphere(24.f), Params);
+}
+
+void AAOEEnemy::Voice(float Loud, float Pitch) const
+{
+	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this); Audio && Definition->Voices.Num() > 0)
+	{
+		Audio->PlayAt(this, Definition->Voices[FMath::RandRange(0, Definition->Voices.Num() - 1)], GetAimPoint(), Loud, Pitch);
+	}
+}
+
+void AAOEEnemy::Scuff(const FVector& Where, const FVector& Way, int32 Count) const
+{
+	if (UAOEFxSubsystem* Fx = UAOEFxSubsystem::Get(this))
+	{
+		FAOEFxBurst Ash;
+		Ash.Kind = EAOEFxKind::Smoke;
+		Ash.Count = Count;
+		Ash.Direction = Way + FVector(0.0, 0.0, 0.35);
+		Ash.ConeDegrees = 35.f;
+		Ash.Speed = 70.f;
+		Ash.Rise = 14.f;
+		Ash.Radius = 9.f;
+		Ash.SizeStart = 9.f;
+		Ash.SizeEnd = 46.f;
+		Ash.Life = 0.9f;
+		Ash.Colour = FLinearColor(0.115f, 0.102f, 0.090f, 0.34f);
+		Fx->Burst(Where, Ash);
+	}
+}
+
+void AAOEEnemy::Watch(const FVector& Point)
+{
+	if (UAOEAnimInstance* Animation = GetAnimation())
+	{
+		const FVector To = GetActorTransform().InverseTransformVectorNoScale(Point - GetActorLocation());
+		const float Left = -static_cast<float>(FMath::Atan2(To.Y, To.X));
+		Animation->SetLook(FMath::Clamp(Left, -1.15f, 1.15f), 0.f);
+	}
+}
+
+void AAOEEnemy::MakeNoise(const UObject* WorldContext, const FVector& Where, AActor* Maker)
+{
+	UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+	for (TActorIterator<AAOEEnemy> It(World); World && It; ++It)
+	{
+		if (*It != Maker)
+		{
+			It->Hear(Where);
+		}
+	}
+}
+
+void AAOEEnemy::Hear(const FVector& Where)
+{
+	if (!Definition || !Definition->bNeedsNoise || !IsAlive() || FVector::DistSquared2D(Where, GetActorLocation()) > FMath::Square(Definition->HearingRange))
+	{
+		return;
+	}
+	if (State != EAOEEnemyState::Idle && State != EAOEEnemyState::Investigate)
+	{
+		return;
+	}
+	// A house in the way swallows it. A fence or a barrel does not.
+	FHitResult Wall;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(AOEHearing), false, this);
+	const FVector Above(0.0, 0.0, 110.0);
+	if (GetWorld()->LineTraceSingleByObjectType(Wall, GetActorLocation() + Above, Where + Above, FCollisionObjectQueryParams(ECC_WorldStatic), Params))
+	{
+		return;
+	}
+	LastKnown = Where;
+	if (State == EAOEEnemyState::Idle)
+	{
+		Voice(0.35f, 1.1f);
+		Enter(EAOEEnemyState::Investigate);
+	}
+	Arrived = 0.f;
+}
+
+void AAOEEnemy::TickNotice(float DeltaTime)
+{
+	const APawn* Player = Target.Get();
+	if (!Player)
+	{
+		Enter(EAOEEnemyState::Idle);
+		return;
+	}
+	Watch(Player->GetActorLocation());
+	if (StateTime > Definition->NoticeSeconds * 0.5f)
+	{
+		TurnTowards(Player->GetActorLocation(), Definition->TurnSpeed * 0.6f, DeltaTime);
+	}
+	if (StateTime >= Definition->NoticeSeconds)
+	{
+		Enter(EAOEEnemyState::Chase);
+		Unseen = 0.f;
+		bSees = true;
+		LastKnown = Player->GetActorLocation();
+	}
+}
+
+void AAOEEnemy::TickInvestigate(float DeltaTime)
+{
+	if (APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0); Player && CanSee(Player))
+	{
+		const IAOEDamageable* Living = Cast<IAOEDamageable>(Player);
+		if (!Living || Living->IsAlive())
+		{
+			Alert(Player);
+			return;
+		}
+	}
+	const FVector To = LastKnown - GetActorLocation();
+	// Close enough, or it has been trying for too long: there may be a wall in front of the place.
+	if (Arrived <= 0.f && To.SizeSquared2D() > FMath::Square(90.0) && StateTime < 9.f)
+	{
+		Watch(LastKnown);
+		TurnTowards(LastKnown, Definition->TurnSpeed, DeltaTime);
+		const double Facing = FVector::DotProduct(To.GetSafeNormal2D(), GetActorForwardVector());
+		if (Facing > 0.3)
+		{
+			Walk(GetActorForwardVector(), Definition->ApproachSpeed > 0.f ? Definition->ApproachSpeed : Definition->WanderSpeed);
+		}
+		return;
+	}
+	Arrived += DeltaTime;
+	if (UAOEAnimInstance* Animation = GetAnimation())
+	{
+		// Slowly one way, then the other.
+		Animation->SetLook(FMath::Sin(Arrived / FMath::Max(Definition->InvestigatePause, 0.1f) * UE_TWO_PI) * 0.85f, 0.f);
+	}
+	if (Arrived > Definition->InvestigatePause)
+	{
+		Enter(EAOEEnemyState::Idle);
+		WanderPoint = Home;
+		Boredom = 6.f;
+	}
+}
+
 bool AAOEEnemy::CanSee(const APawn* Who) const
 {
 	const FVector To = Who->GetActorLocation() - GetActorLocation();
 	const double Distance = To.Size2D();
-	if (Distance < Definition->HearingRange)
+	if (!Definition->bNeedsNoise && Distance < Definition->HearingRange)
 	{
 		return true;
 	}
@@ -204,12 +356,15 @@ bool AAOEEnemy::CanSee(const APawn* Who) const
 
 void AAOEEnemy::Alert(APawn* Who)
 {
-	if (State != EAOEEnemyState::Idle || !Who)
+	if ((State != EAOEEnemyState::Idle && State != EAOEEnemyState::Investigate) || !Who)
 	{
 		return;
 	}
 	Target = Who;
-	Enter(EAOEEnemyState::Chase);
+	LastKnown = Who->GetActorLocation();
+	Unseen = 0.f;
+	bSees = true;
+	Enter(Definition->NoticeSeconds > 0.f ? EAOEEnemyState::Notice : EAOEEnemyState::Chase);
 	Cooldown = FMath::FRandRange(0.4f, 1.0f);
 	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this); Audio && Definition->Voices.Num() > 0)
 	{
@@ -276,7 +431,7 @@ bool AAOEEnemy::IsMyTurn() const
 			++Attacking;
 		}
 	}
-	return Attacking < MaxAttackingAtOnce;
+	return Attacking < Definition->AttackersAtOnce;
 }
 
 void AAOEEnemy::ChooseAttack(float Distance)
@@ -284,7 +439,9 @@ void AAOEEnemy::ChooseAttack(float Distance)
 	TArray<int32, TInlineAllocator<8>> Usable;
 	for (int32 Index = 0; Index < Definition->Attacks.Num(); ++Index)
 	{
-		if (Distance < Definition->Attacks[Index].Range * 0.92f)
+		const FAOEEnemyAttack& Each = Definition->Attacks[Index];
+		// Something that commits itself starts from its real range; the rest leave a little in hand.
+		if (Distance < Each.Range * (Each.bCommits ? 0.98f : 0.92f) && Distance >= Each.MinRange && (!Each.bCommits || IsLaneClear(Target->GetActorLocation())))
 		{
 			Usable.Add(Index);
 		}
@@ -301,7 +458,25 @@ void AAOEEnemy::ChooseAttack(float Distance)
 		// The recording is slowed or hurried so its blow lands when the warning ends.
 		Animation->PlayAction(Attack.Motion, Attack.MotionHit / Attack.WindUp, 0.12f, 0.25f, EAOEBodyMask::Full);
 	}
-	if (FMath::FRand() < 0.4f)
+	if (Attack.bScrapes)
+	{
+		// The ground is pushed up along the way it is about to come. It is ash, not a sign.
+		const FVector Way = GetActorForwardVector();
+		const FVector Feet = GetActorLocation() - FVector(0.0, 0.0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - 4.0);
+		for (int32 Index = 0; Index < 4; ++Index)
+		{
+			Scuff(Feet + Way * (35.0 + 48.0 * Index), Way, 2);
+		}
+	}
+	else if (Attack.bCommits)
+	{
+		Scuff(GetActorLocation() - FVector(0.0, 0.0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - 4.0) - GetActorForwardVector() * 24.0, -GetActorForwardVector(), 2);
+	}
+	if (Attack.WarningPitch > 0.f)
+	{
+		Voice(0.65f, Attack.WarningPitch);
+	}
+	else if (FMath::FRand() < 0.4f)
 	{
 		if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this); Audio && Definition->Voices.Num() > 0)
 		{
@@ -324,7 +499,36 @@ void AAOEEnemy::TickChase(float DeltaTime)
 		return;
 	}
 
-	TurnTowards(Player->GetActorLocation(), 260.f, DeltaTime);
+	if (Definition->SearchSeconds > 0.f)
+	{
+		SightTick -= DeltaTime;
+		if (SightTick <= 0.f)
+		{
+			// Once it is after someone it follows them round corners by sight alone, whichever way it faces.
+			SightTick = 0.12f;
+			FHitResult Wall;
+			FCollisionQueryParams Params(SCENE_QUERY_STAT(AOEKeepSight), false, this);
+			Params.AddIgnoredActor(Player);
+			bSees = Distance < Definition->SightRange * 1.5f && !GetWorld()->LineTraceSingleByObjectType(Wall, GetPawnViewLocation(), Player->GetPawnViewLocation(), FCollisionObjectQueryParams(ECC_WorldStatic), Params);
+		}
+		if (bSees)
+		{
+			Unseen = 0.f;
+			LastKnown = Player->GetActorLocation();
+		}
+		else if ((Unseen += DeltaTime) > Definition->SearchSeconds)
+		{
+			Target = nullptr;
+			Enter(EAOEEnemyState::Investigate);
+			return;
+		}
+		Watch(LastKnown);
+	}
+	const FVector Goal = Definition->SearchSeconds > 0.f && !bSees ? LastKnown : Player->GetActorLocation();
+	if (Definition->bCircles || GoRound <= 0.f)
+	{
+		TurnTowards(Goal, Definition->TurnSpeed, DeltaTime);
+	}
 	const float Facing = static_cast<float>(FVector::DotProduct(To.GetSafeNormal2D(), GetActorForwardVector()));
 	float Nearest = 160.f;
 	for (const FAOEEnemyAttack& Attack : Definition->Attacks)
@@ -341,18 +545,27 @@ void AAOEEnemy::TickChase(float DeltaTime)
 		}
 	}
 
-	const FVector Ahead = To.GetSafeNormal2D();
+	const FVector Ahead = (Goal - GetActorLocation()).GetSafeNormal2D();
+	// It hurries while you are far off and slows for the last few steps.
+	bClosing = Definition->ApproachSpeed > 0.f && Distance < (bClosing ? 470.f : 380.f);
+	const float Pace = bClosing ? Definition->ApproachSpeed : Definition->ChaseSpeed;
 	const FVector Across = FVector::CrossProduct(FVector::UpVector, Ahead) * Side;
 	GoRound -= DeltaTime;
 	if (GoRound > 0.f)
 	{
-		Walk(Across + Ahead * 0.35, Definition->ChaseSpeed * 0.8f);
+		const FVector Round = Across + Ahead * 0.35;
+		if (!Definition->bCircles)
+		{
+			TurnTowards(GetActorLocation() + Round * 200.0, Definition->TurnSpeed * 1.4f, DeltaTime);
+		}
+		Walk(Round, Pace * 0.8f);
 	}
 	else if (Distance > Nearest * (bTurn ? 0.62f : 1.9f))
 	{
-		Walk(Ahead, Definition->ChaseSpeed);
+		// Those that do not circle go where they face, so their feet never slide sideways.
+		Walk(Definition->bCircles ? Ahead : (Facing > 0.2f ? GetActorForwardVector() : FVector::ZeroVector), Pace * (Definition->bCircles ? 1.f : FMath::Clamp(Facing, 0.25f, 1.f)));
 	}
-	else if (!bTurn)
+	else if (!bTurn && Definition->bCircles)
 	{
 		// Not its turn: round to the side, holding its distance.
 		const float Keep = FMath::Clamp((Distance - Nearest * 1.6f) * 0.01f, -0.8f, 0.8f);
@@ -363,7 +576,7 @@ void AAOEEnemy::TickChase(float DeltaTime)
 	const double Moved = FVector::Dist2D(GetActorLocation(), LastLocation);
 	LastLocation = GetActorLocation();
 	const bool bTrying = GetCharacterMovement()->GetCurrentAcceleration().SizeSquared2D() > 1.0;
-	Stuck = bTrying && Moved < Definition->ChaseSpeed * 0.25f * DeltaTime ? Stuck + DeltaTime : FMath::Max(0.f, Stuck - DeltaTime * 2.f);
+	Stuck = bTrying && Moved < Pace * 0.25f * DeltaTime ? Stuck + DeltaTime : FMath::Max(0.f, Stuck - DeltaTime * 2.f);
 	if (Stuck > 0.4f)
 	{
 		Stuck = 0.f;
@@ -378,7 +591,7 @@ void AAOEEnemy::TickChase(float DeltaTime)
 void AAOEEnemy::TickWindUp(float DeltaTime)
 {
 	const FAOEEnemyAttack& Attack = Definition->Attacks[AttackIndex];
-	if (const APawn* Player = Target.Get())
+	if (const APawn* Player = Attack.bCommits ? nullptr : Target.Get())
 	{
 		// It follows you at first and then commits, which is the moment to step aside.
 		TurnTowards(Player->GetActorLocation(), StateTime < Attack.WindUp * 0.6f ? 200.f : 30.f, DeltaTime);
@@ -402,33 +615,61 @@ void AAOEEnemy::Land()
 	{
 		Audio->PlayAt(this, TEXT("staff"), GetAimPoint(), 0.45f, Attack.bHeavy ? 0.8f : 1.3f);
 	}
+	bStruck = TryStrike();
+}
+
+bool AAOEEnemy::TryStrike()
+{
+	const FAOEEnemyAttack& Attack = Definition->Attacks[AttackIndex];
 	APawn* Player = Target.Get();
 	IAOEDamageable* Living = Cast<IAOEDamageable>(Player);
 	if (!Living || !Living->IsAlive())
 	{
-		return;
+		return true;
 	}
 	const FVector To = Player->GetActorLocation() - GetActorLocation();
-	const bool bReached = To.Size2D() < Attack.Range * 1.1f && FMath::Abs(To.Z) < 150.0;
+	const double Reach = Attack.Reach > 0.f ? Attack.Reach : Attack.Range * (Attack.bCommits ? 1.f : 1.1f);
+	const bool bReached = To.Size2D() < Reach && FMath::Abs(To.Z) < 150.0;
 	const bool bInFront = FVector::DotProduct(To.GetSafeNormal2D(), GetActorForwardVector()) > FMath::Cos(FMath::DegreesToRadians(Attack.Arc));
-	if (bReached && bInFront)
+	if (!bReached || !bInFront)
 	{
-		FAOEHit Blow;
-		Blow.Damage = Attack.Damage;
-		Blow.Direction = To.GetSafeNormal2D();
-		Blow.Push = Attack.bHeavy ? 520.f : 220.f;
-		Blow.bStagger = Attack.bHeavy;
-		Blow.Source = this;
-		Living->ReceiveHit(Blow);
+		return false;
 	}
+	FAOEHit Blow;
+	Blow.Damage = Attack.Damage;
+	Blow.Direction = To.GetSafeNormal2D();
+	Blow.Push = Attack.bHeavy ? 520.f : 220.f;
+	Blow.bStagger = Attack.bHeavy;
+	Blow.Source = this;
+	Living->ReceiveHit(Blow);
+	return true;
 }
 
 void AAOEEnemy::TickStrike(float DeltaTime)
 {
-	if (StateTime > Definition->Attacks[AttackIndex].Recovery)
+	const FAOEEnemyAttack& Attack = Definition->Attacks[AttackIndex];
+	if (StateTime < Attack.Active)
+	{
+		if (!bStruck)
+		{
+			bStruck = TryStrike();
+		}
+		return;
+	}
+	if (Attack.Active > 0.f && !bLanded)
+	{
+		// The weight comes down.
+		bLanded = true;
+		GetCharacterMovement()->Velocity *= 0.35f;
+		if (Attack.bHeavy)
+		{
+			Scuff(GetActorLocation() - FVector(0.0, 0.0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - 4.0) + GetActorForwardVector() * 40.0, FVector::UpVector, 4);
+		}
+	}
+	if (StateTime > Attack.Active + Attack.Recovery)
 	{
 		Enter(EAOEEnemyState::Chase);
-		Cooldown = FMath::FRandRange(0.3f, 1.1f);
+		Cooldown = FMath::FRandRange(Definition->Rest.X, Definition->Rest.Y);
 		Side = FMath::RandBool() ? 1.f : -1.f;
 	}
 }
@@ -540,7 +781,9 @@ void AAOEEnemy::ReceiveHit(const FAOEHit& Hit)
 		Die(Hit);
 		return;
 	}
-	if (Steady <= 0.f && (Hit.bStagger || Hit.Damage >= Definition->Poise))
+	// Once a committed blow is on its way, nothing short of death stops it.
+	const bool bCommitted = State == EAOEEnemyState::Strike && Definition->Attacks[AttackIndex].bCommits && StateTime < Definition->Attacks[AttackIndex].Active;
+	if (Steady <= 0.f && !bCommitted && (Hit.bStagger || Hit.Damage >= Definition->Poise))
 	{
 		// Away from the blow, whichever way that is for the body.
 		const bool bFromBehind = FVector::DotProduct(Hit.Direction, GetActorForwardVector()) > 0.2;
@@ -628,7 +871,7 @@ void AAOEEnemy::Die(const FAOEHit& Hit)
 	const bool bForwards = FVector::DotProduct(Hit.Direction, GetActorForwardVector()) > 0.0;
 	if (UAOEAnimInstance* Animation = GetAnimation())
 	{
-		Animation->PlayAction(bForwards ? TEXT("FallForward") : TEXT("FallBack"), 1.05f, 0.10f, 0.2f, EAOEBodyMask::Full, 1.f, 0.05f, true);
+		Animation->PlayAction(bForwards ? TEXT("FallForward") : TEXT("FallBack"), Definition->FallRate, 0.10f, 0.2f, EAOEBodyMask::Full, 1.f, 0.05f, true);
 		Animation->SetHands(FAOEHandTarget(), FAOEHandTarget());
 	}
 	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
@@ -644,7 +887,7 @@ void AAOEEnemy::Die(const FAOEHit& Hit)
 	FallYaw = static_cast<float>(((Flat.IsNearlyZero() ? GetActorForwardVector() : Flat) * (bForwards ? 1.0 : -1.0)).Rotation().Yaw) + FMath::FRandRange(-22.f, 22.f);
 	GetCharacterMovement()->BrakingDecelerationWalking = 620.f;
 	Hold(0.09f);
-	SetLifeSpan(LieSeconds);
+	SetLifeSpan(Definition->CorpseSeconds + SinkSeconds);
 	if (UAOEGoreSubsystem* Gore = GetWorld()->GetSubsystem<UAOEGoreSubsystem>())
 	{
 		Gore->LayDown(this);

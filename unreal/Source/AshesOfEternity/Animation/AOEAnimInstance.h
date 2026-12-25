@@ -46,6 +46,8 @@ struct FAOEHandTarget
 /** A body with weight: one recorded moment at a time, feet that stay down, cloth that follows. */
 struct FAOEBodyRequest
 {
+	/** Only the loose cloth: for bodies that walk by the older recordings. Delta, ToWorld and Wind are enough for it. */
+	bool bCloth = false;
 	bool bOn = false;
 	const UAnimSequence* Clip = nullptr;
 	float Time = 0.f;
@@ -192,6 +194,8 @@ public:
 	void SetSpine(float Twist, float Lean) { SpineTwist = Twist; SpineLean = Lean; }
 	/** Hips leading a blow: a turn to the left in radians, and weight moved left, forward and up in cm. */
 	void SetHips(float Twist, const FVector& Shift) { HipTwist = Twist; HipShift = Shift; }
+	/** Turns the head and, a little, the shoulders towards something: radians to the left, and down. It gets there in its own time. */
+	void SetLook(float Left, float Down) { LookWanted = FVector2f(Left, Down); }
 	void SetFloating(TArrayView<const TPair<FName, FTransform>> Pieces);
 
 	/**
@@ -243,6 +247,8 @@ private:
 	void UpdateLocomotion(float DeltaSeconds);
 	void UpdateMoves(float DeltaSeconds);
 	void UpdateFeet(float DeltaSeconds);
+	/** Capes and skirts on a body that has the bones for them but walks by the older recordings. */
+	void UpdateRags(float DeltaSeconds);
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAOEMotionSet> Motions;
@@ -300,6 +306,8 @@ private:
 	FVector LastVelocity = FVector::ZeroVector;
 	FVector2f Sway = FVector2f::ZeroVector;
 	FVector2f SwayVelocity = FVector2f::ZeroVector;
+	FVector2f LookWanted = FVector2f::ZeroVector;
+	FVector2f Look = FVector2f::ZeroVector;
 	float FootOffset[2] = { 0.f, 0.f };
 	float HipDrop = 0.f;
 	bool bFootDown[2] = { true, true };

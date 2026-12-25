@@ -17,6 +17,10 @@ enum class EAOEEnemyState : uint8
 {
 	/** Has not noticed anyone. Stands, looks about, wanders a little. */
 	Idle,
+	/** Has just seen someone. The head comes round first. */
+	Notice,
+	/** Going to look at where it last saw or heard someone. */
+	Investigate,
 	/** Coming for the player, or circling while others take their turn. */
 	Chase,
 	/** Raising a blow. This is the warning. */
@@ -59,7 +63,10 @@ public:
 	float GetHealthShare() const;
 
 	/** Awake and after someone. The camera frames these. */
-	bool IsFighting() const { return State != EAOEEnemyState::Idle && State != EAOEEnemyState::Dead; }
+	bool IsFighting() const { return State != EAOEEnemyState::Idle && State != EAOEEnemyState::Investigate && State != EAOEEnemyState::Dead; }
+
+	/** Something loud happened here. Whoever is close enough, and has no wall in between, goes to look. */
+	static void MakeNoise(const UObject* WorldContext, const FVector& Where, AActor* Maker);
 
 	/** Seconds since it was last hurt. The health bar uses this. */
 	float GetTimeSinceHurt() const { return SinceHurt; }
@@ -84,6 +91,9 @@ protected:
 private:
 	void Enter(EAOEEnemyState NewState);
 	void TickIdle(float DeltaTime);
+	void TickNotice(float DeltaTime);
+	void TickInvestigate(float DeltaTime);
+	void Hear(const FVector& Where);
 	void TickChase(float DeltaTime);
 	void TickWindUp(float DeltaTime);
 	void TickStrike(float DeltaTime);
@@ -94,6 +104,14 @@ private:
 	bool IsMyTurn() const;
 	void ChooseAttack(float Distance);
 	void Land();
+	/** True once it has struck the player, or can no longer. */
+	bool TryStrike();
+	/** Nothing solid between it and there, for something its width. */
+	bool IsLaneClear(const FVector& To) const;
+	void Voice(float Loud, float Pitch) const;
+	/** Dry ash pushed up from the ground. */
+	void Scuff(const FVector& Where, const FVector& Way, int32 Count) const;
+	void Watch(const FVector& Point);
 	void TurnTowards(const FVector& Point, float DegreesPerSecond, float DeltaTime);
 	void Walk(const FVector& Direction, float Speed);
 	void Die(const FAOEHit& Hit);
@@ -112,11 +130,19 @@ private:
 
 	FVector Home = FVector::ZeroVector;
 	FVector WanderPoint = FVector::ZeroVector;
+	/** Where it last saw or heard someone. */
+	FVector LastKnown = FVector::ZeroVector;
 	FVector LastLocation = FVector::ZeroVector;
 	EAOEEnemyState State = EAOEEnemyState::Idle;
 	int32 AttackIndex = INDEX_NONE;
 	float StateTime = 0.f;
 	float Cooldown = 0.f;
+	float Unseen = 0.f;
+	float SightTick = 0.f;
+	float Arrived = 0.f;
+	bool bSees = false;
+	bool bClosing = false;
+	bool bStruck = false;
 	float Boredom = 0.f;
 	float Burning = 0.f;
 	float BurnTick = 0.f;

@@ -380,6 +380,60 @@ e = Burn > 0.001 ? float3(1.0, 0.20, 0.02) * 22.0 * smoothstep(0.10, 0.0, abs(a 
     EAL.save_directory(to)
 
 
+def hollow():
+    """The Ashen Hollow: three materials of its own (skin, bone, torn cloth), its body, lighter copies for a distance, its movements."""
+    src, to = os.path.join(ART, "Characters", "AshenHollow"), "/Game/Characters/AshenHollow"
+    made = {}
+    for part in ("Skin", "Bone", "Cloth"):
+        t = {k: texture(os.path.join(src, "T_AshenHollow_%s_%s.png" % (part, k)), to, kind) for k, kind in (("BaseColor", "color"), ("Normal", "normal"), ("ORM", "data"))}
+        g = Graph(to + "/M_AshenHollow_" + part, two_sided=part == "Cloth", usage=SKIN, blend=unreal.BlendMode.BLEND_MASKED if part == "Cloth" else None)
+        uv = g.node(unreal.MaterialExpressionTextureCoordinate)
+        cuts = []
+        for i in range(4):
+            cut = g.node(unreal.MaterialExpressionVectorParameter, parameter_name="Wound%d" % i, default_value=unreal.LinearColor(0, 0, -9999, 1))
+            cuts += [("W%d" % i, cut), ("S%d" % i, cut, "A")]
+        # Blood soaks into cloth and lies wet on skin. Fire eats at him from patches outwards and leaves coals.
+        text = NOISE + """
+float3 a = Texture2DSample(Base, BaseSampler, Uv).rgb * Lift; float3 orm = Texture2DSample(Orm, OrmSampler, Uv).rgb; float n = fn.b(Place * 0.09), m = fn.b(Place * 0.42 + 3.0); float rough = orm.g; float blood = 0, deep = 0;
+float4 w[4] = { float4(W0, S0), float4(W1, S1), float4(W2, S2), float4(W3, S3) };
+for (int i = 0; i < 4; ++i) { float3 d = Place - w[i].xyz; d.z *= d.z < 0 ? 0.42 : 1.0; float r = length(d) / max(w[i].w, 1.0) + (m - 0.5) * 1.3; blood = max(blood, smoothstep(1.15, 0.65, r)); deep = max(deep, smoothstep(0.55, 0.25, r)); }
+a = lerp(a, float3(0.046, 0.0045, 0.0040), blood * SOAK); a = lerp(a, float3(0.012, 0.0016, 0.0016), deep * OPEN); rough = lerp(rough, 0.22 + 0.25 * m, blood * WET);
+float char_ = saturate(Burn) * smoothstep(0.75, 0.35, n); a *= lerp(1.0, 0.12, char_); float grit = fn.b(Place * 0.34 + 9.0), clump = fn.b(Place * 0.11 + 21.0), breath = fn.n(float3(Place.xy * 0.07, Place.z * 0.07 - T * 0.9)); float rim = smoothstep(0.02, 0.30, char_) * smoothstep(0.85, 0.35, char_); float coal = smoothstep(0.54, 0.80, grit * 0.62 + clump * 0.42) * (0.25 * char_ + 0.75 * rim) * (0.15 + 1.2 * breath * breath);
+float edge = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(N)))), 3.0);
+Emit = float3(0.42, 0.50, 0.72) * edge * saturate(normalize(N).z * 0.6 + 0.5) * orm.r * Rim + lerp(float3(0.8, 0.055, 0.004), float3(1.0, 0.26, 0.03), coal) * coal * saturate(Burn) * 1.7 + float3(0.5, 0.2, 0.08) * HitFlash * 0.05 + EYES;
+Rough = rough; Shade = orm.r; Solid = orm.b; return a;"""
+        soak, open_, wet, eyes = dict(Skin=("0.92", "1.0", "0.9", "0"), Bone=("0.80", "0.5", "0.6", "float3(0.30, 0.10, 1.0) * orm.b * EyeGlow"), Cloth=("0.75", "0.6", "0.35", "0"))[part]
+        text = text.replace("SOAK", soak).replace("OPEN", open_).replace("WET", wet).replace("EYES", eyes)
+        c = g.code(text, 3, [("Uv", uv), ("Base", g.tex(t["BaseColor"])), ("Orm", g.tex(t["ORM"], "data")), ("Place", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)),
+                             ("T", g.node(unreal.MaterialExpressionTime)), ("Burn", g.number("Burn", 0.0)), ("HitFlash", g.number("HitFlash", 0.0)), ("Lift", g.number("Lift", 1.0)), ("Rim", g.number("Rim", 0.05)), ("EyeGlow", g.number("EyeGlow", 9.0))] + cuts, [("Emit", 3), ("Rough", 1), ("Shade", 1), ("Solid", 1)])
+        g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Emit"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Shade")
+        if part == "Cloth":
+            g.m.set_editor_property("opacity_mask_clip_value", 0.40)
+            g.out(c, P.MP_OPACITY_MASK, "Solid")
+        n = g.node(unreal.MaterialExpressionTextureSample, texture=t["Normal"], sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        g.link(uv, n, "UVs")
+        g.out(n, P.MP_NORMAL, "RGB")
+        g.done()
+        # An instance each, so a paler or bloodier one later needs no new material.
+        path = to + "/MI_AshenHollow_" + part
+        one = EAL.load_asset(path) if EAL.does_asset_exist(path) else TOOLS.create_asset("MI_AshenHollow_" + part, to, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        MEL.set_material_instance_parent(one, g.m)
+        EAL.save_loaded_asset(one)
+        made["M_AshenHollow_" + part] = one
+    mesh = fbx(os.path.join(src, "SK_AshenHollow.fbx"), to, "SK_AshenHollow", skeletal=True)
+    assign(mesh, made)
+    try:
+        library = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem) if hasattr(unreal, "SkeletalMeshEditorSubsystem") else unreal.EditorSkeletalMeshLibrary
+        done = library.regenerate_lod(mesh, 4)
+        note("Hollow detail levels: %s, corners in each %s" % (done, [library.get_num_verts(mesh, i) for i in range(4)]))
+    except Exception as error:
+        note("Hollow has one detail level only: %s" % error)
+    EAL.save_loaded_asset(mesh)
+    note("Hollow is %.0f cm tall" % (mesh.get_bounds().box_extent.z * 2))
+    moves(mesh, os.path.join(src, "Anims"), to + "/Anims")
+    EAL.save_directory(to)
+
+
 def effects():
     src, to = os.path.join(ART, "FX"), "/Game/FX"
     pic = {k: texture(os.path.join(src, "T_Fx_%s.png" % k), to + "/Textures", kind, whole=True) for k, kind in (("Burst", "data"), ("Lick", "data"), ("Splash", "data"), ("Marks", "data"))}
@@ -1080,7 +1134,7 @@ def gait():
         note(line)
 
 
-STAGES = [knight, rig, gait, staff, effects, sounds, greyhaven, scans, lane, standins]
+STAGES = [knight, rig, gait, hollow, staff, effects, sounds, greyhaven, scans, lane, standins]
 HUSKS_READY = False
 
 

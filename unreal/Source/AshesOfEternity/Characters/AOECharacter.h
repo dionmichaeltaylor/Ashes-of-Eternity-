@@ -179,6 +179,8 @@ private:
 	float Hurt = 0.f;
 	float DodgeLeft = 0.f;
 	float DodgeWait = 0.f;
+	/** Running is heard, a few times a second. */
+	float NoiseWait = 0.f;
 	float SafeLeft = 0.f;
 	float StaminaPause = 0.f;
 	FVector DodgeDirection = FVector::ForwardVector;

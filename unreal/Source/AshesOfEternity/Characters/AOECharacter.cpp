@@ -21,6 +21,7 @@
 #include "Engine/World.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Enemies/AOEEnemy.h"
 #include "EnhancedInputComponent.h"
 #include "FX/AOEFxSubsystem.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -404,6 +405,7 @@ bool AAOECharacter::SpendMana(float Cost)
 		return false;
 	}
 	ChangeAttribute(UAOEAttributeSet::GetManaAttribute(), -Real);
+	AAOEEnemy::MakeNoise(this, GetActorLocation(), this);
 	return true;
 }
 
@@ -425,6 +427,12 @@ void AAOECharacter::Tick(float DeltaTime)
 
 	ChangeAttribute(UAOEAttributeSet::GetManaAttribute(), ManaPerSecond * DeltaTime);
 	const bool bSprinting = bWantsSprint && !bWinded && !Staff->IsCasting() && GetVelocity().SizeSquared2D() > FMath::Square(RunSpeed * 0.8f);
+	NoiseWait -= DeltaTime;
+	if (bSprinting && NoiseWait <= 0.f)
+	{
+		NoiseWait = 0.35f;
+		AAOEEnemy::MakeNoise(this, GetActorLocation(), this);
+	}
 	if (bSprinting)
 	{
 		ChangeAttribute(UAOEAttributeSet::GetStaminaAttribute(), -SprintStaminaPerSecond * DeltaTime);
@@ -577,6 +585,7 @@ void AAOECharacter::OnDodge()
 	ChangeAttribute(UAOEAttributeSet::GetStaminaAttribute(), -DodgeStamina);
 	Staff->Interrupt();
 	VoidCore->Surge(2.2f);
+	AAOEEnemy::MakeNoise(this, GetActorLocation(), this);
 
 	SetActorRotation(FRotator(0.0, DodgeDirection.Rotation().Yaw, 0.0));
 	if (UAOEAnimInstance* Animation = Cast<UAOEAnimInstance>(GetMesh()->GetAnimInstance()))

@@ -23,6 +23,9 @@ class UInputAction;
  * the move and dodging, 60 pictures a second, cut to the middle of the screen. moves.csv beside it says where each
  * foot was in every one, so sliding can be measured and not argued about.
  *
+ * Start it with -AOECreatureFilm for one creature by itself: from each side, then everything it does, from noticing him
+ * to dying. creature.csv says what it was doing in every picture. Then the frame rate with 1, 12 and 24 of them.
+ *
  * The map marks the way with target points tagged Film0, Film1 and so on, and the fight with Arena.
  */
 UCLASS()
@@ -38,7 +41,7 @@ public:
 	virtual TStatId GetStatId() const override;
 
 private:
-	enum class EStep : uint8 { WarmUp, Walk, Fight, Surfaces, Settings, Measure, MeasureMore, Moves, Done };
+	enum class EStep : uint8 { WarmUp, Walk, Fight, Surfaces, Settings, Measure, MeasureMore, Moves, Creature, CreatureCount, Done };
 
 	void Go(EStep NewStep);
 	void OpenFilm(const TCHAR* Name);
@@ -48,6 +51,9 @@ private:
 	void PlaySettings(float DeltaTime);
 	/** False when the course is over. */
 	bool PlayMoves(float DeltaTime);
+	/** False when it is over. */
+	bool PlayCreature(float DeltaTime);
+	AAOEEnemy* Raise(const FVector& From, float Yaw, bool bAwake);
 	void ClearCrowd();
 	void Summon(int32 Count, bool bLarge);
 	void Press(const UInputAction* Action, bool bDown);
@@ -75,6 +81,9 @@ private:
 	int32 Pictures = 0;
 	int32 Wave = 0;
 	bool bMoves = false;
+	bool bCreature = false;
+	/** Whole enemies to measure with: the Hollow, or the plain stand-ins. */
+	bool bHollows = false;
 	float StepTime = 0.f;
 	double Began = 0.0;
 };

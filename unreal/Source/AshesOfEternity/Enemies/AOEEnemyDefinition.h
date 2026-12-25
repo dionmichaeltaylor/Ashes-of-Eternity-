@@ -39,6 +39,30 @@ struct FAOEEnemyAttack
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack", meta = (ClampMin = "0"))
 	float Damage = 9.f;
 
+	/** How long the blow can still land. Nothing means the one instant the warning ends. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack", meta = (ClampMin = "0", Units = "s"))
+	float Active = 0.f;
+
+	/** Not begun from closer than this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack", meta = (ClampMin = "0", Units = "cm"))
+	float MinRange = 0.f;
+
+	/** How far its hands reach from wherever it has got to. Nothing means a little past Range. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack", meta = (ClampMin = "0", Units = "cm"))
+	float Reach = 0.f;
+
+	/** The way it goes is settled when the warning begins. Step aside and it misses. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack")
+	bool bCommits = false;
+
+	/** Scrapes the ash along the way it is about to come. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack")
+	bool bScrapes = false;
+
+	/** Pitch of the breath it draws first. Nothing leaves it to chance whether there is a sound at all. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack", meta = (ClampMin = "0"))
+	float WarningPitch = 0.f;
+
 	/** Speed of the step taken into the blow. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack", meta = (ClampMin = "0", Units = "cm/s"))
 	float Lunge = 320.f;
@@ -57,6 +81,8 @@ public:
 	/** The first enemy: a villager who is no longer in charge of his own body. */
 	static UAOEEnemyDefinition* CreateHusk(UObject* Outer);
 	/** Not an enemy of the finished game: the knight's own body in plain ash, to fight against until creatures are approved. */
+	/** The Ashen Hollow: slow to notice, heavy, committed. Numbers from Docs/ChatGPT/AshenHollow_FightSheet.md on the design branch. */
+	static UAOEEnemyDefinition* CreateAshenHollow(UObject* Outer);
 	static UAOEEnemyDefinition* CreateShade(UObject* Outer, bool bLarge);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy")
@@ -98,6 +124,17 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement", meta = (Units = "cm/s"))
 	float ChaseSpeed = 330.f;
 
+	/** The last few steps, and the walk to look at a noise. Nothing means it always comes at ChaseSpeed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement", meta = (Units = "cm/s"))
+	float ApproachSpeed = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement", meta = (Units = "deg/s"))
+	float TurnSpeed = 260.f;
+
+	/** Goes round you with its face to you. Otherwise it holds its ground until it is its turn. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement")
+	bool bCircles = true;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Senses", meta = (Units = "cm"))
 	float SightRange = 1300.f;
 
@@ -117,8 +154,43 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Senses", meta = (Units = "cm"))
 	float LoseRange = 2600.f;
 
+	/** Hears only noise (running, dodging, casting), and not through walls. Otherwise it simply notices whatever is near. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Senses")
+	bool bNeedsNoise = false;
+
+	/** Between seeing someone and coming for them: the head turns first. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Senses", meta = (ClampMin = "0", Units = "s"))
+	float NoticeSeconds = 0.f;
+
+	/** Out of sight for this long and it goes to look where it saw you last. Nothing means it always knows. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Senses", meta = (ClampMin = "0", Units = "s"))
+	float SearchSeconds = 0.f;
+
+	/** Stands and looks about when it gets there. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Senses", meta = (ClampMin = "0", Units = "s"))
+	float InvestigatePause = 1.2f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
 	TArray<FAOEEnemyAttack> Attacks;
+
+	/** How many of any kind may be striking when this one begins. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat", meta = (ClampMin = "1"))
+	int32 AttackersAtOnce = 2;
+
+	/** Rest between blows, on top of the recovery: least and most. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
+	FVector2f Rest = FVector2f(0.3f, 1.1f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body", meta = (ClampMin = "0", Units = "s"))
+	float StaggerSeconds = 0.62f;
+
+	/** How long the body lies there before it sinks away. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body", meta = (ClampMin = "0", Units = "s"))
+	float CorpseSeconds = 11.6f;
+
+	/** Speed the recorded fall is played at. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body", meta = (ClampMin = "0.1"))
+	float FallRate = 1.05f;
 
 	/** The camera always makes room for a boss, from further away. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera")

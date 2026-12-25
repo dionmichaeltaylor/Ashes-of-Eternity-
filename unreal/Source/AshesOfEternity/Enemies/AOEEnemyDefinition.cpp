@@ -37,6 +37,73 @@ UAOEEnemyDefinition* UAOEEnemyDefinition::CreateHusk(UObject* Outer)
 	return Husk;
 }
 
+UAOEEnemyDefinition* UAOEEnemyDefinition::CreateAshenHollow(UObject* Outer)
+{
+	UAOEEnemyDefinition* Hollow = NewObject<UAOEEnemyDefinition>(Outer);
+	Hollow->DisplayName = NSLOCTEXT("AOE", "AshenHollow", "Ashen Hollow");
+	Hollow->Mesh = TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Characters/AshenHollow/SK_AshenHollow.SK_AshenHollow")));
+	Hollow->MotionFolder = TEXT("/Game/Characters/AshenHollow/Anims");
+	Hollow->MotionPrefix = TEXT("A_Hollow_");
+	Hollow->Voices = { TEXT("moan0"), TEXT("moan1"), TEXT("moan2") };
+	Hollow->WalkStrideMetres = 0.48f;
+	Hollow->RunStrideMetres = 2.43f;
+
+	Hollow->Health = 100.f;
+	Hollow->Poise = 20.f;
+	Hollow->PushTaken = 0.7f;
+	Hollow->StaggerSeconds = 0.70f;
+	Hollow->CorpseSeconds = 8.f;
+	Hollow->FallRate = 0.95f;
+
+	Hollow->ApproachSpeed = 150.f;
+	Hollow->ChaseSpeed = 260.f;
+	Hollow->TurnSpeed = 150.f;
+	Hollow->bCircles = false;
+
+	Hollow->SightRange = 900.f;
+	Hollow->SightAngle = 55.f;
+	Hollow->HearingRange = 650.f;
+	Hollow->bNeedsNoise = true;
+	Hollow->NoticeSeconds = 0.35f;
+	Hollow->SearchSeconds = 3.f;
+	Hollow->InvestigatePause = 1.2f;
+	Hollow->AttackersAtOnce = 1;
+	Hollow->Rest = FVector2f(0.35f, 0.9f);
+
+	FAOEEnemyAttack Rake;
+	Rake.Motion = TEXT("AttackClaw");
+	Rake.MotionHit = 18.f / 30.f;
+	Rake.WindUp = 0.50f;
+	Rake.Active = 0.18f;
+	Rake.Recovery = 0.65f;
+	Rake.Range = 180.f;
+	Rake.Arc = 60.f;
+	Rake.Damage = 10.f;
+	Rake.Lunge = 160.f;
+	Rake.bCommits = true;
+	Rake.WarningPitch = 1.25f;
+	Hollow->Attacks.Add(Rake);
+
+	FAOEEnemyAttack Throw;
+	Throw.Motion = TEXT("AttackLunge");
+	Throw.MotionHit = 20.f / 30.f;
+	Throw.WindUp = 0.75f;
+	Throw.Active = 0.25f;
+	Throw.Recovery = 0.95f;
+	Throw.MinRange = 180.f;
+	Throw.Range = 260.f;
+	Throw.Reach = 130.f;
+	Throw.Arc = 50.f;
+	Throw.Damage = 18.f;
+	Throw.Lunge = 640.f;
+	Throw.bHeavy = true;
+	Throw.bCommits = true;
+	Throw.bScrapes = true;
+	Throw.WarningPitch = 0.72f;
+	Hollow->Attacks.Add(Throw);
+	return Hollow;
+}
+
 UAOEEnemyDefinition* UAOEEnemyDefinition::CreateShade(UObject* Outer, bool bLarge)
 {
 	UAOEEnemyDefinition* Shade = NewObject<UAOEEnemyDefinition>(Outer);

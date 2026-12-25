@@ -310,7 +310,7 @@ bool FAOEAnimInstanceProxy::Evaluate(FPoseContext& Output)
 		Rig.Refresh(Bone);
 	}
 
-	if (bBody)
+	if (bBody || Request.Body.bCloth)
 	{
 		MoveCloth(Rig, Bones);
 	}
@@ -792,6 +792,7 @@ void UAOEAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	else
 	{
 		UpdateLocomotion(Step);
+		UpdateRags(DeltaSeconds);
 	}
 
 	for (FAction* Each : { &Fading, &Action })
@@ -834,6 +835,13 @@ void UAOEAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	FoldNow = FMath::FInterpTo(FoldNow, Wanted, Step, Wanted > FoldNow ? 15.f : 3.4f);
 
 	const auto Add = [this](const TCHAR* Bone, const FQuat& Turn) { Pending.Turns.Add({ FName(Bone), Turn }); };
+	Look += (LookWanted - Look) * FMath::Min(1.f, Step * 5.f);
+	if (!Look.IsNearlyZero(0.002f))
+	{
+		Add(TEXT("spine_03"), Twist(Look.X * 0.18f));
+		Add(TEXT("neck_01"), Twist(Look.X * 0.32f) * Bow(Look.Y * 0.4f));
+		Add(TEXT("head"), Twist(Look.X * 0.40f) * Bow(Look.Y * 0.6f));
+	}
 	Add(TEXT("spine_01"), Twist(SpineTwist * 0.45f) * Bow(SpineLean * 0.55f + LeanForward * 0.65f + Sway.X * 0.55f) * Tip(LeanSide + Sway.Y * 0.55f));
 	Add(TEXT("spine_02"), Twist(SpineTwist * 0.40f) * Bow(SpineLean * 0.55f));
 	Add(TEXT("spine_03"), Twist(SpineTwist * 0.25f + FMath::Clamp(TurnRate * 0.035f, -0.22f, 0.22f)) * Bow(Sway.X * 0.5f));
@@ -983,6 +991,20 @@ void UAOEAnimInstance::UpdateFeet(float DeltaSeconds)
 	}
 	HipDrop = FMath::FInterpTo(HipDrop, Lowest, DeltaSeconds, 11.f);
 	Pending.HipDrop = HipDrop;
+}
+
+void UAOEAnimInstance::UpdateRags(float DeltaSeconds)
+{
+	static const FName Hem(TEXT("robe_b"));
+	const USkeletalMeshComponent* Mesh = GetSkelMeshComponent();
+	FAOEBodyRequest& Body = Pending.Body;
+	Body.bCloth = Mesh && Mesh->GetBoneIndex(Hem) != INDEX_NONE && DeltaSeconds > UE_SMALL_NUMBER;
+	if (Body.bCloth)
+	{
+		Body.Delta = FMath::Min(DeltaSeconds, 0.05f);
+		Body.ToWorld = Mesh->GetComponentTransform();
+		Body.Wind = FVector(FMath::Sin(Life * 0.6f) * 26.0, FMath::Cos(Life * 0.43f) * 22.0, 0.0);
+	}
 }
 
 bool UAOEAnimInstance::SetMoves(const UAOEMotionSet* InMoves)
