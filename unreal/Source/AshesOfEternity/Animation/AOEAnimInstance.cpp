@@ -12,6 +12,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "World/AOEWeatherSubsystem.h"
 
 /** A small skeleton that can be bent joint by joint, with everything below each joint following. */
 struct FAOERig
@@ -1033,7 +1034,7 @@ void UAOEAnimInstance::UpdateRags(float DeltaSeconds)
 	{
 		Body.Delta = FMath::Min(DeltaSeconds, 0.05f);
 		Body.ToWorld = Mesh->GetComponentTransform();
-		Body.Wind = FVector(FMath::Sin(Life * 0.6f) * 26.0, FMath::Cos(Life * 0.43f) * 22.0, 0.0);
+		Body.Wind = UAOEWeatherSubsystem::GetWind(this) + FVector(FMath::Sin(Life * 0.6f) * 12.0, FMath::Cos(Life * 0.43f) * 10.0, 0.0);
 	}
 }
 
@@ -1252,7 +1253,7 @@ void UAOEAnimInstance::UpdateMoves(float DeltaSeconds)
 		Sink.Z -= 13.0 * Landing * Landing;
 	}
 	Body.HipShift = FMath::VInterpTo(Body.HipShift, Sink, DeltaSeconds, 15.f);
-	Body.Wind = FVector(FMath::Sin(Life * 0.6f) * 26.0, FMath::Cos(Life * 0.43f) * 22.0, 0.0);
+	Body.Wind = UAOEWeatherSubsystem::GetWind(this) + FVector(FMath::Sin(Life * 0.6f) * 12.0, FMath::Cos(Life * 0.43f) * 10.0, 0.0);
 }
 
 FString UAOEAnimInstance::DescribeMove() const

@@ -108,6 +108,39 @@ void UAOEAudioSubsystem::PlayAmbience(const UObject* WorldContext, FName Name, f
 	}
 }
 
+void UAOEAudioSubsystem::SetLayer(const UObject* WorldContext, FName Name, float Volume)
+{
+	const float Wanted = FMath::Clamp(Volume, 0.f, 1.f) * EffectsVolume;
+	float& Last = LayerLoudness.FindOrAdd(Name, 0.f);
+	TObjectPtr<UAudioComponent>& Layer = Layers.FindOrAdd(Name);
+	if (Wanted < 0.005f)
+	{
+		if (IsValid(Layer))
+		{
+			Layer->FadeOut(0.8f, 0.f);
+			Layer = nullptr;
+		}
+		Last = 0.f;
+		return;
+	}
+	if (!IsValid(Layer))
+	{
+		USoundBase* Sound = Find(Name);
+		Layer = Sound ? UGameplayStatics::CreateSound2D(WorldContext, Sound, 1.f, 1.f, 0.f, nullptr, false, false) : nullptr;
+		if (Layer)
+		{
+			// Never from its first second, or two layers that began together would keep repeating together.
+			Layer->FadeIn(1.2f, Wanted, FMath::FRandRange(0.f, FMath::Max(0.f, Sound->GetDuration() < 60.f ? Sound->GetDuration() * 0.8f : 0.f)));
+		}
+		Last = Wanted;
+	}
+	else if (FMath::Abs(Wanted - Last) > 0.015f)
+	{
+		Layer->AdjustVolume(0.35f, Wanted);
+		Last = Wanted;
+	}
+}
+
 void UAOEAudioSubsystem::SetMusicVolume(float Volume)
 {
 	MusicVolume = FMath::Clamp(Volume, 0.f, 1.f);

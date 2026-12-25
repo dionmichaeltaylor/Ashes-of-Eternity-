@@ -12,7 +12,9 @@ enum class EAOEMovingAir : uint8
 	/** Small flames and now and then a spark: candles, lanterns. The nearest light flickers with them. */
 	Candles,
 	/** Low mist drifting past, and ash in the air, wherever the player is. */
-	Mist
+	Mist,
+	/** Water off the edge of a roof while it rains, and drops for a good while after. Extent is half the edge. */
+	Eaves
 };
 
 /** Air that moves. Uses the shared effects, so it never adds a draw call. */
@@ -31,6 +33,9 @@ public:
 	/** 1 is as designed. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ambience", meta = (ClampMin = "0"))
 	float Amount = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ambience")
+	FVector Extent = FVector::ZeroVector;
 
 private:
 	float Debt = 0.f;

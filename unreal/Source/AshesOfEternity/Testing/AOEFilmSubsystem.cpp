@@ -21,6 +21,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "EnhancedInputSubsystems.h"
+#include "Equipment/AOEWardrobeComponent.h"
 #include "FX/AOEMarksSubsystem.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
@@ -36,6 +37,7 @@
 #include "Testing/AOEBenchmarkSubsystem.h"
 #include "UnrealClient.h"
 #include "World/AOESurface.h"
+#include "World/AOEWeatherSubsystem.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
 #endif
@@ -96,7 +98,7 @@ namespace
 
 bool UAOEFilmSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
-	return Super::ShouldCreateSubsystem(Outer) && (FParse::Param(FCommandLine::Get(), TEXT("AOEFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEMoveFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOECreatureFilm")));
+	return Super::ShouldCreateSubsystem(Outer) && (FParse::Param(FCommandLine::Get(), TEXT("AOEFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEMoveFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOECreatureFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPlaceFilm")));
 }
 
 TStatId UAOEFilmSubsystem::GetStatId() const
@@ -498,6 +500,95 @@ bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 	return true;
 }
 
+FVector UAOEFilmSubsystem::Marked(const TCHAR* Name, const FVector& Otherwise) const
+{
+	const FName Tag(*FString::Printf(TEXT("Spot_%s"), Name));
+	for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It)
+	{
+		if (It->ActorHasTag(Tag))
+		{
+			return It->GetActorLocation();
+		}
+	}
+	return Otherwise;
+}
+
+bool UAOEFilmSubsystem::PlayPlace(float DeltaTime)
+{
+	// Where he stands, where he walks to, what he looks at, and the sky. Use is the second at which he uses what is in front of him.
+	struct FView { const TCHAR* Name; float Seconds; const TCHAR* At; FVector Off; FVector Way; const TCHAR* Look; EAOEWeather Sky; float Zoom; float Use; };
+	static const FView Views[] = {
+		{ TEXT("Arriving"), 9.f, TEXT("board"), { -700, -70, 0 }, { 1, 0.03, 0 }, TEXT("board"), EAOEWeather::Overcast, 1850.f, -1.f },
+		{ TEXT("Board"), 3.f, TEXT("board"), { 0, 0, 0 }, FVector::ZeroVector, TEXT("board"), EAOEWeather::Overcast, 1300.f, 0.8f },
+		{ TEXT("Rags"), 7.f, TEXT("counter"), { -330, -60, 0 }, FVector::ZeroVector, TEXT(""), EAOEWeather::Overcast, 1300.f, -1.f },
+		{ TEXT("Well"), 8.f, TEXT("well"), { 10, -10, 0 }, FVector::ZeroVector, TEXT("rope"), EAOEWeather::Overcast, 1300.f, 1.0f },
+		{ TEXT("Stall"), 5.f, TEXT("counter"), { 0, 0, 0 }, FVector::ZeroVector, TEXT("merchant"), EAOEWeather::Overcast, 1450.f, -1.f },
+		{ TEXT("Smithy"), 9.f, TEXT("smith"), { 0, 0, 0 }, FVector::ZeroVector, TEXT("bellows"), EAOEWeather::Overcast, 1450.f, 1.2f },
+		{ TEXT("Way on"), 5.f, TEXT("anvil"), { 60, -170, 0 }, { 1, -0.05, 0 }, TEXT("anvil"), EAOEWeather::Overcast, 1850.f, -1.f },
+		{ TEXT("Light rain"), 6.f, TEXT("counter"), { -120, -90, 0 }, FVector::ZeroVector, TEXT("merchant"), EAOEWeather::LightRain, 1650.f, -1.f },
+		{ TEXT("Heavy rain"), 8.f, TEXT("counter"), { -260, -80, 0 }, { 1, 0, 0 }, TEXT("anvil"), EAOEWeather::HeavyRain, 1650.f, -1.f },
+		{ TEXT("Heavy rain, smithy"), 6.f, TEXT("anvil"), { -40, -60, 0 }, FVector::ZeroVector, TEXT("strike"), EAOEWeather::HeavyRain, 1450.f, -1.f },
+		{ TEXT("Clearing"), 6.f, TEXT("counter"), { -120, -90, 0 }, FVector::ZeroVector, TEXT("merchant"), EAOEWeather::Clearing, 1650.f, -1.f },
+		{ TEXT("Gusts"), 7.f, TEXT("counter"), { -120, -90, 0 }, FVector::ZeroVector, TEXT("merchant"), EAOEWeather::Gusts, 1650.f, -1.f },
+		{ TEXT("Ground fog"), 6.f, TEXT("counter"), { -120, -90, 0 }, FVector::ZeroVector, TEXT("merchant"), EAOEWeather::GroundFog, 1850.f, -1.f } };
+	if (Shown == INDEX_NONE || StepTime >= Views[Shown].Seconds)
+	{
+		++Shown;
+		if (Shown >= static_cast<int32>(UE_ARRAY_COUNT(Views)))
+		{
+			return false;
+		}
+		StepTime = 0.f;
+		Blows = 0;
+		const FView& View = Views[Shown];
+		FVector At = Marked(View.At, Arena) + View.Off;
+		FHitResult Floor;
+		if (GetWorld()->LineTraceSingleByObjectType(Floor, At + FVector(0.0, 0.0, 150.0), At - FVector(0.0, 0.0, 400.0), FCollisionObjectQueryParams(ECC_WorldStatic)))
+		{
+			At = Floor.ImpactPoint;
+		}
+		const FVector Look = Marked(View.Look, At + FVector(-300.0, -270.0, 0.0));
+		Knight->TeleportTo(At + FVector(0.0, 0.0, 94.0), FRotator(0.0, (View.Way.IsNearlyZero() ? Look - At : View.Way).Rotation().Yaw, 0.0), false, true);
+		Knight->GetCharacterMovement()->StopMovementImmediately();
+		Knight->GetCamera()->SetZoom(View.Zoom);
+		Knight->GetCamera()->Snap();
+		if (UAOEWeatherSubsystem* Weather = GetWorld()->GetSubsystem<UAOEWeatherSubsystem>(); Weather && Weather->GetKind() != View.Sky)
+		{
+			Weather->SetWeather(View.Sky, 0.f);
+			Weather->Settle();
+		}
+		UE_LOG(LogAOE, Display, TEXT("Film: place, %s"), View.Name);
+	}
+	const FView& View = Views[Shown];
+	const FVector Here = Knight->GetActorLocation();
+	PointAt(Marked(View.Look, Here + FVector(-300.0, -270.0, 0.0)), DeltaTime);
+	if (!View.Way.IsNearlyZero() && StepTime > 0.8f)
+	{
+		Walk(View.Way * 0.8);
+	}
+	if (View.Use > 0.f && Blows == 0 && StepTime > View.Use)
+	{
+		Blows = 1;
+		Press(Player->GetInputConfig()->Interact, true);
+	}
+	if (FCString::Strcmp(View.Name, TEXT("Rags")) == 0)
+	{
+		// The hood on, then off again: his hair goes and comes back, and nothing else he wears should change.
+		UAOEWardrobeComponent* Clothes = Knight->FindComponentByClass<UAOEWardrobeComponent>();
+		if (Clothes && Blows == 0 && StepTime > 2.4f)
+		{
+			Clothes->Wear(TEXT("RagHood"));
+			Blows = 1;
+		}
+		else if (Clothes && Blows == 1 && StepTime > 4.6f)
+		{
+			Clothes->TakeOff(EAOEWearSlot::Head);
+			Blows = 2;
+		}
+	}
+	return true;
+}
+
 bool UAOEFilmSubsystem::PlayMoves(float DeltaTime)
 {
 	const TArray<FCourseShot>& Shots = Course();
@@ -623,6 +714,15 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 			Go(EStep::Creature);
 			return;
 		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("AOEPlaceFilm")))
+		{
+			Shown = INDEX_NONE;
+			FApp::SetFixedDeltaTime(1.0 / 30.0);
+			FApp::SetUseFixedTimeStep(true);
+			OpenFilm(TEXT("place"));
+			Go(EStep::Place);
+			return;
+		}
 		Notes = TEXT("step,time,yaw,pitch,zoom,room,opening,player_x,player_y\n");
 		FApp::SetFixedDeltaTime(1.0 / 30.0);
 		FApp::SetUseFixedTimeStep(true);
@@ -714,6 +814,40 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 		GetWorld()->GetSubsystem<UAOEBenchmarkSubsystem>()->Start(MeasureSeconds, TEXT("lane, 1 Ashen Hollow"));
 		Began = FPlatformTime::Seconds();
 		Go(EStep::CreatureCount);
+		break;
+	case EStep::Place:
+		if (PlayPlace(DeltaTime))
+		{
+			FScreenshotRequest::RequestScreenshot(FString(TEXT("film")), false, false);
+			break;
+		}
+		Film.Reset();
+		FApp::SetUseFixedTimeStep(false);
+		[[fallthrough]];
+	case EStep::PlaceDry:
+		if (Step == EStep::Place || FPlatformTime::Seconds() - Began > MeasureSeconds + 4.0)
+		{
+			// The same view twice: what the village costs, and what the rain adds.
+			const bool bRain = Step == EStep::PlaceDry;
+			if (UAOEWeatherSubsystem* Weather = GetWorld()->GetSubsystem<UAOEWeatherSubsystem>())
+			{
+				Weather->SetWeather(bRain ? EAOEWeather::HeavyRain : EAOEWeather::Overcast, 0.f);
+				Weather->Settle();
+			}
+			Knight->TeleportTo(Marked(TEXT("counter"), Arena) + FVector(-120.0, -90.0, 110.0), FRotator::ZeroRotator, false, true);
+			Knight->GetCamera()->SetZoom(1850.f);
+			GetWorld()->GetSubsystem<UAOEBenchmarkSubsystem>()->Start(MeasureSeconds, bRain ? TEXT("village, nobody, heavy rain") : TEXT("village, nobody, dry"));
+			Began = FPlatformTime::Seconds();
+			Go(bRain ? EStep::PlaceRain : EStep::PlaceDry);
+		}
+		break;
+	case EStep::PlaceRain:
+		if (FPlatformTime::Seconds() - Began > MeasureSeconds + 4.0)
+		{
+			Go(EStep::Done);
+			UE_LOG(LogAOE, Display, TEXT("Film: finished"));
+			UKismetSystemLibrary::QuitGame(this, Player.Get(), EQuitPreference::Quit, false);
+		}
 		break;
 	case EStep::CreatureCount:
 		// Nobody strikes here: one dead creature would leave nothing to measure.

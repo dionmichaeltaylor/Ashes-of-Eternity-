@@ -227,16 +227,37 @@ float2 px = Parameters.SvPosition.xy + 5.588238 * float(View.StateFrameIndexMod8
 
 
 def view_parameters():
+    """What every surface is told each frame: where to open for the camera, and what the weather is doing (UAOEWeatherSubsystem)."""
     path = "/Game/World/MPC_View"
-    if EAL.does_asset_exist(path):
-        return EAL.load_asset(path)
-    asset = TOOLS.create_asset("MPC_View", "/Game/World", unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
-    cut = unreal.CollectionVectorParameter()
-    cut.set_editor_property("parameter_name", "Cutaway")
-    cut.set_editor_property("default_value", unreal.LinearColor(0, 0, 0, 0))
-    asset.set_editor_property("vector_parameters", [cut])
-    EAL.save_loaded_asset(asset)
+    asset = EAL.load_asset(path) if EAL.does_asset_exist(path) else TOOLS.create_asset("MPC_View", "/Game/World", unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
+    vectors, scalars = list(asset.get_editor_property("vector_parameters")), list(asset.get_editor_property("scalar_parameters"))
+    changed = False
+    for name, value in (("Cutaway", unreal.LinearColor(0, 0, 0, 0)), ("Wind", unreal.LinearColor(27, -20, 1, 0))):
+        if name not in [str(v.get_editor_property("parameter_name")) for v in vectors]:
+            one = unreal.CollectionVectorParameter()
+            one.set_editor_property("parameter_name", name)
+            one.set_editor_property("default_value", value)
+            vectors.append(one)
+            changed = True
+    for name in ("Rain", "Wet", "Pool", "Forge"):
+        if name not in [str(v.get_editor_property("parameter_name")) for v in scalars]:
+            one = unreal.CollectionScalarParameter()
+            one.set_editor_property("parameter_name", name)
+            one.set_editor_property("default_value", 0.0)
+            scalars.append(one)
+            changed = True
+    if changed:
+        asset.set_editor_property("vector_parameters", vectors)
+        asset.set_editor_property("scalar_parameters", scalars)
+        EAL.save_loaded_asset(asset)
     return asset
+
+
+def told(g, name):
+    n = g.node(unreal.MaterialExpressionCollectionParameter)
+    n.set_editor_property("collection", view_parameters())
+    n.set_editor_property("parameter_name", name)
+    return n
 
 
 def cutaway(g, solid=None, pin="", clip=0.02, always=False):
@@ -401,11 +422,11 @@ a = lerp(a, float3(0.046, 0.0045, 0.0040), blood * SOAK); a = lerp(a, float3(0.0
 float char_ = saturate(Burn) * smoothstep(0.75, 0.35, n); a *= lerp(1.0, 0.12, char_); float grit = fn.b(Place * 0.34 + 9.0), clump = fn.b(Place * 0.11 + 21.0), breath = fn.n(float3(Place.xy * 0.07, Place.z * 0.07 - T * 0.9)); float rim = smoothstep(0.02, 0.30, char_) * smoothstep(0.85, 0.35, char_); float coal = smoothstep(0.54, 0.80, grit * 0.62 + clump * 0.42) * (0.25 * char_ + 0.75 * rim) * (0.15 + 1.2 * breath * breath);
 float edge = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(N)))), 3.0);
 Emit = float3(0.42, 0.50, 0.72) * edge * saturate(normalize(N).z * 0.6 + 0.5) * orm.r * Rim + lerp(float3(0.8, 0.055, 0.004), float3(1.0, 0.26, 0.03), coal) * coal * saturate(Burn) * 1.7 + float3(0.5, 0.2, 0.08) * HitFlash * 0.05 + EYES;
-Rough = rough; Shade = orm.r; Solid = orm.b; return a;"""
+float wet_ = saturate(Wet) * SOAKS * saturate(normalize(N).z * 0.6 + 0.55); a *= lerp(1.0, 0.58, wet_); rough = lerp(rough, rough * 0.45, wet_); Rough = rough; Shade = orm.r; Solid = orm.b; return a;"""
         soak, open_, wet, eyes = dict(Skin=("0.92", "1.0", "0.9", "0"), Bone=("0.80", "0.5", "0.6", "float3(0.30, 0.10, 1.0) * orm.b * EyeGlow"), Cloth=("0.75", "0.6", "0.35", "0"))[part]
-        text = text.replace("SOAK", soak).replace("OPEN", open_).replace("WET", wet).replace("EYES", eyes)
+        text = text.replace("SOAKS", dict(Skin="0.75", Bone="0.6", Cloth="1.0")[part]).replace("SOAK", soak).replace("OPEN", open_).replace("WET", wet).replace("EYES", eyes)
         c = g.code(text, 3, [("Uv", uv), ("Base", g.tex(t["BaseColor"])), ("Orm", g.tex(t["ORM"], "data")), ("Place", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)),
-                             ("T", g.node(unreal.MaterialExpressionTime)), ("Burn", g.number("Burn", 0.0)), ("HitFlash", g.number("HitFlash", 0.0)), ("Lift", g.number("Lift", 1.0)), ("Rim", g.number("Rim", 0.05)), ("EyeGlow", g.number("EyeGlow", 9.0))] + cuts, [("Emit", 3), ("Rough", 1), ("Shade", 1), ("Solid", 1)])
+                             ("T", g.node(unreal.MaterialExpressionTime)), ("Burn", g.number("Burn", 0.0)), ("HitFlash", g.number("HitFlash", 0.0)), ("Lift", g.number("Lift", 1.0)), ("Rim", g.number("Rim", 0.05)), ("EyeGlow", g.number("EyeGlow", 9.0)), ("Wet", told(g, "Wet"))] + cuts, [("Emit", 3), ("Rough", 1), ("Shade", 1), ("Solid", 1)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Emit"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Shade")
         if part == "Cloth":
             g.m.set_editor_property("opacity_mask_clip_value", 0.40)
@@ -452,7 +473,7 @@ a *= lerp(1.0, 0.55, wet * (0.45 + 0.55 * up));
 Emit = float3(0.42, 0.50, 0.72) * edge * up * orm.r * Rim + EYES; Rough = lerp(orm.g, orm.g * 0.42, wet * up); Shade = orm.r; Solid = orm.b; return a;"""
         text = text.replace("SOAK", {"Body": "0.35", "Hair": "0.8", "Boots": "0.7"}.get(part, "1.0")).replace("EYES", "0")
         c = g.code(text, 3, [("Uv", uv), ("Base", g.tex(t["BaseColor"])), ("Orm", g.tex(t["ORM"], "data")), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)),
-                             ("Lift", g.number("Lift", 1.0)), ("Rim", g.number("Rim", 0.05)), ("Wet", g.number("Wet", 0.0))], [("Emit", 3), ("Rough", 1), ("Shade", 1), ("Solid", 1)])
+                             ("Lift", g.number("Lift", 1.0)), ("Rim", g.number("Rim", 0.05)), ("Wet", told(g, "Wet"))], [("Emit", 3), ("Rough", 1), ("Shade", 1), ("Solid", 1)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Emit"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Shade")
         if cloth:
             g.m.set_editor_property("opacity_mask_clip_value", 0.40)
@@ -606,7 +627,7 @@ def sounds():
         if file.endswith(".wav"):
             name = file[:-4]
             wave = run_import(os.path.join(src, file), "/Game/Audio", name)
-            if name in ("menu", "wind", "greyhaven", "dusk"):
+            if name in ("menu", "wind", "greyhaven", "dusk", "rain_light", "rain_heavy", "drips", "gusts", "forge"):
                 wave.set_editor_property("looping", True)
             EAL.save_loaded_asset(wave)
             done.append(name)
@@ -790,6 +811,51 @@ def build_map(layout, meshes, sky):
     note("map saved with %d things in it" % len(actors.get_all_level_actors()))
 
 
+def weather():
+    """Falling rain: three clear sheets between the eye and the ground, the streaks placed by the world and not by the sheet."""
+    view_parameters()
+    g = Graph("/Game/World/M_Rain", blend=unreal.BlendMode.BLEND_TRANSLUCENT, unlit=True, two_sided=True)
+    try:
+        g.m.set_editor_property("enable_responsive_aa", True)
+    except Exception as error:
+        note("rain may smear: %s" % error)
+    c = g.code("""
+float3 v = View.ViewForward; float3 f = Fall - v * dot(Fall, v); float pace = length(f); f /= max(pace, 1.0); float3 r = cross(v, f); float a = 0;
+for (int k = 0; k < 3; ++k) {
+  float w = (9.0 + 5.0 * k) * Scale, l = (74.0 + 46.0 * k) * Scale; float x = dot(World, r) / w + Seed + k * 17.3; float c0 = floor(x); float r1 = frac(sin(c0 * 12.9898 + Seed + k * 3.1) * 43758.5453);
+  float y = (dot(World, f) - T * pace * Speed * (0.85 + 0.3 * r1)) / l + r1 * 31.0; float c1 = floor(y); float r2 = frac(sin(c0 * 78.233 + c1 * 37.719 + Seed) * 43758.5453); float on_ = step(r2, Rain * Much * (0.42 - 0.08 * k));
+  float across = abs(frac(x) - 0.5 - (r2 * 7.0 - floor(r2 * 7.0) - 0.5) * 0.7) * w; float along = frac(y); a += on_ * smoothstep(0.62 * Scale + 0.22, 0.0, across) * smoothstep(0.0, 0.55, along) * smoothstep(1.0, 0.86, along) * (0.55 + 0.45 * r1); }
+Seen = saturate(a) * 0.30 * (0.55 + 0.45 * Rain); return float3(0.30, 0.36, 0.45) * Light;""", 3,
+               [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("T", g.node(unreal.MaterialExpressionTime)), ("Fall", g.node(unreal.MaterialExpressionVectorParameter, parameter_name="Fall", default_value=unreal.LinearColor(27, -20, -820, 0))),
+                ("Rain", g.number("Rain", 0.0)), ("Scale", g.number("Scale", 1.0)), ("Much", g.number("Much", 1.0)), ("Speed", g.number("Speed", 1.0)), ("Seed", g.number("Seed", 1.0)), ("Light", g.number("Light", 0.8))], [("Seen", 1)])
+    g.out(c, P.MP_EMISSIVE_COLOR)
+    g.out(c, P.MP_OPACITY, "Seen")
+    g.done()
+    note("rain is ready")
+
+
+def add_more(layout, more):
+    """What people have put along the lane (Tools/Art/lane_more.py). It stays inside the lane that was there."""
+    layout["meshes"].append("SM_L_More"); layout["kit"].append("SM_L_Bucket")
+    for (x, y, *_), (nx, ny, nz) in more["trees"]:  # a tree and the solid post that stands for its trunk move together
+        for name, places in layout["scatter"].items():
+            if "Tree" in name:
+                for p in places:
+                    if abs(p[0] - x) < 2 and abs(p[1] - y) < 2:
+                        p[0], p[1], p[2] = nx, ny, nz
+        for s in layout["solid"]:
+            if abs(s[0] - x) < 2 and abs(s[1] - y) < 2:
+                s[0], s[1], s[2] = nx, ny, nz + 160
+    clear = [(s[0], s[1], s[3] / 2 + 12, s[4] / 2 + 12) for s in more["solid"]]
+    x, y, _ = more["spots"]["smith"]
+    clear += [(x, y + 40, 190, 130)]  # nothing grows on a smithy's floor
+    for name, places in layout["scatter"].items():
+        if "Tree" not in name:
+            layout["scatter"][name] = [p for p in places if not any(abs(p[0] - a) < w and abs(p[1] - b) < d for a, b, w, d in clear)]
+    layout["solid"] += more["solid"]; layout["lights"] += more["lights"]
+    layout["eaves"], layout["spots"], layout["forge_smoke"] = more["eaves"], more["spots"], more["smoke"]
+
+
 def lane():
     """The rebuilt first lane, made for the isometric camera. See Docs/Camera.md. The old village map stays."""
     src, to = os.path.join(ART, "World", "Lane"), "/Game/World/Lane"
@@ -807,8 +873,9 @@ def lane():
         c = g.code("""
 float2 w = Uv * float2(%f, %f); float3 t = Texture2DSample(Base, BaseSampler, w).rgb; float3 a = t * lerp(%s, %s, Shade.g); float3 n = Texture2DSample(Relief, ReliefSampler, w).xyz * 2.0 - 1.0; n = float3(n.x, n.y * %f, 0) * %f;
 float m = saturate((Shade.b * 1.45 - 0.66 + (0.45 - dot(t, 0.33)) * 0.8) * 2.0) * step(0.02, Shade.b); a = lerp(a, %s * (0.7 + 1.2 * t.g), m * 0.9); float shadow_ = pow(saturate(Shade.r), %f); a *= shadow_;
-n.z = sqrt(saturate(1.0 - dot(n.xy, n.xy))) + 0.1; Bump = normalize(n); Rough = saturate(%f + 0.1 * m - (t.g - 0.35) * 0.15); Ao = saturate(shadow_ * 1.1); return a;""" % (su, sv, tint(lo), tint(hi), green, bump, tint(moss), 0.42 if name == "Shake" else 0.75, rough), 3,
-                   [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("Shade", vc), ("Base", g.tex(tex[picture + "_BaseColor"])), ("Relief", g.tex(tex[picture + "_Normal"], "normal"))], [("Bump", 3), ("Rough", 1), ("Ao", 1)])
+float open_ = saturate(Up.z * 0.75 + 0.42) * saturate(Shade.r * 1.6 - 0.25); float soak_ = saturate(Wet) * open_ * %f; float run_ = saturate(Wet) * open_ * %f; a *= lerp(1.0, 0.50, soak_); n *= lerp(1.0, 0.65, run_);
+n.z = sqrt(saturate(1.0 - dot(n.xy, n.xy))) + 0.1; Bump = normalize(n); Rough = lerp(saturate(%f + 0.1 * m - (t.g - 0.35) * 0.15), 0.30 + 0.25 * t.g, run_ * (1.0 - 0.6 * m)); Ao = saturate(shadow_ * 1.1); return a;""" % (su, sv, tint(lo), tint(hi), green, bump, tint(moss), 0.42 if name == "Shake" else 0.75, *dict(Stone=(.62, .85), Timber=(.95, .45), Shake=(1.0, .60), Plaster=(.70, .10), Bark=(.85, .40)).get(name, (.8, .4)), rough), 3,
+                   [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("Shade", vc), ("Wet", told(g, "Wet")), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS)), ("Base", g.tex(tex[picture + "_BaseColor"])), ("Relief", g.tex(tex[picture + "_Normal"], "normal"))], [("Bump", 3), ("Rough", 1), ("Ao", 1)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Ao")
         g.out(g.node(unreal.MaterialExpressionConstant, r=0.35), P.MP_SPECULAR)
         if cut:
@@ -823,6 +890,32 @@ n.z = sqrt(saturate(1.0 - dot(n.xy, n.xy))) + 0.1; Bump = normalize(n); Rough = 
         g = Graph(to + "/M_L_" + name, two_sided=name == "Cloth")
         g.out(g.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*rgb, 1)), P.MP_BASE_COLOR); g.out(g.node(unreal.MaterialExpressionConstant, r=rough), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=metal), P.MP_METALLIC)
         mats["M_L_" + name] = g.done()
+    for name, rgb, rough in (("Clay", (.20, .095, .055), .8), ("Apple", (.13, .022, .016), .42), ("Bread", (.26, .145, .065), .9), ("Leather", (.060, .034, .021), .7), ("Soot", (.012, .011, .011), .95)):  # small goods: one colour, broken up by the world's grain and the shade in the corners
+        g = Graph(to + "/M_L_" + name)
+        c = g.code("float3 p = World * 0.05; float n = Texture2DSample(Noise, NoiseSampler, p.xy + p.z * 0.37).r * 0.6 + Texture2DSample(Noise, NoiseSampler, p.xz * 4.3 + p.y).g * 0.4; float wet_ = saturate(Wet) * saturate(Up.z) * saturate(Shade.r * 1.6 - 0.4); Rough = lerp(%f + (n - 0.5) * 0.2, 0.3, wet_); return float3(%f, %f, %f) * (0.45 + 1.1 * n) * (0.75 + 0.5 * Shade.g) * saturate(Shade.r) * lerp(1.0, 0.55, wet_);" % (rough, *rgb), 3,
+                   [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS)), ("Shade", g.node(unreal.MaterialExpressionVertexColor)), ("Wet", told(g, "Wet")), ("Noise", g.tex(tex["Noise"], "data"))], [("Rough", 1)])
+        g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_ROUGHNESS, "Rough")
+        mats["M_L_" + name] = g.done()
+    if "Canvas_BaseColor" in tex:  # sacking on a frame: it lifts and slaps in the wind, and darkens in the rain
+        g = Graph(to + "/M_L_Canvas")
+        world, vc = g.node(unreal.MaterialExpressionWorldPosition), g.node(unreal.MaterialExpressionVertexColor)
+        c = g.code("float3 t = Texture2DSample(Base, BaseSampler, Uv).rgb; float3 n = Texture2DSample(Relief, ReliefSampler, Uv).xyz * 2.0 - 1.0; float wet_ = saturate(Wet) * saturate(Up.z * 2.0 + 0.3); float3 a = t * (0.72 + 0.5 * Shade.g) * saturate(Shade.r) * lerp(1.0, 0.42, wet_); Rough = lerp(0.95, 0.55, wet_); n = float3(n.x, -n.y, 0) * 0.9; n.z = 1; Bump = normalize(n); return a;", 3,
+                   [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("Shade", vc), ("Wet", told(g, "Wet")), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS)), ("Base", g.tex(tex["Canvas_BaseColor"])), ("Relief", g.tex(tex["Canvas_Normal"], "normal"))], [("Bump", 3), ("Rough", 1)])
+        g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_ROUGHNESS, "Rough")
+        g.out(g.code("float f = min(Wind.z, 4.0), B = Wind.w; float s = sin(B * 2.1 + World.x * 0.021) * 0.6 + sin(B * 3.7 - World.y * 0.034 + World.x * 0.011) * 0.4 + sin(T * 13.0 + World.x * 0.09) * 0.12 * f; float2 way = Wind.xy / max(length(Wind.xy), 0.01); return float3(way * s * 1.1, s * 1.6 + 0.8) * f * Shade.b;", 3, [("Shade", vc), ("World", world), ("T", g.node(unreal.MaterialExpressionTime)), ("Wind", told(g, "Wind"))]), P.MP_WORLD_POSITION_OFFSET)
+        cutaway(g)
+        mats["M_L_Canvas"] = g.done()
+    g = Graph(to + "/M_L_Water")  # still water in the well, the barrels and the trough
+    g.m.set_editor_property("tangent_space_normal", False)
+    c = g.code("""float2 p = World.xy * 0.01; float2 rip = float2(sin(p.x * 21.0 + T * 1.3 + p.y * 8.0), cos(p.y * 25.0 - T * 1.1 + p.x * 6.0)) * 0.02;
+if (Rain > 0.01) { for (int k = 0; k < 3; ++k) { float2 q = p * (6.5 + 1.9 * k) + k * 13.7; float2 c0 = floor(q); float2 rnd = frac(sin(float2(dot(c0, float2(127.1, 311.7)), dot(c0, float2(269.5, 183.3)))) * 43758.5453); float beat = frac(T * (0.95 + 0.4 * rnd.x) + rnd.y); float2 to_ = frac(q) - 0.5 - (rnd - 0.5) * 0.5; float far_ = length(to_); rip += to_ / max(far_, 0.01) * sin((far_ - beat * 0.46) * 62.0) * smoothstep(0.07, 0.0, abs(far_ - beat * 0.46)) * (1.0 - beat) * step(rnd.x * 0.98, Rain) * 0.5; } }
+Bump = normalize(float3(rip, 1)); return float3(0.010, 0.013, 0.014);""", 3, [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("T", g.node(unreal.MaterialExpressionTime)), ("Rain", told(g, "Rain"))], [("Bump", 3)])
+    g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.07), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.35), P.MP_SPECULAR)
+    mats["M_L_Water"] = g.done()
+    g = Graph(to + "/M_L_Coal")  # live coals: they breathe, and the smith's bellows wake them (Forge, 0 at rest, 1 blown)
+    c = g.code("float3 p = World * 0.09; float n = Texture2DSample(Noise, NoiseSampler, p.xy + p.z * 0.5 + T * 0.006).r; float m = Texture2DSample(Noise, NoiseSampler, p.yx * 2.3 - T * 0.011).g; float heat = saturate((n * 0.65 + m * 0.35 - 0.34 + 0.05 * sin(T * 1.7 + World.x * 0.05) + Forge * 0.30) * 3.2); Glow = lerp(float3(0.9, 0.05, 0.005), float3(1.0, 0.42, 0.10), heat) * heat * heat * (7.0 + 16.0 * Forge); return float3(0.018, 0.015, 0.014);", 3, [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("T", g.node(unreal.MaterialExpressionTime)), ("Forge", told(g, "Forge")), ("Noise", g.tex(tex["Noise"], "data"))], [("Glow", 3)])
+    g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Glow"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.95), P.MP_ROUGHNESS)
+    mats["M_L_Coal"] = g.done()
     g = Graph(to + "/M_L_Glow", unlit=True)
     g.out(g.code("return float3(1.0, 0.36, 0.09) * 9.0 * (0.92 + 0.08 * sin(T * 11.0 + World.x) * sin(T * 7.3 + World.y));", 3, [("T", g.node(unreal.MaterialExpressionTime)), ("World", g.node(unreal.MaterialExpressionWorldPosition))]), P.MP_EMISSIVE_COLOR)
     mats["M_L_Glow"] = g.done()
@@ -843,10 +936,12 @@ mc = lerp(mc, mc * float3(1.45, 1.25, 1.05), smoothstep(0.45, 0.75, mid.b));
 float w1 = saturate((Shade.r * 1.7 - 0.35 + (mh.g - lh.g) * 0.8) * 3.0), w2 = saturate((Shade.g * 1.5 + ch.g * 0.7 - 0.95) * 4.0);
 float joint = smoothstep(0.42, 0.12, ch.g) * smoothstep(0.42, 0.62, mid.g); cc = lerp(cc * lerp(float3(0.80, 0.82, 0.88), float3(1.12, 1.04, 0.92), mid.r), gc * 0.8, joint * 0.85);
 float3 a = lerp(lerp(lc, mc, w1), cc, w2); float2 n = lerp(lerp(ln_.xy, mn.xy, w1), cn.xy, w2); float h = lerp(lerp(lh.g, mh.g, w1), ch.g, w2), ao = lerp(lerp(lh.r, mh.r, w1), ch.r, w2);
-a *= (0.62 + 0.72 * big.r) * (0.80 + 0.40 * mid.g); a = lerp(a, a * float3(1.10, 0.96, 0.82), big.b); float wet = saturate((Shade.b * 1.3 - h * 0.8) * 2.5); float pool = saturate((Shade.b * 1.32 - h * 0.95 - 0.52) * 6.0);
-a *= lerp(1.0, 0.45, wet); a = lerp(a, a * 0.22 + float3(0.004, 0.005, 0.006), pool); float2 rip = float2(sin(p.x * 23.0 + T * 1.1 + p.y * 9.0), cos(p.y * 27.0 - T * 0.9 + p.x * 7.0)) * 0.035; n = lerp(n, rip, pool); a *= (0.45 + 0.55 * ao) * (0.35 + 0.65 * Edge);
+a *= (0.62 + 0.72 * big.r) * (0.80 + 0.40 * mid.g); a = lerp(a, a * float3(1.10, 0.96, 0.82), big.b); float wet = saturate((Shade.b * 1.3 - h * 0.8) * 2.5); wet = max(wet, saturate(Wet) * (0.55 + 0.35 * mid.r) * lerp(1.0, 0.7, w2)); float pool = saturate((Shade.b * 1.32 - h * 0.95 - 0.52 + Pool * (0.20 + 0.42 * smoothstep(0.42, 0.72, big.r * 0.55 + mid.g * 0.45) * saturate(w1 + w2 * 0.7 + 0.15))) * 6.0);
+a *= lerp(1.0, 0.45, wet); a = lerp(a, a * 0.22 + float3(0.004, 0.005, 0.006), pool); float2 rip = float2(sin(p.x * 23.0 + T * 1.1 + p.y * 9.0), cos(p.y * 27.0 - T * 0.9 + p.x * 7.0)) * 0.035;
+if (Rain > 0.01) { for (int k = 0; k < 3; ++k) { float2 q = p * (5.5 + 1.7 * k) + k * 13.7; float2 c0 = floor(q); float2 rnd = frac(sin(float2(dot(c0, float2(127.1, 311.7)), dot(c0, float2(269.5, 183.3)))) * 43758.5453); float beat = frac(T * (0.95 + 0.4 * rnd.x) + rnd.y); float2 to_ = frac(q) - 0.5 - (rnd - 0.5) * 0.5; float far_ = length(to_); float ring = sin((far_ - beat * 0.46) * 62.0) * smoothstep(0.07, 0.0, abs(far_ - beat * 0.46)) * (1.0 - beat); float on_ = step(rnd.x * 0.98, Rain); rip += to_ / max(far_, 0.01) * ring * on_ * 0.55; a += on_ * (1.0 - pool) * smoothstep(0.10, 0.0, far_) * smoothstep(0.16, 0.0, beat) * 0.05; } }
+n = lerp(n, rip, pool); a *= (0.45 + 0.55 * ao) * (0.35 + 0.65 * Edge);
 Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.72, wet), 0.085, pool); Ao = lerp(ao, 1.0, pool) * Edge; Shine = lerp(lerp(0.30, 0.12, wet), 0.13, pool); return a;""", 3,
-               [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS)), ("Shade", vc), ("Edge", vc, "A"), ("T", g.node(unreal.MaterialExpressionTime)), ("Noise", g.tex(tex["Noise"], "data"))] + sets, [("Bump", 3), ("Rough", 1), ("Ao", 1), ("Shine", 1)])
+               [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS)), ("Shade", vc), ("Edge", vc, "A"), ("T", g.node(unreal.MaterialExpressionTime)), ("Rain", told(g, "Rain")), ("Wet", told(g, "Wet")), ("Pool", told(g, "Pool")), ("Noise", g.tex(tex["Noise"], "data"))] + sets, [("Bump", 3), ("Rough", 1), ("Ao", 1), ("Shine", 1)])
     g.out(c, P.MP_SPECULAR, "Shine")
     g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Ao")
     mats["M_L_Ground"] = g.done()
@@ -858,7 +953,7 @@ Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.72
         vc, world, luck = g.node(unreal.MaterialExpressionVertexColor), g.node(unreal.MaterialExpressionWorldPosition), g.node(unreal.MaterialExpressionPerInstanceRandom)
         if name != "Leaf":
             c = g.code(("float3 a = lerp(float3(%s), float3(%s), " % ramps[name]) + "saturate(Shade.g * 0.7 + Luck * 0.4)); a = lerp(a, a * float3(0.80, 0.90, 0.60), step(0.72, frac(Luck * 7.3)) * 0.7); a = lerp(float3(0.030, 0.024, 0.013), a, Shade.r); Ao = 0.35 + 0.65 * Shade.r; Through = a * 0.35 * Shade.r; return a;", 3, [("Shade", vc), ("Luck", luck)], [("Ao", 1), ("Through", 3)])
-            g.out(g.code("float k = Shade.r * Shade.r; float s = sin(T * 1.6 + World.x * 0.008 + World.y * 0.006) * 0.6 + sin(T * 0.55 + World.x * 0.0023) * 0.9 + sin(T * 5.1 + Luck * 40.0) * 0.18; return float3(s, s * -0.55, -abs(s) * 0.25) * k * SWAY;".replace("SWAY", dict(Grass="4.5", Fern="3.0", Herb="0.8")[name]), 3, [("Shade", vc), ("World", world), ("T", g.node(unreal.MaterialExpressionTime)), ("Luck", luck)]), P.MP_WORLD_POSITION_OFFSET)
+            g.out(g.code("float k = Shade.r * Shade.r; float B = Wind.w; float s = sin(B * 1.6 + World.x * 0.008 + World.y * 0.006) * 0.6 + sin(B * 0.55 + World.x * 0.0023) * 0.9 + sin(T * 5.1 + Luck * 40.0) * 0.18; float f = min(Wind.z, 4.0); float2 way = Wind.xy / max(length(Wind.xy), 0.01); float lean = s * (0.45 + 0.55 * f) + f * f * 0.45; return float3(way * lean, -abs(lean) * 0.28) * k * SWAY;".replace("SWAY", dict(Grass="4.5", Fern="3.0", Herb="0.8")[name]), 3, [("Shade", vc), ("World", world), ("T", g.node(unreal.MaterialExpressionTime)), ("Luck", luck), ("Wind", told(g, "Wind"))]), P.MP_WORLD_POSITION_OFFSET)
         else:
             c = g.code("float4 t = Texture2DSample(Pic, PicSampler, Uv); Cut = t.a; float l = dot(t.rgb, float3(0.3, 0.55, 0.15)); Ao = 1; float3 a = l * lerp(float3(2.4, 0.75, 0.22), float3(2.6, 1.6, 0.7), Shade.g) * 0.8; Through = a * 0.3; return a;", 3, [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("Shade", vc), ("Pic", g.tex(tex["Leaf"]))], [("Ao", 1), ("Through", 3), ("Cut", 1)])
             g.out(c, P.MP_OPACITY_MASK, "Cut")
@@ -871,6 +966,9 @@ Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.72
     sky = g.done()
 
     layout = json.load(open(os.path.join(src, "layout.json")))
+    extra = os.path.join(src, "more.json")
+    if os.path.exists(extra):
+        add_more(layout, json.load(open(extra)))
     meshes = {}
     for name in layout["meshes"] + layout["kit"]:
         mesh = meshes[name] = fbx(os.path.join(src, name + ".fbx"), to + "/Pieces", name)
@@ -1004,7 +1102,7 @@ def lane_map(layout, meshes, sky):
 
     for name in layout["meshes"]:
         part = model(meshes[name], solid=name == "SM_L_Ground").static_mesh_component
-        if name == "SM_L_Cottage":  # answers only to the camera, by its true shape, so roofs open when they hide him
+        if name in ("SM_L_Cottage", "SM_L_More"):  # answers only to the camera, by its true shape, so roofs open when they hide him
             unreal.AOEScatter.mark_as_cover(part)
     made_of = next(getattr(unreal, n) for n in dir(unreal) if n == "AOESurface")
     cube = EAL.load_asset("/Engine/BasicShapes/Cube")
@@ -1059,18 +1157,28 @@ def lane_map(layout, meshes, sky):
     ambience = unreal.load_class(None, "/Script/AshesOfEternity.AOEAmbience")
     E = next((getattr(unreal, n) for n in dir(unreal) if "MovingAir" in n), None)
 
-    def air(kind, at, label):
+    def air(kind, at, label, extent=None):
         actor = put(ambience, at, label=label, folder="Air")
         actor.set_editor_property("kind", kind)
+        if extent:
+            actor.set_editor_property("extent", extent)
 
-    power = dict(window=(18.0, 1100.0, 20.0), lantern=(10.5, 900.0, 5.0), candle=(3.8, 600.0, 14.0))
+    power = dict(window=(18.0, 1100.0, 20.0), lantern=(10.5, 900.0, 5.0), candle=(3.8, 600.0, 14.0), stall=(5.5, 620.0, 5.0), forge=(24.0, 950.0, 22.0))
     for i, (x, y, z, kind) in enumerate(layout["lights"]):
         cd, reach, size = power[kind]
-        light(unreal.PointLight, (x, y, z), (0, 0), "%s %d" % (kind, i), intensity_units=unreal.LightUnits.CANDELAS, intensity=cd, light_color=colour(1.0, .62, .30), attenuation_radius=reach, cast_shadows=kind != "candle", source_radius=size, volumetric_scattering_intensity=dict(window=1.6, lantern=3.0, candle=2.0)[kind])
+        lamp = light(unreal.PointLight, (x, y, z), (0, 0), "%s %d" % (kind, i), intensity_units=unreal.LightUnits.CANDELAS, intensity=cd, light_color=colour(1.0, .46, .16) if kind == "forge" else colour(1.0, .62, .30), attenuation_radius=reach, cast_shadows=kind not in ("candle", "stall"), source_radius=size, volumetric_scattering_intensity=dict(window=1.6, lantern=3.0, candle=2.0, stall=2.0, forge=2.4)[kind])
+        if kind == "forge":
+            lamp.get_owner().set_editor_property("tags", ["Forge"])  # the bellows find it by this
         if E:
             air(E.CANDLES, (x, y, z), "Sparks %d" % i)
     if E:
         air(E.CHIMNEY, layout["smoke"], "Chimney smoke"); air(E.MIST, (0, 0, 0), "Mist")
+        if "forge_smoke" in layout:
+            air(E.CHIMNEY, layout["forge_smoke"], "Smithy smoke")
+        # Water runs off the low edges: the new roofs, and the cottage's eave on the lane side, which stands turned by -5.7 degrees.
+        for i, (x, y, z, half) in enumerate(layout.get("eaves", [])):
+            air(E.EAVES, (x, y, z), "Eaves %d" % i, unreal.Vector(half, 0, 0))
+        air(E.EAVES, (930, 356, 250), "Eaves cottage", unreal.Vector(370, -37, 0))
     else:
         note("no ambience: the name of its list of kinds was not found; candidates %s" % [n for n in dir(unreal) if "mbience" in n])
 
@@ -1088,6 +1196,21 @@ def lane_map(layout, meshes, sky):
     put(unreal.PlayerStart, (x, y, z + 100), (0, 0), "Start here")
     for i, at in enumerate(layout["film"]):
         put(unreal.TargetPoint, at, label="Film %02d" % i, folder="Film").set_editor_property("tags", ["Film%d" % i])
+    fixture = unreal.load_class(None, "/Script/AshesOfEternity.AOEFixture")
+    spots, sort = layout.get("spots", {}), getattr(unreal, "AOEFixtureKind", None)
+    if fixture and spots and sort:
+        for name, at, what in (("Well", spots["rope"], sort.WELL), ("Bellows", (spots["bellows"][0] + 20, spots["bellows"][1], spots["bellows"][2] + 90), sort.BELLOWS), ("Notice board", (spots["board"][0], spots["board"][1] + 95, spots["board"][2] + 120), sort.BOARD)):
+            one = put(fixture, at, label=name, folder="Fixtures")
+            one.set_editor_property("kind", what)
+            if name == "Well":
+                one.set_editor_property("moving", meshes["SM_L_Bucket"])
+            if name == "Bellows":
+                fire = layout["forge_smoke"]
+                one.set_editor_property("coals", V(fire[0] - at[0], fire[1] - 30 - at[1], 85 + spots["smith"][2] - at[2]))
+    elif spots:
+        note("nothing to use on the lane: %s, %s" % (fixture, [n for n in dir(unreal) if "ixture" in n]))
+    for name, at in spots.items():
+        put(unreal.TargetPoint, at, label="Spot " + name, folder="Spots").set_editor_property("tags", ["Spot_" + name])
     put(unreal.TargetPoint, layout["arena"], label="Arena", folder="Film").set_editor_property("tags", ["Arena"])
     mood = put(unreal.load_class(None, "/Script/AshesOfEternity.AOELevelMood"), label="Mood")
     mood.set_editor_property("music", "greyhaven"); mood.set_editor_property("ambience", "wind"); mood.set_editor_property("opens_on_title", False)
@@ -1177,7 +1300,7 @@ def gait():
         note(line)
 
 
-STAGES = [knight, rig, gait, hollow, vessel, staff, effects, sounds, greyhaven, scans, lane, standins]
+STAGES = [knight, rig, gait, hollow, vessel, staff, effects, sounds, greyhaven, scans, weather, lane, standins]
 HUSKS_READY = False
 
 

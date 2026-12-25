@@ -32,6 +32,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Audio", meta = (WorldContext = "WorldContext"))
 	void PlayAmbience(const UObject* WorldContext, FName Name, float FadeSeconds = 2.5f);
 
+	/** A looping bed under everything else, by name, eased towards this loudness. It starts when first heard and stops when silent. */
+	void SetLayer(const UObject* WorldContext, FName Name, float Volume);
+
 	/** 0 to 1. Saved in the player's settings file. */
 	UFUNCTION(BlueprintCallable, Category = "Audio")
 	void SetMusicVolume(float Volume);
@@ -60,6 +63,10 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<USoundAttenuation> Falloff;
 
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<UAudioComponent>> Layers;
+
+	TMap<FName, float> LayerLoudness;
 	TMap<FName, double> LastPlayed;
 	FName MusicName;
 	FName AmbienceName;
