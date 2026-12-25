@@ -10,18 +10,29 @@
 | Order | Packet | Goal | State |
 |---|---|---|---|
 | 001 | [Ashen Hollow](ProductionPacket_001_AshenHollow.md) | Build and integrate the first enemy | Ready for Claude |
-| 002 | [Vessel starting rags](ProductionPacket_002_VesselStartingRags.md) | Give the Vessel the unarmoured starting outfit | Ready for Claude after 001's asset pipeline is understood |
+| 002 | [Vessel starting rags](ProductionPacket_002_VesselStartingRags.md) | Give the Vessel the unarmoured starting outfit | Ready after 001's asset pipeline is understood |
 | 003 | [Combat integration](ProductionPacket_003_CombatIntegration.md) | Integrate Ashen Hollow attacks with existing combat | Ready after enemy body / animation path is available |
+| 004 | [Equipment visual architecture](ProductionPacket_004_EquipmentVisualArchitecture.md) | Establish modular gear that visibly changes the Vessel | Inspect now; implement after 002 pipeline findings |
+| 005 | [Greyhaven visual quality gate](ProductionPacket_005_GreyhavenVisualQualityGate.md) | Finish and verify the existing lane before expanding the world | Ready for a focused polish pass |
+
+## Recommended work sequence for the next Claude session
+
+1. Fetch and read this queue and all relevant packets.
+2. Continue the current Ashen Hollow work under Packet 001. Do not discard existing sculpt work.
+3. In parallel, inspect Packet 004's equipment architecture questions and report the current code/asset state. Do not begin a competing equipment system.
+4. Work through Packet 005's known Greyhaven visual defects and quality checks when they do not block creature production.
+5. Packet 002 and Packet 003 remain sequenced behind the dependencies stated in their headers. Do not skip their checks just to report more completed tasks.
 
 ## Working rules
 
-- Read `unreal/Docs/REVIEW.md` and `unreal/Docs/MovementPlan.md` before touching the project.
+- Read `unreal/Docs/REVIEW.md`, `unreal/Docs/MovementPlan.md`, `unreal/Docs/Handoff.md` and `unreal/Docs/Camera.md` before touching the project.
 - Claude owns implementation, local build, runtime tests and footage on the owner's PC.
 - ChatGPT owns design packets, independent review and documentation in its own branch.
 - Never edit files listed as Claude-owned in `REVIEW.md` from the ChatGPT branch.
 - Keep the permanent isometric camera and current map bounds.
 - Do not add Epic, Fab or Quixel files to the public repository.
 - Keep the protagonist identified as the **Vessel**. The Void Knight is a menu / visual prototype label, not the canonical protagonist.
+- Visual quality comes before adding more gameplay features or expanding the map.
 - Commit small, modular changes. Build after each packet and capture evidence.
 - Update `REVIEW.md` with what was actually built, run, filmed and what remains untested.
 - If blocked by an asset, plugin, source file or design ambiguity, document the blocker and continue only with independent tasks.
