@@ -3,6 +3,7 @@
 #include "Animation/AnimNodeBase.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/AOEMotionSet.h"
+#include "Animation/AOEMoveLibrary.h"
 #include "AnimationRuntime.h"
 #include "BoneContainer.h"
 #include "BonePose.h"
@@ -11,6 +12,88 @@
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+
+/** A small skeleton that can be bent joint by joint, with everything below each joint following. */
+struct FAOERig
+{
+	TArray<FTransform, FAnimStackAllocator> Local;
+	TArray<FTransform, FAnimStackAllocator> World;
+	TArray<int32, FAnimStackAllocator> Parent;
+
+	explicit FAOERig(const FCompactPose& Pose)
+	{
+		const int32 Num = Pose.GetNumBones();
+		Local.SetNumUninitialized(Num);
+		World.SetNumUninitialized(Num);
+		Parent.SetNumUninitialized(Num);
+		for (const FCompactPoseBoneIndex Index : Pose.ForEachBoneIndex())
+		{
+			Local[Index.GetInt()] = Pose[Index];
+			Parent[Index.GetInt()] = Pose.GetParentBoneIndex(Index).GetInt();
+		}
+		Refresh(0);
+	}
+
+	/** Parents always come before their children, so one pass is enough. */
+	void Refresh(int32 From)
+	{
+		for (int32 Index = From; Index < Local.Num(); ++Index)
+		{
+			World[Index] = Parent[Index] == INDEX_NONE ? Local[Index] : Local[Index] * World[Parent[Index]];
+		}
+	}
+
+	void SetWorldRotation(int32 Bone, const FQuat& Rotation)
+	{
+		const FQuat Above = Parent[Bone] == INDEX_NONE ? FQuat::Identity : World[Parent[Bone]].GetRotation();
+		FQuat Result = Above.Inverse() * Rotation;
+		Result.Normalize();
+		Local[Bone].SetRotation(Result);
+		Refresh(Bone);
+	}
+
+	void Turn(int32 Bone, const FQuat& By)
+	{
+		if (Bone != INDEX_NONE)
+		{
+			SetWorldRotation(Bone, By * World[Bone].GetRotation());
+		}
+	}
+
+	/** Bends two joints so the third reaches Target. The end keeps the way it was facing if bKeepEnd. */
+	void Reach(int32 Upper, int32 Lower, int32 End, const FVector& Target, const FVector& Pole, float Weight, bool bKeepEnd)
+	{
+		if (Upper == INDEX_NONE || Lower == INDEX_NONE || End == INDEX_NONE || Weight <= 0.001f)
+		{
+			return;
+		}
+		const FVector A = World[Upper].GetLocation();
+		const FVector B = World[Lower].GetLocation();
+		const FVector C = World[End].GetLocation();
+		const FQuat EndRotation = World[End].GetRotation();
+		const double First = FVector::Dist(A, B);
+		const double Second = FVector::Dist(B, C);
+		const FVector Goal = FMath::Lerp(C, Target, static_cast<double>(Weight));
+		const FVector Along = Goal - A;
+		const double Length = FMath::Clamp(Along.Length(), FMath::Abs(First - Second) + 0.4, (First + Second) * 0.998);
+		const FVector Direction = Along.GetSafeNormal();
+		const double Cosine = FMath::Clamp((First * First + Length * Length - Second * Second) / (2.0 * First * Length), -1.0, 1.0);
+		const FVector Side = (Pole - Direction * FVector::DotProduct(Pole, Direction)).GetSafeNormal();
+		if (Side.IsNearlyZero())
+		{
+			return;
+		}
+		const FVector Joint = Direction * Cosine * First + Side * FMath::Sqrt(FMath::Max(0.0, 1.0 - Cosine * Cosine)) * First;
+		Turn(Upper, FQuat::FindBetweenNormals((B - A).GetSafeNormal(), Joint.GetSafeNormal()));
+		const FVector NewB = World[Lower].GetLocation();
+		const FVector NewC = World[End].GetLocation();
+		Turn(Lower, FQuat::FindBetweenNormals((NewC - NewB).GetSafeNormal(), (A + Direction * Length - NewB).GetSafeNormal()));
+		if (bKeepEnd)
+		{
+			SetWorldRotation(End, EndRotation);
+		}
+	}
+};
 
 namespace
 {
@@ -25,97 +108,25 @@ namespace
 	/** Turning to his left. */
 	FQuat Twist(float Angle) { return FQuat(AxisUp, -Angle); }
 
+	constexpr double HalfLn = 0.69314718055994531;
+	const FName ThighNames[2] = { TEXT("thigh_l"), TEXT("thigh_r") };
+	const FName CalfNames[2] = { TEXT("calf_l"), TEXT("calf_r") };
+	const FName FootNames[2] = { TEXT("foot_l"), TEXT("foot_r") };
+
 	float Ease(float T)
 	{
 		return FMath::SmoothStep(0.f, 1.f, T);
 	}
 
-	/** A small skeleton that can be bent joint by joint, with everything below each joint following. */
-	struct FRig
-	{
-		TArray<FTransform, FAnimStackAllocator> Local;
-		TArray<FTransform, FAnimStackAllocator> World;
-		TArray<int32, FAnimStackAllocator> Parent;
-
-		explicit FRig(const FCompactPose& Pose)
-		{
-			const int32 Num = Pose.GetNumBones();
-			Local.SetNumUninitialized(Num);
-			World.SetNumUninitialized(Num);
-			Parent.SetNumUninitialized(Num);
-			for (const FCompactPoseBoneIndex Index : Pose.ForEachBoneIndex())
-			{
-				Local[Index.GetInt()] = Pose[Index];
-				Parent[Index.GetInt()] = Pose.GetParentBoneIndex(Index).GetInt();
-			}
-			Refresh(0);
-		}
-
-		/** Parents always come before their children, so one pass is enough. */
-		void Refresh(int32 From)
-		{
-			for (int32 Index = From; Index < Local.Num(); ++Index)
-			{
-				World[Index] = Parent[Index] == INDEX_NONE ? Local[Index] : Local[Index] * World[Parent[Index]];
-			}
-		}
-
-		void SetWorldRotation(int32 Bone, const FQuat& Rotation)
-		{
-			const FQuat Above = Parent[Bone] == INDEX_NONE ? FQuat::Identity : World[Parent[Bone]].GetRotation();
-			FQuat Result = Above.Inverse() * Rotation;
-			Result.Normalize();
-			Local[Bone].SetRotation(Result);
-			Refresh(Bone);
-		}
-
-		void Turn(int32 Bone, const FQuat& By)
-		{
-			if (Bone != INDEX_NONE)
-			{
-				SetWorldRotation(Bone, By * World[Bone].GetRotation());
-			}
-		}
-
-		/** Bends two joints so the third reaches Target. The end keeps the way it was facing if bKeepEnd. */
-		void Reach(int32 Upper, int32 Lower, int32 End, const FVector& Target, const FVector& Pole, float Weight, bool bKeepEnd)
-		{
-			if (Upper == INDEX_NONE || Lower == INDEX_NONE || End == INDEX_NONE || Weight <= 0.001f)
-			{
-				return;
-			}
-			const FVector A = World[Upper].GetLocation();
-			const FVector B = World[Lower].GetLocation();
-			const FVector C = World[End].GetLocation();
-			const FQuat EndRotation = World[End].GetRotation();
-			const double First = FVector::Dist(A, B);
-			const double Second = FVector::Dist(B, C);
-			const FVector Goal = FMath::Lerp(C, Target, static_cast<double>(Weight));
-			const FVector Along = Goal - A;
-			const double Length = FMath::Clamp(Along.Length(), FMath::Abs(First - Second) + 0.4, (First + Second) * 0.998);
-			const FVector Direction = Along.GetSafeNormal();
-			const double Cosine = FMath::Clamp((First * First + Length * Length - Second * Second) / (2.0 * First * Length), -1.0, 1.0);
-			const FVector Side = (Pole - Direction * FVector::DotProduct(Pole, Direction)).GetSafeNormal();
-			if (Side.IsNearlyZero())
-			{
-				return;
-			}
-			const FVector Joint = Direction * Cosine * First + Side * FMath::Sqrt(FMath::Max(0.0, 1.0 - Cosine * Cosine)) * First;
-			Turn(Upper, FQuat::FindBetweenNormals((B - A).GetSafeNormal(), Joint.GetSafeNormal()));
-			const FVector NewB = World[Lower].GetLocation();
-			const FVector NewC = World[End].GetLocation();
-			Turn(Lower, FQuat::FindBetweenNormals((NewC - NewB).GetSafeNormal(), (A + Direction * Length - NewB).GetSafeNormal()));
-			if (bKeepEnd)
-			{
-				SetWorldRotation(End, EndRotation);
-			}
-		}
-	};
-
 	int32 FindBone(const FBoneContainer& Bones, FName Name)
 	{
 		const int32 MeshIndex = Bones.GetPoseBoneIndexForBoneName(Name);
 		return MeshIndex == INDEX_NONE ? INDEX_NONE : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex)).GetInt();
+	}
+
+	FTransform RestOf(const FBoneContainer& Bones, int32 Bone)
+	{
+		return FAnimationRuntime::GetComponentSpaceTransformRefPose(Bones.GetReferenceSkeleton(), Bones.MakeMeshPoseIndex(FCompactPoseBoneIndex(Bone)).GetInt());
 	}
 
 	/** Legs and hips stay with whatever was there before. */
@@ -143,6 +154,19 @@ bool FAOEAnimInstanceProxy::Evaluate(FPoseContext& Output)
 {
 	Output.ResetToRefPose();
 	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
+	const bool bBody = Request.Body.bOn && Request.Body.Clip;
+	if (bBody)
+	{
+		EvaluateBase(Output);
+	}
+	if (UpperMask.Num() != Output.Pose.GetNumBones())
+	{
+		UpperMask.SetNum(Output.Pose.GetNumBones());
+		for (const FCompactPoseBoneIndex Index : Output.Pose.ForEachBoneIndex())
+		{
+			UpperMask[Index.GetInt()] = MaskWeight(EAOEBodyMask::Upper, Bones.GetReferenceSkeleton().GetBoneName(Bones.MakeMeshPoseIndex(Index).GetInt()));
+		}
+	}
 
 	for (const FAOEMotionLayer& Layer : Request.Layers)
 	{
@@ -157,8 +181,7 @@ bool FAOEAnimInstanceProxy::Evaluate(FPoseContext& Output)
 		Layer.Sequence->GetAnimationPose(PoseData, Context);
 		for (const FCompactPoseBoneIndex Index : Output.Pose.ForEachBoneIndex())
 		{
-			const FName Bone = Bones.GetReferenceSkeleton().GetBoneName(Bones.MakeMeshPoseIndex(Index).GetInt());
-			const float Weight = Layer.Weight * MaskWeight(Layer.Mask, Bone);
+			const float Weight = Layer.Weight * (Layer.Mask == EAOEBodyMask::Full ? 1.f : UpperMask[Index.GetInt()]);
 			if (Weight > 0.999f)
 			{
 				Output.Pose[Index] = Played.Pose[Index];
@@ -173,23 +196,69 @@ bool FAOEAnimInstanceProxy::Evaluate(FPoseContext& Output)
 		}
 	}
 
-	FRig Rig(Output.Pose);
+	FAOERig Rig(Output.Pose);
+
+	// Where the recording puts the feet, before the hips are moved over them.
+	FVector Ankles[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	FVector Knees[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	FQuat Soles[2] = { FQuat::Identity, FQuat::Identity };
+	if (bBody)
+	{
+		const FAOEBodyRequest& Body = Request.Body;
+		const int32 Pelvis = FindBone(Bones, TEXT("pelvis"));
+		const FVector Hips = Rig.World[Pelvis].GetLocation();
+		const FQuat Way(AxisUp, Body.WayTurn);
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			const FTransform& Foot = Rig.World[FindBone(Bones, FootNames[Side])];
+			FVector From = Foot.GetLocation() - FVector(Hips.X, Hips.Y, 0.0);
+			From += Body.StrideWay * FVector::DotProduct(From, Body.StrideWay) * (Body.Stride - 1.f);
+			Ankles[Side] = Way.RotateVector(From) + FVector(Hips.X, Hips.Y, Body.Lift);
+			Soles[Side] = Way * Foot.GetRotation();
+			const FVector Hip = Rig.World[FindBone(Bones, ThighNames[Side])].GetLocation();
+			const FVector Knee = Rig.World[FindBone(Bones, CalfNames[Side])].GetLocation() - Hip;
+			const FVector Line = (Foot.GetLocation() - Hip).GetSafeNormal();
+			Knees[Side] = Way.RotateVector(Knee - Line * FVector::DotProduct(Knee, Line) + AxisForward * 3.0);
+		}
+		// Runners in shorts fold up far more than a man in plate: he sinks less, and stays more upright.
+		const double Sunk = RestOf(Bones, Pelvis).GetLocation().Z - Hips.Z;
+		FTransform Moved = Rig.World[Pelvis];
+		Moved.AddToTranslation(Body.HipShift + FVector(0.0, 0.0, FMath::Max(0.0, Sunk - 9.0) * 0.6));
+		Rig.Local[Pelvis] = Moved.GetRelativeTransform(Rig.World[Rig.Parent[Pelvis]]);
+		Rig.Refresh(Pelvis);
+		const int32 Neck = FindBone(Bones, TEXT("neck_01"));
+		const FVector Trunk = Rig.World[Neck].GetLocation() - Rig.World[Pelvis].GetLocation();
+		const FVector TrunkRest = RestOf(Bones, Neck).GetLocation() - RestOf(Bones, Pelvis).GetLocation();
+		const double Bent = FMath::Atan2(Trunk.Y, Trunk.Z) - FMath::Atan2(TrunkRest.Y, TrunkRest.Z);
+		const double Allowed = Bent < 0.10 ? Bent : FMath::Min(0.10 + (Bent - 0.10) * 0.5, 0.34);
+		const float Lift = static_cast<float>(Bent - Allowed);
+		Rig.Turn(FindBone(Bones, TEXT("spine_01")), Bow(Lift * -0.5f));
+		Rig.Turn(FindBone(Bones, TEXT("spine_02")), Bow(Lift * -0.5f));
+		Rig.Turn(FindBone(Bones, TEXT("spine_03")), Bow(Lift * -0.3f));
+		// He watches the ground ahead, not his own boots.
+		const int32 Head = FindBone(Bones, TEXT("head"));
+		const FVector Gaze = (Rig.World[Head].GetRotation() * RestOf(Bones, Head).GetRotation().Inverse()).RotateVector(AxisForward);
+		const float Down = static_cast<float>(FMath::Asin(FMath::Clamp(-Gaze.Z, -1.0, 1.0))) - 0.02f;
+		Rig.Turn(Neck, Bow(FMath::Clamp(Down, -0.3f, 0.9f) * -0.35f));
+		Rig.Turn(Head, Bow(FMath::Clamp(Down, -0.3f, 0.9f) * -0.45f));
+	}
+
 	for (const FAOEBoneTurn& Turn : Request.Turns)
 	{
 		Rig.Turn(FindBone(Bones, Turn.Bone), Turn.Turn);
 	}
 
-	// The hips come down so the lower foot can reach, then each foot goes to its own ground.
-	if (Request.FootWeight > 0.001f)
+	if (bBody)
 	{
-		static const FName Thighs[2] = { TEXT("thigh_l"), TEXT("thigh_r") };
-		static const FName Calves[2] = { TEXT("calf_l"), TEXT("calf_r") };
-		static const FName Feet[2] = { TEXT("foot_l"), TEXT("foot_r") };
-		FVector Ankles[2] = { FVector::ZeroVector, FVector::ZeroVector };
+		PlantFeet(Rig, Bones, Ankles, Soles, Knees);
+	}
+	// The hips come down so the lower foot can reach, then each foot goes to its own ground.
+	else if (Request.FootWeight > 0.001f)
+	{
 		int32 FootBones[2];
 		for (int32 Side = 0; Side < 2; ++Side)
 		{
-			FootBones[Side] = FindBone(Bones, Feet[Side]);
+			FootBones[Side] = FindBone(Bones, FootNames[Side]);
 			if (FootBones[Side] != INDEX_NONE)
 			{
 				Ankles[Side] = Rig.World[FootBones[Side]].GetLocation();
@@ -204,8 +273,8 @@ bool FAOEAnimInstanceProxy::Evaluate(FPoseContext& Output)
 			Rig.Refresh(Pelvis);
 			for (int32 Side = 0; Side < 2; ++Side)
 			{
-				const int32 Thigh = FindBone(Bones, Thighs[Side]);
-				const int32 Calf = FindBone(Bones, Calves[Side]);
+				const int32 Thigh = FindBone(Bones, ThighNames[Side]);
+				const int32 Calf = FindBone(Bones, CalfNames[Side]);
 				if (Thigh == INDEX_NONE || Calf == INDEX_NONE || FootBones[Side] == INDEX_NONE)
 				{
 					continue;
@@ -241,12 +310,377 @@ bool FAOEAnimInstanceProxy::Evaluate(FPoseContext& Output)
 		Rig.Refresh(Bone);
 	}
 
+	if (bBody)
+	{
+		MoveCloth(Rig, Bones);
+	}
+
 	for (const FCompactPoseBoneIndex Index : Output.Pose.ForEachBoneIndex())
 	{
 		Output.Pose[Index] = Rig.Local[Index.GetInt()];
 	}
 	Output.Pose.NormalizeRotations();
 	return true;
+}
+
+// ---------------------------------------------------------------- A body with weight
+
+namespace
+{
+	/** Lets go of a difference without a jolt: it keeps its speed and settles in about twice HalfLife. */
+	void Settle(FVector& Value, FVector& Speed, double HalfLife, double Step)
+	{
+		const double Y = 2.0 * HalfLn / HalfLife;
+		const FVector J = Speed + Value * Y;
+		const double Fade = FMath::Exp(-Y * Step);
+		Value = (Value + J * Step) * Fade;
+		Speed = (Speed - J * Y * Step) * Fade;
+	}
+
+	FVector Difference(const FQuat& From, const FQuat& To)
+	{
+		FQuat Turn = To * From.Inverse();
+		Turn.EnforceShortestArcWith(FQuat::Identity);
+		return Turn.ToRotationVector();
+	}
+}
+
+void FAOEAnimInstanceProxy::SampleClip(const FPoseContext& Like, const UAnimSequence* Clip, float Time, bool bLoop, TArray<FTransform>& Out) const
+{
+	FPoseContext Played(Like);
+	Played.ResetToRefPose();
+	FAnimationPoseData PoseData(Played);
+	const FAnimExtractContext Context(static_cast<double>(Time), false, FDeltaTimeRecord(), bLoop);
+	Clip->GetAnimationPose(PoseData, Context);
+	Out.SetNumUninitialized(Played.Pose.GetNumBones(), EAllowShrinking::No);
+	for (const FCompactPoseBoneIndex Index : Played.Pose.ForEachBoneIndex())
+	{
+		Out[Index.GetInt()] = Played.Pose[Index];
+	}
+	// The way he travels belongs to the capsule.
+	Out[0] = Played.Pose.GetRefPose(FCompactPoseBoneIndex(0));
+}
+
+void FAOEAnimInstanceProxy::EvaluateBase(FPoseContext& Output)
+{
+	const FAOEBodyRequest& Body = Request.Body;
+	const double Step = FMath::Max(static_cast<double>(Body.Delta), 0.0005);
+	TArray<FTransform> Now;
+	SampleClip(Output, Body.Clip, Body.Time, Body.bLoop, Now);
+	const int32 Num = Now.Num();
+	const int32 Pelvis = FindBone(Output.Pose.GetBoneContainer(), TEXT("pelvis"));
+	if (Was.Num() != Num || Before.Num() != Num)
+	{
+		Was = Now;
+		Before = Now;
+		Off.Init(FVector::ZeroVector, Num);
+		OffSpeed.Init(FVector::ZeroVector, Num);
+		HipOff = HipOffSpeed = FVector::ZeroVector;
+		Switched = Body.Switch;
+	}
+	if (Switched != Body.Switch)
+	{
+		Switched = Body.Switch;
+		TArray<FTransform> Earlier;
+		SampleClip(Output, Body.Clip, FMath::Max(0.f, Body.Time - static_cast<float>(Step)), Body.bLoop, Earlier);
+		for (int32 Index = 1; Index < Num; ++Index)
+		{
+			Off[Index] = Difference(Now[Index].GetRotation(), Was[Index].GetRotation());
+			OffSpeed[Index] = ((Difference(Before[Index].GetRotation(), Was[Index].GetRotation()) - Difference(Earlier[Index].GetRotation(), Now[Index].GetRotation())) * (0.5 / Step)).GetClampedToMaxSize(4.0);
+		}
+		HipOff = Was[Pelvis].GetLocation() - Now[Pelvis].GetLocation();
+		HipOffSpeed = ((Was[Pelvis].GetLocation() - Before[Pelvis].GetLocation() - Now[Pelvis].GetLocation() + Earlier[Pelvis].GetLocation()) * (0.5 / Step)).GetClampedToMaxSize(50.0);
+	}
+	Swap(Was, Before);
+	for (int32 Index = 0; Index < Num; ++Index)
+	{
+		if (Index > 0)
+		{
+			Settle(Off[Index], OffSpeed[Index], 0.12, Step);
+			Now[Index].SetRotation((FQuat::MakeFromRotationVector(Off[Index]) * Now[Index].GetRotation()).GetNormalized());
+		}
+		if (Index == Pelvis)
+		{
+			Settle(HipOff, HipOffSpeed, 0.12, Step);
+			Now[Index].AddToTranslation(HipOff);
+		}
+		Output.Pose[FCompactPoseBoneIndex(Index)] = Now[Index];
+	}
+	Was = MoveTemp(Now);
+}
+
+void FAOEAnimInstanceProxy::PlantFeet(FAOERig& Rig, const FBoneContainer& Bones, const FVector (&Ankles)[2], const FQuat (&Soles)[2], const FVector (&Knees)[2])
+{
+	const FAOEBodyRequest& Body = Request.Body;
+	constexpr float StepSeconds = 0.24f;
+	const float Step = Body.Delta;
+	const double Turned = Body.ToWorld.Rotator().Yaw;
+	FVector Goal[2];
+	FQuat Sole[2];
+	int32 Foot[2], Calf[2], Thigh[2];
+	double Short = 0.0;
+
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		Foot[Side] = FindBone(Bones, FootNames[Side]);
+		Calf[Side] = FindBone(Bones, CalfNames[Side]);
+		Thigh[Side] = FindBone(Bones, ThighNames[Side]);
+		const FTransform Rest = RestOf(Bones, Foot[Side]);
+		const double AnkleHeight = Rest.GetLocation().Z;
+		// The ball of the foot is what stays put: the heel is free to lift.
+		const FVector ToBall = (Soles[Side] * Rest.GetRotation().Inverse()).RotateVector(FVector(0.0, 13.0, -AnkleHeight + 1.0));
+		const FVector Pointing = (Soles[Side] * Rest.GetRotation().Inverse()).RotateVector(AxisForward);
+		const double FootYaw = Turned + FMath::RadiansToDegrees(FMath::Atan2(Pointing.Y, Pointing.X));
+		const FVector Ball = Body.ToWorld.TransformPosition(Ankles[Side] + ToBall);
+		const FVector2D There(Ball);
+
+		FAOEFootMemory& Memory = Feet[Side];
+		const FAOEFootMemory& Other = Feet[1 - Side];
+		const bool bWant = Body.bLock && Body.bDown[Side];
+		if (FVector2D::Distance(There, Memory.At) > 200.0 && Memory.bLocked)
+		{
+			Memory = FAOEFootMemory(); // Moved by something other than his feet.
+		}
+		if (Memory.bLocked)
+		{
+			const FVector2D Miss = Memory.At - There;
+			const double MissYaw = FMath::FindDeltaAngleDegrees(FootYaw, Memory.Yaw);
+			// A leg at full stretch lets go of the ground rather than pulling him down to it.
+			const FVector Hip = Rig.World[Thigh[Side]].GetLocation();
+			const FVector Held = Body.ToWorld.InverseTransformPosition(Ball + FVector(Miss.X, Miss.Y, 0.0)) - ToBall;
+			const double Leg = FVector::Dist(Hip, Rig.World[Calf[Side]].GetLocation()) + FVector::Dist(Rig.World[Calf[Side]].GetLocation(), Rig.World[Foot[Side]].GetLocation());
+			const double Stretch = FVector::Dist(Hip, Held) - Leg;
+			const double Strain = FMath::Max3(Miss.Length() / 17.0, FMath::Abs(MissYaw) / 32.0, Stretch / 5.0);
+			if (!bWant || Strain > (Other.StepLeft > 0.f ? 1.9 : 1.0))
+			{
+				Memory.bLocked = false;
+				Memory.Slip = Miss.GetClampedToMaxSize(40.0);
+				Memory.SlipYaw = FMath::Clamp(MissYaw, -70.0, 70.0);
+				// Still meant to be standing on it: pick it up and put it down in the right place.
+				Memory.StepLeft = bWant ? StepSeconds : 0.f;
+			}
+		}
+		if (!Memory.bLocked)
+		{
+			const double Fade = FMath::Exp(-static_cast<double>(Step) * HalfLn / 0.045);
+			Memory.Slip *= Fade;
+			Memory.SlipYaw *= Fade;
+			Memory.StepLeft = FMath::Max(0.f, Memory.StepLeft - Step);
+			if (bWant && Memory.StepLeft <= 0.f)
+			{
+				Memory.bLocked = true;
+				Memory.At = There + Memory.Slip;
+				Memory.Yaw = FootYaw + Memory.SlipYaw;
+			}
+		}
+		const FVector2D Shift = Memory.bLocked ? Memory.At - There : Memory.Slip;
+		const double ShiftYaw = Memory.bLocked ? FMath::FindDeltaAngleDegrees(FootYaw, Memory.Yaw) : Memory.SlipYaw;
+		// A foot that is going somewhere near the ground is picked up, so it steps and never skates.
+		const FVector2D Shown = There + Shift;
+		const double Pace = Step > 0.0005f ? FVector2D::Distance(Shown, Memory.Shown) / Step : 0.0;
+		Memory.Shown = Shown;
+		const float Picked = Memory.bLocked ? 0.f : static_cast<float>(FMath::Clamp((Pace - 50.0) / 160.0, 0.0, 1.0) * FMath::Clamp(7.0 - (Body.ToWorld.InverseTransformPosition(Ball).Z), 0.0, 7.0));
+		Memory.Picked = FMath::FInterpTo(Memory.Picked, Picked, Step, Picked > Memory.Picked ? 40.f : 22.f);
+		const double Arc = FMath::Max<double>(Memory.Picked, Memory.StepLeft > 0.f ? 6.0 * FMath::Sin(UE_DOUBLE_PI * Memory.StepLeft / StepSeconds) : 0.0);
+
+		Sole[Side] = FQuat(AxisUp, FMath::DegreesToRadians(ShiftYaw)) * Soles[Side];
+		FVector BallHere = Body.ToWorld.InverseTransformPosition(Ball + FVector(Shift.X, Shift.Y, 0.0));
+		BallHere.Z = FMath::Max(BallHere.Z, 0.5) + Arc + Request.FootOffset[Side] * Request.FootWeight;
+		Goal[Side] = BallHere - FQuat(AxisUp, FMath::DegreesToRadians(ShiftYaw)).RotateVector(ToBall);
+
+		// How far the hips have to come down for this leg to reach.
+		const FVector Hip = Rig.World[Thigh[Side]].GetLocation();
+		const double Leg = 0.985 * (FVector::Dist(Hip, Rig.World[Calf[Side]].GetLocation()) + FVector::Dist(Rig.World[Calf[Side]].GetLocation(), Rig.World[Foot[Side]].GetLocation()));
+		const double Across = FVector2D::Distance(FVector2D(Hip), FVector2D(Goal[Side]));
+		Short = FMath::Max(Short, Hip.Z - Goal[Side].Z - FMath::Sqrt(FMath::Max(0.0, Leg * Leg - Across * Across)));
+	}
+
+	Crouch = FMath::FInterpTo(Crouch, FMath::Clamp(static_cast<float>(Short), 0.f, 7.f), Step, Short > Crouch ? 24.f : 8.f);
+	const int32 Pelvis = FindBone(Bones, TEXT("pelvis"));
+	FTransform Hips = Rig.World[Pelvis];
+	Hips.AddToTranslation(FVector(0.0, 0.0, -Crouch));
+	Rig.Local[Pelvis] = Hips.GetRelativeTransform(Rig.World[Rig.Parent[Pelvis]]);
+	Rig.Refresh(Pelvis);
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		Rig.Reach(Thigh[Side], Calf[Side], Foot[Side], Goal[Side], Knees[Side], 1.f, true);
+		Rig.SetWorldRotation(Foot[Side], Sole[Side]);
+		// The toes stay flat on the ground while the heel comes up, and hang with the foot in the air.
+		const int32 Toe = FindBone(Bones, Side == 0 ? TEXT("ball_l") : TEXT("ball_r"));
+		if (Toe != INDEX_NONE)
+		{
+			const FQuat Tilt = Sole[Side] * RestOf(Bones, Foot[Side]).GetRotation().Inverse();
+			const FVector Ahead = Tilt.RotateVector(AxisForward);
+			const float Pitch = static_cast<float>(FMath::Asin(FMath::Clamp(-Ahead.Z, -1.0, 1.0)));
+			const float Near = 1.f - FMath::Clamp((static_cast<float>(Rig.World[Toe].GetLocation().Z) - Request.FootOffset[Side] - 3.5f) / 9.f, 0.f, 1.f);
+			const FVector Hinge = Tilt.RotateVector(AxisLeft);
+			Rig.Turn(Toe, FQuat(Hinge, FMath::Clamp(Pitch, 0.f, 0.8f) * Near));
+		}
+	}
+}
+
+void FAOEAnimInstanceProxy::MoveCloth(FAOERig& Rig, const FBoneContainer& Bones)
+{
+	const FAOEBodyRequest& Body = Request.Body;
+	static const FName Strings[3][FAOEClothMemory::Most] =
+	{
+		{ TEXT("cape_1"), TEXT("cape_2"), TEXT("cape_3"), TEXT("cape_4") },
+		{ TEXT("cape_l1"), TEXT("cape_l2"), TEXT("cape_l3"), TEXT("cape_l4") },
+		{ TEXT("cape_r1"), TEXT("cape_r2"), TEXT("cape_r3"), TEXT("cape_r4") }
+	};
+	const int32 Pelvis = FindBone(Bones, TEXT("pelvis"));
+	const FVector Hips = Rig.World[Pelvis].GetLocation();
+	const FVector HipsRest = RestOf(Bones, Pelvis).GetLocation();
+	FVector Leg[2][3];
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		Leg[Side][0] = Rig.World[FindBone(Bones, ThighNames[Side])].GetLocation();
+		Leg[Side][1] = Rig.World[FindBone(Bones, CalfNames[Side])].GetLocation();
+		Leg[Side][2] = Rig.World[FindBone(Bones, FootNames[Side])].GetLocation();
+	}
+
+	// Set down facing another way, as at the start of a shot: the cloth goes with him.
+	const double Facing = Body.ToWorld.Rotator().Yaw;
+	const bool bSpunRound = FMath::Abs(FMath::FindDeltaAngleDegrees(ClothYaw, Facing)) > 40.0;
+	ClothYaw = Facing;
+
+	for (int32 Which = 0; Which < 3; ++Which)
+	{
+		int32 Bone[FAOEClothMemory::Most];
+		int32 Num = 0;
+		while (Num < FAOEClothMemory::Most && (Bone[Num] = FindBone(Bones, Strings[Which][Num])) != INDEX_NONE)
+		{
+			++Num;
+		}
+		if (Num == 0)
+		{
+			continue;
+		}
+		// Where each weight hangs when nothing moves. The last bone has no child, so its hem is guessed.
+		FVector Rest[FAOEClothMemory::Most + 1];
+		for (int32 Index = 0; Index < Num; ++Index)
+		{
+			Rest[Index] = RestOf(Bones, Bone[Index]).GetLocation();
+		}
+		Rest[Num] = Rest[Num - 1] + (Num > 1 ? Rest[Num - 1] - Rest[Num - 2] : FVector(0.0, -4.0, -40.0));
+
+		FAOEClothMemory& Memory = Cloth[Which];
+		const FVector Top = Rig.World[Bone[0]].GetLocation();
+		const FVector Anchor = Body.ToWorld.TransformPosition(Top);
+		if (!Memory.bReady || FVector::Dist(Anchor, Memory.Anchor) > 200.0 || bSpunRound)
+		{
+			Memory.bReady = true;
+			Memory.Anchor = Anchor;
+			for (int32 Index = 0; Index < Num; ++Index)
+			{
+				Memory.Place[Index] = Body.ToWorld.TransformPosition(Top + Rest[Index + 1] - Rest[0]);
+				Memory.Speed[Index] = FVector::ZeroVector;
+			}
+		}
+
+		const int32 Steps = FMath::Clamp(FMath::CeilToInt(Body.Delta * 120.f), 1, 6);
+		const double Step = FMath::Max(static_cast<double>(Body.Delta) / Steps, 0.0005);
+		const FVector AnchorSpeed = (Anchor - Memory.Anchor) / (Step * Steps);
+		for (int32 Pass = 1; Pass <= Steps; ++Pass)
+		{
+			FVector Above = FMath::Lerp(Memory.Anchor, Anchor, static_cast<double>(Pass) / Steps);
+			for (int32 Index = 0; Index < Num; ++Index)
+			{
+				const FVector Old = Memory.Place[Index];
+				FVector& Speed = Memory.Speed[Index];
+				Speed += FVector(0.0, 0.0, -980.0) * Step;
+				Speed += (Body.Wind - Speed) * (1.15 * Step);
+				Speed += (AnchorSpeed - Speed) * (3.2 * Step);
+				FVector Place = Old + Speed * Step;
+				// Wool this heavy wants its own folds back.
+				const FVector Home = Above + Body.ToWorld.TransformVectorNoScale(Rest[Index + 1] - Rest[Index]);
+				Place += (Home - Place) * (3.0 * Step);
+
+				// Never through his back or his legs.
+				FVector Here = Body.ToWorld.InverseTransformPosition(Place);
+				// Behind the hips below them, and along the line of his back above.
+				double Behind = Hips.Y + (Rest[Index + 1].Y - HipsRest.Y) + 3.0;
+				if (Here.Z > Hips.Z)
+				{
+					Behind = FMath::Lerp(Behind, Top.Y - 1.0, FMath::Clamp((Here.Z - Hips.Z) / FMath::Max(Top.Z - Hips.Z, 10.0), 0.0, 1.0));
+				}
+				for (const auto& L : Leg)
+				{
+					for (int32 Part = 0; Part < 2; ++Part)
+					{
+						const double High = L[Part].Z, Low = L[Part + 1].Z;
+						if (Here.Z <= High && Here.Z > FMath::Min(Low, High - 1.0))
+						{
+							const double T = (High - Here.Z) / FMath::Max(High - Low, 1.0);
+							const FVector At = FMath::Lerp(L[Part], L[Part + 1], T);
+							if (FMath::Abs(Here.X - At.X) < 26.0)
+							{
+								Behind = FMath::Min(Behind, At.Y - 12.0);
+							}
+						}
+					}
+				}
+				Here.Y = FMath::Min(Here.Y, Behind);
+				Here.X = FMath::Clamp(Here.X, Top.X + Rest[Index + 1].X - Rest[0].X - 34.0, Top.X + Rest[Index + 1].X - Rest[0].X + 34.0);
+				Here.Z = FMath::Max(Here.Z, 5.0);
+				Place = Body.ToWorld.TransformPosition(Here);
+				if (Which > 0 && Cloth[0].bReady)
+				{
+					// The sides are sewn to the middle: they may lag and ripple, but not come away.
+					FVector Middle = RestOf(Bones, FindBone(Bones, TEXT("cape_1"))).GetLocation();
+					const FVector Beside = Body.ToWorld.TransformVectorNoScale(FVector(Rest[Index + 1].X - Middle.X, 0.0, 0.0));
+					const FVector Apart = Place - (Cloth[0].Place[FMath::Min(Index, FAOEClothMemory::Most - 1)] + Beside);
+					Place -= Apart - Apart.GetClampedToMaxSize(9.0 + 4.0 * Index);
+				}
+
+				const double Length = FVector::Dist(Rest[Index], Rest[Index + 1]);
+				FVector Hang = (Place - Above).GetSafeNormal(UE_SMALL_NUMBER, FVector::DownVector);
+				// Soaked wool never stands straight out.
+				const double Most = -0.62 + 0.10 * Index;
+				if (Hang.Z > Most)
+				{
+					const FVector Flat = FVector(Hang.X, Hang.Y, 0.0).GetSafeNormal();
+					Hang = Flat * FMath::Sqrt(1.0 - Most * Most) + FVector(0.0, 0.0, Most);
+				}
+				Place = Above + Hang * Length;
+				Speed = (Place - Old) / Step;
+				Memory.Place[Index] = Place;
+				Above = Place;
+			}
+		}
+		Memory.Anchor = Anchor;
+
+		for (int32 Index = 0; Index < Num; ++Index)
+		{
+			const FTransform Resting = RestOf(Bones, Bone[Index]);
+			const FVector Hang = (Rig.World[Bone[Index]].GetRotation() * Resting.GetRotation().Inverse()).RotateVector(Rest[Index + 1] - Rest[Index]).GetSafeNormal();
+			const FVector Want = (Body.ToWorld.InverseTransformPosition(Memory.Place[Index]) - Rig.World[Bone[Index]].GetLocation()).GetSafeNormal();
+			Rig.Turn(Bone[Index], FQuat::FindBetweenNormals(Hang, Want));
+		}
+	}
+
+	// The skirts of the coat are pushed by the thighs and hang back a little when he moves.
+	float Swing[2];
+	float Out[2];
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		const FVector Way = (Leg[Side][1] - Leg[Side][0]).GetSafeNormal();
+		Swing[Side] = static_cast<float>(FMath::Atan2(Way.Y, FMath::Max(-Way.Z, 0.05)));
+		Out[Side] = static_cast<float>(FMath::Atan2(Way.X, FMath::Max(-Way.Z, 0.05)));
+	}
+	const FVector Going = Body.ToWorld.InverseTransformVectorNoScale(Body.Wind) - Body.ToWorld.InverseTransformVectorNoScale((Cloth[0].bReady ? Cloth[0].Speed[0] : FVector::ZeroVector));
+	const float Drag = FMath::Clamp(static_cast<float>(Going.Y) * 0.00035f, -0.22f, 0.12f);
+	const FVector4f Want(
+		FMath::Max(FMath::Max(Swing[0], Swing[1]) * 0.78f, 0.f) + FMath::Min(Drag, 0.f) * 0.2f,
+		FMath::Min(FMath::Min(Swing[0], Swing[1]) * 0.80f, 0.f) + Drag,
+		(Swing[0] + Drag) * 0.55f,
+		(Swing[1] + Drag) * 0.55f);
+	RobeSpeed += ((Want - Robe) * 210.f - RobeSpeed * 19.f) * Body.Delta;
+	Robe += RobeSpeed * Body.Delta;
+	Rig.Turn(FindBone(Bones, TEXT("robe_f")), Bow(-Robe.X));
+	Rig.Turn(FindBone(Bones, TEXT("robe_b")), Bow(-Robe.Y));
+	Rig.Turn(FindBone(Bones, TEXT("robe_l")), Bow(-Robe.Z) * Tip(FMath::Clamp(Out[0], 0.f, 0.5f) * 0.7f));
+	Rig.Turn(FindBone(Bones, TEXT("robe_r")), Bow(-Robe.W) * Tip(FMath::Clamp(Out[1], -0.5f, 0.f) * 0.7f));
 }
 
 FAnimInstanceProxy* UAOEAnimInstance::CreateAnimInstanceProxy()
@@ -351,7 +785,14 @@ void UAOEAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	Pending.Layers.Reset();
 	Pending.Turns.Reset();
 
-	UpdateLocomotion(Step);
+	if (Library)
+	{
+		UpdateMoves(Step);
+	}
+	else
+	{
+		UpdateLocomotion(Step);
+	}
 
 	for (FAction* Each : { &Fading, &Action })
 	{
@@ -399,7 +840,14 @@ void UAOEAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	// The head stays on what he is looking at while the body works under it.
 	Add(TEXT("head"), Twist(-SpineTwist * 0.85f + FMath::Clamp(TurnRate * 0.05f, -0.30f, 0.30f)) * Bow(-SpineLean * 0.7f - LeanForward * 0.6f - SwayVelocity.X * 0.035f) * Tip(-LeanSide * 0.6f - SwayVelocity.Y * 0.035f));
 	Add(TEXT("pelvis"), Bow(LeanForward * 0.35f));
-	if (Gait > 0.05f)
+	if (Library)
+	{
+		// Hips lead, and the way his legs really go is shared between hips and shoulders.
+		Add(TEXT("pelvis"), Twist(HipTwist) * FQuat(AxisUp, WayTurn * 0.55f));
+		Add(TEXT("spine_02"), FQuat(AxisUp, WayTurn * -0.30f));
+		Add(TEXT("spine_03"), FQuat(AxisUp, WayTurn * -0.25f));
+	}
+	else if (Gait > 0.05f)
 	{
 		const float Swing = FMath::Sin(Phase * UE_TWO_PI) * Gait * (0.05f + 0.05f * RunAlpha);
 		Add(TEXT("pelvis"), Twist(Swing));
@@ -527,4 +975,203 @@ void UAOEAnimInstance::UpdateFeet(float DeltaSeconds)
 	}
 	HipDrop = FMath::FInterpTo(HipDrop, Lowest, DeltaSeconds, 11.f);
 	Pending.HipDrop = HipDrop;
+}
+
+bool UAOEAnimInstance::SetMoves(const UAOEMotionSet* InMoves)
+{
+	Library = InMoves && !InMoves->IsEmpty() ? FAOEMoveLibrary::For(*InMoves) : nullptr;
+	if (Library && Library->NumMoments() == 0)
+	{
+		Library = nullptr;
+	}
+	MoveSet = Library ? InMoves : nullptr;
+	MoveClip = INDEX_NONE;
+	return Library.IsValid();
+}
+
+void UAOEAnimInstance::UpdateMoves(float DeltaSeconds)
+{
+	const ACharacter* Him = Cast<ACharacter>(TryGetPawnOwner());
+	USkeletalMeshComponent* Mesh = GetSkelMeshComponent();
+	const UCharacterMovementComponent* Legs = Him ? Him->GetCharacterMovement() : nullptr;
+	if (!Legs || !Mesh)
+	{
+		return;
+	}
+	const FVector2D Velocity(Him->GetVelocity());
+	const float CapsuleYaw = FMath::DegreesToRadians(static_cast<float>(Him->GetActorRotation().Yaw));
+	// Set down somewhere else, or turned in a single frame by something other than his own legs.
+	const bool bPlaced = FMath::Abs(FMath::FindDeltaAngleRadians(LastYaw, CapsuleYaw)) > 1.7f && LungeLeft <= 0.f;
+	if (!bStarted || bPlaced || FVector::DistSquared(LastVelocity, Him->GetActorLocation()) > 250.0 * 250.0)
+	{
+		bStarted = true;
+		BodyYaw = LastYaw = CapsuleYaw;
+		Momentum = Velocity;
+	}
+	LastVelocity = Him->GetActorLocation(); // Here it keeps the last place, to notice being moved.
+	const bool bLunging = LungeLeft > 0.f;
+	LungeLeft = FMath::Max(0.f, LungeLeft - DeltaSeconds);
+
+	// The body is slower to change its mind than the capsule.
+	const FVector2D OldMomentum = Momentum;
+	Momentum += (Velocity - Momentum).GetClampedToMaxSize(bLunging ? 1.e6 : 2100.0 * DeltaSeconds);
+	const float Speed = static_cast<float>(Velocity.Size());
+
+	const FVector2D Pushing(Legs->GetCurrentAcceleration());
+	const bool bOrient = Legs->bOrientRotationToMovement;
+	const FVector2D Wanted = bLunging ? Velocity : (Pushing.SizeSquared() > 1.0 ? Pushing.GetSafeNormal() * Legs->GetMaxSpeed() : FVector2D::ZeroVector);
+	const float FacingGoal = bOrient && !Wanted.IsNearlyZero(5.0) ? static_cast<float>(FMath::Atan2(Wanted.Y, Wanted.X)) : CapsuleYaw;
+	const float ToGo = FMath::FindDeltaAngleRadians(BodyYaw, FacingGoal);
+
+	// What the next moments should look like, seen from the body. Component space is turned from facing by the mesh's own rest turn.
+	const float RestYaw = FMath::DegreesToRadians(static_cast<float>(Him->GetBaseRotationOffsetRotator().Yaw));
+	const FVector2D Across(FMath::Cos(BodyYaw + RestYaw), FMath::Sin(BodyYaw + RestYaw));
+	const auto Seen = [&Across](const FVector2D& V) { return FVector2f(static_cast<float>(V.X * Across.X + V.Y * Across.Y), static_cast<float>(-V.X * Across.Y + V.Y * Across.X)); };
+	FAOEMoveWish Wish;
+	Wish.Velocity = Seen(Momentum);
+	for (int32 Index = 0; Index < FAOEMoveWish::Ahead; ++Index)
+	{
+		const double T = FAOEMoveWish::Times[Index];
+		const double Slow = HalfLn / 0.15;
+		Wish.Place[Index] = Seen(Wanted * T + (Momentum - Wanted) * ((1.0 - FMath::Exp(-Slow * T)) / Slow));
+		Wish.Facing[Index] = ToGo * (1.f - FMath::Exp(-static_cast<float>(T) * UE_LN2 / (bOrient ? 0.16f : 0.08f)));
+	}
+
+	SinceSearch += DeltaSeconds;
+	const float WantedSpeed = static_cast<float>(Wanted.Size());
+	const float Carried = static_cast<float>(Momentum.Size());
+	const bool bWants = WantedSpeed > 5.f;
+	const bool bNews = bWants != !LastWanted.IsNearlyZero(5.0) || FVector2D::Distance(Wanted, LastWanted) > 160.0 || bOrient != bLastOrient;
+	const FAOEMoveClip* Playing = MoveClip != INDEX_NONE ? &Library->Clip(MoveClip) : nullptr;
+	const bool bEnding = Playing && !Playing->bLoop && MoveTime > Playing->Length - 0.12f;
+	// Pulled up: the stop is played out to its end, and then he stands.
+	const bool bSettling = Playing && !bWants && Carried < 25.f && FMath::Abs(ToGo) < 0.5f;
+	EAOEMoveKind Among;
+	if (bLunging)
+	{
+		Among = EAOEMoveKind::Sprint;
+	}
+	else if (bWants)
+	{
+		Among = WantedSpeed > 620.f ? (EAOEMoveKind::Sprint | EAOEMoveKind::Run) : (WantedSpeed > 330.f ? EAOEMoveKind::Run : (WantedSpeed > 240.f ? (EAOEMoveKind::Run | EAOEMoveKind::Walk) : EAOEMoveKind::Walk));
+	}
+	else if (Carried > 60.f)
+	{
+		Among = Carried > 560.f ? (EAOEMoveKind::Sprint | EAOEMoveKind::Run) : (Carried > 260.f ? EAOEMoveKind::Run : (EAOEMoveKind::Run | EAOEMoveKind::Walk));
+	}
+	else
+	{
+		Among = EAOEMoveKind::Idle | EAOEMoveKind::StandTurn;
+	}
+	const bool bWrong = Playing && bWants && !EnumHasAnyFlags(Among, Playing->Kind);
+	if (!Playing || bEnding || (!bSettling && (SinceSearch > 0.13f || (bNews && SinceSearch > 0.04f))))
+	{
+		int32 Next = MoveClip;
+		float At = MoveTime;
+		if (Library->Search(Wish, Among, MoveClip, MoveTime, bEnding || bWrong, Next, At))
+		{
+			MoveClip = Next;
+			MoveTime = At;
+			++Pending.Body.Switch;
+			Playing = &Library->Clip(MoveClip);
+		}
+		SinceSearch = 0.f;
+		LastWanted = Wanted;
+		bLastOrient = bOrient;
+	}
+	if (!Playing)
+	{
+		return;
+	}
+
+	// The recording's pace against his own: part of the difference is made up in time, the rest in length of stride.
+	const FVector2f Recorded = Library->Velocity(MoveClip, MoveTime);
+	const float RecordedSpeed = Recorded.Size();
+	const float Ratio = RecordedSpeed > 80.f && Speed > 40.f ? FMath::Clamp(Speed / RecordedSpeed, 0.55f, 1.75f) : 1.f;
+	StrideRatio = FMath::FInterpTo(StrideRatio, Ratio, DeltaSeconds, 14.f);
+	const bool bHalted = !bWants && Speed < 30.f;
+	// Steel pulls up shorter than the people recorded, so the end of a stop goes by a little quicker.
+	const float Rate = bHalted && RecordedSpeed > 30.f ? 1.35f : FMath::Clamp(FMath::Sqrt(StrideRatio), 0.85f, 1.22f);
+	const FVector2f Going = Seen(Velocity);
+	float Way = 0.f;
+	if (RecordedSpeed > 80.f && Speed > 60.f)
+	{
+		Way = FMath::FindDeltaAngleRadians(FMath::Atan2(Recorded.Y, Recorded.X), FMath::Atan2(Going.Y, Going.X));
+		Way = FMath::Abs(Way) > 1.5f ? 0.f : FMath::Clamp(Way, -0.75f, 0.75f);
+	}
+	WayTurn = FMath::FInterpTo(WayTurn, Way, DeltaSeconds, 12.f);
+
+	FVector2f Moved;
+	float TurnedBy = 0.f;
+	Library->Travel(MoveClip, MoveTime, MoveTime + DeltaSeconds * Rate, Moved, TurnedBy);
+	MoveTime += DeltaSeconds * Rate;
+	if (Playing->bLoop)
+	{
+		MoveTime = FMath::Fmod(MoveTime, (Playing->Num - 1) / FAOEMoveLibrary::PerSecond);
+	}
+	else
+	{
+		MoveTime = FMath::Min(MoveTime, Playing->Length - 0.001f);
+	}
+
+	// Coming round: by the recorded turn where there is one, and the rest eased in.
+	const float Left = FMath::FindDeltaAngleRadians(BodyYaw, CapsuleYaw);
+	const float ByFoot = TurnedBy * Left > 0.f ? FMath::Clamp(TurnedBy, -FMath::Abs(Left), FMath::Abs(Left)) : 0.f;
+	const float HalfLife = !bOrient || bLunging ? 0.035f : (FMath::Abs(TurnedBy) > 1.5f * DeltaSeconds ? 0.17f : 0.085f);
+	float Still = (Left - ByFoot) * FMath::Exp(-DeltaSeconds * UE_LN2 / HalfLife);
+	const float Behind = bLunging ? 3.1f : 1.6f;
+	Still = FMath::Clamp(Still, -Behind, Behind);
+	const float NewYaw = CapsuleYaw - Still;
+	const float YawRate = -FMath::FindDeltaAngleRadians(BodyYaw, NewYaw) / FMath::Max(DeltaSeconds, 0.001f);
+	BodyYaw = FMath::UnwindRadians(NewYaw);
+	LastYaw = CapsuleYaw;
+	TurnRate = FMath::Lerp(TurnRate, YawRate, FMath::Min(1.f, DeltaSeconds * 10.f));
+	FRotator Placed = Him->GetBaseRotationOffsetRotator();
+	Placed.Yaw += FMath::RadiansToDegrees(FMath::FindDeltaAngleRadians(CapsuleYaw, BodyYaw));
+	Mesh->SetRelativeRotation(Placed);
+
+	// Leaning into a change of speed or a bend. The recordings already lean, so this only adds to them.
+	const FVector2D Change = (Momentum - OldMomentum) / FMath::Max(DeltaSeconds, 0.001f);
+	const FVector2f Shove = Seen(Change);
+	const bool bMoving = Speed > 40.f;
+	Gait += ((bMoving ? 1.f : 0.f) - Gait) * FMath::Min(1.f, DeltaSeconds * 9.f);
+	RunAlpha += (Ease((Speed - 180.f) / 260.f) - RunAlpha) * FMath::Min(1.f, DeltaSeconds * 8.f);
+	const float LungeLean = bLunging ? 0.30f : 0.f;
+	LeanForward = FMath::Lerp(LeanForward, FMath::Clamp(Shove.Y * 0.00003f, -0.08f, 0.07f) + LungeLean, FMath::Min(1.f, DeltaSeconds * (bLunging ? 16.f : 8.f)));
+	LeanSide = FMath::Lerp(LeanSide, FMath::Clamp(-TurnRate * Speed * 0.00006f, -0.13f, 0.13f), FMath::Min(1.f, DeltaSeconds * 7.f));
+
+	bool bWholeBody = false;
+	for (const FAction* Each : { &Fading, &Action })
+	{
+		bWholeBody |= Each->Sequence && Each->Mask == EAOEBodyMask::Full && Each->Weight * Each->Peak > 0.3f;
+	}
+
+	FAOEBodyRequest& Body = Pending.Body;
+	Body.bOn = true;
+	Body.Clip = Playing->Sequence;
+	Body.Time = MoveTime;
+	Body.bLoop = Playing->bLoop;
+	Body.Delta = DeltaSeconds;
+	Body.ToWorld = Mesh->GetComponentTransform();
+	Body.bDown[0] = Library->FootDown(MoveClip, MoveTime, 0) || (bHalted && Library->FootLow(MoveClip, MoveTime, 0));
+	Body.bDown[1] = Library->FootDown(MoveClip, MoveTime, 1) || (bHalted && Library->FootLow(MoveClip, MoveTime, 1));
+	Body.bLock = Legs->IsMovingOnGround() && !bLunging && !bWholeBody;
+	Body.Stride = FMath::Clamp(StrideRatio / Rate, 0.6f, 1.5f);
+	Body.StrideWay = RecordedSpeed > 80.f ? FVector(Recorded.X, Recorded.Y, 0.0) / RecordedSpeed : FVector(0.0, 1.0, 0.0);
+	Body.WayTurn = WayTurn;
+	// Steel is heavy: he never stands quite straight, and sinks a little when he pulls up.
+	FVector Sink = HipShift + FVector(0.0, 0.0, -2.0 - 3.0 * (1.0 - Gait) - FMath::Min(4.0, FMath::Max(0.0, -Shove.Y * 0.002)));
+	const float Along = LungeLength > 0.f ? LungeLeft / LungeLength : 0.f;
+	Body.Lift = FMath::FInterpTo(Body.Lift, bLunging ? 13.f * FMath::Sin(UE_PI * Along) : 0.f, DeltaSeconds, 24.f);
+	if (bLunging)
+	{
+		Sink.Z += 9.0 * FMath::Sin(UE_PI * Along) - 12.0;
+	}
+	Body.HipShift = FMath::VInterpTo(Body.HipShift, Sink, DeltaSeconds, 15.f);
+	Body.Wind = FVector(FMath::Sin(Life * 0.6f) * 26.0, FMath::Cos(Life * 0.43f) * 22.0, 0.0);
+}
+
+FString UAOEAnimInstance::DescribeMove() const
+{
+	return Library && MoveClip != INDEX_NONE ? FString::Printf(TEXT("%s,%.2f,%d,%.2f"), *Library->Clip(MoveClip).Name.ToString(), MoveTime, Pending.Body.Switch, StrideRatio) : FString(TEXT(",0,0,1"));
 }

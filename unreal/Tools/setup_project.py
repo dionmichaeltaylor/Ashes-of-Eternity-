@@ -6,6 +6,7 @@ To run only some stages, put their names in Tools/run_setup.txt, for example: kn
 """
 import json
 import os
+import shutil
 import sys
 import time
 import traceback
@@ -326,6 +327,19 @@ float eyes = Shade.r; return sum * (1.0 + 2.2 * Pulse) + eyes * float3(5.5, 1.5,
         raise RuntimeError("the knight arrived at the wrong size")
     moves(mesh, os.path.join(src, "Anims"), to + "/Anims")
     EAL.save_directory(to)
+
+
+def rig():
+    """Only the knight's model and joints again, with the materials he already has."""
+    to = "/Game/Characters/VoidKnight"
+    skeleton = EAL.load_asset(to + "/SK_VoidKnight").get_editor_property("skeleton")
+    mesh = fbx(os.path.join(ART, "Characters", "VoidKnight", "SK_VoidKnight.fbx"), to, "SK_VoidKnight", skeletal=True, skeleton=skeleton)
+    assign(mesh, {"M_VoidKnight": EAL.load_asset(to + "/M_VoidKnight"), "M_VoidCore": EAL.load_asset(to + "/M_VoidCore")})
+    EAL.save_loaded_asset(skeleton)
+    EAL.save_loaded_asset(mesh)
+    pose = unreal.AnimPoseExtensions.get_reference_pose(skeleton)
+    joints = [str(b) for b in unreal.AnimPoseExtensions.get_bone_names(pose)]
+    note("rig: %d joints, new ones %s" % (len(joints), [b for b in joints if b.startswith(("cape_l", "cape_r", "ball"))]))
 
 
 def moves(mesh, src, to):
@@ -987,7 +1001,86 @@ def lane_map(layout, meshes, sky):
 
 
 # The husk stage waits until its new body has been approved. See Docs/CreatureDirection.md.
-STAGES = [knight, staff, effects, sounds, greyhaven, scans, lane, standins]
+def gait():
+    """Epic's recorded walking, running, stopping and turning, put onto the knight. The recordings are read
+    from the free Game Animation Sample on this PC and are not part of this project's own files. Without
+    the sample the knight keeps his older movements."""
+    sample = os.path.join(os.path.dirname(os.path.abspath(ROOT)), "GameAnimationSample")
+    if not os.path.isdir(sample):
+        sample = os.path.join(os.path.expanduser("~"), "Documents", "Unreal Projects", "GameAnimationSample")
+    inside = os.path.join("Characters", "UEFN_Mannequin")
+    source = os.path.join(sample, "Content", inside)
+    if not os.path.isdir(source):
+        note("gait: no Game Animation Sample on this PC, older movements kept")
+        return
+    dirs = ["F", "FL", "FR", "LL", "LR", "RL", "RR", "BL", "BR", "B"]
+    feet = ["Lfoot", "Rfoot"]
+    names = [("Idle", "M_Neutral_Stand_Idle_Loop")]
+    names += [("Idle", "M_Neutral_Stand_Turn_%s_%s" % (a, s)) for a in ("045", "090", "135", "180") for s in "LR"]
+    for pace, arcs in (("Walk", ["Arc_F_Small", "Arc_F_Tight"]), ("Run", ["Arc_Small", "Arc_Tight", "Arc_Wide"])):
+        head = "M_Neutral_%s_" % pace
+        names += [(pace, head + "Loop_" + d) for d in dirs] + [(pace, head + "Loop_F_%s_20" % s) for s in "LR"]
+        names += [(pace, head + "%s_%s" % (a, s)) for a in arcs for s in "LR"]
+        names += [(pace, head + "Start_%s_%s" % (d, f)) for d in ("F", "FL", "FR", "LL", "RR", "B") for f in feet]
+        names += [(pace, head + "Stop_%s_%s" % (d, f)) for d in ("F", "FL", "FR", "LL", "RR", "B") for f in feet]
+        names += [(pace, head + "Reface_Start_F_%s_%s" % (s, a)) for a in ("090", "180") for s in "LR"]
+        names += [(pace, head + "Turn_%s_%s_%s" % (s, a, f)) for s in "LR" for a in ("045", "090", "135", "180") for f in feet]
+    head = "M_Neutral_Sprint_"
+    names += [("Sprint", head + "Loop_F"), ("Sprint", head + "Loop_F_L_20"), ("Sprint", head + "Loop_F_R_20")]
+    names += [("Sprint", head + "%s_F_%s" % (k, f)) for k in ("Start", "Stop") for f in feet]
+    names += [("Sprint", head + "Turn_%s_%s_%s" % (s, a, f)) for s in "LR" for a in ("090", "180") for f in feet]
+    names += [("Sprint", head + "Reface_Start_F_%s_%s" % (s, a)) for a in ("090", "180") for s in "LR"]
+    names += [(folder, "M_Neutral_Transition_%s_%s" % (k, f)) for folder, k in (("Run", "Walk_to_Run"), ("Run", "Sprint_to_Run"), ("Walk", "Run_to_Walk"), ("Walk", "Sprint_to_Walk"), ("Sprint", "Run_to_Sprint"), ("Sprint", "Walk_to_Sprint")) for f in feet]
+
+    # The same folders as in the sample, so that what each file points at is found.
+    here = os.path.join(ROOT, "Content", inside)
+    files = [os.path.join("Meshes", "SK_UEFN_Mannequin.uasset"), os.path.join("Meshes", "SKM_UEFN_Mannequin.uasset")]
+    files += [os.path.join("Animations", folder, name + ".uasset") for folder, name in names]
+    lost = []
+    for file in files:
+        old, new = os.path.join(source, file), os.path.join(here, file)
+        if not os.path.exists(old):
+            lost.append(os.path.basename(file))
+        elif not os.path.exists(new) or os.path.getsize(new) != os.path.getsize(old):
+            os.makedirs(os.path.dirname(new), exist_ok=True)
+            shutil.copyfile(old, new)
+    if lost:
+        note("gait, not in the sample: " + ", ".join(lost))
+    unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(["/Game/Characters/UEFN_Mannequin"], True)
+
+    skeleton = EAL.load_asset("/Game/Characters/VoidKnight/SK_VoidKnight").get_editor_property("skeleton")
+    to = "/Game/Characters/VoidKnight/Moves"
+    library, made = {}, []
+    for folder, name in names:
+        first = EAL.load_asset("/Game/Characters/UEFN_Mannequin/Animations/%s/%s" % (folder, name))
+        if not first:
+            continue
+        short = name.replace("M_Neutral_", "")
+        path = to + "/A_MV_" + short
+        clip = EAL.load_asset(path) if EAL.does_asset_exist(path) else None
+        if not clip:
+            factory = unreal.AnimSequenceFactory()
+            factory.set_editor_property("target_skeleton", skeleton)
+            clip = TOOLS.create_asset("A_MV_" + short, to, unreal.AnimSequence, factory)
+        said = unreal.AOEMoveConverter.convert(first, clip)
+        made.append(short + ": " + said)
+        if not said.startswith("FAILED"):
+            library[short] = clip
+            EAL.save_loaded_asset(clip)
+    path = to + "/DA_Moves"
+    moves_set = EAL.load_asset(path) if EAL.does_asset_exist(path) else None
+    if not moves_set:
+        factory = unreal.DataAssetFactory()
+        factory.set_editor_property("data_asset_class", unreal.AOEMotionSet)
+        moves_set = TOOLS.create_asset("DA_Moves", to, unreal.AOEMotionSet, factory)
+    moves_set.set_editor_property("motions", library)
+    EAL.save_loaded_asset(moves_set)
+    note("gait: %d movements" % len(library))
+    for line in made:
+        note(line)
+
+
+STAGES = [knight, rig, gait, staff, effects, sounds, greyhaven, scans, lane, standins]
 HUSKS_READY = False
 
 

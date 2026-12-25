@@ -86,9 +86,20 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UPointLightComponent> Glow;
 
+	/** The staff's own weight, and the hips under a blow. */
+	FVector Sway = FVector::ZeroVector;
+	FVector SwaySpeed = FVector::ZeroVector;
+	FVector LastVelocity = FVector::ZeroVector;
+	double LastTurn = 0.0;
+	double LastCarried = 0.0;
+	float HipTurn = 0.f;
+	float HipDrive = 0.f;
+
 	const FAOEStaffMove* Move = nullptr;
 	FAOEStaffKey Now;
 	FAOEStaffKey From;
+	/** Where it is held, before his chest carries it. */
+	FAOEStaffKey Plain;
 	FVector LastTip = FVector::ZeroVector;
 	float MoveTime = 0.f;
 	float Pace = 1.f;

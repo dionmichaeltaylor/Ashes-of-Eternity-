@@ -5,6 +5,7 @@
 #include "Animation/AnimInstanceProxy.h"
 #include "AOEAnimInstance.generated.h"
 
+class FAOEMoveLibrary;
 class UAnimSequence;
 class UAOEMotionSet;
 
@@ -42,6 +43,30 @@ struct FAOEHandTarget
 	float Weight = 0.f;
 };
 
+/** A body with weight: one recorded moment at a time, feet that stay down, cloth that follows. */
+struct FAOEBodyRequest
+{
+	bool bOn = false;
+	const UAnimSequence* Clip = nullptr;
+	float Time = 0.f;
+	bool bLoop = false;
+	/** Changes when another recording takes over, so the pose can be carried across. */
+	int32 Switch = 0;
+	float Delta = 0.f;
+	FTransform ToWorld = FTransform::Identity;
+	bool bDown[2] = { true, true };
+	bool bLock = false;
+	/** Longer or shorter steps, along the way he is really going. */
+	float Stride = 1.f;
+	FVector StrideWay = FVector(0.0, 1.0, 0.0);
+	float WayTurn = 0.f;
+	/** Weight moved over the feet: left, forward, up, in cm. */
+	FVector HipShift = FVector::ZeroVector;
+	/** Both feet off the ground, in cm, for a lunge. */
+	float Lift = 0.f;
+	FVector Wind = FVector::ZeroVector;
+};
+
 /** Everything the worker thread needs to build a pose. Written on the game thread, only read afterwards. */
 struct FAOEPoseRequest
 {
@@ -55,7 +80,36 @@ struct FAOEPoseRequest
 	float FootOffset[2] = { 0.f, 0.f };
 	float HipDrop = 0.f;
 	float FootWeight = 0.f;
+
+	FAOEBodyRequest Body;
 };
+
+/** One foot that stays where it was put down. All in world space. */
+struct FAOEFootMemory
+{
+	bool bLocked = false;
+	FVector2D At = FVector2D::ZeroVector;
+	double Yaw = 0.0;
+	/** What is left of the difference after letting go, and a small step to put it right. */
+	FVector2D Slip = FVector2D::ZeroVector;
+	double SlipYaw = 0.0;
+	float StepLeft = 0.f;
+	FVector2D Shown = FVector2D::ZeroVector;
+	/** How far it is being picked up so as not to scuff. */
+	float Picked = 0.f;
+};
+
+/** A hanging piece of cloth: a few weights on a string, heavy, wet and never quite still. */
+struct FAOEClothMemory
+{
+	static constexpr int32 Most = 4;
+	bool bReady = false;
+	FVector Anchor = FVector::ZeroVector;
+	FVector Place[Most];
+	FVector Speed[Most];
+};
+
+struct FAOERig;
 
 struct FAOEAnimInstanceProxy : public FAnimInstanceProxy
 {
@@ -66,6 +120,29 @@ struct FAOEAnimInstanceProxy : public FAnimInstanceProxy
 	virtual bool Evaluate(FPoseContext& Output) override;
 
 	FAOEPoseRequest Request;
+
+private:
+	void SampleClip(const FPoseContext& Like, const UAnimSequence* Clip, float Time, bool bLoop, TArray<FTransform>& Out) const;
+	/** The recording, without the way it travels, carried over smoothly from whatever came before. */
+	void EvaluateBase(FPoseContext& Output);
+	void PlantFeet(FAOERig& Rig, const FBoneContainer& Bones, const FVector (&Ankles)[2], const FQuat (&Soles)[2], const FVector (&Knees)[2]);
+	void MoveCloth(FAOERig& Rig, const FBoneContainer& Bones);
+
+	/** Last frame's pose and the one before it, and how far the present recording still is from them. */
+	TArray<FTransform> Was;
+	TArray<FTransform> Before;
+	TArray<FVector> Off;
+	TArray<FVector> OffSpeed;
+	FVector HipOff = FVector::ZeroVector;
+	FVector HipOffSpeed = FVector::ZeroVector;
+	int32 Switched = 0;
+	TArray<float> UpperMask;
+	FAOEFootMemory Feet[2];
+	float Crouch = 0.f;
+	FAOEClothMemory Cloth[3];
+	double ClothYaw = 0.0;
+	FVector4f Robe = FVector4f(0.f, 0.f, 0.f, 0.f);
+	FVector4f RobeSpeed = FVector4f(0.f, 0.f, 0.f, 0.f);
 };
 
 /**
@@ -113,7 +190,20 @@ public:
 	void SetHands(const FAOEHandTarget& Right, const FAOEHandTarget& Left) { RightHand = Right; LeftHand = Left; }
 	/** Twist to the left and lean forward, in radians, spread along the spine. */
 	void SetSpine(float Twist, float Lean) { SpineTwist = Twist; SpineLean = Lean; }
+	/** Hips leading a blow: a turn to the left in radians, and weight moved left, forward and up in cm. */
+	void SetHips(float Twist, const FVector& Shift) { HipTwist = Twist; HipShift = Shift; }
 	void SetFloating(TArrayView<const TPair<FName, FTransform>> Pieces);
+
+	/**
+	 * Gives the body weight: it chooses its own steps from this set, keeps its feet where they land and
+	 * comes round behind the capsule rather than with it. Returns false when there is nothing to choose from.
+	 */
+	bool SetMoves(const UAOEMotionSet* InMoves);
+	bool HasWeight() const { return Library.IsValid(); }
+	/** Which recording he is in, for the measuring film. */
+	FString DescribeMove() const;
+	/** One long stride, thrown forwards. */
+	void Lunge(float Seconds) { LungeLength = LungeLeft = Seconds; }
 
 	/** Names of the movements used for getting about. An enemy may shamble where the knight walks. */
 	FName IdleName = TEXT("Idle");
@@ -150,6 +240,7 @@ private:
 	};
 
 	void UpdateLocomotion(float DeltaSeconds);
+	void UpdateMoves(float DeltaSeconds);
 	void UpdateFeet(float DeltaSeconds);
 
 	UPROPERTY(Transient)
@@ -164,6 +255,25 @@ private:
 	FAOEHandTarget LeftHand;
 	float SpineTwist = 0.f;
 	float SpineLean = 0.f;
+	float HipTwist = 0.f;
+	FVector HipShift = FVector::ZeroVector;
+
+	UPROPERTY(Transient)
+	TObjectPtr<const UAOEMotionSet> MoveSet;
+	TSharedPtr<const FAOEMoveLibrary> Library;
+	int32 MoveClip = INDEX_NONE;
+	float MoveTime = 0.f;
+	float SinceSearch = 1.f;
+	/** Where the body faces, in world space and radians. The capsule may already be further round. */
+	float BodyYaw = 0.f;
+	/** The body's own speed: it takes longer to change than the capsule's. */
+	FVector2D Momentum = FVector2D::ZeroVector;
+	FVector2D LastWanted = FVector2D::ZeroVector;
+	bool bLastOrient = true;
+	float StrideRatio = 1.f;
+	float WayTurn = 0.f;
+	float LungeLeft = 0.f;
+	float LungeLength = 0.3f;
 
 	enum EPart { Head, LeftArm, RightArm, Legs, Parts };
 	/** Loose joints: each part swings on its own spring, forwards and sideways. */

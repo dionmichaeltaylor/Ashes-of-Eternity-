@@ -12,3 +12,7 @@ Plugins/**/Intermediate/
 *.suo
 *.sdf
 *.VC.db
+
+# Recordings from Epic's Game Animation Sample stay on the PC they were added to.
+Content/Characters/UEFN_Mannequin/
+Content/Characters/VoidKnight/Moves/

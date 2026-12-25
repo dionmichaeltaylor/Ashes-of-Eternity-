@@ -39,6 +39,7 @@ UAOEStaffComponent::UAOEStaffComponent()
 	PrimaryComponentTick.bCanEverTick = true;
 	PrimaryComponentTick.TickGroup = TG_PrePhysics;
 	Now = AOEStaffMoves::Rest();
+	Plain = Now;
 	From = Now;
 }
 
@@ -107,7 +108,7 @@ void UAOEStaffComponent::StartMove(FName Name, float InPace)
 		UE_LOG(LogAOE, Error, TEXT("No staff movement called %s."), *Name.ToString());
 		return;
 	}
-	From = Now;
+	From = Plain;
 	Blend = 0.f;
 	MoveTime = 0.f;
 	Pace = InPace;
@@ -116,7 +117,9 @@ void UAOEStaffComponent::StartMove(FName Name, float InPace)
 	{
 		// The recording joins in so that its own blow lands together with the staff's.
 		const float Rate = 34.f / 30.f * Pace;
-		Animation->PlayAction(Move->Body, Rate, 0.10f, 0.22f, EAOEBodyMask::Full, 0.75f, FMath::Max(0.f, Move->BodyHit - Move->Hit / Pace * Rate));
+		// With weight, his legs keep to their own business and only the hips and chest join the blow.
+		const bool bWeight = Animation->HasWeight();
+		Animation->PlayAction(Move->Body, Rate, 0.10f, bWeight ? 0.38f : 0.22f, bWeight ? EAOEBodyMask::Upper : EAOEBodyMask::Full, 0.75f, FMath::Max(0.f, Move->BodyHit - Move->Hit / Pace * Rate));
 	}
 }
 
@@ -160,7 +163,7 @@ void UAOEStaffComponent::Interrupt()
 	bReleased = true;
 	Loaded = 0.f;
 	Move = nullptr;
-	From = Now;
+	From = Plain;
 	Blend = 0.f;
 }
 
@@ -268,12 +271,26 @@ void UAOEStaffComponent::UpdateStaff(float DeltaTime)
 	const FVector Velocity = GetOwner()->GetVelocity();
 	const double Speed = Velocity.Size2D();
 	FAOEStaffKey Goal = AOEStaffMoves::Rest();
+	UAOEAnimInstance* Animation = Cast<UAOEAnimInstance>(Body->GetAnimInstance());
+	const bool bWeight = Animation && Animation->HasWeight();
+	// The hips are a moment ahead of the hands, on the way in and on the way out.
+	float Turn = 0.f;
+	float Drive = 0.f;
+	if (Move && bWeight)
+	{
+		const FAOEStaffKey Ahead = AOEStaffMoves::Sample(*Move, FMath::Min(MoveTime + 0.07f, Move->Length));
+		Turn = Ahead.Twist * 0.42f;
+		Drive = Ahead.Lean;
+	}
+	const float Ease = 1.f - FMath::Exp(-DeltaTime * (Move ? 22.f : 6.f));
+	HipTurn += (Turn - HipTurn) * Ease;
+	HipDrive += (Drive - HipDrive) * Ease;
 	if (Move)
 	{
 		MoveTime += DeltaTime * Pace;
 		if (MoveTime >= Move->Length)
 		{
-			From = Now;
+			From = Plain;
 			Blend = 0.f;
 			Move = nullptr;
 		}
@@ -297,10 +314,11 @@ void UAOEStaffComponent::UpdateStaff(float DeltaTime)
 	}
 	if (Blend < 1.f)
 	{
-		Blend = FMath::Min(1.f, Blend + DeltaTime / (Move ? 0.09f : 0.24f));
+		Blend = FMath::Min(1.f, Blend + DeltaTime / (Move ? 0.09f : (bWeight ? 0.42f : 0.24f)));
 		Goal = Mix(From, Goal, FMath::SmoothStep(0.f, 1.f, Blend));
 	}
 	Now = Goal;
+	Plain = Goal;
 
 	// The chest carries the hands, so the staff has to go where the chest has gone.
 	FVector Carried = FVector::ZeroVector;
@@ -310,15 +328,40 @@ void UAOEStaffComponent::UpdateStaff(float DeltaTime)
 		if (Chest != INDEX_NONE)
 		{
 			const FVector Rest = FAnimationRuntime::GetComponentSpaceTransformRefPose(Asset->GetRefSkeleton(), Chest).GetLocation();
-			Carried = (Body->GetComponentTransform().InverseTransformPosition(Body->GetBoneLocation(TEXT("spine_03"))) - Rest) * 0.8;
+			const FTransform ChestNow = Body->GetSocketTransform(TEXT("spine_03"), RTS_Component);
+			Carried = (ChestNow.GetLocation() - Rest) * (bWeight ? 1.0 : 0.8);
+			if (bWeight)
+			{
+				// Shoulders that turn with each stride take the staff round with them, when it is only being carried.
+				const FQuat Round = ChestNow.GetRotation() * FAnimationRuntime::GetComponentSpaceTransformRefPose(Asset->GetRefSkeleton(), Chest).GetRotation().Inverse();
+				const FVector Way = Round.RotateVector(FVector::YAxisVector);
+				const double Yaw = FMath::Clamp(FMath::Atan2(-Way.X, Way.Y), -0.6, 0.6) * (Move ? 0.0 : 0.75);
+				Now.Middle = FQuat(FVector::UpVector, Yaw).RotateVector(Now.Middle);
+			}
 		}
+	}
+	if (bWeight)
+	{
+		// The staff has weight of its own: its ends arrive late and swing past.
+		const FTransform& Frame = Body->GetComponentTransform();
+		const FVector Pull = Frame.InverseTransformVectorNoScale((Velocity - LastVelocity) / FMath::Max(DeltaTime, 0.001f)).GetClampedToMaxSize(2600.0);
+		const double Spun = FMath::FindDeltaAngleDegrees(LastTurn, Frame.Rotator().Yaw) / FMath::Max(DeltaTime, 0.001f);
+		LastVelocity = Velocity;
+		LastTurn = Frame.Rotator().Yaw;
+		const double Give = Move ? 0.25 : 1.0;
+		const FVector Push = FVector(-Pull.X * 0.011 - FMath::Clamp(Spun, -700.0, 700.0) * 0.010, -Pull.Y * 0.011, (Carried.Z - LastCarried) / FMath::Max(DeltaTime, 0.001f) * 0.05) * Give;
+		LastCarried = Carried.Z;
+		SwaySpeed += (Push * 1.0 - Sway * 95.0 - SwaySpeed * 9.0) * DeltaTime;
+		Sway += SwaySpeed * DeltaTime;
+		Now.Direction = (Now.Direction + FVector(Sway.X, Sway.Y, 0.0)).GetSafeNormal();
+		Now.Middle.Z += FMath::Clamp(Sway.Z * -8.0, -3.0, 3.0);
 	}
 	Now.Middle += Carried;
 
 	const FVector Side = FVector::CrossProduct(Now.Direction, FMath::Abs(Now.Direction.Y) < 0.9 ? FVector::YAxisVector : FVector::XAxisVector).GetSafeNormal();
 	Staff->SetRelativeLocationAndRotation(Now.Middle, FRotationMatrix::MakeFromZX(Now.Direction, Side).ToQuat());
 
-	if (UAOEAnimInstance* Animation = Cast<UAOEAnimInstance>(Body->GetAnimInstance()))
+	if (Animation)
 	{
 		FAOEHandTarget Right;
 		Right.Location = Now.Middle - Now.Direction * (20.0 * Now.BothHands + 2.0);
@@ -329,7 +372,9 @@ void UAOEStaffComponent::UpdateStaff(float DeltaTime)
 		Left.Pole = FVector(0.85, -0.20, -0.65);
 		Left.Weight = Now.BothHands;
 		Animation->SetHands(Right, Left);
-		Animation->SetSpine(Now.Twist, Now.Lean);
+		Animation->SetSpine(Now.Twist - HipTurn, Now.Lean);
+		// Back over the rear foot as he gathers, forward and down over the front one as it lands.
+		Animation->SetHips(HipTurn, FVector(0.0, HipDrive * 42.0, -FMath::Abs(HipDrive) * 22.0 - FMath::Abs(HipTurn) * 5.0));
 	}
 }
 

@@ -1,5 +1,8 @@
 #include "Testing/AOEFilmSubsystem.h"
 
+#include "Animation/AOEAnimInstance.h"
+#include "AnimationRuntime.h"
+#include "Engine/SkeletalMesh.h"
 #include "Algo/Accumulate.h"
 #include "Characters/AOECharacter.h"
 #include "Characters/AOEIsometricCamera.h"
@@ -436,10 +439,20 @@ bool UAOEFilmSubsystem::PlayMoves(float DeltaTime)
 	Notes += FString::Printf(TEXT("%s,%.4f,%.1f,%.1f,%.1f,%.1f"), Shots[Shown].Name, StepTime, Here.X, Here.Y, Knight->GetVelocity().Size2D(), Knight->GetActorRotation().Yaw);
 	for (const TCHAR* Bone : { TEXT("foot_l"), TEXT("foot_r"), TEXT("ball_l"), TEXT("ball_r"), TEXT("pelvis"), TEXT("spine_03"), TEXT("head"), TEXT("cape_3") })
 	{
-		const FVector At = Body->GetBoneIndex(Bone) == INDEX_NONE ? FVector::ZeroVector : Body->GetBoneLocation(Bone) - FVector(0.0, 0.0, Ground);
+		FVector At = Body->GetBoneIndex(Bone) == INDEX_NONE ? FVector::ZeroVector : Body->GetBoneLocation(Bone) - FVector(0.0, 0.0, Ground);
+		if (At.IsZero() && FCString::Strncmp(Bone, TEXT("ball"), 4) == 0)
+		{
+			// The part of the foot that ought to stay put: 13 cm ahead of the ankle, at the sole.
+			const FName Foot = Bone[5] == TEXT('l') ? TEXT("foot_l") : TEXT("foot_r");
+			const FReferenceSkeleton& Bones = Body->GetSkeletalMeshAsset()->GetRefSkeleton();
+			const FTransform Rest = FAnimationRuntime::GetComponentSpaceTransformRefPose(Bones, Bones.FindBoneIndex(Foot));
+			const FVector Ahead = Rest.GetRotation().UnrotateVector(FVector(0.0, 13.0, 1.0 - Rest.GetLocation().Z));
+			At = Body->GetBoneLocation(Foot) + Body->GetBoneQuaternion(Foot).RotateVector(Ahead) - FVector(0.0, 0.0, Ground);
+		}
 		Notes += FString::Printf(TEXT(",%.2f,%.2f,%.2f"), At.X, At.Y, At.Z);
 	}
-	Notes += FString::Printf(TEXT(",%.1f\n"), Body->GetBoneQuaternion(TEXT("spine_03")).Rotator().Yaw);
+	const UAOEAnimInstance* Animation = Cast<UAOEAnimInstance>(Body->GetAnimInstance());
+	Notes += FString::Printf(TEXT(",%.1f,%s\n"), Body->GetBoneQuaternion(TEXT("spine_03")).Rotator().Yaw, Animation ? *Animation->DescribeMove() : TEXT(",0,0,1"));
 	return true;
 }
 
@@ -478,7 +491,7 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 		{
 			bMoves = true;
 			Shown = INDEX_NONE;
-			Notes = TEXT("shot,time,x,y,speed,yaw,foot_l_x,foot_l_y,foot_l_z,foot_r_x,foot_r_y,foot_r_z,ball_l_x,ball_l_y,ball_l_z,ball_r_x,ball_r_y,ball_r_z,pelvis_x,pelvis_y,pelvis_z,chest_x,chest_y,chest_z,head_x,head_y,head_z,cape_x,cape_y,cape_z,chest_yaw\n");
+			Notes = TEXT("shot,time,x,y,speed,yaw,foot_l_x,foot_l_y,foot_l_z,foot_r_x,foot_r_y,foot_r_z,ball_l_x,ball_l_y,ball_l_z,ball_r_x,ball_r_y,ball_r_z,pelvis_x,pelvis_y,pelvis_z,chest_x,chest_y,chest_z,head_x,head_y,head_z,cape_x,cape_y,cape_z,chest_yaw,move,move_time,switches,stride\n");
 			FApp::SetFixedDeltaTime(1.0 / 60.0);
 			FApp::SetUseFixedTimeStep(true);
 			OpenFilm(TEXT("moves_a"));

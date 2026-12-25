@@ -19,6 +19,8 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "EnhancedInputComponent.h"
 #include "FX/AOEFxSubsystem.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -41,12 +43,15 @@ AAOECharacter::AAOECharacter()
 
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	Movement->MaxWalkSpeed = RunSpeed;
-	// He wears steel, but from above weight reads as delay: quick to start, stop and come about.
+	// He wears steel. The first frame answers the hand, and a quarter of a second gets him going or stops him.
 	Movement->bOrientRotationToMovement = true;
-	Movement->MaxAcceleration = 3400.f;
-	Movement->BrakingDecelerationWalking = 3000.f;
-	Movement->GroundFriction = 6.f;
-	Movement->RotationRate = FRotator(0.f, 1080.f, 0.f);
+	Movement->MaxAcceleration = 2300.f;
+	Movement->bUseSeparateBrakingFriction = true;
+	Movement->BrakingFriction = 1.2f;
+	Movement->BrakingFrictionFactor = 1.f;
+	Movement->BrakingDecelerationWalking = 1750.f;
+	Movement->GroundFriction = 5.f;
+	Movement->RotationRate = FRotator(0.f, 620.f, 0.f);
 	Movement->JumpZVelocity = 480.f;
 	Movement->GravityScale = 1.3f;
 	Movement->AirControl = 0.3f;
@@ -131,6 +136,25 @@ void AAOECharacter::BeginPlay()
 	{
 		static const FName Names[] = { TEXT("Idle"), TEXT("Walk"), TEXT("Run"), TEXT("Sprint"), TEXT("CastThrust"), TEXT("CastSweep"), TEXT("CastWheel"), TEXT("CastJab"), TEXT("FallBack"), TEXT("FallForward"), TEXT("GetUp") };
 		Animation->SetMotions(UAOEMotionSet::LoadFolder(this, TEXT("/Game/Characters/VoidKnight/Anims"), TEXT("A_VK_"), Names));
+		if (!FParse::Param(FCommandLine::Get(), TEXT("AOEOldMoves")))
+		{
+			const UAOEMotionSet* Moves = LoadObject<UAOEMotionSet>(nullptr, TEXT("/Game/Characters/VoidKnight/Moves/DA_Moves.DA_Moves"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+			if (!Animation->SetMoves(Moves))
+			{
+				UE_LOG(LogAOE, Warning, TEXT("No recorded steps for the knight, so he moves the older way. Run the gait stage of Tools/setup_project.py on a PC with the Game Animation Sample."));
+			}
+		}
+		else
+		{
+			// The movement before this work, kept so the two can be filmed side by side.
+			UCharacterMovementComponent* Movement = GetCharacterMovement();
+			Movement->MaxAcceleration = 3400.f;
+			Movement->bUseSeparateBrakingFriction = false;
+			Movement->BrakingFrictionFactor = 2.f;
+			Movement->BrakingDecelerationWalking = 3000.f;
+			Movement->GroundFriction = 6.f;
+			Movement->RotationRate = FRotator(0.f, 1080.f, 0.f);
+		}
 		Animation->OnFootstep = [this](int32 Foot, const FVector& Location) { OnFootstep(Foot, Location); };
 	}
 
@@ -417,6 +441,10 @@ void AAOECharacter::Tick(float DeltaTime)
 	if (DodgeLeft > 0.f)
 	{
 		DodgeLeft -= DeltaTime;
+		if (UAOEAnimInstance* Animation = DodgeLeft <= 0.f ? Cast<UAOEAnimInstance>(GetMesh()->GetAnimInstance()) : nullptr; Animation && Animation->HasWeight())
+		{
+			Animation->StopAction(0.16f);
+		}
 		// Hard at first, easing off, so he leans into it and lands out of it.
 		const float Share = FMath::Clamp(DodgeLeft / DodgeSeconds, 0.f, 1.f);
 		const FVector Push = DodgeDirection * DodgeSpeed * (0.35f + 0.65f * Share);
@@ -554,8 +582,18 @@ void AAOECharacter::OnDodge()
 	if (UAOEAnimInstance* Animation = Cast<UAOEAnimInstance>(GetMesh()->GetAnimInstance()))
 	{
 		// A driving stride, thrown forwards.
-		Animation->PlayAction(TEXT("Sprint"), 1.25f, 0.05f, 0.20f, EAOEBodyMask::Full, 0.85f, 0.05f);
-		Animation->Jolt(-DodgeDirection, 7.f);
+		if (Animation->HasWeight())
+		{
+			// Held near the widest part of the stride, so he leaps it instead of running on the spot.
+			Animation->PlayAction(TEXT("Sprint"), 0.5f, 0.06f, 0.16f, EAOEBodyMask::Full, 0.85f, 0.03f);
+			Animation->Lunge(DodgeSeconds);
+			Animation->Jolt(-DodgeDirection, 3.f);
+		}
+		else
+		{
+			Animation->PlayAction(TEXT("Sprint"), 1.25f, 0.05f, 0.20f, EAOEBodyMask::Full, 0.85f, 0.05f);
+			Animation->Jolt(-DodgeDirection, 7.f);
+		}
 	}
 	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
 	{
