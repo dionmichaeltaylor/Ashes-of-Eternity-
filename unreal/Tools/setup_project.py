@@ -434,6 +434,49 @@ Rough = rough; Shade = orm.r; Solid = orm.b; return a;"""
     EAL.save_directory(to)
 
 
+def vessel():
+    """The Vessel as he begins: his own body and hair, and each garment apart from the others, all on the knight's skeleton."""
+    src, to = os.path.join(ART, "Characters", "Vessel"), "/Game/Characters/Vessel"
+    skeleton = EAL.load_asset("/Game/Characters/VoidKnight/SK_VoidKnight").get_editor_property("skeleton")
+    made = {}
+    for part in ("Body", "Hair", "Tunic", "Rope", "Trousers", "Boots", "Wraps", "Hood"):
+        t = {k: texture(os.path.join(src, "T_Vessel_%s_%s.png" % (part, k)), to, kind) for k, kind in (("BaseColor", "color"), ("Normal", "normal"), ("ORM", "data"))}
+        cloth = part in ("Tunic", "Trousers", "Hood")
+        g = Graph(to + "/M_Vessel_" + part, two_sided=cloth or part == "Hair", usage=SKIN, blend=unreal.BlendMode.BLEND_MASKED if cloth else None)
+        uv = g.node(unreal.MaterialExpressionTextureCoordinate)
+        # A little of the sky along his edges, so he never sinks into the ground he walks on. Wet: rain darkens cloth and makes it shine.
+        text = """
+float3 a = Texture2DSample(Base, BaseSampler, Uv).rgb * Lift; float3 orm = Texture2DSample(Orm, OrmSampler, Uv).rgb; float wet = saturate(Wet) * SOAK;
+float edge = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(N)))), 3.5); float up = saturate(normalize(N).z * 0.6 + 0.5);
+a *= lerp(1.0, 0.55, wet * (0.45 + 0.55 * up));
+Emit = float3(0.42, 0.50, 0.72) * edge * up * orm.r * Rim + EYES; Rough = lerp(orm.g, orm.g * 0.42, wet * up); Shade = orm.r; Solid = orm.b; return a;"""
+        text = text.replace("SOAK", {"Body": "0.35", "Hair": "0.8", "Boots": "0.7"}.get(part, "1.0")).replace("EYES", "0")
+        c = g.code(text, 3, [("Uv", uv), ("Base", g.tex(t["BaseColor"])), ("Orm", g.tex(t["ORM"], "data")), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)),
+                             ("Lift", g.number("Lift", 1.0)), ("Rim", g.number("Rim", 0.05)), ("Wet", g.number("Wet", 0.0))], [("Emit", 3), ("Rough", 1), ("Shade", 1), ("Solid", 1)])
+        g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Emit"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Shade")
+        if cloth:
+            g.m.set_editor_property("opacity_mask_clip_value", 0.40)
+            g.out(c, P.MP_OPACITY_MASK, "Solid")
+        n = g.node(unreal.MaterialExpressionTextureSample, texture=t["Normal"], sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        g.link(uv, n, "UVs")
+        g.out(n, P.MP_NORMAL, "RGB")
+        made["M_Vessel_" + part] = g.done()
+    count = []
+    for part in ("Body", "Hair", "Tunic", "Trousers", "Boots", "Wraps", "Hood"):
+        mesh = fbx(os.path.join(src, "SK_Vessel_%s.fbx" % part), to, "SK_Vessel_" + part, skeletal=True, skeleton=skeleton)
+        assign(mesh, made)
+        try:
+            library = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem) if hasattr(unreal, "SkeletalMeshEditorSubsystem") else unreal.EditorSkeletalMeshLibrary
+            library.regenerate_lod(mesh, 3)
+            count.append("%s %s" % (part, [library.get_num_verts(mesh, i) for i in range(3)]))
+        except Exception as error:
+            count.append("%s one level only: %s" % (part, error))
+        EAL.save_loaded_asset(mesh)
+    EAL.save_loaded_asset(skeleton)
+    EAL.save_directory(to)
+    note("Vessel, corners at each distance: " + "; ".join(count))
+
+
 def effects():
     src, to = os.path.join(ART, "FX"), "/Game/FX"
     pic = {k: texture(os.path.join(src, "T_Fx_%s.png" % k), to + "/Textures", kind, whole=True) for k, kind in (("Burst", "data"), ("Lick", "data"), ("Splash", "data"), ("Marks", "data"))}
@@ -1134,7 +1177,7 @@ def gait():
         note(line)
 
 
-STAGES = [knight, rig, gait, hollow, staff, effects, sounds, greyhaven, scans, lane, standins]
+STAGES = [knight, rig, gait, hollow, vessel, staff, effects, sounds, greyhaven, scans, lane, standins]
 HUSKS_READY = False
 
 

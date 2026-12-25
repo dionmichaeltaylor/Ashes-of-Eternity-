@@ -45,8 +45,8 @@ UAOEEnemyDefinition* UAOEEnemyDefinition::CreateAshenHollow(UObject* Outer)
 	Hollow->MotionFolder = TEXT("/Game/Characters/AshenHollow/Anims");
 	Hollow->MotionPrefix = TEXT("A_Hollow_");
 	Hollow->Voices = { TEXT("moan0"), TEXT("moan1"), TEXT("moan2") };
-	Hollow->WalkStrideMetres = 0.48f;
-	Hollow->RunStrideMetres = 2.43f;
+	Hollow->WalkStrideMetres = 1.49f;
+	Hollow->RunStrideMetres = 2.75f;
 
 	Hollow->Health = 100.f;
 	Hollow->Poise = 20.f;

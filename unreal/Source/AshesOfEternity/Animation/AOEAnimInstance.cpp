@@ -289,8 +289,36 @@ bool FAOEAnimInstanceProxy::Evaluate(FPoseContext& Output)
 		}
 	}
 
-	Rig.Reach(FindBone(Bones, TEXT("upperarm_r")), FindBone(Bones, TEXT("lowerarm_r")), FindBone(Bones, TEXT("hand_r")), Request.RightHand.Location, Request.RightHand.Pole, Request.RightHand.Weight, false);
-	Rig.Reach(FindBone(Bones, TEXT("upperarm_l")), FindBone(Bones, TEXT("lowerarm_l")), FindBone(Bones, TEXT("hand_l")), Request.LeftHand.Location, Request.LeftHand.Pole, Request.LeftHand.Weight, false);
+	for (const bool bLeft : { false, true })
+	{
+		const FAOEHandTarget& Hand = bLeft ? Request.LeftHand : Request.RightHand;
+		const int32 Upper = FindBone(Bones, bLeft ? TEXT("upperarm_l") : TEXT("upperarm_r"));
+		const int32 Lower = FindBone(Bones, bLeft ? TEXT("lowerarm_l") : TEXT("lowerarm_r"));
+		const int32 End = FindBone(Bones, bLeft ? TEXT("hand_l") : TEXT("hand_r"));
+		Rig.Reach(Upper, Lower, End, Hand.Location, Hand.Pole, Hand.Weight, false);
+		if (Request.GripPalm.IsNearlyZero() || Hand.Shaft.IsNearlyZero() || Hand.Weight <= 0.01f || Upper == INDEX_NONE || Lower == INDEX_NONE || End == INDEX_NONE)
+		{
+			continue;
+		}
+		// A bare hand closes round the shaft: the palm goes to the staff, not the wrist, and the fist turns until the staff runs through it.
+		const FVector Mirror(bLeft ? 1.0 : -1.0, 1.0, 1.0);
+		const FQuat Unturned = RestOf(Bones, End).GetRotation().Inverse();
+		for (int32 Pass = 0; Pass < 2; ++Pass)
+		{
+			const FQuat Since = Rig.World[End].GetRotation() * Unturned;
+			const FVector Across = Since.RotateVector(Request.GripAcross * Mirror);
+			const FVector Shaft = FVector::DotProduct(Across, Hand.Shaft) < 0.0 ? -Hand.Shaft : Hand.Shaft;
+			FQuat Round = FQuat::FindBetweenNormals(Across, Shaft);
+			// No wrist bends further than this. Past it the staff slants a little in the fist instead.
+			const double Angle = Round.GetAngle();
+			constexpr double Most = 1.15;
+			Round = FQuat::Slerp(FQuat::Identity, Round, (Angle > Most ? Most / Angle : 1.0) * Hand.Weight);
+			const FQuat Turned = Round * Rig.World[End].GetRotation();
+			const FVector Palm = (Turned * Unturned).RotateVector(Request.GripPalm * Mirror);
+			Rig.Reach(Upper, Lower, End, Hand.Location - Palm, Hand.Pole, Hand.Weight, false);
+			Rig.SetWorldRotation(End, Turned);
+		}
+	}
 
 	for (const TPair<FName, FTransform>& Piece : Request.Floating)
 	{
@@ -893,6 +921,8 @@ void UAOEAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	}
 
 	UpdateFeet(Step);
+	Pending.GripPalm = GripPalm;
+	Pending.GripAcross = GripAcross;
 	Pending.RightHand = RightHand;
 	Pending.LeftHand = LeftHand;
 	GetProxyOnGameThread<FAOEAnimInstanceProxy>().Request = Pending;

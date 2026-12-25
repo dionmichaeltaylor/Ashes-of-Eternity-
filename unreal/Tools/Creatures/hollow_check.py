@@ -1,0 +1,21 @@
+"""The game version, with its painted maps, in poses from his recordings.   python3 hollow_check.py OUT px spp view:clip:frame ..."""
+import bpy, sys, os, math, numpy as np, mathutils, cv2
+OUT, px, spp = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]); SA = os.path.dirname(os.path.abspath(__file__))+'/../../SourceArt/Characters/AshenHollow/'; O = []
+for job in sys.argv[4:]:
+    view, clip, fr = job.split(':'); pose = {}
+    if clip != 'rest':
+        bpy.ops.wm.open_mainfile(filepath=f'/tmp/en/A_Hollow_{clip}.blend'); arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); bpy.context.scene.frame_set(int(fr)); pose = {b.name: (tuple(b.rotation_quaternion), tuple(b.location)) for b in arm.pose.bones}
+    bpy.ops.wm.open_mainfile(filepath=os.environ.get('HOLLOW', '/home/claude/hollow')+'/game.blend'); arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); ob = next(o for o in bpy.data.objects if o.type == 'MESH'); arm.data.pose_position = 'POSE'
+    for n, (q, l) in pose.items(): b = arm.pose.bones[n]; b.rotation_mode = 'QUATERNION'; b.rotation_quaternion = q; b.location = mathutils.Vector(l)*.01
+    for m in ob.data.materials:
+        part = m.name.split('.')[0].split('_')[-1]; m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N = nt.nodes.new; o = N('ShaderNodeOutputMaterial'); b = N('ShaderNodeBsdfPrincipled'); L = nt.links.new
+        def tx(k, cs): t = N('ShaderNodeTexImage'); t.image = bpy.data.images.load(SA+f'T_AshenHollow_{part}_{k}.png'); t.image.colorspace_settings.name = cs; return t
+        c, r, n = tx('BaseColor', 'sRGB'), tx('ORM', 'Non-Color'), tx('Normal', 'Non-Color'); sp = N('ShaderNodeSeparateColor'); L(r.outputs[0], sp.inputs[0]); L(c.outputs[0], b.inputs['Base Color']); L(sp.outputs[1], b.inputs['Roughness']); sn, cb, inv = N('ShaderNodeSeparateColor'), N('ShaderNodeCombineColor'), N('ShaderNodeInvert'); L(n.outputs[0], sn.inputs[0]); L(sn.outputs[0], cb.inputs[0]); L(sn.outputs[1], inv.inputs['Color']); L(inv.outputs[0], cb.inputs[1]); L(sn.outputs[2], cb.inputs[2]); nm = N('ShaderNodeNormalMap'); L(cb.outputs[0], nm.inputs['Color']); L(nm.outputs[0], b.inputs['Normal'])
+        if part == 'Cloth': g = N('ShaderNodeMath'); g.operation = 'GREATER_THAN'; g.inputs[1].default_value = .4; L(sp.outputs[2], g.inputs[0]); L(g.outputs[0], b.inputs['Alpha'])
+        if part == 'Bone': b.inputs['Emission Color'].default_value = (.36, .13, 1, 1); g = N('ShaderNodeMath'); g.operation = 'MULTIPLY'; g.inputs[1].default_value = 12; L(sp.outputs[2], g.inputs[0]); L(g.outputs[0], b.inputs['Emission Strength'])
+        L(b.outputs[0], o.inputs[0])
+    S = bpy.context.scene; bpy.ops.mesh.primitive_plane_add(size=60); f = bpy.context.object; m = bpy.data.materials.new('f'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.07, .063, .055, 1); f.data.materials.append(m)
+    def light(p, e, col, size): l = bpy.data.lights.new('a', 'AREA'); l.energy = e; l.color = col; l.size = size; q = bpy.data.objects.new('a', l); S.collection.objects.link(q); q.location = p; q.rotation_euler = (mathutils.Vector((0, 0, 1.2))-mathutils.Vector(p)).to_track_quat('-Z', 'Y').to_euler()
+    light((-4, -4, 5), 620, (1, .86, .72), 2); light((4, 3, 4), 520, (.6, .74, 1), 2); light((3, -4, 2), 130, (.7, .75, 1), 3); w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.05, .06, .08, 1)
+    V = dict(front=((-.9, -6, 1.3), 80), side=((-6, .5, 1.3), 80), back=((.9, 5.6, 1.6), 74), head=((-.6, -2.2, 2.1), 74), game=((-4.8, -4.8, 8.6), 85))[view]; cd = bpy.data.cameras.new('c'); cd.lens = V[1]; co = bpy.data.objects.new('c', cd); S.collection.objects.link(co); co.location = V[0]; aim = (0, -.4, 1.75) if view == 'head' else (0, -.1, 1.05); co.rotation_euler = (mathutils.Vector(aim)-mathutils.Vector(V[0])).to_track_quat('-Z', 'Y').to_euler(); S.camera = co; S.render.engine = 'CYCLES'; S.cycles.samples = spp; S.cycles.use_denoising = True; S.render.resolution_x = int(px*(1 if view in ('head', 'game') else .8)); S.render.resolution_y = px; S.view_settings.view_transform = 'AgX'; S.render.filepath = OUT+'_t.png'; bpy.ops.render.render(write_still=True); O.append(cv2.imread(OUT+'_t.png'))
+cv2.imwrite(OUT+'.jpg', np.hstack(O), [1, 92])

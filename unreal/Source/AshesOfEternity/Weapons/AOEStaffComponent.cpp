@@ -381,6 +381,7 @@ void UAOEStaffComponent::UpdateStaff(float DeltaTime)
 		Left.Location = Now.Middle + Now.Direction * 24.0;
 		Left.Pole = FVector(0.85, -0.20, -0.65);
 		Left.Weight = Now.BothHands;
+		Right.Shaft = Left.Shaft = Now.Direction;
 		Animation->SetHands(Right, Left);
 		Animation->SetSpine(Now.Twist - HipTurn, Now.Lean);
 		// Back over the rear foot as he gathers, forward and down over the front one as it lands.

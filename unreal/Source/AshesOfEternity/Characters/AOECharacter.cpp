@@ -22,6 +22,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Enemies/AOEEnemy.h"
+#include "Equipment/AOEWardrobeComponent.h"
 #include "EnhancedInputComponent.h"
 #include "FX/AOEFxSubsystem.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -67,6 +68,7 @@ AAOECharacter::AAOECharacter()
 	Progression = CreateDefaultSubobject<UAOEProgressionComponent>(TEXT("Progression"));
 	Staff = CreateDefaultSubobject<UAOEStaffComponent>(TEXT("Staff"));
 	VoidCore = CreateDefaultSubobject<UAOEVoidCoreComponent>(TEXT("VoidCore"));
+	Wardrobe = CreateDefaultSubobject<UAOEWardrobeComponent>(TEXT("Wardrobe"));
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> BodyMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> VisorMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -126,6 +128,10 @@ void AAOECharacter::BeginPlay()
 
 	Start = GetActorTransform();
 	VoidCore->Initialise(GetMesh());
+	if (!bArmoured && bHasRealMesh)
+	{
+		Wardrobe->Initialise(GetMesh());
+	}
 	Staff->Initialise(GetMesh(), VoidCore);
 	if (Staff->GetStaffMesh())
 	{
@@ -155,6 +161,11 @@ void AAOECharacter::BeginPlay()
 			Movement->BrakingDecelerationWalking = 3000.f;
 			Movement->GroundFriction = 6.f;
 			Movement->RotationRate = FRotator(0.f, 1080.f, 0.f);
+		}
+		if (!bArmoured)
+		{
+			// Bare hands close round the staff. A gauntlet hid that the wrist was on it. Measured from the mesh by Tools/Creatures/vessel_shape.py.
+			Animation->SetGrip(FVector(2.2, 3.0, -9.7), FVector(-0.08, 1.0, 0.01));
 		}
 		Animation->OnFootstep = [this](int32 Foot, const FVector& Location) { OnFootstep(Foot, Location); };
 	}
@@ -320,6 +331,7 @@ void AAOECharacter::WriteSaveRecord(FAOEPlayerRecord& OutRecord) const
 	OutRecord.Mana = Attributes->GetMana();
 	OutRecord.Stamina = Attributes->GetStamina();
 	OutRecord.Progression = Progression->GetRecord();
+	OutRecord.Worn = Wardrobe->GetRecord();
 }
 
 void AAOECharacter::ApplySaveRecord(const FAOEPlayerRecord& Record)
@@ -335,6 +347,11 @@ void AAOECharacter::ApplySaveRecord(const FAOEPlayerRecord& Record)
 
 	// Progress first: it sets the maximums that the saved values are clamped against.
 	Progression->SetRecord(Record.Progression);
+	if (!bArmoured)
+	{
+		// Saves from before clothes were kept know of none: he is given back his rags.
+		Wardrobe->SetRecord(Record.Worn.IsEmpty() ? UAOEWardrobeComponent::StartingRags() : Record.Worn);
+	}
 
 	// Base values, so active effects re-evaluate on top instead of being baked in.
 	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), Record.Health);
@@ -350,6 +367,13 @@ void AAOECharacter::LoadBody()
 	{
 		return; // A Blueprint has already chosen one.
 	}
+	// He begins as himself, in rags. The knight's armour is only for tests now: start with -AOEKnight.
+	if (USkeletalMesh* Himself = FParse::Param(FCommandLine::Get(), TEXT("AOEKnight")) ? nullptr : LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Vessel/SK_Vessel_Body.SK_Vessel_Body"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		GetMesh()->SetSkeletalMeshAsset(Himself);
+		return;
+	}
+	bArmoured = true;
 	if (USkeletalMesh* Body = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/VoidKnight/SK_VoidKnight.SK_VoidKnight"), nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
 		GetMesh()->SetSkeletalMeshAsset(Body);
@@ -368,7 +392,10 @@ void AAOECharacter::OnFootstep(int32 Foot, const FVector& Location)
 	{
 		static const FName Mud[] = { TEXT("mud0"), TEXT("mud1"), TEXT("mud2") };
 		Audio->PlayAt(this, Mud[FMath::RandRange(0, 2)], Location, 0.45f * Force);
-		Audio->PlayAt(this, Foot == 0 ? TEXT("armour0") : TEXT("armour1"), GetActorLocation(), 0.22f * Force, 1.f, 0.12f);
+		if (bArmoured)
+		{
+			Audio->PlayAt(this, Foot == 0 ? TEXT("armour0") : TEXT("armour1"), GetActorLocation(), 0.22f * Force, 1.f, 0.12f);
+		}
 	}
 	if (UAOEFxSubsystem* Fx = UAOEFxSubsystem::Get(this); Fx && Speed > WalkSpeed * 1.3f)
 	{

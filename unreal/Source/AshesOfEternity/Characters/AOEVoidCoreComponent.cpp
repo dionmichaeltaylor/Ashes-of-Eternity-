@@ -23,6 +23,14 @@ void UAOEVoidCoreComponent::Initialise(USkeletalMeshComponent* InMesh)
 	{
 		return;
 	}
+	// Only the test armour has the core in its chest. In his rags nothing glows and nothing floats.
+	const bool bHasCore = Mesh->GetSkeletalMeshAsset()->GetMaterials().ContainsByPredicate([](const FSkeletalMaterial& Slot) { return Slot.ImportedMaterialSlotName.ToString().Contains(TEXT("VoidCore")) || Slot.MaterialSlotName.ToString().Contains(TEXT("VoidCore")); });
+	if (!bHasCore)
+	{
+		Mesh = nullptr;
+		SetComponentTickEnabled(false);
+		return;
+	}
 	Mesh->AddTickPrerequisiteComponent(this);
 	for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
 	{

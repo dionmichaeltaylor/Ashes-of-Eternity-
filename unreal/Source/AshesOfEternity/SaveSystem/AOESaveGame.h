@@ -33,6 +33,10 @@ struct ASHESOFETERNITY_API FAOEPlayerRecord
 	/** Added in version 2. Older saves load as a level 1 character with no class. */
 	UPROPERTY(SaveGame)
 	FAOEProgressionRecord Progression;
+
+	/** What he has on, by name. Added in version 3. Empty in older saves, which load in the starting rags. */
+	UPROPERTY(SaveGame)
+	TArray<FName> Worn;
 };
 
 UCLASS()
@@ -42,7 +46,7 @@ class ASHESOFETERNITY_API UAOESaveGame : public USaveGame
 
 public:
 	/** Raise this when the meaning of saved data changes, and add an upgrade step on load. */
-	static constexpr int32 CurrentVersion = 2;
+	static constexpr int32 CurrentVersion = 3;
 
 	UPROPERTY(SaveGame)
 	int32 Version = 0;

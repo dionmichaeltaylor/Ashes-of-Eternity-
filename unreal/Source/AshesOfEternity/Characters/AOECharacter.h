@@ -14,6 +14,7 @@ class UAOEIsometricCamera;
 class UAOEProgressionComponent;
 class UAOEStaffComponent;
 class UAOEVoidCoreComponent;
+class UAOEWardrobeComponent;
 class UPointLightComponent;
 class UStaticMeshComponent;
 struct FAOEPlayerRecord;
@@ -49,6 +50,7 @@ public:
 
 	UAOEInteractionComponent* GetInteraction() const { return Interaction; }
 	UAOEProgressionComponent* GetProgression() const { return Progression; }
+	UAOEWardrobeComponent* GetWardrobe() const { return Wardrobe; }
 	UAOEIsometricCamera* GetCamera() const { return Camera; }
 
 	/** Save system hooks. The character decides what about itself is worth saving. */
@@ -73,6 +75,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
 	TObjectPtr<UAOEStaffComponent> Staff;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Equipment")
+	TObjectPtr<UAOEWardrobeComponent> Wardrobe;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
 	TObjectPtr<UAOEVoidCoreComponent> VoidCore;
@@ -179,6 +184,8 @@ private:
 	float Hurt = 0.f;
 	float DodgeLeft = 0.f;
 	float DodgeWait = 0.f;
+	/** In the old test armour, not as himself. */
+	bool bArmoured = false;
 	/** Running is heard, a few times a second. */
 	float NoiseWait = 0.f;
 	float SafeLeft = 0.f;

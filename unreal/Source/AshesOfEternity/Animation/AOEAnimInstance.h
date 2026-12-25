@@ -41,6 +41,8 @@ struct FAOEHandTarget
 	FVector Location = FVector::ZeroVector;
 	FVector Pole = FVector::ZeroVector;
 	float Weight = 0.f;
+	/** Which way the staff runs. Only needed by hands that close round it. */
+	FVector Shaft = FVector::ZeroVector;
 };
 
 /** A body with weight: one recorded moment at a time, feet that stay down, cloth that follows. */
@@ -78,6 +80,8 @@ struct FAOEPoseRequest
 	TArray<TPair<FName, FTransform>, TInlineAllocator<12>> Floating;
 	FAOEHandTarget RightHand;
 	FAOEHandTarget LeftHand;
+	FVector GripPalm = FVector::ZeroVector;
+	FVector GripAcross = FVector::ZeroVector;
 	/** How far the ground under each foot is above or below the capsule's floor. */
 	float FootOffset[2] = { 0.f, 0.f };
 	float HipDrop = 0.f;
@@ -188,6 +192,11 @@ public:
 	 */
 	void Flinch(FName Bone, const FVector& WorldDirection, float Force);
 
+	/**
+	 * Where the palm is, seen from the left wrist in the resting pose, and which way a held shaft runs through it.
+	 * The right hand mirrors it. Zero means the wrist itself is put on the staff, as a gauntlet allows.
+	 */
+	void SetGrip(const FVector& Palm, const FVector& Across) { GripPalm = Palm; GripAcross = Across.GetSafeNormal(); }
 	/** Set each frame by whoever owns the hands. */
 	void SetHands(const FAOEHandTarget& Right, const FAOEHandTarget& Left) { RightHand = Right; LeftHand = Left; }
 	/** Twist to the left and lean forward, in radians, spread along the spine. */
@@ -306,6 +315,8 @@ private:
 	FVector LastVelocity = FVector::ZeroVector;
 	FVector2f Sway = FVector2f::ZeroVector;
 	FVector2f SwayVelocity = FVector2f::ZeroVector;
+	FVector GripPalm = FVector::ZeroVector;
+	FVector GripAcross = FVector::ZeroVector;
 	FVector2f LookWanted = FVector2f::ZeroVector;
 	FVector2f Look = FVector2f::ZeroVector;
 	float FootOffset[2] = { 0.f, 0.f };
