@@ -102,7 +102,7 @@ public:
 	FOnWeather OnWeather;
 
 private:
-	static const FAOEWeatherState& Aim(EAOEWeather Kind);
+	static const FAOEWeatherState& Aim(EAOEWeather Which);
 	void Wander();
 	void BuildSheets();
 	void MoveSheets();

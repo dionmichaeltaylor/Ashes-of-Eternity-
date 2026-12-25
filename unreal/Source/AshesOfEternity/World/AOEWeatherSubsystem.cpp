@@ -71,7 +71,7 @@ namespace
 		}));
 }
 
-const FAOEWeatherState& UAOEWeatherSubsystem::Aim(EAOEWeather Kind)
+const FAOEWeatherState& UAOEWeatherSubsystem::Aim(EAOEWeather Which)
 {
 	static const TArray<FAOEWeatherState> Table = []()
 	{
@@ -87,7 +87,7 @@ const FAOEWeatherState& UAOEWeatherSubsystem::Aim(EAOEWeather Kind)
 		};
 		return TArray<FAOEWeatherState>{ Make(0.f, 0.f, 1.f, 1.f, 0.35f), Make(0.38f, 0.22f, 1.25f, 1.2f, 0.4f), Make(1.f, 0.45f, 1.6f, 2.0f, 0.55f), Make(0.f, 0.12f, 0.9f, 2.7f, 1.f), Make(0.f, 0.16f, 2.7f, 0.45f, 0.15f), Make(0.f, 0.06f, 1.35f, 0.85f, 0.3f) };
 	}();
-	return Table[FMath::Clamp(static_cast<int32>(Kind), 0, Table.Num() - 1)];
+	return Table[FMath::Clamp(static_cast<int32>(Which), 0, Table.Num() - 1)];
 }
 
 UAOEWeatherSubsystem* UAOEWeatherSubsystem::Get(const UObject* WorldContext)
