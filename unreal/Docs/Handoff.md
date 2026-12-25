@@ -48,5 +48,5 @@ WASD move, mouse look, Shift sprint, Space jump, left mouse attack (hold), right
 ## Owner's PC
 i7-4770, 16 GB DDR3, GTX 1660 class with 6 GB. Unreal 5.9.0. Visual Studio with MSVC 14.44 (VS 2022) or 14.50 (VS 2026); 5.9 refuses 14.51.
 
-## Open question
-The second magic school: the newest brief says Water, an earlier locked list says Blood and rules Water out. Only Fire is needed now.
+## Decided by the owner, 24 December 2026
+The second magic school is **Blood**. There is no Water school: ignore older briefs that say otherwise. The five schools are Fire, Blood, Earth, Lightning and Celestial. Only Fire exists in the game so far.

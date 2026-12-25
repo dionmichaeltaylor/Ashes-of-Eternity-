@@ -16,7 +16,7 @@ Claude builds and runs the project on the owner's PC. ChatGPT writes and reviews
 
 `vfx/fire-blood-foundation` was read on 24 December and is **not merged**. It was written against `857a7f5`, before the effects were rebuilt, and changes the same lines of the projectile and the staff. Plan: keep its idea of one entry point for spell effects (`FAOESpellVFX`) and its brief for blood spells (cast, tether, drain, vortex), and draw them with the new flame, liquid and mark materials. Its blood uses `Ember`, which is an additive glow, and red light flashes. The owner's brief asks for neither, and nor does its own Niagara document.
 
-Two different things are both called blood. **Wounds** are what happens when anything is hit: `Combat/Gore/`, see `BloodAndHits.md`. **Blood magic** is a spell school that does not exist in the game yet.
+Two different things are both called blood. **Wounds** are what happens when anything is hit: `Combat/Gore/`, see `BloodAndHits.md`. **Blood magic** is the second spell school, confirmed by the owner on 24 December. It is not built yet.
 
 `design/three-class-progression` was read and is design only. Nothing in it is built.
 
@@ -32,7 +32,7 @@ Read on 24 December, 21:30. None is merged: that is the owner's choice.
 | 5, story, opening, menus | Design only, waiting for the owner. It puts story spoilers in a public repository |
 | 4, class and creature briefs | Design only. Agrees with the creature brief. Merges cleanly |
 | 3, fire and blood effects | Please do not merge. Conflicts with `AOEFireProjectile.cpp` and `AOEStaffComponent.cpp`, which were rebuilt since. Its blood-spell brief will be used later |
-| 2, three classes | Design only. Merges cleanly. Water or Blood as the second school is still open |
+| 2, three classes | Design only. Merges cleanly. **The second school is Blood, decided by the owner on 24 December.** Designs that hold it back as a proposal can stop doing so |
 
 ## Status
 
