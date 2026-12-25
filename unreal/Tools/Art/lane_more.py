@@ -62,7 +62,7 @@ def bucket(c, s=1., P=P):
     an = np.linspace(0, PI, 9); tube(P, 'Iron', [c+[math.cos(a)*.14*s, 0, .29*s+math.sin(a)*.15*s] for a in an], [.007*s]*9, 4); rock(P, c+[0, 0, .22*s], (.25*s, .25*s, .02), 0, sub=1, mat='Water', rough=0)
 HUNG = Pile('Bucket'); bucket((0, 0, -.44), P=HUNG); bucket((wx-.95, wy-.92, g(wx-.95, wy-.92)), 1.05); SOL.append((wx, wy, z+.5, 1.9, 1.9, 1.1, 0))
 # ================= the seller's stall, its back to the stone wall
-sx, sy = 19.3, 3.35; z = g(sx, sy-.3); SPOTS['merchant'] = (sx+.1, sy+.10, z); SPOTS['counter'] = (sx, sy-1.45, g(sx, sy-1.45)); f, b = sy-.72, sy+.72; tl, tr = sx-1.45, sx+1.45
+sx, sy = 19.3, 3.35; z = g(sx, sy-.3); SPOTS['merchant'] = (sx+.1, sy+.16, g(sx+.1, sy+.16)); SPOTS['counter'] = (sx, sy-1.45, g(sx, sy-1.45)); f, b = sy-.72, sy+.72; tl, tr = sx-1.45, sx+1.45
 for px, py, hh in ((tl, f, 2.02), (tr, f, 2.10), (tl+.04, b, 2.72), (tr-.05, b, 2.62)): line((px, py, g(px, py)-.2), (px+R.normal()*.03, py, z+hh), .105, seg=4)
 line((tl-.18, f, z+1.98), (tr+.18, f, z+2.06), .085, seg=5); line((tl-.12, b, z+2.68), (tr+.12, b, z+2.58), .085, seg=4); [line((q, f-.10, z+2.02), (q, b+.1, z+2.66), .055, seg=3) for q in (tl+.02, sx, tr-.03)]
 cloth([(tl-.24, f-.22, z+2.09), (sx+.12, f-.20, z+2.12), (sx+.10, b+.14, z+2.76), (tl-.20, b+.14, z+2.79)], seed=1); cloth([(sx-.05, f-.25, z+2.13), (tr+.26, f-.22, z+2.15), (tr+.22, b+.14, z+2.69), (sx-.05, b+.14, z+2.77)], seed=2, shade=.82); EAVES.append((sx, f-.24, z+1.98, 1.6, 0.))
@@ -116,7 +116,7 @@ line(bl+[-.42, 0, .24], bl+[-.95, -.05, .42], .045); SPOTS['bellows'] = tuple(bl
 # anvil on its block, in the open where he can be seen at work
 ax, ay = fx-.55, fy-1.10; az = g(ax, ay); tube(P, 'Bark', [(ax, ay, az-.1), (ax+.01, ay, az+.24), (ax, ay, az+.50)], [.31, .27, .28], 14); [tube(P, 'Iron', [(ax+math.cos(a)*.292, ay+math.sin(a)*.292, az+hh) for a in np.linspace(0, 2*PI, 17)], [.014]*17, 4) for hh in (.13, .40)]
 for c, s_ in (((0, 0, .54), (.34, .24, .08)), ((0, 0, .635), (.19, .13, .12)), ((-.02, 0, .745), (.46, .155, .115))): box(P, 'Iron', (ax+c[0], ay+c[1], az+c[2]), s_, rot(.12), 1, 0, .22)
-tube(P, 'Iron', [(ax+.20, ay+.025, az+.755), (ax+.33, ay+.04, az+.765), (ax+.47, ay+.055, az+.785)], [.072, .050, .010], 9); box(P, 'Coal', (ax-.06, ay+.01, az+.815), (.30, .030, .018), rot(.5)); SOL.append((ax, ay, az+.4, .6, .6, .9, 0)); SPOTS['strike'] = (ax-.02, ay, az+.81)
+tube(P, 'Iron', [(ax+.20, ay+.025, az+.755), (ax+.33, ay+.04, az+.765), (ax+.47, ay+.055, az+.785)], [.072, .050, .010], 9); SOL.append((ax, ay, az+.4, .6, .6, .9, 0)); SPOTS['strike'] = (ax, ay, az+.86); SPOTS['work'] = (ax, ay+.525, az)
 box(P, 'Timber', (ax-1.02, ay+.10, g(ax-1.02, ay+.10)+.24), (.95, .44, .44), rot(.08), 3, .006, rnd=.2, moss=.2); rock(P, (ax-1.02, ay+.10, g(ax-1.02, ay+.10)+.455), (.84, .34, .03), .75, rot(.08), 2, mat='Water', rough=0); SOL.append((ax-1.02, ay+.10, az+.25, 1., .5, .6, 4)) # quenching trough
 rz = z+1.35; line((lx+.10, bk-.03, rz), (fx-.55, bk-.03, rz+.02), .07) # tools on the back wall
 for i in range(7): q = lx+.28+i*.20; L__ = R.uniform(.42, .62); cord([(q, bk-.10, rz+.03), (q+.01, bk-.11, rz-L__*.5), (q+R.normal()*.02, bk-.10, rz-L__)], .011, 'Iron'); box(P, 'Iron', (q, bk-.11, rz-L__), (R.uniform(.04, .13), .04, R.uniform(.05, .09)), rot(0, R.normal()*.2), 1, 0, .2)
@@ -128,6 +128,9 @@ for s in (-1, 1): line((nx+s*.62, ny, z-.25), (nx+s*.60, ny+.01, z+1.95), .11, s
 for s in (-1, 1): [box(P, 'Shake', (nx-.02+R.normal()*.01+i*.195-.62, ny+s*.10-.02, z+2.02-.03), (.19, .30, .022), rot(0)@rot(0, 0, -s*.45), 1, 0, .1, rnd=R.random(), moss=.4*(R.random() < .4), along=1) for i in range(8)]
 for k in range(4): c = np.array([nx+(-.42, -.10, .22, .47)[k], ny-.055, z+(1.30, 1.45, 1.22, 1.52)[k]]); w_, h_ = (.10, .12, .09, .07)[k], (.13, .10, .12, .09)[k]; q = rot(0, (.06, -.09, .14, -.2)[k]); V = np.array([c+q@np.array([a*w_, -.004-.010*(a*b), b*h_]) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); P.add('Canvas', V, [(0, 1, 2, 3), (3, 2, 1, 0)], [(0, 0), (.2, 0), (.2, .2), (0, .2)]*2, 0, .95, 1.5); box(P, 'Iron', c+[0, -.01, h_*.8], (.014, .02, .014))
 SOL.append((nx, ny, z+1., 1.4, .2, 2., 0))
+# where someone may stroll, clear of everything
+for i, (x_, d_) in enumerate(((1.4, .95), (5.0, .55), (9.0, .80), (12.6, .55), (16.05, 1.05), (19.2, 1.05), (22.0, 1.15))): SPOTS['stroll%d' % i] = (x_, float(curve(x_))+d_, g(x_, float(curve(x_))+d_))
+SPOTS['shelter'] = (bx+.35, by-.28, g(bx+.35, by-.28))
 # ================= the way in and the way on; wood stacked; a hurdle
 c = lamp_post(28.3, curve(28.3)+2.35, 2.75, .75, -PI/2+.15, 1.25); [line((-6.6, curve(-6.6)+s*2.35, g(-6.6, curve(-6.6)+s*2.35)-.3), (-6.6+R.normal()*.05, curve(-6.6)+s*2.30, g(-6.6, curve(-6.6)+s*2.35)+(1.9 if s < 0 else 2.5)), .20, seg=6, moss=.4) for s in (-1, 1)]; [SOL.append((-6.6, curve(-6.6)+s*2.35, g(-6.6, 0)+1., .3, .3, 2.2, 0)) for s in (-1, 1)]
 for row in range(5): # firewood under the smithy's end wall

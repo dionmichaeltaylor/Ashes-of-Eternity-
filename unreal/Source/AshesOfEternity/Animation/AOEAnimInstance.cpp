@@ -1024,6 +1024,12 @@ void UAOEAnimInstance::UpdateFeet(float DeltaSeconds)
 	Pending.HipDrop = HipDrop;
 }
 
+float UAOEAnimInstance::GetIdleTime() const
+{
+	const UAnimSequence* Idle = Motions ? Motions->Find(IdleName) : nullptr;
+	return Idle ? FMath::Fmod(Life, FMath::Max(Idle->GetPlayLength(), 0.1f)) : 0.f;
+}
+
 void UAOEAnimInstance::UpdateRags(float DeltaSeconds)
 {
 	static const FName Hem(TEXT("robe_b"));

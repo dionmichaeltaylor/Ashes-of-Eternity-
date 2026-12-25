@@ -219,6 +219,9 @@ public:
 	void Lunge(float Seconds) { LungeLength = LungeLeft = Seconds; }
 	bool IsLunging() const { return LungeLeft > 0.f; }
 
+	/** How far into the resting movement he is, in seconds. Work at an anvil is a resting movement too: its blows land at known times. */
+	float GetIdleTime() const;
+
 	/** Names of the movements used for getting about. An enemy may shamble where the knight walks. */
 	FName IdleName = TEXT("Idle");
 	FName WalkName = TEXT("Walk");

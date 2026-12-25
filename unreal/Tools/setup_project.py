@@ -455,15 +455,15 @@ float wet_ = saturate(Wet) * SOAKS * saturate(normalize(N).z * 0.6 + 0.55); a *=
     EAL.save_directory(to)
 
 
-def vessel():
-    """The Vessel as he begins: his own body and hair, and each garment apart from the others, all on the knight's skeleton."""
-    src, to = os.path.join(ART, "Characters", "Vessel"), "/Game/Characters/Vessel"
+def dress(who, parts):
+    """One man's body and hair, and each garment apart from the others, all on the knight's skeleton. Tools/Creatures/people.py says who there is."""
+    src, to = os.path.join(ART, "Characters", who), "/Game/Characters/" + who
     skeleton = EAL.load_asset("/Game/Characters/VoidKnight/SK_VoidKnight").get_editor_property("skeleton")
     made = {}
-    for part in ("Body", "Hair", "Tunic", "Rope", "Trousers", "Boots", "Wraps", "Hood"):
-        t = {k: texture(os.path.join(src, "T_Vessel_%s_%s.png" % (part, k)), to, kind) for k, kind in (("BaseColor", "color"), ("Normal", "normal"), ("ORM", "data"))}
+    for part in [p for p in parts if p != "Tools"] + ["Rope"]:
+        t = {k: texture(os.path.join(src, "T_%s_%s_%s.png" % (who, part, k)), to, kind) for k, kind in (("BaseColor", "color"), ("Normal", "normal"), ("ORM", "data"))}
         cloth = part in ("Tunic", "Trousers", "Hood")
-        g = Graph(to + "/M_Vessel_" + part, two_sided=cloth or part == "Hair", usage=SKIN, blend=unreal.BlendMode.BLEND_MASKED if cloth else None)
+        g = Graph(to + "/M_%s_%s" % (who, part), two_sided=cloth or part == "Hair", usage=SKIN, blend=unreal.BlendMode.BLEND_MASKED if cloth else None)
         uv = g.node(unreal.MaterialExpressionTextureCoordinate)
         # A little of the sky along his edges, so he never sinks into the ground he walks on. Wet: rain darkens cloth and makes it shine.
         text = """
@@ -471,7 +471,7 @@ float3 a = Texture2DSample(Base, BaseSampler, Uv).rgb * Lift; float3 orm = Textu
 float edge = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(N)))), 3.5); float up = saturate(normalize(N).z * 0.6 + 0.5);
 a *= lerp(1.0, 0.55, wet * (0.45 + 0.55 * up));
 Emit = float3(0.42, 0.50, 0.72) * edge * up * orm.r * Rim + EYES; Rough = lerp(orm.g, orm.g * 0.42, wet * up); Shade = orm.r; Solid = orm.b; return a;"""
-        text = text.replace("SOAK", {"Body": "0.35", "Hair": "0.8", "Boots": "0.7"}.get(part, "1.0")).replace("EYES", "0")
+        text = text.replace("SOAK", {"Body": "0.35", "Hair": "0.8", "Boots": "0.7", "Apron": "0.6"}.get(part, "1.0")).replace("EYES", "0")
         c = g.code(text, 3, [("Uv", uv), ("Base", g.tex(t["BaseColor"])), ("Orm", g.tex(t["ORM"], "data")), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)),
                              ("Lift", g.number("Lift", 1.0)), ("Rim", g.number("Rim", 0.05)), ("Wet", told(g, "Wet"))], [("Emit", 3), ("Rough", 1), ("Shade", 1), ("Solid", 1)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Emit"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Shade")
@@ -481,10 +481,17 @@ Emit = float3(0.42, 0.50, 0.72) * edge * up * orm.r * Rim + EYES; Rough = lerp(o
         n = g.node(unreal.MaterialExpressionTextureSample, texture=t["Normal"], sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
         g.link(uv, n, "UVs")
         g.out(n, P.MP_NORMAL, "RGB")
-        made["M_Vessel_" + part] = g.done()
+        made["M_%s_%s" % (who, part)] = g.done()
+    if "Tools" in parts:
+        for name, rgb, rough, metal in (("Wood", (.10, .06, .035), .75, 0.0), ("Steel", (.10, .10, .105), .42, 1.0), ("Hot", (.03, .015, .01), .9, 0.0)):
+            g = Graph(to + "/M_%s_%s" % (who, name), usage=SKIN)
+            g.out(g.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*rgb, 1)), P.MP_BASE_COLOR); g.out(g.node(unreal.MaterialExpressionConstant, r=rough), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=metal), P.MP_METALLIC)
+            if name == "Hot":  # bright at the end that lay in the coals; it never cools, for he has just drawn it out
+                g.out(g.code("return float3(1.0, 0.20, 0.03) * (7.0 + 1.5 * sin(T * 3.1));", 3, [("T", g.node(unreal.MaterialExpressionTime))]), P.MP_EMISSIVE_COLOR)
+            made["M_%s_%s" % (who, name)] = g.done()
     count = []
-    for part in ("Body", "Hair", "Tunic", "Trousers", "Boots", "Wraps", "Hood"):
-        mesh = fbx(os.path.join(src, "SK_Vessel_%s.fbx" % part), to, "SK_Vessel_" + part, skeletal=True, skeleton=skeleton)
+    for part in parts:
+        mesh = fbx(os.path.join(src, "SK_%s_%s.fbx" % (who, part)), to, "SK_%s_%s" % (who, part), skeletal=True, skeleton=skeleton)
         assign(mesh, made)
         try:
             library = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem) if hasattr(unreal, "SkeletalMeshEditorSubsystem") else unreal.EditorSkeletalMeshLibrary
@@ -495,7 +502,19 @@ Emit = float3(0.42, 0.50, 0.72) * edge * up * orm.r * Rim + EYES; Rough = lerp(o
         EAL.save_loaded_asset(mesh)
     EAL.save_loaded_asset(skeleton)
     EAL.save_directory(to)
-    note("Vessel, corners at each distance: " + "; ".join(count))
+    note(who + ", corners at each distance: " + "; ".join(count))
+
+
+def vessel():
+    """The Vessel as he begins, in rags."""
+    dress("Vessel", ["Body", "Hair", "Tunic", "Trousers", "Boots", "Wraps", "Hood"])
+
+
+def residents():
+    """The people of the lane: a smith, a merchant, and their work. The villager borrows the merchant's face and the Vessel's cloth."""
+    dress("Smith", ["Body", "Hair", "Tunic", "Trousers", "Boots", "Apron", "Tools"])
+    dress("Merchant", ["Body", "Hair", "Tunic", "Trousers", "Boots", "Hood"])
+    moves(EAL.load_asset("/Game/Characters/VoidKnight/SK_VoidKnight"), os.path.join(ART, "Characters", "Residents", "Anims"), "/Game/Characters/Residents/Anims")
 
 
 def effects():
@@ -1209,6 +1228,12 @@ def lane_map(layout, meshes, sky):
                 one.set_editor_property("coals", V(fire[0] - at[0], fire[1] - 30 - at[1], 85 + spots["smith"][2] - at[2]))
     elif spots:
         note("nothing to use on the lane: %s, %s" % (fixture, [n for n in dir(unreal) if "ixture" in n]))
+    someone, trade = unreal.load_class(None, "/Script/AshesOfEternity.AOEResident"), getattr(unreal, "AOEResidentRole", None)
+    if someone and trade and "work" in spots:
+        for name, at, what, yaw in (("Smith", spots["work"], trade.SMITH, -90), ("Merchant", spots["merchant"], trade.MERCHANT, -90), ("Villager", spots["stroll2"], trade.VILLAGER, 0)):
+            put(someone, (at[0], at[1], at[2] + 91), (0, yaw), name, "Residents").set_editor_property("work", what)
+    elif spots:
+        note("nobody lives here: %s, %s" % (someone, [n for n in dir(unreal) if "Resident" in n]))
     for name, at in spots.items():
         put(unreal.TargetPoint, at, label="Spot " + name, folder="Spots").set_editor_property("tags", ["Spot_" + name])
     put(unreal.TargetPoint, layout["arena"], label="Arena", folder="Film").set_editor_property("tags", ["Arena"])
@@ -1300,7 +1325,7 @@ def gait():
         note(line)
 
 
-STAGES = [knight, rig, gait, hollow, vessel, staff, effects, sounds, greyhaven, scans, weather, lane, standins]
+STAGES = [knight, rig, gait, hollow, vessel, residents, staff, effects, sounds, greyhaven, scans, weather, lane, standins]
 HUSKS_READY = False
 
 

@@ -1,0 +1,306 @@
+#include "Residents/AOEResident.h"
+
+#include "Animation/AnimSequence.h"
+#include "Animation/AOEAnimInstance.h"
+#include "Animation/AOEMotionSet.h"
+#include "Audio/AOEAudioSubsystem.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Core/AshesOfEternity.h"
+#include "Enemies/AOEEnemy.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/TargetPoint.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "FX/AOEFxSubsystem.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "World/AOEWeatherSubsystem.h"
+
+namespace
+{
+	/** When the hammer meets the iron, in seconds into A_Res_Hammer, and how hard. From Tools/Art/work_moves.py. */
+	struct FBlow { float At; float Force; };
+	constexpr FBlow HammerBlows[] = { { 24.f / 30.f, 1.f }, { 58.f / 30.f, 0.9f }, { 72.f / 30.f, 0.4f } };
+	constexpr float StrollSpeed = 95.f;
+}
+
+AAOEResident::AAOEResident()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	GetCapsuleComponent()->InitCapsuleSize(30.f, 90.f);
+	GetMesh()->SetRelativeLocationAndRotation(FVector(0.0, 0.0, -90.0), FRotator(0.0, -90.0, 0.0));
+	GetMesh()->SetAnimInstanceClass(UAOEAnimInstance::StaticClass());
+	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GetMesh()->SetReceivesDecals(false);
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	Movement->bRunPhysicsWithNoController = true;
+	Movement->bOrientRotationToMovement = false;
+	Movement->MaxAcceleration = 420.f;
+	Movement->BrakingDecelerationWalking = 420.f;
+	bUseControllerRotationYaw = false;
+}
+
+UAOEAnimInstance* AAOEResident::GetAnimation() const
+{
+	return Cast<UAOEAnimInstance>(GetMesh()->GetAnimInstance());
+}
+
+void AAOEResident::Wear(const TCHAR* Who, const TCHAR* Part)
+{
+	const FString Asset = FString::Printf(TEXT("SK_%s_%s"), Who, Part);
+	USkeletalMesh* Model = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/Characters/%s/%s.%s"), Who, *Asset, *Asset), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Model)
+	{
+		UE_LOG(LogAOE, Warning, TEXT("Resident without %s. Run the residents stage of Tools/setup_project.py."), *Asset);
+		return;
+	}
+	USkeletalMeshComponent* Piece = NewObject<USkeletalMeshComponent>(this);
+	Piece->SetupAttachment(GetMesh());
+	Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Piece->bUseAttachParentBound = true;
+	Piece->SetReceivesDecals(false);
+	Piece->SetSkeletalMeshAsset(Model);
+	Piece->RegisterComponent();
+	Piece->SetLeaderPoseComponent(GetMesh());
+	Pieces.Add(Piece);
+}
+
+void AAOEResident::Dress()
+{
+	const TCHAR* Own = Work == EAOEResidentRole::Smith ? TEXT("Smith") : TEXT("Merchant");
+	const FString Body = FString::Printf(TEXT("/Game/Characters/%s/SK_%s_Body.SK_%s_Body"), Own, Own, Own);
+	if (USkeletalMesh* Model = LoadObject<USkeletalMesh>(nullptr, *Body, nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		GetMesh()->SetSkeletalMeshAsset(Model);
+	}
+	else
+	{
+		UE_LOG(LogAOE, Warning, TEXT("Resident without a body: %s"), *Body);
+		SetActorHiddenInGame(true);
+		return;
+	}
+	Wear(Own, TEXT("Hair"));
+	if (Work == EAOEResidentRole::Villager)
+	{
+		// The merchant's build in the Vessel's kind of cloth.
+		for (const TCHAR* Part : { TEXT("Tunic"), TEXT("Trousers"), TEXT("Boots"), TEXT("Hood") })
+		{
+			Wear(TEXT("Vessel"), Part);
+		}
+		return;
+	}
+	for (const TCHAR* Part : { TEXT("Tunic"), TEXT("Trousers"), TEXT("Boots") })
+	{
+		Wear(Own, Part);
+	}
+	if (Work == EAOEResidentRole::Smith)
+	{
+		Wear(Own, TEXT("Apron"));
+		Wear(Own, TEXT("Tools"));
+	}
+	else
+	{
+		Wear(Own, TEXT("Hood"));
+	}
+}
+
+void AAOEResident::BeginPlay()
+{
+	Dress();
+	Super::BeginPlay();
+	if (UAOEAnimInstance* Animation = GetAnimation())
+	{
+		UAOEMotionSet* Motions = UAOEMotionSet::LoadFolder(this, TEXT("/Game/Characters/VoidKnight/Anims"), TEXT("A_VK_"), TArray<FName>{ TEXT("Idle"), TEXT("Walk") });
+		const FName Trade = Work == EAOEResidentRole::Smith ? TEXT("Hammer") : (Work == EAOEResidentRole::Merchant ? TEXT("Tend") : TEXT("Warm"));
+		const UAOEMotionSet* Trades = UAOEMotionSet::LoadFolder(this, TEXT("/Game/Characters/Residents/Anims"), TEXT("A_Res_"), TArray<FName>{ Trade });
+		Motions->Motions.Append(Trades->Motions);
+		Animation->SetMotions(Motions);
+		if (Motions->Find(Trade))
+		{
+			Animation->IdleName = Trade;
+		}
+	}
+	if (Work != EAOEResidentRole::Villager)
+	{
+		// They keep to their places, whatever pushes them.
+		GetCharacterMovement()->DisableMovement();
+		return;
+	}
+	// Never in anyone's way: he can be walked through, and walks through nobody's fight.
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	TMap<int32, FVector> Found;
+	for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It)
+	{
+		for (const FName& Tag : It->Tags)
+		{
+			const FString Text = Tag.ToString();
+			if (Text.StartsWith(TEXT("Spot_stroll")))
+			{
+				Found.Add(FCString::Atoi(*Text.RightChop(11)), It->GetActorLocation());
+			}
+			else if (Text == TEXT("Spot_shelter"))
+			{
+				Shelter = It->GetActorLocation();
+				bHasShelter = true;
+			}
+		}
+	}
+	Found.KeySort(TLess<int32>());
+	Found.GenerateValueArray(Way);
+}
+
+void AAOEResident::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	Regard(DeltaTime);
+	if (Work == EAOEResidentRole::Smith)
+	{
+		Strike();
+	}
+	else if (Work == EAOEResidentRole::Villager)
+	{
+		Stroll(DeltaTime);
+	}
+}
+
+void AAOEResident::Regard(float DeltaTime)
+{
+	const APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0);
+	UAOEAnimInstance* Animation = GetAnimation();
+	if (!Player || !Animation)
+	{
+		return;
+	}
+	// A glance, not a stare, and nobody turns at the same moment: each has his own distance and his own pace.
+	const float Notices = Work == EAOEResidentRole::Smith ? 260.f : (Work == EAOEResidentRole::Merchant ? 420.f : 330.f);
+	const FVector To = GetActorTransform().InverseTransformVectorNoScale(Player->GetActorLocation() - GetActorLocation());
+	const float Left = -static_cast<float>(FMath::Atan2(To.Y, To.X));
+	const bool bSees = To.Size2D() < Notices && FMath::Abs(Left) < 1.5f;
+	const float Share = Work == EAOEResidentRole::Smith ? 0.45f : 0.8f;
+	Look = FMath::FInterpTo(Look, bSees ? FMath::Clamp(Left, -1.f, 1.f) * Share : 0.f, DeltaTime, Work == EAOEResidentRole::Merchant ? 1.6f : 1.1f);
+	Animation->SetLook(Look, bSees ? -0.10f : 0.f);
+}
+
+void AAOEResident::Strike()
+{
+	const UAOEAnimInstance* Animation = GetAnimation();
+	if (!Animation || Animation->IdleName != TEXT("Hammer"))
+	{
+		return;
+	}
+	const float Now = Animation->GetIdleTime();
+	for (const FBlow& Blow : HammerBlows)
+	{
+		if (LastWork < Blow.At && Now >= Blow.At)
+		{
+			const FVector Iron = GetActorLocation() + GetActorForwardVector() * 52.5 + FVector(0.0, 0.0, 85.5 - 90.0);
+			if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
+			{
+				static const FName Rings[] = { TEXT("hammer0"), TEXT("hammer1"), TEXT("hammer2") };
+				Audio->PlayAt(this, Rings[FMath::RandRange(0, 2)], Iron, 0.75f * Blow.Force, 1.f, 0.03f);
+			}
+			if (UAOEFxSubsystem* Fx = UAOEFxSubsystem::Get(this))
+			{
+				FAOEFxBurst Scale;
+				Scale.Kind = EAOEFxKind::Ember;
+				Scale.Count = FMath::RoundToInt32(15.f * Blow.Force);
+				Scale.Direction = FVector(0.0, 0.0, 0.55);
+				Scale.ConeDegrees = 80.f;
+				Scale.Speed = 260.f * Blow.Force;
+				Scale.Drag = 2.2f;
+				Scale.Rise = -420.f;
+				Scale.Radius = 3.f;
+				Scale.SizeStart = 1.9f;
+				Scale.SizeEnd = 0.4f;
+				Scale.Life = 0.5f;
+				Fx->Burst(Iron, Scale);
+			}
+		}
+	}
+	LastWork = Now;
+}
+
+bool AAOEResident::IsThereTrouble() const
+{
+	for (TActorIterator<AAOEEnemy> It(GetWorld()); It; ++It)
+	{
+		if (It->IsFighting() && FVector::DistSquared2D(It->GetActorLocation(), GetActorLocation()) < FMath::Square(1600.0))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void AAOEResident::Stroll(float DeltaTime)
+{
+	TroubleTick -= DeltaTime;
+	if (TroubleTick <= 0.f)
+	{
+		TroubleTick = 0.5f;
+		bTrouble = IsThereTrouble();
+	}
+	const UAOEWeatherSubsystem* Weather = UAOEWeatherSubsystem::Get(this);
+	const float Rain = Weather ? Weather->GetState().Rain : 0.f;
+	const bool bWantsRoof = bHasShelter && (bTrouble || Rain > (bSheltering ? 0.05f : 0.25f));
+	if (bWantsRoof != bSheltering)
+	{
+		bSheltering = bWantsRoof;
+		Pause = bTrouble ? 0.f : FMath::FRandRange(0.4f, 1.6f);
+	}
+	if (Way.IsEmpty())
+	{
+		return;
+	}
+	// The roof stands beside the last stretch of his walk, so he goes there along it and turns in at the end.
+	const int32 Last = Way.Num() - 1;
+	const bool bIn = bSheltering && Next > Last;
+	const FVector Goal = bIn ? Shelter : Way[FMath::Clamp(Next, 0, Last)];
+	const FVector To = Goal - GetActorLocation();
+	const bool bArrived = To.SizeSquared2D() < FMath::Square(bIn ? 14.0 : 34.0);
+	Pause -= DeltaTime;
+	if (bArrived)
+	{
+		if (bIn)
+		{
+			// Under the roof, facing the lane.
+			SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), FRotator(0.0, -90.0, 0.0), DeltaTime, 140.f));
+			return;
+		}
+		if (bSheltering)
+		{
+			++Next;
+			return;
+		}
+		if (Next >= Last)
+		{
+			Step = -1;
+		}
+		else if (Next <= 0)
+		{
+			Step = 1;
+		}
+		Next = FMath::Clamp(Next + Step, 0, Last);
+		// He has time: at the well, at the stall, at the board.
+		Pause = FMath::FRand() < 0.55f ? FMath::FRandRange(3.f, 8.f) : 0.f;
+		return;
+	}
+	if (!bSheltering && Next > Last)
+	{
+		Next = Last;
+		return;
+	}
+	if (Pause > 0.f)
+	{
+		return;
+	}
+	const FRotator Wanted(0.0, To.Rotation().Yaw, 0.0);
+	SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), Wanted, DeltaTime, 170.f));
+	const double Facing = FVector::DotProduct(To.GetSafeNormal2D(), GetActorForwardVector());
+	if (Facing > 0.5)
+	{
+		GetCharacterMovement()->MaxWalkSpeed = StrollSpeed * (bSheltering ? 1.45f : 1.f);
+		AddMovementInput(GetActorForwardVector(), static_cast<float>(Facing), true);
+	}
+}
