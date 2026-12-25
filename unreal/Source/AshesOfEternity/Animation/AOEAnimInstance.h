@@ -204,6 +204,7 @@ public:
 	FString DescribeMove() const;
 	/** One long stride, thrown forwards. */
 	void Lunge(float Seconds) { LungeLength = LungeLeft = Seconds; }
+	bool IsLunging() const { return LungeLeft > 0.f; }
 
 	/** Names of the movements used for getting about. An enemy may shamble where the knight walks. */
 	FName IdleName = TEXT("Idle");
@@ -274,6 +275,7 @@ private:
 	float WayTurn = 0.f;
 	float LungeLeft = 0.f;
 	float LungeLength = 0.3f;
+	float Landing = 0.f;
 
 	enum EPart { Head, LeftArm, RightArm, Legs, Parts };
 	/** Loose joints: each part swings on its own spring, forwards and sideways. */

@@ -79,6 +79,7 @@ namespace
 			{ TEXT("Casting while moving"), { 0, 0 }, 0.f, { { 0.3f }, { 1.3f, Back, FCourseMove::Attack }, { 0.6f, Right, FCourseMove::Attack }, { 1.2f, Left, FCourseMove::Attack }, { 0.7f, On, FCourseMove::Attack }, { 0.8f } } },
 			{ TEXT("Casting standing"), { -100, 0 }, 0.f, { { 0.3f }, { 3.0f, {}, FCourseMove::Attack }, { 0.8f }, { 1.4f, {}, FCourseMove::Charge }, { 1.3f } } },
 			{ TEXT("Dodging"), { -250, 0 }, 0.f, { { 0.4f }, { 0.10f, On, FCourseMove::Dodge }, { 1.1f }, { 0.5f, On }, { 0.10f, Right, FCourseMove::Dodge }, { 1.0f } } },
+			{ TEXT("Quick taps"), { -100, 0 }, 0.f, { { 0.3f }, { 0.08f, On }, { 0.7f }, { 0.15f, Back }, { 0.7f }, { 0.25f, Right }, { 0.6f }, { 0.12f, On }, { 0.10f, Left }, { 0.12f, Back }, { 1.4f } } },
 		};
 		return Shots;
 	}

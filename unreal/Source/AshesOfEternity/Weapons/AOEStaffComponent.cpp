@@ -312,6 +312,13 @@ void UAOEStaffComponent::UpdateStaff(float DeltaTime)
 		Goal.Middle += FVector(FMath::Sin(Life * 0.7f) * 1.0, FMath::Sin(Life * 0.9f) * 1.2, FMath::Sin(Life * 1.3f) * 0.6);
 		Goal.Direction = (Goal.Direction + FVector(FMath::Sin(Life * 0.53f) * 0.03, 0.16 * FMath::Clamp(Speed / 500.0, 0.0, 1.2) + FMath::Sin(Life * 0.71f) * 0.03, 0.0)).GetSafeNormal();
 	}
+	// Thrown forwards, he lets the staff trail low behind his shoulder.
+	Trail += ((bWeight && Animation->IsLunging() ? 1.f : 0.f) - Trail) * (1.f - FMath::Exp(-DeltaTime * (bWeight && Animation->IsLunging() ? 20.f : 9.f)));
+	if (Trail > 0.01f && !Move)
+	{
+		Goal.Direction = FMath::Lerp(Goal.Direction, FVector(-0.22, -0.80, 0.56), static_cast<double>(Trail)).GetSafeNormal();
+		Goal.Middle += FVector(-3.0, -8.0, -2.0) * Trail;
+	}
 	if (Blend < 1.f)
 	{
 		Blend = FMath::Min(1.f, Blend + DeltaTime / (Move ? 0.09f : (bWeight ? 0.42f : 0.24f)));

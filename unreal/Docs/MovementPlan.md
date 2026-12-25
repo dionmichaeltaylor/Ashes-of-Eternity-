@@ -1,6 +1,57 @@
 # Movement: what is wrong, and the plan
 
-24 December 2026. **Proposal. Nothing about how the knight moves has been changed yet.** Asked for by the owner: a grounded, weighty, natural warrior, with the approved camera, armour, effects and controls left alone.
+24 December 2026. **Built. The owner has seen the first film ("much better than before"). Not yet played by hand.** The result comes first, the plan it followed below. Asked for by the owner: a grounded, weighty, natural warrior, with the approved camera, armour, effects and controls left alone.
+
+## Result
+
+Both columns are the same ten shots, filmed in the game on the owner's PC and measured the same way: how far the ball of a planted foot moves over the ground. `-AOEOldMoves` still plays the old movement, so this can be repeated.
+
+| Slide per planted foot, cm | Before, average | Now, average | Now, worst |
+|---|---|---|---|
+| Standing | 13.6 | 0.2 | 0 |
+| Start and stop | 7.9 | 0.7 | 2 |
+| About-turn from standing | 29.0 | 1.3 | 5 |
+| About-turns at a run | 11.9 | 3.8 | 16 |
+| Corners | 11.3 | 0.9 | 5 |
+| Walking | 8.8 | 1.1 | 2 |
+| Sprinting | 46.4 | 5.8 | 32 |
+| Casting on the move | 37.2 | 3.7 | 28 |
+| Casting standing | 10.2 | 1.6 | 3 |
+| Dodging | 41.1 | 0.5 | 1 |
+| **All, average / typical (median)** | **19.3 / 9.1** | **2.2 / 0.6** | |
+
+| | Before | Now |
+|---|---|---|
+| To full speed | 0.13 s | 0.20 s |
+| To a stop | 0.07 s | 0.23 s |
+| Capsule turning | 1080 degrees a second | 620, and the body comes round behind it |
+| Head while standing | wanders 63 cm | about 4 cm: breath and a slow shift of weight |
+| Frame time, 12 / 24 stand-ins fighting | 13.30 / 13.69 ms | 12.70 / 12.98 ms. No measurable cost. One run each, two builds before the last |
+
+**Targets missed:** the plan said under 3 cm at every speed. The average is above that for sprint starts, about-turns at a run and casting on the move, each because of one bad step.
+
+### How it works
+
+- `AOEMoveLibrary`: 162 recordings cut into 16,738 moments. About eight times a second, and at once when the control changes, it finds the moment whose feet and next 0.7 s fit best. No state machine. This is a small motion matcher of our own, not Epic's plugin.
+- `AOEAnimInstance::UpdateMoves`: which recordings suit the pace, stride length against ground speed, and where the body faces.
+- `FAOEAnimInstanceProxy`: carries the pose across a change (inertial blending), locks the ball of each foot, takes a small step when a foot is left too far behind, keeps him upright, and swings cape and skirts.
+- `AOEStaffComponent`: hips lead a cast, weight goes over the front foot, the staff has weight of its own.
+- `AOEMoveConverter` and the `gait` stage: put the recordings on the knight's skeleton, inside Unreal on the owner's PC.
+- `Tools/Art/rig_extra.py`: six more cape joints and two toe joints. Shape, normals, texture layout and colours were compared and are the same.
+
+Switched on for the knight only. Enemies move as before. The camera file, input, damage, mana, dodge distance and the moment a spell leaves were not changed.
+
+### The recordings are not here
+
+They are from Epic's Game Animation Sample and are git-ignored. Its Fab page is marked as not for use with AI: the files stay on the owner's PC, only Unreal reads them there, and nobody should copy them off it or into this repository. A clone without the sample uses the older movement.
+
+### Known faults and not tested
+
+- One bad step each in sprint starts, about-turns at a run and casting backwards.
+- Small purple glints from the wound can still show through the cape when he stops hard.
+- Not played by a person. Gamepad, jumping, being knocked down, steep slopes and stairs not looked at with the new movement.
+
+---
 
 ## How it was measured
 

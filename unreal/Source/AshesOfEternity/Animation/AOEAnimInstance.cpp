@@ -480,7 +480,7 @@ void FAOEAnimInstanceProxy::PlantFeet(FAOERig& Rig, const FBoneContainer& Bones,
 		const double Pace = Step > 0.0005f ? FVector2D::Distance(Shown, Memory.Shown) / Step : 0.0;
 		Memory.Shown = Shown;
 		const float Picked = Memory.bLocked ? 0.f : static_cast<float>(FMath::Clamp((Pace - 50.0) / 160.0, 0.0, 1.0) * FMath::Clamp(7.0 - (Body.ToWorld.InverseTransformPosition(Ball).Z), 0.0, 7.0));
-		Memory.Picked = FMath::FInterpTo(Memory.Picked, Picked, Step, Picked > Memory.Picked ? 40.f : 22.f);
+		Memory.Picked = FMath::FInterpTo(Memory.Picked, Picked, Step, Picked > Memory.Picked ? 60.f : 20.f);
 		const double Arc = FMath::Max<double>(Memory.Picked, Memory.StepLeft > 0.f ? 6.0 * FMath::Sin(UE_DOUBLE_PI * Memory.StepLeft / StepSeconds) : 0.0);
 
 		Sole[Side] = FQuat(AxisUp, FMath::DegreesToRadians(ShiftYaw)) * Soles[Side];
@@ -599,10 +599,10 @@ void FAOEAnimInstanceProxy::MoveCloth(FAOERig& Rig, const FBoneContainer& Bones)
 				// Never through his back or his legs.
 				FVector Here = Body.ToWorld.InverseTransformPosition(Place);
 				// Behind the hips below them, and along the line of his back above.
-				double Behind = Hips.Y + (Rest[Index + 1].Y - HipsRest.Y) + 3.0;
+				double Behind = Hips.Y + (Rest[Index + 1].Y - HipsRest.Y) - (Index == 0 ? 13.0 : (Index == 1 ? 9.0 : 4.0));
 				if (Here.Z > Hips.Z)
 				{
-					Behind = FMath::Lerp(Behind, Top.Y - 1.0, FMath::Clamp((Here.Z - Hips.Z) / FMath::Max(Top.Z - Hips.Z, 10.0), 0.0, 1.0));
+					Behind = FMath::Lerp(Behind, Top.Y - 6.0, FMath::Clamp((Here.Z - Hips.Z) / FMath::Max(Top.Z - Hips.Z, 10.0), 0.0, 1.0));
 				}
 				for (const auto& L : Leg)
 				{
@@ -872,9 +872,17 @@ void UAOEAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		Add(TEXT("thigh_r"), Bow(PartSway[Legs].X * 0.20f));
 	}
 	const float Breath = FMath::Sin(Life * (1.5f + 1.2f * RunAlpha)) * (1.f - 0.5f * Gait);
-	Add(TEXT("spine_02"), Bow(-0.012f * Breath));
-	Add(TEXT("spine_03"), Bow(-0.016f * Breath));
-	Add(TEXT("head"), Bow(0.024f * Breath));
+	// Under plate a breath shows in the shoulders before it shows in the chest.
+	const float Deep = Library ? 1.7f : 1.f;
+	Add(TEXT("spine_02"), Bow(-0.012f * Deep * Breath));
+	Add(TEXT("spine_03"), Bow(-0.016f * Deep * Breath));
+	Add(TEXT("head"), Bow(0.024f * Deep * Breath));
+	if (Library)
+	{
+		const float Raised = 0.035f * FMath::Sin(Life * (1.5f + 1.2f * RunAlpha) - 0.35f) * (1.f - 0.5f * Gait);
+		Add(TEXT("clavicle_l"), Tip(-Raised));
+		Add(TEXT("clavicle_r"), Tip(Raised));
+	}
 
 	UpdateFeet(Step);
 	Pending.RightHand = RightHand;
@@ -1001,7 +1009,7 @@ void UAOEAnimInstance::UpdateMoves(float DeltaSeconds)
 	const FVector2D Velocity(Him->GetVelocity());
 	const float CapsuleYaw = FMath::DegreesToRadians(static_cast<float>(Him->GetActorRotation().Yaw));
 	// Set down somewhere else, or turned in a single frame by something other than his own legs.
-	const bool bPlaced = FMath::Abs(FMath::FindDeltaAngleRadians(LastYaw, CapsuleYaw)) > 1.7f && LungeLeft <= 0.f;
+	const bool bPlaced = FMath::Abs(FMath::FindDeltaAngleRadians(LastYaw, CapsuleYaw)) > (Legs->bOrientRotationToMovement ? 0.9f : 1.7f) && LungeLeft <= 0.f;
 	if (!bStarted || bPlaced || FVector::DistSquared(LastVelocity, Him->GetActorLocation()) > 250.0 * 250.0)
 	{
 		bStarted = true;
@@ -1045,7 +1053,8 @@ void UAOEAnimInstance::UpdateMoves(float DeltaSeconds)
 	const FAOEMoveClip* Playing = MoveClip != INDEX_NONE ? &Library->Clip(MoveClip) : nullptr;
 	const bool bEnding = Playing && !Playing->bLoop && MoveTime > Playing->Length - 0.12f;
 	// Pulled up: the stop is played out to its end, and then he stands.
-	const bool bSettling = Playing && !bWants && Carried < 25.f && FMath::Abs(ToGo) < 0.5f;
+	const bool bRestful = Playing && (Playing->bStop || EnumHasAnyFlags(Playing->Kind, EAOEMoveKind::Idle | EAOEMoveKind::StandTurn));
+	const bool bSettling = bRestful && !bWants && Carried < 25.f && FMath::Abs(ToGo) < 0.5f;
 	EAOEMoveKind Among;
 	if (bLunging)
 	{
@@ -1063,12 +1072,18 @@ void UAOEAnimInstance::UpdateMoves(float DeltaSeconds)
 	{
 		Among = EAOEMoveKind::Idle | EAOEMoveKind::StandTurn;
 	}
-	const bool bWrong = Playing && bWants && !EnumHasAnyFlags(Among, Playing->Kind);
+	if (!bWants || Carried > WantedSpeed * 1.3f)
+	{
+		Among |= EAOEMoveKind::Stops;
+	}
+	const bool bWrong = Playing && bWants && (!EnumHasAnyFlags(Among, Playing->Kind) || (Playing->bStop && !EnumHasAnyFlags(Among, EAOEMoveKind::Stops)));
 	if (!Playing || bEnding || (!bSettling && (SinceSearch > 0.13f || (bNews && SinceSearch > 0.04f))))
 	{
 		int32 Next = MoveClip;
 		float At = MoveTime;
-		if (Library->Search(Wish, Among, MoveClip, MoveTime, bEnding || bWrong, Next, At))
+		// Standing still, nothing that walks may go on playing.
+		const bool bLeave = bEnding || bWrong || (!bWants && Carried < 25.f && !bRestful);
+		if (Library->Search(Wish, Among, MoveClip, MoveTime, bLeave, Next, At))
 		{
 			MoveClip = Next;
 			MoveTime = At;
@@ -1136,7 +1151,7 @@ void UAOEAnimInstance::UpdateMoves(float DeltaSeconds)
 	const bool bMoving = Speed > 40.f;
 	Gait += ((bMoving ? 1.f : 0.f) - Gait) * FMath::Min(1.f, DeltaSeconds * 9.f);
 	RunAlpha += (Ease((Speed - 180.f) / 260.f) - RunAlpha) * FMath::Min(1.f, DeltaSeconds * 8.f);
-	const float LungeLean = bLunging ? 0.30f : 0.f;
+	const float LungeLean = bLunging ? 0.46f : 0.f;
 	LeanForward = FMath::Lerp(LeanForward, FMath::Clamp(Shove.Y * 0.00003f, -0.08f, 0.07f) + LungeLean, FMath::Min(1.f, DeltaSeconds * (bLunging ? 16.f : 8.f)));
 	LeanSide = FMath::Lerp(LeanSide, FMath::Clamp(-TurnRate * Speed * 0.00006f, -0.13f, 0.13f), FMath::Min(1.f, DeltaSeconds * 7.f));
 
@@ -1161,11 +1176,21 @@ void UAOEAnimInstance::UpdateMoves(float DeltaSeconds)
 	Body.WayTurn = WayTurn;
 	// Steel is heavy: he never stands quite straight, and sinks a little when he pulls up.
 	FVector Sink = HipShift + FVector(0.0, 0.0, -2.0 - 3.0 * (1.0 - Gait) - FMath::Min(4.0, FMath::Max(0.0, -Shove.Y * 0.002)));
+	// Standing, his weight goes slowly from one leg to the other.
+	const float Shifted = FMath::Sin(Life * 0.41f + 0.8f * FMath::Sin(Life * 0.17f)) * (1.f - Gait);
+	Sink += FVector(2.6 * Shifted, 0.5 * FMath::Sin(Life * 0.29f) * (1.f - Gait), -0.7 * Shifted * Shifted);
 	const float Along = LungeLength > 0.f ? LungeLeft / LungeLength : 0.f;
-	Body.Lift = FMath::FInterpTo(Body.Lift, bLunging ? 13.f * FMath::Sin(UE_PI * Along) : 0.f, DeltaSeconds, 24.f);
+	Body.Lift = FMath::FInterpTo(Body.Lift, bLunging ? 13.f * FMath::Sqrt(FMath::Max(0.f, FMath::Sin(UE_PI * Along))) : 0.f, DeltaSeconds, 38.f);
 	if (bLunging)
 	{
-		Sink.Z += 9.0 * FMath::Sin(UE_PI * Along) - 12.0;
+		Sink.Z += 7.0 * FMath::Sin(UE_PI * Along) - 19.0;
+		Landing = 1.f;
+	}
+	else
+	{
+		// He comes down out of it with bent knees, and then straightens.
+		Landing = FMath::Max(0.f, Landing - DeltaSeconds / 0.38f);
+		Sink.Z -= 13.0 * Landing * Landing;
 	}
 	Body.HipShift = FMath::VInterpTo(Body.HipShift, Sink, DeltaSeconds, 15.f);
 	Body.Wind = FVector(FMath::Sin(Life * 0.6f) * 26.0, FMath::Cos(Life * 0.43f) * 22.0, 0.0);

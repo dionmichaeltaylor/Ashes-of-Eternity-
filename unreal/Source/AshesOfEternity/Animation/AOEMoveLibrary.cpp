@@ -85,6 +85,7 @@ void FAOEMoveLibrary::Build(const UAOEMotionSet& Set)
 		const FString About = To == INDEX_NONE ? Text : Text.Mid(To + 4);
 		Clip.Kind = About.StartsWith(TEXT("Stand_Turn")) ? EAOEMoveKind::StandTurn : (About.StartsWith(TEXT("Stand")) ? EAOEMoveKind::Idle
 			: (About.StartsWith(TEXT("Walk")) ? EAOEMoveKind::Walk : (About.StartsWith(TEXT("Sprint")) ? EAOEMoveKind::Sprint : EAOEMoveKind::Run)));
+		Clip.bStop = Text.Contains(TEXT("_Stop_"));
 		Clip.First = Moments.Num();
 		// A loop's last moment is its first again.
 		Clip.Num = FMath::Max(2, FMath::FloorToInt(Clip.Length * PerSecond + 0.01f) + 1);
@@ -349,7 +350,7 @@ bool FAOEMoveLibrary::Search(const FAOEMoveWish& Wish, EAOEMoveKind Among, int32
 	for (int32 Index = 0; Index < Clips.Num(); ++Index)
 	{
 		const FAOEMoveClip& Clip = Clips[Index];
-		if (!EnumHasAnyFlags(Among, Clip.Kind))
+		if (!EnumHasAnyFlags(Among, Clip.Kind) || (Clip.bStop && !EnumHasAnyFlags(Among, EAOEMoveKind::Stops)))
 		{
 			continue;
 		}

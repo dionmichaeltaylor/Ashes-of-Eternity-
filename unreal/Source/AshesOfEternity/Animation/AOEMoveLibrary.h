@@ -26,7 +26,9 @@ enum class EAOEMoveKind : uint8
 	StandTurn = 2,
 	Walk = 4,
 	Run = 8,
-	Sprint = 16
+	Sprint = 16,
+	/** Not a pace: leave to choose recordings that pull up. */
+	Stops = 32
 };
 ENUM_CLASS_FLAGS(EAOEMoveKind);
 
@@ -37,6 +39,7 @@ struct FAOEMoveClip
 	FName Name;
 	float Length = 0.f;
 	bool bLoop = false;
+	bool bStop = false;
 	EAOEMoveKind Kind = EAOEMoveKind::None;
 	/** Where its moments start in the library's lists, and how many. Thirty a second. */
 	int32 First = 0;

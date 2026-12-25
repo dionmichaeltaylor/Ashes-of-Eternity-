@@ -94,6 +94,7 @@ private:
 	double LastCarried = 0.0;
 	float HipTurn = 0.f;
 	float HipDrive = 0.f;
+	float Trail = 0.f;
 
 	const FAOEStaffMove* Move = nullptr;
 	FAOEStaffKey Now;

@@ -124,3 +124,10 @@ Frame time at 1920x1080, mid-fight, blood on full:
 About 2.5 ms came back from `r.TSR.History.ScreenPercentage=100`. Compared side by side, the picture was as sharp.
 
 **Known faults:** single slow frames of up to 47 ms, cause not found. The blood setting was changed by the film's script, never by hand. A pad, jumping, older saves, a dungeon and a boss arena are still untested. The enemies are grey stand-ins: no creature has been approved.
+
+
+## 24 December 2026, night: the knight moves like a man in armour
+
+Asked for by the owner as the next priority. Result, numbers, faults and what is not tested: `MovementPlan.md`. In short: recorded starts, stops, turns and sidesteps chosen by what he is about to do, feet that stay planted (typical slide 9.1 cm before, 0.6 now), hips that lead a cast, a dodge that is thrown, cape, skirts and staff with weight. No measurable frame cost.
+
+Found on the way: a loop could go on playing after he had stopped, so he walked on the spot. Fixed, and a shot of quick taps was added to the end of the test course to catch it.
