@@ -112,7 +112,8 @@ private:
 	float Loaded = 0.f;
 	float Life = 0.f;
 	float FireDebt = 0.f;
-	int32 Combo = 0;
+	/** Moved on before each blow, so the first one is the first in the list. */
+	int32 Combo = -1;
 	bool bAttacking = false;
 	bool bCharging = false;
 	bool bReleased = true;

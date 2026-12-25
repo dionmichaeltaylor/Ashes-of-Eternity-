@@ -801,7 +801,7 @@ void UAOEAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 			continue;
 		}
 		const float Length = Each->Sequence->GetPlayLength();
-		Each->Time += Step * Each->Rate;
+		Each->Time += FMath::Min(DeltaSeconds, 0.25f) * Each->Rate; // In step with the staff, whatever the frame rate.
 		if (!Each->bHold && Each->Time > Length - Each->BlendOut * Each->Rate)
 		{
 			Each->bLeaving = true;
@@ -1083,7 +1083,14 @@ void UAOEAnimInstance::UpdateMoves(float DeltaSeconds)
 		float At = MoveTime;
 		// Standing still, nothing that walks may go on playing.
 		const bool bLeave = bEnding || bWrong || (!bWants && Carried < 25.f && !bRestful);
-		if (Library->Search(Wish, Among, MoveClip, MoveTime, bLeave, Next, At))
+		bool bFound = Library->Search(Wish, Among, MoveClip, MoveTime, bLeave, Next, At);
+		if (!bFound && bLeave)
+		{
+			// Nothing of the right kind: anything that fits is better than standing frozen on a last frame.
+			constexpr EAOEMoveKind Every = EAOEMoveKind::Idle | EAOEMoveKind::StandTurn | EAOEMoveKind::Walk | EAOEMoveKind::Run | EAOEMoveKind::Sprint | EAOEMoveKind::Stops;
+			bFound = Library->Search(Wish, Every, MoveClip, MoveTime, true, Next, At);
+		}
+		if (bFound)
 		{
 			MoveClip = Next;
 			MoveTime = At;

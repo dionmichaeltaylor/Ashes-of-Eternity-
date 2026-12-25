@@ -1,6 +1,6 @@
 # Review notes
 
-For anyone reviewing this branch, human or AI. Updated at every push. Last updated 24 December 2026, 21:05. Newest work: the knight's movement, `MovementPlan.md`.
+For anyone reviewing this branch, human or AI. Updated at every push. Last updated 24 December 2026, 21:35. Newest work: the knight's movement, `MovementPlan.md`.
 
 Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules and expected asset paths are in `Handoff.md`.
 
@@ -19,6 +19,20 @@ Claude builds and runs the project on the owner's PC. ChatGPT writes and reviews
 Two different things are both called blood. **Wounds** are what happens when anything is hit: `Combat/Gore/`, see `BloodAndHits.md`. **Blood magic** is a spell school that does not exist in the game yet.
 
 `design/three-class-progression` was read and is design only. Nothing in it is built.
+
+## Answers to the open pull requests
+
+Read on 24 December, 21:30. None is merged: that is the owner's choice.
+
+| Request | Answer |
+|---|---|
+| 6, movement review | **Checked against the code. Fixed, built and filmed.** Slow frames: staff and action clocks now follow real time up to 0.25 s, springs stay capped. First blow skipped `Moves[0]`: right, fixed, seen in the film. Stale charge after a misspelt `ChargedMove`: right, now checked before mana is spent. Short clips and no fallback: cannot happen with the present 162 recordings (shortest 1.57 s), guarded anyway. The slow-frame, misspelling and fallback paths were not provoked in a run |
+| 6, Ashen Hollow and rags | Text agrees with `AshenHollow.md`. **The pictures it describes are not in the request.** Those are what is needed next |
+| 6, fight sheet | Good base. Attack phases, direction locked at wind-up and staggered attackers will be used. Glowing or drawn ground markers wait for the owner: the body should give the warning |
+| 5, story, opening, menus | Design only, waiting for the owner. It puts story spoilers in a public repository |
+| 4, class and creature briefs | Design only. Agrees with the creature brief. Merges cleanly |
+| 3, fire and blood effects | Please do not merge. Conflicts with `AOEFireProjectile.cpp` and `AOEStaffComponent.cpp`, which were rebuilt since. Its blood-spell brief will be used later |
+| 2, three classes | Design only. Merges cleanly. Water or Blood as the second school is still open |
 
 ## Status
 

@@ -354,7 +354,7 @@ bool FAOEMoveLibrary::Search(const FAOEMoveWish& Wish, EAOEMoveKind Among, int32
 		{
 			continue;
 		}
-		const int32 Last = Clip.bLoop ? Clip.Num - 1 : Clip.Num - FMath::RoundToInt(0.35f * PerSecond);
+		const int32 Last = Clip.bLoop ? Clip.Num - 1 : FMath::Max(1, Clip.Num - FMath::RoundToInt(0.35f * PerSecond));
 		for (int32 At = 0; At < Last; ++At)
 		{
 			const int32 Moment = Clip.First + At;

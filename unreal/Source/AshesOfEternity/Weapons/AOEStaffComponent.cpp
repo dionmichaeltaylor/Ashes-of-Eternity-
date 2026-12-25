@@ -146,7 +146,8 @@ void UAOEStaffComponent::ReleaseCharge()
 	}
 	bCharging = false;
 	const float Cost = Spell->ChargeCost * Charge;
-	if (Charge < 0.15f || (OnSpendMana.IsBound() && !OnSpendMana.Execute(Cost)))
+	// Checked before anything is paid: a misspelt movement must not leave a charge waiting for the next blow.
+	if (Charge < 0.15f || !AOEStaffMoves::Find(Spell->ChargedMove) || (OnSpendMana.IsBound() && !OnSpendMana.Execute(Cost)))
 	{
 		Interrupt();
 		return;
@@ -232,7 +233,8 @@ void UAOEStaffComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	{
 		return;
 	}
-	const float Step = FMath::Min(DeltaTime, 0.05f);
+	// Real time, even through a slow frame: spells must leave when the clock says so. A long stop is not caught up.
+	const float Step = FMath::Min(DeltaTime, 0.25f);
 	Life += Step;
 	Wait -= Step;
 	FaceTime -= Step;
@@ -358,8 +360,9 @@ void UAOEStaffComponent::UpdateStaff(float DeltaTime)
 		const double Give = Move ? 0.25 : 1.0;
 		const FVector Push = FVector(-Pull.X * 0.011 - FMath::Clamp(Spun, -700.0, 700.0) * 0.010, -Pull.Y * 0.011, (Carried.Z - LastCarried) / FMath::Max(DeltaTime, 0.001f) * 0.05) * Give;
 		LastCarried = Carried.Z;
-		SwaySpeed += (Push * 1.0 - Sway * 95.0 - SwaySpeed * 9.0) * DeltaTime;
-		Sway += SwaySpeed * DeltaTime;
+		const double Spring = FMath::Min(DeltaTime, 0.05f);
+		SwaySpeed += (Push - Sway * 95.0 - SwaySpeed * 9.0) * Spring;
+		Sway += SwaySpeed * Spring;
 		Now.Direction = (Now.Direction + FVector(Sway.X, Sway.Y, 0.0)).GetSafeNormal();
 		Now.Middle.Z += FMath::Clamp(Sway.Z * -8.0, -3.0, 3.0);
 	}
