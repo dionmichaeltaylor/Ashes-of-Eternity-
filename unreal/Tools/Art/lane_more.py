@@ -62,13 +62,15 @@ def bucket(c, s=1., P=P):
     an = np.linspace(0, PI, 9); tube(P, 'Iron', [c+[math.cos(a)*.14*s, 0, .29*s+math.sin(a)*.15*s] for a in an], [.007*s]*9, 4); rock(P, c+[0, 0, .22*s], (.25*s, .25*s, .02), 0, sub=1, mat='Water', rough=0)
 HUNG = Pile('Bucket'); bucket((0, 0, -.44), P=HUNG); bucket((wx-.95, wy-.92, g(wx-.95, wy-.92)), 1.05); SOL.append((wx, wy, z+.5, 1.9, 1.9, 1.1, 0))
 # ================= the seller's stall, its back to the stone wall
-sx, sy = 19.3, 3.35; z = g(sx, sy-.3); SPOTS['merchant'] = (sx+.1, sy+.16, g(sx+.1, sy+.16)); SPOTS['counter'] = (sx, sy-1.45, g(sx, sy-1.45)); f, b = sy-.72, sy+.72; tl, tr = sx-1.45, sx+1.45
+sx, sy = 19.3, 3.35; z = g(sx, sy-.3); SPOTS['merchant'] = (sx+.98, sy+.14, g(sx+.98, sy+.14)); SPOTS['counter'] = (sx, sy-1.45, g(sx, sy-1.45)); f, b = sy-.72, sy+.72; tl, tr = sx-1.45, sx+1.45
 for px, py, hh in ((tl, f, 2.02), (tr, f, 2.10), (tl+.04, b, 2.72), (tr-.05, b, 2.62)): line((px, py, g(px, py)-.2), (px+R.normal()*.03, py, z+hh), .105, seg=4)
 line((tl-.18, f, z+1.98), (tr+.18, f, z+2.06), .085, seg=5); line((tl-.12, b, z+2.68), (tr+.12, b, z+2.58), .085, seg=4); [line((q, f-.10, z+2.02), (q, b+.1, z+2.66), .055, seg=3) for q in (tl+.02, sx, tr-.03)]
-cloth([(tl-.24, f-.22, z+2.09), (sx+.12, f-.20, z+2.12), (sx+.10, b+.14, z+2.76), (tl-.20, b+.14, z+2.79)], seed=1); cloth([(sx-.05, f-.25, z+2.13), (tr+.26, f-.22, z+2.15), (tr+.22, b+.14, z+2.69), (sx-.05, b+.14, z+2.77)], seed=2, shade=.82); EAVES.append((sx, f-.24, z+1.98, 1.6, 0.))
+cloth([(tl-.24, f-.22, z+2.09), (sx-.06, f-.20, z+2.12), (sx-.08, b+.14, z+2.76), (tl-.20, b+.14, z+2.79)], seed=1); EAVES.append((sx-.75, f-.24, z+1.98, .85, 0.))
+# The other half is rolled back over the rear beam and tied: he stands there, and from above he must be seen.
+RP = [np.array([sx+.02+i*.125, b-.02+.012*math.sin(i*1.9), z+2.745-.007*i+.010*math.sin(i*2.7)]) for i in range(14)]; tube(P, 'Canvas', RP, [.085, .105, .112, .100, .094, .108, .114, .104, .095, .106, .112, .103, .110, .088], 12); [tube(P, 'Bark', [RP[k]+[0, math.cos(a)*.118, math.sin(a)*.118] for a in np.linspace(0, 2*PI, 13)], [.012]*13, 4, rnd=.9) for k in (3, 6, 10)]; cloth([(sx+.20, b-.16, z+2.47), (tr-.10, b-.15, z+2.36), (tr-.08, b-.10, z+2.66), (sx+.20, b-.10, z+2.70)], nv=5, sag=.02, drop=.16, seed=2, shade=.75)
 def on(gr, u_, v_, up=.012): # a point lying on a cloth
     a_, b_ = min(max(u_, 0), .999)*(gr.shape[0]-1), min(max(v_, 0), .999)*(gr.shape[1]-1); i, j = int(a_), int(b_); a_, b_ = a_-i, b_-j; return (gr[i, j]*(1-a_)+gr[i+1, j]*a_)*(1-b_)+(gr[i, j+1]*(1-a_)+gr[i+1, j+1]*a_)*b_+[0, 0, up]
-for gi, cu, cv, w_, h_, a, sh in ((0, .34, .34, .30, .22, .10, .62), (0, .70, .70, .20, .26, -.12, 1.3), (1, .30, .30, .32, .26, -.08, .50), (1, .74, .72, .22, .20, .16, .8)): # patches, stitched on
+for gi, cu, cv, w_, h_, a, sh in ((0, .34, .34, .30, .22, .10, .62), (0, .70, .70, .20, .26, -.12, 1.3), (0, .72, .30, .20, .18, -.08, .50), (0, .25, .76, .24, .18, .16, .8)): # patches, stitched on
     gr, n = GRIDS[gi], 9; q_ = lambda i, j, k=1.: on(gr, cu+((i/(n-1)-.5)*w_*math.cos(a)-(j/(n-1)-.5)*h_*math.sin(a))*k, cv+((i/(n-1)-.5)*w_*math.sin(a)+(j/(n-1)-.5)*h_*math.cos(a))*k); V = np.array([q_(i, j) for i in range(n) for j in range(n)]); F = [(i*n+j, (i+1)*n+j, (i+1)*n+j+1, i*n+j+1) for i in range(n-1) for j in range(n-1)]; o_ = R.uniform(0, 4, 2); P.add('Canvas', V, F, [(o_[0]+(k//n)/(n-1)*w_*1.3, o_[1]+(k % n)/(n-1)*h_*1.3) for f_ in F for k in f_], .3, R.random(), sh)
     for e_ in np.arange(.3, n-1, .55): [cord([q_(*p_, .95)+[0, 0, .006], q_(*p_, 1.10)+[0, 0, .004]], .0045) for p_ in ((e_, 0), (e_, n-1), (0, e_), (n-1, e_))]
 for k in range(4): box(P, 'Timber', (sx+R.normal()*.02, sy-.62+k*.17-.12, z+.90), (2.62, .165, .045), rot(R.normal()*.004), 3, .004, rnd=.3+.4*R.random())
@@ -80,7 +82,7 @@ tz = z+.925; basket((sx-1.02, sy-.42, tz), .19, .16); [rock(P, (sx-1.02+R.unifor
 basket((sx-.55, sy-.50, tz), .15, .12); [rock(P, (sx-.55+R.uniform(-.07, .07), sy-.50+R.uniform(-.07, .07), tz+.11+R.uniform(0, .04)), (.16, .10, .075), 0, R_=rot(R.uniform(0, 3)), sub=2, mat='Bread', rough=.5) for _ in range(5)]
 [pot((sx+px, sy+py, tz), r_, h_) for px, py, r_, h_ in ((-.18, -.30, .075, .20), (-.02, -.42, .060, .15), (.10, -.26, .085, .24), (.26, -.44, .050, .12))]
 for k, (px, w_) in enumerate(((.62, .30), (.95, .26), (.80, .28))): tube(P, 'Canvas', [(sx+px, sy-.56, tz+.075+(.12 if k == 2 else 0)), (sx+px+.01, sy-.40, tz+.075+(.12 if k == 2 else 0)), (sx+px, sy-.24, tz+.075+(.12 if k == 2 else 0))], [.078, .080, .078], 10)
-barrel_(sx-1.95, sy-.35, .95); crate_(sx+1.92, sy-.30, .55, .12); crate_(sx+1.90, sy-.28, .40, -.25, .56, True); crate_(sx-1.9, sy+.55, .60, .3); [cord([(tl+.35+i*.55, f+.05, z+1.98), (tl+.35+i*.55, f+.05, z+1.72)], .008) for i in range(3)]; pot((tl+.35, f+.05, z+1.56), .055, .15); lantern(P, (tl+.90, f+.05, z+1.55), .85); LI.append((tl+.90, f+.05, z+1.55, 'stall')); rock(P, (tl+1.45, f+.05, z+1.62), (.12, .10, .24), .1, sub=2, mat='Canvas'); SOL.append((sx, sy-.35, z+.6, 3.0, .95, 1.4, 0))
+barrel_(sx-1.95, sy-.35, .95); crate_(sx+1.92, sy-.30, .55, .12); crate_(sx+1.90, sy-.28, .40, -.25, .56, True); crate_(sx-1.9, sy+.55, .60, .3); [cord([(tl+.35+i*.55, f+.05, z+1.98), (tl+.35+i*.55, f+.05, z+1.72)], .008) for i in range(3)]; pot((tl+.35, f+.05, z+1.56), .055, .15); lantern(P, (sx+.10, f+.02, z+1.60), .9); hook((sx+.10, f+.02, z+2.0), .18); LI.append((sx+.10, f+.02, z+1.60, 'stall')); rock(P, (tl+1.45, f+.05, z+1.62), (.12, .10, .24), .1, sub=2, mat='Canvas'); SOL.append((sx, sy-.35, z+.6, 3.0, .95, 1.4, 0))
 # ================= somewhere dry to sit
 bx, by = 22.15, 3.55; z = g(bx, by); SPOTS['rest'] = (bx, by-.75, g(bx, by-.75))
 for s in (-1, 1): line((bx+s*.98, by-.48, g(bx+s*.98, by-.48)-.2), (bx+s*.96, by-.46, z+1.92), .10, seg=3); line((bx+s*1.0, by+.42, z-.2), (bx+s*1.0, by+.42, z+2.28), .10, seg=3); line((bx+s*.98, by-.66, z+1.90), (bx+s*1.0, by+.60, z+2.32), .08)
@@ -120,7 +122,7 @@ tube(P, 'Iron', [(ax+.20, ay+.025, az+.755), (ax+.33, ay+.04, az+.765), (ax+.47,
 box(P, 'Timber', (ax-1.02, ay+.10, g(ax-1.02, ay+.10)+.24), (.95, .44, .44), rot(.08), 3, .006, rnd=.2, moss=.2); rock(P, (ax-1.02, ay+.10, g(ax-1.02, ay+.10)+.455), (.84, .34, .03), .75, rot(.08), 2, mat='Water', rough=0); SOL.append((ax-1.02, ay+.10, az+.25, 1., .5, .6, 4)) # quenching trough
 rz = z+1.35; line((lx+.10, bk-.03, rz), (fx-.55, bk-.03, rz+.02), .07) # tools on the back wall
 for i in range(7): q = lx+.28+i*.20; L__ = R.uniform(.42, .62); cord([(q, bk-.10, rz+.03), (q+.01, bk-.11, rz-L__*.5), (q+R.normal()*.02, bk-.10, rz-L__)], .011, 'Iron'); box(P, 'Iron', (q, bk-.11, rz-L__), (R.uniform(.04, .13), .04, R.uniform(.05, .09)), rot(0, R.normal()*.2), 1, 0, .2)
-[rock(P, (rx-.32+R.normal()*.20, fr+.38+R.normal()*.20, z+.06+R.uniform(0, .22)*math.exp(-abs(R.normal()))), (.17, .14, .13), .2, sub=1, mat='Soot', rough=1.5) for _ in range(120)]; [line((rx+.35+R.normal()*.02, fr+.2+i*.07, z), (rx+.10, fr+.4+i*.07, z+1.5+R.uniform(-.2, .3)), .032, mat='Iron') for i in range(5)]; barrel_(rx+.55, fr-.15, .95, True); c = lamp_post(lx-.35, fr-.85, 2.45, .62, -PI/2+.25)
+[rock(P, (rx-.32+R.normal()*.20, fr+.38+R.normal()*.20, z+.06+R.uniform(0, .22)*math.exp(-abs(R.normal()))), (.17, .14, .13), .2, sub=1, mat='Soot', rough=1.5) for _ in range(120)]; [line((rx+.35+R.normal()*.02, fr+.2+i*.07, z), (rx+.10, fr+.4+i*.07, z+1.5+R.uniform(-.2, .3)), .032, mat='Iron') for i in range(5)]; barrel_(rx+.55, fr-.15, .95, True); c = lamp_post(rx-.35, fr-.95, 2.30, .78, PI+.12); LI.append((ax-.10, ay-.12, az+1.02, 'iron')) # what the hot metal gives off
 # ================= a board with nothing on it yet
 nx, ny = 1.15, 2.20; z = g(nx, ny); SPOTS['board'] = (nx, ny-.95, g(nx, ny-.95))
 for s in (-1, 1): line((nx+s*.62, ny, z-.25), (nx+s*.60, ny+.01, z+1.95), .11, seg=4)
@@ -136,7 +138,7 @@ c = lamp_post(28.3, curve(28.3)+2.35, 2.75, .75, -PI/2+.15, 1.25); [line((-6.6, 
 for row in range(5): # firewood under the smithy's end wall
     for i in range(11-row % 2): r = R.uniform(.055, .085); q = np.array([rx+.30, fr+.75+i*.15+(row % 2)*.07, z+.08+row*.135]); tube(P, 'Bark', [q, q+[.22, 0, 0], q+[.45, R.normal()*.01, 0]], [r]*3, 7, moss=.2*R.random())
 SOL.append((rx+.52, fr+1.5, z+.35, .5, 1.8, .7, 0))
-if __name__ == '__main__':
+def looks(): # what the preview needs that lane.py has no picture of
     for n, c_, rough in (('Clay', (.20, .095, .055), .8), ('Apple', (.13, .022, .016), .5), ('Bread', (.26, .145, .065), .9), ('Leather', (.060, .034, .021), .7), ('Soot', (.012, .011, .011), .95), ('Water', (.010, .013, .014), .06)):
         m = bpy.data.materials.new('M_L_'+n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*c_, 1); b.inputs['Roughness'].default_value = rough; MATS[n] = m
     m = bpy.data.materials.new('M_L_Coal'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.02, .01, .01, 1); b.inputs['Emission Color'].default_value = (1, .16, .02, 1); b.inputs['Emission Strength'].default_value = 7; MATS['Coal'] = m
@@ -145,7 +147,9 @@ if __name__ == '__main__':
         if n in MATS: return MATS[n]
         if n != 'Canvas': return real(n)
         m = bpy.data.materials.new('M_L_Canvas'); m.use_nodes = True; N, K = m.node_tree.nodes, m.node_tree.links; b = N['Principled BSDF']; b.inputs['Roughness'].default_value = .95; uv = N.new('ShaderNodeUVMap'); t = N.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(TEX+'T_L_Canvas_BaseColor.png'); K.new(uv.outputs[0], t.inputs[0]); K.new(t.outputs[0], b.inputs['Base Color']); MATS[n] = m; return m
-    lane.material = material_; hung = lane.join(HUNG.done(), 'SM_L_Bucket'); more = lane.join(P.done(), 'SM_L_More'); tris = sum(len(p.vertices)-2 for p in more.data.polygons); print('more:', tris, 'triangles', [m.name for m in more.data.materials])
+    lane.material = material_
+if __name__ == '__main__':
+    looks(); hung = lane.join(HUNG.done(), 'SM_L_Bucket'); more = lane.join(P.done(), 'SM_L_More'); tris = sum(len(p.vertices)-2 for p in more.data.polygons); print('more:', tris, 'triangles', [m.name for m in more.data.materials])
     if MODE[0] == 'preview':
         hung.location = (SPOTS['rope'][0], -SPOTS['rope'][1], SPOTS['rope'][2]-.30)
         from mathutils import Vector

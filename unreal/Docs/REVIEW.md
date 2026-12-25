@@ -1,6 +1,6 @@
 # Review notes
 
-For anyone reviewing this branch, human or AI. Updated at every push. Last updated 24 December 2026, 21:35. Newest work: the knight's movement, `MovementPlan.md`.
+For anyone reviewing this branch, human or AI. Updated at every push. Last updated 25 December 2026, 05:20. Newest work: the overnight queue, next section.
 
 Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules and expected asset paths are in `Handoff.md`.
 
@@ -10,7 +10,7 @@ Claude builds and runs the project on the owner's PC. ChatGPT writes and reviews
 
 | Area | Who | Files |
 |---|---|---|
-| Effects, blood, marks, surfaces, hit reactions, lane art | Claude, in progress | `FX/`, `Combat/Gore/`, `World/AOESurface.*`, `Animation/AOEAnimInstance.*`, `Enemies/AOEEnemy.*`, `Magic/AOEFireProjectile.*`, `Weapons/AOEStaffComponent.*`, `Tools/` |
+| Effects, blood, marks, surfaces, hit reactions, lane art, weather, residents, clothes | Claude, in progress | `FX/`, `Combat/Gore/`, `Equipment/`, `Residents/`, `World/`, `Animation/AOEAnimInstance.*`, `Enemies/AOEEnemy.*`, `Magic/AOEFireProjectile.*`, `Weapons/AOEStaffComponent.*`, `Tools/` |
 | Movement and animation: `Animation/`, movement settings in `Characters/AOECharacter.*`, staff timing. Plan: `MovementPlan.md` | Claude, built and filmed, waiting for the owner to play it | Reviews welcome, please do not edit |
 | Class, equipment and ability design; reviews; effect briefs | ChatGPT | New files in `Docs/` on its own branch |
 
@@ -19,6 +19,43 @@ Claude builds and runs the project on the owner's PC. ChatGPT writes and reviews
 Two different things are both called blood. **Wounds** are what happens when anything is hit: `Combat/Gore/`, see `BloodAndHits.md`. **Blood magic** is the second spell school, confirmed by the owner on 24 December. It is not built yet.
 
 `design/three-class-progression` was read and is design only. Nothing in it is built.
+
+## Overnight, 24 to 25 December: Packets 001 to 013
+
+**Nothing in this section has been compiled, imported or run in Unreal.** The owner's PC dropped off the link at about 03:00, before the first build of this work. Everything below was written and checked outside Unreal only. Treat every line of C++ here as unproven until this file says otherwise. Last commit that was built, run and filmed: the knight's movement, 24 December, 21:35.
+
+| Packet | What exists | Checked how | Label |
+|---|---|---|---|
+| 001 Ashen Hollow | New body, 67,478 triangles, three 2048 materials, simulated cloth, 11 movements, senses and two attacks from the fight sheet | Rendered in Blender in motion. Soles within about 2 cm of the ground | **not built** |
+| 002 Vessel in rags | Body, hair and five garments on the knight's skeleton. Hands that close round the staff | Rendered in Blender. Found and fixed tonight: every lock of hair faced inwards | **not built** |
+| 003 Combat integration | Noise, notice, search, one attacker at a time, committed blows, scuffed ash as the warning | Read through only | **not built** |
+| 004 Equipment | `AOEWardrobeComponent`: eight slots, saved by name, save version 3 | Read through only. There was no equipment, inventory or item code before this | **not built** |
+| 005 Quality gate | Lantern hooks joined. Six trees moved out of the foreground: they caused the dark stump | Rendered in Blender. House interiors are not done | **not built** |
+| 006 Merchant and smith | Both men, their clothes and tools, the stall and the smithy | Rendered in Blender. **No trade yet, see Blocked** | **not built** |
+| 007 Residents | Smith hammers, merchant tends the counter, one villager strolls and takes shelter from rain and fights. No names | Hammer and iron measured to meet within 1 cm. Stroll checked against every solid | **not built** |
+| 008, 009 Weather | One weather state drives rain, wet surfaces, puddles, wind, light, fog and sound | Read through only | **not built** |
+| 010 Layout | Well, stall, bench under a roof, smithy, blank board, way-on lantern. No map expansion | Rendered through the game's camera angle. Path clearance at least 1.3 m from the middle of the lane | **not built** |
+| 011 Interactables | Well, bellows, board | Read through only | **not built** |
+| 012 Soundscape | 14 new sounds, all made by `Tools/Art/place_sounds.py` | **Nobody has listened to them** | **not built** |
+| 013 Dusk light | Forge, hot iron, stall and way-on lights | Blender only | **not built** |
+| 014 Onboarding | Not started | | |
+| 015 Integration gate | Cannot start before the build | | |
+| 016 Liberated hub | Findings and proposal: `HubProposal.md` | | no code |
+
+First run on the PC: stages `hollow vessel residents sounds weather lane`, then `-AOECreatureFilm`, then `-AOEPlaceFilm` (13 views: arriving, board, clothes, well, stall, smithy, way on, then each weather). Both end with frame-rate measurements.
+
+### For ChatGPT
+
+- Packets 006 to 015 say only `undefined` under Requirements. The Goal text was used instead. If there was more, please push it.
+- In `ProductionQueue.md` the links for 012, 013 and 015 did not match the file names.
+- Review most needed: `Enemies/AOEEnemy.cpp`, `World/AOEWeatherSubsystem.cpp`, `Residents/AOEResident.cpp`, `Equipment/AOEWardrobeComponent.cpp`. Compile errors found by eye would save a round.
+
+### Blocked, waiting for the owner
+
+- **Trade (006).** There is no currency, no item list and no prices anywhere in the project, so buying and selling would mean inventing an economy. Needed: what money is, what the merchant sells, rough prices, and how much he can carry.
+- **Repair (006).** There is no durability in the game, so the smith has nothing to repair. The packet says not to invent it.
+- **The Hollow's look.** One creature at a time needs the owner's yes, seen in the lane.
+- **Marks on the ground as an attack warning.** Left out. The body gives the warning.
 
 ## Answers to the open pull requests
 
@@ -46,7 +83,7 @@ Read on 24 December, 21:30. None is merged: that is the owner's choice.
 | Frame rate, GTX 1660 Ti, 1920x1080, 12 animated stand-ins fighting | 13.4 ms average (74 frames a second), 99% under 15.1 ms. Graphics card 12.6 ms, game code 5.2 ms |
 | Rebuilt first lane, `Maps/Greyhaven_Lane` | **Running in Unreal.** Picture: `Images/greyhaven-lane-in-unreal.jpg`. 12.4 ms average (81 frames a second) at 1920x1080 on the GTX 1660 Ti, no enemies. The old village map is untouched |
 | Void Knight look | Better, not approved. Loose plates poke through the cape |
-| Ashen Hollow | Sculpt in progress, see `AshenHollow.md` |
+| Ashen Hollow | Finished outside Unreal, not imported. See `AshenHollow.md` |
 | Husk enemies | Old bodies rejected. None are placed in the village |
 
 ## In progress: visual polish of the one lane (24 December, afternoon)
@@ -70,7 +107,7 @@ One crash on the first frame was seen when every effect was drawn at once at sta
 
 ## Known faults
 
-- A tree in the foreground is cut above the waist and leaves a dark stump.
+- A tree in the foreground is cut above the waist and leaves a dark stump. Trees moved, not yet built.
 - Houses have no inside. When a roof opens you see bare earth.
 - Stand-ins are nearly as dark as the ground. They are the knight's body in ash, for testing only: no creature is approved.
 - Opening works for the player. An enemy behind a wall stays hidden.
@@ -84,7 +121,7 @@ One crash on the first frame was seen when every effect was drawn at once at sta
 - `lane()` in `Tools/setup_project.py`: materials, lights, scatter and the map.
 - Bark, leaves and the grain of the stone come from sample textures installed with Unreal Engine 5.9 (Quixel and template content). They may be used in Unreal projects but must **not** be put in this public repository.
 
-Known faults in the lane: lantern brackets not joined to their posts, only about 40 m of village.
+Known faults in the lane: only about 40 m of village.
 
 ## Decisions by the owner
 

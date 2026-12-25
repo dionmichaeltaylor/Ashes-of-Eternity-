@@ -868,7 +868,10 @@ def add_more(layout, more):
     clear = [(s[0], s[1], s[3] / 2 + 12, s[4] / 2 + 12) for s in more["solid"]]
     x, y, _ = more["spots"]["smith"]
     clear += [(x, y + 40, 190, 130)]  # nothing grows on a smithy's floor
-    for name, places in layout["scatter"].items():
+    trod = [(x, y, 200, 85) for x, y, _ in (more["spots"]["counter"],)] + [(more["spots"]["anvil"][0], more["spots"]["anvil"][1] - 10, 190, 105), (more["spots"]["well"][0], more["spots"]["well"][1] + 20, 150, 95), (more["spots"]["board"][0], more["spots"]["board"][1] + 40, 110, 60), (more["spots"]["rest"][0], more["spots"]["rest"][1], 120, 60)]
+    for name, places in layout["scatter"].items():  # nothing tall grows where people stand all day
+        if any(k in name for k in ("Grass", "Fern", "Herb", "Bramble")):
+            places = layout["scatter"][name] = [p for p in places if not any(((p[0] - a) / w) ** 2 + ((p[1] - b) / d) ** 2 < 0.75 + 0.35 * ((p[0] * 7.3 + p[1] * 3.1) % 1) for a, b, w, d in trod)]
         if "Tree" not in name:
             layout["scatter"][name] = [p for p in places if not any(abs(p[0] - a) < w and abs(p[1] - b) < d for a, b, w, d in clear)]
     layout["solid"] += more["solid"]; layout["lights"] += more["lights"]
@@ -1182,13 +1185,13 @@ def lane_map(layout, meshes, sky):
         if extent:
             actor.set_editor_property("extent", extent)
 
-    power = dict(window=(18.0, 1100.0, 20.0), lantern=(10.5, 900.0, 5.0), candle=(3.8, 600.0, 14.0), stall=(5.5, 620.0, 5.0), forge=(24.0, 950.0, 22.0))
+    power = dict(window=(18.0, 1100.0, 20.0), lantern=(10.5, 900.0, 5.0), candle=(3.8, 600.0, 14.0), stall=(5.5, 620.0, 5.0), forge=(24.0, 950.0, 22.0), iron=(3.2, 380.0, 6.0))
     for i, (x, y, z, kind) in enumerate(layout["lights"]):
         cd, reach, size = power[kind]
-        lamp = light(unreal.PointLight, (x, y, z), (0, 0), "%s %d" % (kind, i), intensity_units=unreal.LightUnits.CANDELAS, intensity=cd, light_color=colour(1.0, .46, .16) if kind == "forge" else colour(1.0, .62, .30), attenuation_radius=reach, cast_shadows=kind not in ("candle", "stall"), source_radius=size, volumetric_scattering_intensity=dict(window=1.6, lantern=3.0, candle=2.0, stall=2.0, forge=2.4)[kind])
+        lamp = light(unreal.PointLight, (x, y, z), (0, 0), "%s %d" % (kind, i), intensity_units=unreal.LightUnits.CANDELAS, intensity=cd, light_color=colour(1.0, .46, .16) if kind in ("forge", "iron") else colour(1.0, .62, .30), attenuation_radius=reach, cast_shadows=kind not in ("candle", "stall", "iron"), source_radius=size, volumetric_scattering_intensity=dict(window=1.6, lantern=3.0, candle=2.0, stall=2.0, forge=2.4, iron=1.0)[kind])
         if kind == "forge":
             lamp.get_owner().set_editor_property("tags", ["Forge"])  # the bellows find it by this
-        if E:
+        if E and kind != "iron":
             air(E.CANDLES, (x, y, z), "Sparks %d" % i)
     if E:
         air(E.CHIMNEY, layout["smoke"], "Chimney smoke"); air(E.MIST, (0, 0, 0), "Mist")

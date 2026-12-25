@@ -131,3 +131,15 @@ About 2.5 ms came back from `r.TSR.History.ScreenPercentage=100`. Compared side 
 Asked for by the owner as the next priority. Result, numbers, faults and what is not tested: `MovementPlan.md`. In short: recorded starts, stops, turns and sidesteps chosen by what he is about to do, feet that stay planted (typical slide 9.1 cm before, 0.6 now), hips that lead a cast, a dodge that is thrown, cape, skirts and staff with weight. No measurable frame cost.
 
 Found on the way: a loop could go on playing after he had stopped, so he walked on the spot. Fixed, and a shot of quick taps was added to the end of the test course to catch it.
+
+## 25 December 2026, night: the production queue, written ahead of the build
+
+**Written and checked outside Unreal. Not compiled, not run.** The link to the PC was lost at about 03:00. The table in `REVIEW.md` says what exists for each packet and how it was checked.
+
+Faults found while checking outside Unreal, and fixed:
+
+- Every lock of the Vessel's hair faced inwards, so it would have been lit from the wrong side.
+- The awning hid the merchant from the game's camera. Half of it is now rolled back.
+- A lantern post stood exactly between the camera and the anvil. Moved.
+- Six trees stood between the camera and the lane. Moved behind the camera.
+

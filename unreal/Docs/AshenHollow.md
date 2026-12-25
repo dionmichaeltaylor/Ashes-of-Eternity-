@@ -4,13 +4,13 @@ First creature, a corrupted humanoid. The owner's concept sheets are the target.
 
 **Must have:** human anatomy with deliberate distortion, tall hunched shape, long arms, uneven bone growths, weathered stone-like skin, layered torn medieval cloth, faint glow in the eyes, everything believably attached. Never cartoonish, never a generic humanoid, never the picture on a flat card.
 
-| Stage | State |
+| Stage | State, 25 December 2026 |
 |---|---|
-| Sculpt (`Tools/Creatures/hollow.py`) | Second draft in progress. The first was not good enough: bald cowl, orange skin, beaded cloth |
-| Game mesh, baked maps, LODs, separate material instances | Not started |
-| Animation: idle, unsettling head and shoulders, slow stalk, fast attacks, hits, death | Not started. Recordings for most of these exist for the older husk |
-| Collision, Animation Blueprint, AI | Not started. Enemy behaviour exists in C++ (`Enemies/AOEEnemy`) and has not been tested with a body |
-| Shown in Unreal lighting for approval | Not started |
+| Sculpt (`Tools/Creatures/hollow_*.py`) | Done. Old draft `hollow.py` is no longer used |
+| Game mesh, baked maps, separate materials | Done: 67,478 triangles, three 2048 materials, 2.30 m with the crown. Distant versions are made at import |
+| Movement | 11 movements fitted to its own height and stoop. Seen in Blender only |
+| Senses and attacks (`CreateAshenHollow`) | Written from the fight sheet. **Not built** |
+| Shown in Unreal for the owner's approval | **Not yet** |
 
 **Open point:** the brief asks for an Animation Blueprint. The project currently blends poses in C++ (`AOEAnimInstance`). A Blueprint made from that class keeps the C++ work and gives an asset to edit.
 
