@@ -25,7 +25,7 @@ UAOESpellDefinition* UAOESpellDefinition::CreateBloodLance(UObject* Outer)
 	Spell->Damage = 34.f;
 	Spell->ChargeDamage = 2.6f;
 	Spell->BlastRadius = 0.f;
-	Spell->Speed = 2500.f;
+	Spell->Speed = 2100.f;
 	Spell->Lifetime = 0.85f;
 	Spell->BurnSeconds = 0.f;
 	Spell->BleedSeconds = 4.f;

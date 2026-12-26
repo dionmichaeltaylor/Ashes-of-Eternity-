@@ -435,7 +435,7 @@ for (int i = 0; i < 4; ++i) { float3 d = Place - w[i].xyz; d.z *= d.z < 0 ? 0.42
 a = lerp(a, float3(0.046, 0.0045, 0.0040), blood * SOAK); a = lerp(a, float3(0.012, 0.0016, 0.0016), deep * OPEN); rough = lerp(rough, 0.22 + 0.25 * m, blood * WET);
 float char_ = saturate(Burn) * smoothstep(0.75, 0.35, n); a *= lerp(1.0, 0.12, char_); float grit = fn.b(Place * 0.34 + 9.0), clump = fn.b(Place * 0.11 + 21.0), breath = fn.n(float3(Place.xy * 0.07, Place.z * 0.07 - T * 0.9)); float rim = smoothstep(0.02, 0.30, char_) * smoothstep(0.85, 0.35, char_); float coal = smoothstep(0.54, 0.80, grit * 0.62 + clump * 0.42) * (0.25 * char_ + 0.75 * rim) * (0.15 + 1.2 * breath * breath);
 float edge = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(N)))), 3.0);
-Emit = float3(0.42, 0.50, 0.72) * edge * saturate(normalize(N).z * 0.6 + 0.5) * orm.r * Rim + lerp(float3(0.8, 0.055, 0.004), float3(1.0, 0.26, 0.03), coal) * coal * saturate(Burn) * 1.7 + float3(0.5, 0.2, 0.08) * HitFlash * 0.05 + EYES;
+Emit = float3(0.42, 0.50, 0.72) * edge * saturate(normalize(N).z * 0.6 + 0.5) * orm.r * Rim + lerp(float3(0.8, 0.055, 0.004), float3(1.0, 0.26, 0.03), coal) * coal * saturate(Burn) * 1.7 + float3(0.42, 0.34, 0.30) * HitFlash * 0.022 + EYES;
 float wet_ = saturate(Wet) * SOAKS * saturate(normalize(N).z * 0.6 + 0.55); a *= lerp(1.0, 0.58, wet_); rough = lerp(rough, rough * 0.45, wet_); Rough = rough; Shade = orm.r; Solid = orm.b; return a;"""
         soak, open_, wet, eyes = dict(Skin=("0.92", "1.0", "0.9", "0"), Bone=("0.80", "0.5", "0.6", "float3(0.30, 0.10, 1.0) * orm.b * EyeGlow"), Cloth=("0.75", "0.6", "0.35", "0"))[part]
         text = text.replace("SOAKS", dict(Skin="0.75", Bone="0.6", Cloth="1.0")[part]).replace("SOAK", soak).replace("OPEN", open_).replace("WET", wet).replace("EYES", eyes)
@@ -453,6 +453,7 @@ float wet_ = saturate(Wet) * SOAKS * saturate(normalize(N).z * 0.6 + 0.55); a *=
         path = to + "/MI_AshenHollow_" + part
         one = EAL.load_asset(path) if EAL.does_asset_exist(path) else TOOLS.create_asset("MI_AshenHollow_" + part, to, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(one, g.m)
+        MEL.set_material_instance_scalar_parameter_value(one, "Lift", 1.55); MEL.set_material_instance_scalar_parameter_value(one, "Rim", 0.13)  # dark on dark, he was lost at dusk
         EAL.save_loaded_asset(one)
         made["M_AshenHollow_" + part] = one
     mesh = fbx(os.path.join(src, "SK_AshenHollow.fbx"), to, "SK_AshenHollow", skeletal=True)
@@ -655,7 +656,7 @@ float3 s = float3(u * 1.5, seed * 41.0 + T * 0.12); float3 bend = sin(s.yzx * 2.
 
 
 def blood():
-    """Blood magic: the cord that ribbons are drawn with, and the lance (Tools/Art/blood_lance.py). Dark, wet and lit by the scene. Nothing here glows."""
+    """Blood magic: the cord that ribbons are drawn with, and the lance (Tools/Art/blood_lance.py). Dark and wet. A little of its own red is always there, or it is lost against wet ground at dusk (seen in the game, 26 December). Far too little to glow."""
     g = Graph("/Game/FX/M_FxCord", blend=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True, usage=INSTANCED)
     g.m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
     g.m.set_editor_property("enable_responsive_aa", True)
@@ -665,18 +666,18 @@ def blood():
     # Each piece is a tapered capsule, so neighbours run into each other without a seam. The unevenness belongs to the place in the world, not to the piece, or every joint would show.
     c = g.code(NOISE + """float x = Uv.x * (Length + 2.0) - 1.0, y = Uv.y * 2.0 - 1.0; float t = saturate(x / max(Length, 0.001)); float rough_ = fn.n(World * 0.23 + float3(0, 0, Seed * 31.0)), fine = fn.n(World * 0.61 - float3(0, 0, T * 1.6));
 float h = max(lerp(WideA, WideB, t) * (0.76 + 0.48 * rough_), 0.03); float2 q = float2(x - t * Length, y) / h; float d = length(q); float up = sqrt(saturate(1.0 - d * d)); Bump = normalize(float3(q.x * 0.5 + (fine - 0.5) * 0.35, q.y * 0.95, up + 0.18));
-Cut = smoothstep(1.0, 0.78, d) * saturate(Power); float vein = smoothstep(0.55, 0.85, fine) * up; return lerp(float3(0.240, 0.0120, 0.0120), float3(0.024, 0.0015, 0.0019), up) + float3(0.080, 0.004, 0.004) * vein;""", 3,
-               [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("World", g.node(unreal.MaterialExpressionWorldPosition)), ("T", g.node(unreal.MaterialExpressionTime)), ("Seed", data(1)), ("WideA", data(2)), ("WideB", data(3)), ("Length", data(4)), ("Power", data(5))], [("Bump", 3), ("Cut", 1)])
-    g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_OPACITY, "Cut")
+Cut = smoothstep(1.0, 0.78, d) * saturate(Power); float vein = smoothstep(0.55, 0.85, fine) * up; float3 col = lerp(float3(0.460, 0.0200, 0.0180), float3(0.085, 0.0040, 0.0040), up) + float3(0.160, 0.007, 0.007) * vein; Seen = col * 0.30 * Cut; return col;""", 3,
+               [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("World", g.node(unreal.MaterialExpressionWorldPosition)), ("T", g.node(unreal.MaterialExpressionTime)), ("Seed", data(1)), ("WideA", data(2)), ("WideB", data(3)), ("Length", data(4)), ("Power", data(5))], [("Bump", 3), ("Cut", 1), ("Seen", 3)])
+    g.out(c, P.MP_EMISSIVE_COLOR, "Seen"); g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_OPACITY, "Cut")
     g.out(g.node(unreal.MaterialExpressionConstant, r=0.27), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.32), P.MP_SPECULAR)
     g.done()
 
     # The lance: clotted black at the heart, red only where it is thin enough for light, with wet running over it.
     g = Graph("/Game/Magic/M_BloodLance")
     c = g.code(NOISE + """float3 p = Local * 0.11; float a = fn.b(p * float3(1.0, 1.0, 0.35)), b = fn.n(p * float3(4.0, 4.0, 1.1) - float3(0, 0, T * 2.4)); float edge = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(N)))), 2.2); float thin = saturate(Shade.g);
-float3 c = lerp(float3(0.016, 0.0012, 0.0015), float3(0.150, 0.0080, 0.0080), saturate(a * 0.9 + thin * 0.7 - 0.25)); c = lerp(c, float3(0.32, 0.017, 0.015), edge * 0.65) * (0.35 + 0.65 * Shade.r); Rough = lerp(0.52, 0.16, smoothstep(0.42, 0.62, b)); return c;""", 3,
-               [("Local", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("T", g.node(unreal.MaterialExpressionTime)), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)), ("Shade", g.node(unreal.MaterialExpressionVertexColor))], [("Rough", 1)])
-    g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.5), P.MP_SPECULAR)
+float3 c = lerp(float3(0.040, 0.0022, 0.0024), float3(0.320, 0.0150, 0.0140), saturate(a * 0.9 + thin * 0.7 - 0.25)); c = lerp(c, float3(0.62, 0.030, 0.026), edge * 0.65) * (0.35 + 0.65 * Shade.r); Seen = c * 0.30; Rough = lerp(0.52, 0.16, smoothstep(0.42, 0.62, b)); return c;""", 3,
+               [("Local", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("T", g.node(unreal.MaterialExpressionTime)), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)), ("Shade", g.node(unreal.MaterialExpressionVertexColor))], [("Rough", 1), ("Seen", 3)])
+    g.out(c, P.MP_EMISSIVE_COLOR, "Seen"); g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.5), P.MP_SPECULAR)
     look = g.done()
     mesh = fbx(os.path.join(ART, "FX", "SM_BloodLance.fbx"), "/Game/Magic", "SM_BloodLance")
     assign(mesh, {"M_BloodLance": look})
@@ -1273,7 +1274,7 @@ float4 w[4] = { float4(W0, S0), float4(W1, S1), float4(W2, S2), float4(W3, S3) }
 for (int i = 0; i < 4; ++i) { float3 d = Place - w[i].xyz; d.z *= d.z < 0 ? 0.42 : 1.0; float r = length(d) / max(w[i].w, 1.0) + (m - 0.5) * 1.3; blood = max(blood, smoothstep(1.15, 0.65, r)); deep = max(deep, smoothstep(0.55, 0.25, r)); }
 a = lerp(a, float3(0.050, 0.0045, 0.0040), blood * 0.92); a = lerp(a, float3(0.012, 0.0016, 0.0016), deep); rough = lerp(rough, 0.20 + 0.25 * m, blood);
 float char_ = saturate(Burn) * smoothstep(0.75, 0.35, n); a *= lerp(1.0, 0.10, char_); float grit = fn.b(Place * 0.34 + 9.0), clump = fn.b(Place * 0.11 + 21.0), breath = fn.n(float3(Place.xy * 0.07, Place.z * 0.07 - T * 0.9)); float rim = smoothstep(0.02, 0.30, char_) * smoothstep(0.85, 0.35, char_); float coal = smoothstep(0.54, 0.80, grit * 0.62 + clump * 0.42) * (0.25 * char_ + 0.75 * rim) * (0.15 + 1.2 * breath * breath);
-Emit = float3(0.30, 0.34, 0.44) * edge * saturate(normalize(N).z * 0.6 + 0.5) * 0.16 + lerp(float3(0.8, 0.055, 0.004), float3(1.0, 0.26, 0.03), coal) * coal * saturate(Burn) * 1.7 + float3(0.5, 0.2, 0.08) * HitFlash * 0.10; Rough = rough; return a;""", 3,
+Emit = float3(0.30, 0.34, 0.44) * edge * saturate(normalize(N).z * 0.6 + 0.5) * 0.16 + lerp(float3(0.8, 0.055, 0.004), float3(1.0, 0.26, 0.03), coal) * coal * saturate(Burn) * 1.7 + float3(0.42, 0.34, 0.30) * HitFlash * 0.022; Rough = rough; return a;""", 3,
                [("Place", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)), ("T", g.node(unreal.MaterialExpressionTime)), ("Burn", g.number("Burn", 0.0)), ("HitFlash", g.number("HitFlash", 0.0))] + cuts, [("Emit", 3), ("Rough", 1)])
     g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Emit"); g.out(c, P.MP_ROUGHNESS, "Rough")
     plain = g.done()

@@ -133,6 +133,9 @@ void AAOECharacter::BeginPlay()
 	if (!bArmoured && bHasRealMesh)
 	{
 		Wardrobe->Initialise(GetMesh());
+		// These lights were set for black steel. Pale cloth under them looks washed out.
+		HeroLight->SetIntensity(1.8f);
+		EdgeLight->SetIntensity(4.f);
 	}
 	Staff->Initialise(GetMesh(), VoidCore);
 	if (Staff->GetStaffMesh())
