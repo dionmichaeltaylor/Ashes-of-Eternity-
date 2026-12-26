@@ -1236,7 +1236,7 @@ def scans():
         # Late autumn at night: the scans were made in green summer daylight, so their greens are turned towards moss and rust and all of it is darkened.
         c = g.code("float3 a = Texture2DSample(Base, BaseSampler, Uv).rgb; float grey = dot(a, float3(0.3, 0.55, 0.15)); float green = saturate((a.g - a.r) / max(a.g, 0.01) * 5.0 + 0.1); a = lerp(a, grey * WARM, green * lerp(DEAD, 0.55, step(0.72, frac(Luck * 7.3)))); a = lerp(grey.xxx, a, 0.86) * (0.82 + 0.30 * Luck) * DARK; "
                    "Rough = " + ("lerp(0.62, 1.0, Texture2DSample(Rgh, RghSampler, Uv).r)" if rough else "0.9") + "; Cut = " + ("Texture2DSample(Hole, HoleSampler, Uv).r" if "O" in pic else "1.0") + "; Through = a * 0.35; return a;", 3, inputs, [("Rough", 1), ("Cut", 1), ("Through", 3)])
-        text = c.get_editor_property("code"); c.set_editor_property("code", text.replace("WARM", "float3(1.75, 0.88, 0.32)" if plant else "float3(1.10, 1.02, 0.62)").replace("DARK", "1.0").replace("DEAD", "0.97" if plant else "0.6"))
+        text = c.get_editor_property("code"); c.set_editor_property("code", text.replace("WARM", "float3(1.75, 0.88, 0.32)" if plant else "float3(1.10, 1.02, 0.62)").replace("DARK", "0.40" if name == "DeadBranches" else "1.0").replace("DEAD", "0.97" if plant else "0.6"))
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.28), P.MP_SPECULAR)
         n = g.node(unreal.MaterialExpressionTextureSample, texture=pic["N"], sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
         g.link(uv, n, "UVs"); g.out(n, P.MP_NORMAL, "RGB")

@@ -2,7 +2,7 @@
 import sys, os
 sys.path.insert(1, os.path.dirname(os.path.abspath(__file__))+'/../Art')
 from sculpt import *; import cv2, mathutils; from mathutils.bvhtree import BVHTree
-import convert as cv_; from convert import Sheet, unwrap, save, rebuild, groups, centimetres
+import convert as cv_; from convert import Sheet, unwrap, save, rebuild, groups, centimetres, tidy
 C3 = lambda *c: np.float32([c]); mix = lambda a, b_, t: a*(1-t[:, None])+b_*t[:, None]; SURF = os.environ.get('SURF', '/home/claude/surf')+'/'; TX = {k: np.load(SURF+k+'.npy') for k in ('skin', 'cloth')}
 def fewer(V, T, n):
     if n >= len(T): return V.astype(np.float32), T

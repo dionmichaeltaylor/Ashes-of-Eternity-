@@ -3,7 +3,7 @@
 import sys, os; SIZE = int(sys.argv[1]) if len(sys.argv) > 1 else 2048
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(1, os.path.dirname(os.path.abspath(__file__))+'/../Art')
 from hollow_pose import *; import cv2, mathutils; from mathutils.bvhtree import BVHTree
-import convert as cv_; from convert import Sheet, unwrap, save, rebuild, groups, centimetres
+import convert as cv_; from convert import Sheet, unwrap, save, rebuild, groups, centimetres, tidy
 h = man(); J, Tl, S3 = h.J, h.Tl, h.R['spine_03']; [bpy.data.objects.remove(o) for o in list(bpy.data.objects)]; O = cv_.SA+'Characters/AshenHollow/'; os.makedirs(O, exist_ok=True); t00 = time.time(); say = lambda *a: print(*a, round(time.time()-t00), 's', flush=True)
 Z = {k: dict(np.load(OUTD+k+'.npz')) for k in ('body', 'wrap', 'claw', 'bone', 'hood', 'skirt0', 'skirt1')}
 def fewer(V, T, n, uv=None):
@@ -102,4 +102,4 @@ WW[cloth] = X_[key[cloth]]; WW /= np.maximum(WW.sum(1, keepdims=True), 1e-6)
 r = np.where(Idf == 4)[0]; q = Pf[r]; lowz = sm(ztop+.06-q[:, 2], 0, .16)*sm(q[:, 1]-(J['spine_03'][1]), .06, .15)*sm(.26-np.abs(q[:, 0]), 0, .12); c2 = sm(z2+.05-q[:, 2], 0, .12); WW[r] = WW[r]*(1-lowz)[:, None]+lowz[:, None]*(E[bi['cape_1']]*(1-c2)[:, None]+E[bi['cape_2']]*c2[:, None])
 r = np.where(np.isin(Idf, (5, 6)))[0]; q = Pf[r]-pv; an = np.arctan2(q[:, 0], -q[:, 1]); f_, b_, l_, r_ = [np.maximum(np.cos(an-c), 0)**2 for c in (0, PI, PI/2, -PI/2)]; dn = sm(-q[:, 2], .0, .14); WW[r] = E[bi['pelvis']]*(1-dn)[:, None]+dn[:, None]*(f_[:, None]*E[bi['robe_f']]+b_[:, None]*E[bi['robe_b']]+l_[:, None]*E[bi['robe_l']]+r_[:, None]*E[bi['robe_r']])/(f_+b_+l_+r_)[:, None]
 top = np.argsort(-WW, 1)[:, :4]; tw = np.take_along_axis(WW, top, 1); tw /= tw.sum(1, keepdims=True); Nf = np.concatenate([f[1] for f in final]); Uf = np.concatenate([f[3] for f in final]); mat = np.concatenate([np.full(len(f[2]), f[5]) for f in final]); aof = np.concatenate(vert_ao); vc = np.ones((len(Pf), 4), np.float32); vc[:, 0] = np.clip(aof, 0, 1)
-ob = rebuild(arm, 'SK_AshenHollow', Pf, T_all, Uf, Nf, None, ['M_AshenHollow_Skin', 'M_AshenHollow_Bone', 'M_AshenHollow_Cloth'], mat, vc); groups(ob, names, top, tw); bpy.ops.wm.save_as_mainfile(filepath=OUTD+'game.blend'); centimetres(arm, ob); cv_.fbx([arm, ob], O+'SK_AshenHollow.fbx'); say(len(T_all), 'triangles', len(Pf), 'points, tall', Pf[:, 2].max())
+ob = rebuild(arm, 'SK_AshenHollow', Pf, T_all, Uf, Nf, None, ['M_AshenHollow_Skin', 'M_AshenHollow_Bone', 'M_AshenHollow_Cloth'], mat, vc); groups(ob, names, top, tw); bpy.ops.wm.save_as_mainfile(filepath=OUTD+'game.blend'); tidy(ob); centimetres(arm, ob); cv_.fbx([arm, ob], O+'SK_AshenHollow.fbx'); say(len(T_all), 'triangles', len(Pf), 'points, tall', Pf[:, 2].max())

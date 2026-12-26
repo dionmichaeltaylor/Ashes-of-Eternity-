@@ -49,6 +49,15 @@ def centimetres(arm, *obs): # Unreal counts in centimetres; bones that carry a s
     for o in [q for q in (arm, *obs) if q]: o.parent = None if o is not arm else o.parent; o.matrix_world = mathutils.Matrix.Scale(100., 4)@o.matrix_world
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in (arm, *obs) if o]; bpy.context.view_layer.objects.active = arm or obs[0]; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     if arm: arm.name = 'Armature'; [setattr(o, 'parent', arm) for o in obs]
+def tidy(o, low=None, high=None): # points no face uses still count towards its size. Pieces wholly under `low` or over `high` are scraps and go too
+    import bmesh; b = bmesh.new(); b.from_mesh(o.data); gone = [v for v in b.verts if not v.link_faces]; seen = set(gone)
+    for v in b.verts:
+        if v in seen: continue
+        piece, todo = [], [v]; seen.add(v)
+        while todo: q = todo.pop(); piece.append(q); [(seen.add(w), todo.append(w)) for e in q.link_edges for w in e.verts if w not in seen]
+        z = [q.co.z for q in piece]
+        if (low is not None and max(z) < low) or (high is not None and min(z) > high): gone += piece
+    n = len(gone); bmesh.ops.delete(b, geom=gone, context='VERTS'); b.to_mesh(o.data); b.free(); print(o.name, 'stray points taken out:', n)
 def rebuild(arm, name, V, T, uv, N, W, mats, matof, col=None):
     """One clean mesh: one set of coordinates, its own normals, and a material for each part."""
     me = bpy.data.meshes.new(name); me.from_pydata(V.tolist(), [], T.tolist()); l = me.uv_layers.new(name='UVMap'); fuv = uv[T.ravel()].copy(); fuv[:, 1] = 1-fuv[:, 1]; l.data.foreach_set('uv', fuv.astype(np.float32).ravel()); [me.materials.append(bpy.data.materials.new(m)) for m in mats]; me.polygons.foreach_set('material_index', matof.astype(np.int32)); me.polygons.foreach_set('use_smooth', [True]*len(T))
