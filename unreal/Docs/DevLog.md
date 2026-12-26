@@ -168,3 +168,13 @@ The owner sent an aerial picture as a reference, with a clear limit: develop the
 - `Tools/Art/village_plan.py`: the plan with every change numbered. Counting properly, nine trees are in the way, not four as said before.
 
 Nothing was moved, exported, built or run.
+
+## 26 December 2026, 16:15: the square is laid out
+
+The owner agreed to the plan. `VillagePlan.md` has what stands where, and what differs from the plan he saw.
+
+- `Tools/Art/village.py`: five homes, walls, tables and cobbles, and the list the import script reads to move the cottage and take out five trees.
+- `Tools/Art/village_walk.py`: found four faults before they reached the game. A barrel closed the side lane, one attacker stood against a crate, and two steps of the filmed walk ran into the well.
+- The third fire of the attack is on the tavern's awning now, and one attacker stands 80 cm further west.
+
+Not imported, built or run in Unreal.

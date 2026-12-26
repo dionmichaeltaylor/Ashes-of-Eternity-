@@ -5,10 +5,11 @@ Metres. Its own ground is z 0, its door looks to -y, x runs along its front. AT 
 import sys, os; ARG = sys.argv[1:] or ['none']; sys.argv = ['lane_more.py', 'none']; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import lane_more as M_; from lane_more import *; import cv2
 lane.R = M_.R = R = np.random.default_rng(1207); M_.P = P = Pile('Tavern'); LAMPS, SMOKES = [], []
-AT, YAW = (9.4, 9.0), -.045; M = rot(YAW); O_ = np.array([*AT, G(*AT)+.03]); T = lambda p: np.asarray(p, float)@M.T+O_
+AT, YAW = (9.1, 9.0), -.045; M = rot(YAW); O_ = np.array([*AT, G(*AT)+.03]); T = lambda p: np.asarray(p, float)@M.T+O_
 WP = 4.72 # top of the wings' timber wall, just under the slates
 L, D, BW, BF = 6.2, 3.1, 2.55, 4.15       # half the length, half the depth, half the gable's width, how far forward it stands
 Z1, WE, WR, BE, BR = 2.75, 4.95, 8.05, 5.75, 10.6 # top of the stone, wings: eave and ridge, gable: eave and ridge
+TILE = ['Slate', .20, .40] # what the roofs are laid with, and how wide one is
 LOOK['Slate'] = (.9, .82); LOOK['Red'] = (1., .95)
 B = lambda a, b, s=.2, **k: beam(P, T(a), T(b), s, **k)
 def stones(a, b, z0, z1, n, gaps=(), big=1., moss=1.): # courses of field stone; gaps: (from, to, bottom, top) along the wall
@@ -59,15 +60,15 @@ def slates(ridge, along, half, run, z_r, z_e, side, skip=None, gaps=.205): # one
     for c in range(int(ln/C)+1):
         d = ln-c*C-.04; u = -half-.03+R.uniform(-.1, .1)
         while u < half:
-            w = R.uniform(.20, .40); lg = .52*R.uniform(.9, 1.06); q = ridge+e1*(u+w/2)+dn*(d-lg*.30)+up*.045+[0, 0, sag(u)]; m = fbm(u*.7+side*7+z_r, c*.3, 4); lost = fbm(u*.6+20*side+z_r, c*.35+3, 7) < gaps or R.random() < .008
-            if d > .05 and not lost and not (skip and skip(q)): slip = R.random() < .03; box(P, 'Slate', T(q+(dn*.07 if slip else 0)), (w*.965, lg, R.uniform(.018, .034)), M@Rs@rot(R.normal()*(.16 if slip else .022), 0, -.055-max(0, R.normal())*.03), 1, 0, .2, moss=float(np.clip((m-.52)*3.2+(c < 2)*.22, 0, .9))*R.uniform(.4, 1), rnd=R.random()**1.4, along=1, shade=R.uniform(.62, 1.05))
+            w = R.uniform(*TILE[1:]); lg = .52*R.uniform(.9, 1.06); q = ridge+e1*(u+w/2)+dn*(d-lg*.30)+up*.045+[0, 0, sag(u)]; m = fbm(u*.7+side*7+z_r, c*.3, 4); lost = fbm(u*.6+20*side+z_r, c*.35+3, 7) < gaps or R.random() < .008
+            if d > .05 and not lost and not (skip and skip(q)): slip = R.random() < .03; box(P, TILE[0], T(q+(dn*.07 if slip else 0)), (w*.965, lg, R.uniform(.018, .034)), M@Rs@rot(R.normal()*(.16 if slip else .022), 0, -.055-max(0, R.normal())*.03), 1, 0, .2, moss=float(np.clip((m-.52)*3.2+(c < 2)*.22, 0, .9))*R.uniform(.4, 1), rnd=R.random()**1.4, along=1, shade=R.uniform(.62, 1.05))
             u += w
     return sag
 def cap(ridge, along, half, z, sag): # the ridge itself
     e1 = np.array([1., 0, 0]) if along == 'x' else np.array([0, 1., 0]); e2 = np.array([e1[1], e1[0], 0]); n = int(2*half/.42)
     for i in range(n+1):
         u = -half+i*2*half/n
-        for s in (-1, 1): Rr = np.stack([e1, e2, np.cross(e1, e2)], 1); Rr = Rr if np.linalg.det(Rr) > 0 else np.stack([e1, -e2, -np.cross(e1, e2)], 1); box(P, 'Slate', T(np.asarray(ridge)+e1*u+e2*s*.10+[0, 0, sag(u)+.05]), (.46, .26, .035), M@Rr@rot(R.normal()*.03, R.normal()*.03, -s*.75*np.sign(Rr[:, 1]@e2)), 1, 0, .2, moss=.4*R.random(), along=0, shade=R.uniform(.55, .9))
+        for s in (-1, 1): Rr = np.stack([e1, e2, np.cross(e1, e2)], 1); Rr = Rr if np.linalg.det(Rr) > 0 else np.stack([e1, -e2, -np.cross(e1, e2)], 1); box(P, TILE[0], T(np.asarray(ridge)+e1*u+e2*s*.10+[0, 0, sag(u)+.05]), (.46, .26, .035), M@Rr@rot(R.normal()*.03, R.normal()*.03, -s*.75*np.sign(Rr[:, 1]@e2)), 1, 0, .2, moss=.4*R.random(), along=0, shade=R.uniform(.55, .9))
 def stack(x, y, z0, z1, k=.46): # a chimney with a stone hat
     z = z0
     while z < z1:
@@ -75,7 +76,7 @@ def stack(x, y, z0, z1, k=.46): # a chimney with a stone hat
         for a in range(4): n = rot(a*PI/2); [rock(P, T(np.array([x, y, z+hh/2])+n@np.array([kk*.85, q*kk*.95, 0])), (.34, kk, hh*1.06), .6, M@n, 1, moss=.3*(R.random() < .3), shade=R.uniform(.7, .95) if z < z1-.5 else .4) for q in (-.5, .5)]
         z += hh
     for a in (.4, 2., 3.5, 5.1): rock(P, T((x+math.cos(a)*k*.8, y+math.sin(a)*k*.8, z+.16)), (.16, .16, .34), .5, sub=1, shade=.35)
-    box(P, 'Stone', T((x, y, z+.38)), (k*2.5, k*2.5, .10), M@rot(.05), 1, 0, .1, shade=.6); SMOKES.append([round(float(v), 2) for v in T((x, y, z+.55))])
+    [rock(P, T((x+a*k*.62, y+b*k*.62, z+.37+R.normal()*.02)), (k*1.30, k*1.26, .13), .72, M@rot(R.normal()*.12, R.normal()*.04, R.normal()*.04), 3, moss=.35*R.random(), shade=R.uniform(.45, .7), rough=1.4) for a in (-1, 1) for b in (-1, 1) if R.random() < .93]; SMOKES.append([round(float(v), 2) for v in T((x, y, z+.55))])
 def rag(a, b, drop, z, n, seed, mat='Red', out=.0, belly=.10, torn=.28): # cloth hung from a to b, falling by drop and standing out by `out` at its foot: awnings and banners
     a, b, n = np.asarray(a, float), np.asarray(b, float), np.array([*n, 0.]); q_ = np.random.default_rng(seed); ln = np.linalg.norm(b-a); nu, nv = max(6, int(ln/.07)), max(7, int(drop/.07)); u, v = np.meshgrid(np.linspace(0, 1, nu+1), np.linspace(0, 1, nv+1), indexing='ij'); foot = 1-torn*np.clip(np.abs(np.sin(np.linspace(0, 1, nu+1)*PI*q_.uniform(2, 5)+q_.uniform(0, 3)))*q_.uniform(.2, 1.3, nu+1)-.35, 0, 1); vv = v*foot[:, None]
     p = a+(b-a)*u[..., None]; p = np.concatenate([p, np.full((*u.shape, 1), z)], -1); p = p+n*(out*vv+(.040*np.sin(u*ln*9+q_.uniform(0, 6))+.022*np.sin(u*ln*21+v*2+q_.uniform(0, 6))+.05*(fbm(u*ln*2.2+seed*3, v*drop*2.2, 8)-.5))*vv+.03)[..., None]; p[..., 2] -= drop*vv*math.sqrt(max(0, 1-(out/max(drop, .01))**2) if out < drop else .35)+belly*np.sin(u*PI)*vv*.6; V = T(p.reshape(-1, 3)); F, U = [], []
@@ -87,7 +88,7 @@ def build():
     # ---- stone storey. The sides that can be seen have their openings; the others are one rough skin
     stones((-L, -D), (-BW, -D), -.25, Z1, N_, [(.62, 1.52, .95, 1.95), (2.28, 3.18, .95, 1.95)]); stones((BW, -D), (L, -D), -.25, Z1, N_, [(.47, 1.37, .95, 1.95), (2.13, 3.03, .95, 1.95)]); stones((-L, D), (-L, -D), -.25, Z1, W_, [(1.15, 1.95, 1.0, 1.9), (4.1, 4.9, 1.0, 1.9)]); stones((-BW, -D), (-BW, -BF), -.25, Z1, W_); stones((-BW, -BF), (BW, -BF), -.25, Z1, N_, [(1.62, 3.48, -.3, 2.60), (.45, 1.15, 1.0, 1.95), (3.95, 4.65, 1.0, 1.95)]); stones((L, -D), (L, D), -.25, Z1, (1, 0), big=1.5); stones((L, D), (-L, D), -.25, Z1, S_, big=1.7); stones((BW, -BF), (BW, -D), -.25, Z1, (1, 0), big=1.3)
     for x in (-L+1.07, -L+2.73): window((x, -D-.10, 1.45), N_, .84, .92, lamp='window' if x < -4.5 else None)
-    for x in (BW+.92, BW+2.58): window((x, -D-.10, 1.45), N_, .84, .92, lamp='window' if x > 4.5 else None, lit=x < 4.5)
+    for x in (BW+.92, BW+2.58): window((x, -D-.10, 1.45), N_, .84, .92, lit=x < 4.5)
     for y in (D-1.55, D-4.5): window((-L-.10, y, 1.45), W_, .76, .84, lamp='window' if y < 0 else None)
     for x in (-1.75, 1.75): window((x, -BF-.10, 1.48), N_, .62, .86, bars=2, shut=False)
     # ---- the door: two leaves standing open on light, an arch of stone, two broad steps
@@ -106,11 +107,11 @@ def build():
         [B((x, y, z0), (x, y, z1), .20, seg=3) for x in posts]; B((x0, y, z1), (x1, y, z1), .23, seg=5); B((x0, y, z0+.75), (x1, y, z0+.74), .13, seg=4); [B((a, y, z0+.1), (b, y, z1-.1), .15, seg=2) for a, b in braces]
     frame(xw, -BW, yw, Z1+.15, WP, (xw, -4.95, -3.35, -BW-.1), ((xw+.1, -5.1), (-BW-.15, -3.25))); frame(BW, L+j, yw, Z1+.15, WP, (BW+.1, 3.35, 4.95, L+j), ((L+j-.1, 5.1), (BW+.15, 3.25)))
     daub((xw, yw), (-BW, yw), Z1+.12, WP, N_); daub((BW, yw), (L+j, yw), Z1+.12, WP, N_, .05)
-    window((-4.15, yw-.03, 3.78), N_, .98, .94, bars=3, lamp='window'); window((4.15, yw-.03, 3.78), N_, .98, .94, bars=3, lamp='window')
+    window((-4.15, yw-.03, 3.78), N_, .98, .94, bars=3); window((4.15, yw-.03, 3.78), N_, .98, .94, bars=3, lamp='window')
     # the west end: gable and all
     top = lambda p: WR-.18-np.abs(p[:, 1])*(WR-WE)/(D+.42)
     [B((xw, y, Z1+.15), (xw, y, WE+max(0, (WR-WE)*(1-abs(y)/(D+.42)))-.35), .20, seg=3) for y in (-D-j, -1.45, 0, 1.45, D)]; [B((xw, -D-j, z), (xw, D, z), s, seg=5) for z, s in ((WE, .23), (Z1+.90, .13), (WE+1.35, .14))][:0]; B((xw, -D-j, WP), (xw, D, WP), .23, seg=5); B((xw, -1.75, WE+1.25), (xw, 1.75, WE+1.25), .16, seg=3); [B((xw, s*(D-.2), Z1+.25), (xw, s*1.6, WE-.1), .15, seg=2) for s in (-1, 1)]; daub((xw, D), (xw, -D-j), Z1+.12, WR, W_, .03, top); [B((xw-.42, s*(D+.50), WE-.10), (xw-.42, 0, WR+.03), .20, seg=5) for s in (-1, 1)]
-    window((xw-.03, -.72, 3.85), W_, .78, .95, lamp='window'); window((xw-.03, .0, WE+.62), W_, .56, .66, shut=False)
+    window((xw-.03, -.72, 3.85), W_, .78, .95); window((xw-.03, .0, WE+.62), W_, .56, .66, shut=False)
     daub((-BW-j, -D), (-BW-j, yb), Z1+.12, BE, W_, -.05); B((-BW-j, -D, BE), (-BW-j, yb, BE), .22, seg=2)
     # ---- the great gable over the door
     tb = lambda p: BR-.22-np.abs(p[:, 0])*(BR-BE)/(BW+.52); [B((x, yb, Z1+.15), (x, yb, BE+(BR-BE)*(1-abs(x)/(BW+.52))-.40), .21, seg=4) for x in (-BW-j, -1.42, 1.42, BW+j)]; B((0, yb, 6.55), (0, yb, BR-.45), .20, seg=3); [B((-w, yb, z), (w, yb, z), s, seg=5) for z, s, w in ((BE, .25, BW+j), (6.45, .20, 2.15), (8.35, .17, 1.18))]; [B((s*(BW+.05), yb, Z1+.25), (s*1.5, yb, BE-.12), .16, seg=2) for s in (-1, 1)]; [B((s*1.95, yb, 6.55), (s*.15, yb, 8.25), .15, seg=2) for s in (-1, 1)]; daub((-BW-j, yb), (BW+j, yb), Z1+.12, BR, N_, .01, tb)
@@ -149,12 +150,12 @@ def build():
         for v in ((-.62, .62) if table else (0,)): box(P, 'Timber', T(q(R.normal()*.05, v, .43)), (1.7, .25, .055), M@Q@rot(R.normal()*.05), 2, .006, rnd=.3); [B(q(u, v, 0), q(u, v, .42), .09, seg=1) for u in (-.65, .65)]
         if table: [pot(T(q(u, v, .77)), .05, .11, .9) for u, v in ((-.5, .1), (.3, -.12), (.62, .15))]
     # (none in front of the west wing: the wayside cross and the chopping block are there)
-    bench(4.5, -5.25, -.16)
-    for x, y, s in ((-5.75, -3.85, 1.), (-5.35, -4.25, .86), (5.85, -3.9, 1.05), (2.95, -4.7, .9)): q = T((x, y, 0)); barrel_(q[0], q[1], s, z0=q[2]-g(q[0], q[1]))
-    q = T((5.35, -4.05, 0)); crate_(q[0], q[1], .52, .4, z0=q[2]-g(q[0], q[1]))
+    # no table in front of the east wing either: that is the way into the side lane. The tables stand out in the square, in village.py
+    for x, y, s in ((-5.75, -3.85, 1.), (-5.35, -4.25, .86), (3.55, -3.85, 1.05), (2.95, -4.7, .9)): q = T((x, y, 0)); barrel_(q[0], q[1], s, z0=q[2]-g(q[0], q[1]))
+    q = T((4.25, -3.80, 0)); crate_(q[0], q[1], .52, .4, z0=q[2]-g(q[0], q[1]))
     SOL.append((*T((0, .0, 2.5)), 2*L+.5, 2*D+.4, 5., YAW)); SOL.append((*T((0, -D-.5, 2.5)), 2*BW+.4, 1.6, 5., YAW)); [SOL.append((*T((x, py, 1.2)), .3, .3, 2.6, YAW)) for x in (-2.5, -1.18, 1.18, 2.5)]
 def shades(): # slate and red cloth for the preview; setup_project.py has their like
-    looks(); real = lane.material
+    'Clay' in MATS or looks(); real = lane.material
     def m_(n):
         if n in MATS: return MATS[n]
         if n == 'Pane': # old glass: amber, uneven, darker towards the lead
@@ -162,7 +163,7 @@ def shades(): # slate and red cloth for the preview; setup_project.py has their 
         if n not in ('Slate', 'Red'): return real(n)
         src = 'Stone' if n == 'Slate' else 'Canvas'; m = bpy.data.materials.new('M_L_'+n); m.use_nodes = True; N, K = m.node_tree.nodes, m.node_tree.links; b = N['Principled BSDF']; uv = N.new('ShaderNodeUVMap'); vc = N.new('ShaderNodeVertexColor'); vc.layer_name = 'Color'; sp = N.new('ShaderNodeSeparateColor'); K.new(vc.outputs[0], sp.inputs[0]); t = N.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(TEX+f'T_L_{src}_BaseColor.png', check_existing=True); K.new(uv.outputs[0], t.inputs[0])
         def mul(a, c, f=1., kind='MULTIPLY'): x = N.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = kind; [K.new(v, s) if hasattr(v, 'links') else setattr(s, 'default_value', v) for s, v in ((x.inputs[0], f), (x.inputs[6], a), (x.inputs[7], c))]; return x.outputs[2]
-        lo, hi = ((.17, .19, .235, 1), (.46, .50, .60, 1)) if n == 'Slate' else ((.20, .050, .040, 1), (.62, .105, .075, 1)); c = mul(t.outputs[0], mul(lo, hi, sp.outputs[1], 'MIX')); sh = N.new('ShaderNodeCombineColor'); [K.new(sp.outputs[0], sh.inputs[i]) for i in range(3)]; c = mul(c, sh.outputs[0]); c = mul(c, (.050, .058, .022, 1), sp.outputs[2], 'MIX') if n == 'Slate' else c; K.new(c, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .62 if n == 'Slate' else .95; nm = N.new('ShaderNodeNormalMap'); tn = N.new('ShaderNodeTexImage'); tn.image = bpy.data.images.load(TEX+f'T_L_{src}_Normal.png', check_existing=True); tn.image.colorspace_settings.name = 'Non-Color'; K.new(uv.outputs[0], tn.inputs[0]); K.new(tn.outputs[0], nm.inputs[1]); nm.inputs[0].default_value = .7; K.new(nm.outputs[0], b.inputs['Normal']); MATS[n] = m; return m
+        lo, hi = ((.165, .175, .195, 1), (.47, .49, .53, 1)) if n == 'Slate' else ((.20, .050, .040, 1), (.62, .105, .075, 1)); c = mul(t.outputs[0], mul(lo, hi, sp.outputs[1], 'MIX')); sh = N.new('ShaderNodeCombineColor'); [K.new(sp.outputs[0], sh.inputs[i]) for i in range(3)]; c = mul(c, sh.outputs[0]); c = mul(c, (.050, .058, .022, 1), sp.outputs[2], 'MIX') if n == 'Slate' else c; K.new(c, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .62 if n == 'Slate' else .95; nm = N.new('ShaderNodeNormalMap'); tn = N.new('ShaderNodeTexImage'); tn.image = bpy.data.images.load(TEX+f'T_L_{src}_Normal.png', check_existing=True); tn.image.colorspace_settings.name = 'Non-Color'; K.new(uv.outputs[0], tn.inputs[0]); K.new(tn.outputs[0], nm.inputs[1]); nm.inputs[0].default_value = .7; K.new(nm.outputs[0], b.inputs['Normal']); MATS[n] = m; return m
     lane.material = m_
 def make(): shades(); build(); o = lane.join(P.done(), 'SM_L_Tavern'); print('tavern:', sum(len(p.vertices)-2 for p in o.data.polygons), 'triangles', sorted(m.name for m in o.data.materials), 'solids', len(SOL)); return o
 if __name__ == '__main__' and ARG[0] == 'see':

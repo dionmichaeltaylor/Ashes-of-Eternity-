@@ -1,36 +1,49 @@
 # Packet 017: Greyhaven round its tavern square
 
-**A proposal, 26 December 2026. Nothing has been moved or built.** The owner asked for an annotated plan of the existing level before any large building moves, and has not yet said yes to it.
+**Agreed by the owner on 26 December 2026. Laid out in the level's source files the same day. Not yet imported, built or run in Unreal.**
 
-The owner's aerial picture arrived on 26 December. He called it a visual and architectural reference, not a map and not a list of buildings. What is taken from it: the tavern's character (stone below, timber above, a steep gable, lower wings, a porch, red cloth, amber windows), crooked homes close together, cobbles, and warm light against a cold dusk. **Left out, by his instruction:** every other building and district in the picture, fast travel, new facilities and new lore.
-
-`Tools/Art/village_plan.py plan OUT.png` draws the plan. `Tools/Art/tavern_place.py OUT 28 "8.0,2.4,1.2"` shows the tavern in the existing level through the game's camera angle. The pictures went to the owner and are not in the repository. All positions are in the script, in metres.
+The owner's aerial picture is the reference for character only: he called it neither a map nor a list of buildings. **Left out, by his instruction:** every other building and district in it, fast travel, new facilities and new lore.
 
 ## What stands where
 
 | | |
 |---|---|
 | Stays | Map size and edges, camera, road, entrance, approach from the field, well, merchant, bench, smithy, notice board, wayside cross |
-| Moves | The furnished cottage, 11 m east, behind the merchant, with its blocking shape and lights |
-| New | The tavern, 12.7 by 6.7 m, where the cottage is now, its door on the square. Five homes: four on the north side, one in the south-east |
-| Square | About 15 by 8 m, spreading from ground that is already paved. The road runs through it |
-| Side lane | From the square, behind the merchant, to the smithy. It doubles as the cottage's courtyard. A small yard lies west of the tavern |
-| Main ways | Field, broken fence, road, square, merchant, smithy, road on. Unchanged |
-| Taken out | Nine trees that stand inside the new footprints, and the fence along the square |
-| Ground that closes | The strips behind the new buildings. The player can stand there today. Afterwards low walls, carts and woodpiles shut the gaps |
+| Moves | The furnished cottage, 11.6 m east, behind the merchant, with its blocking shape, room, lights and smoke |
+| New | The tavern, 12.7 by 6.7 m, where the cottage was, its door on the square. Five homes, each its own size, roof and state: four on the north side, one in the south-east |
+| Square | Cobbled, about 15 by 8 m, spreading from ground that was already paved. Two tables, one bench thrown over, the broken cart that was always there |
+| Side lane | From the square, behind the merchant, to the smithy |
+| Closed | The strips behind the southern houses, where the camera loses the player. A dry stone wall runs from the notice board to the southern edge |
+| Taken out | Five trees and the fence along the square |
+
+## Different from the plan he saw
+
+- **Five trees, not nine.** Four of the nine had already been moved out of the way on the 25th and were counted twice.
+- **Six old graves** stood where the cottage now stands, and the plan did not show them. They are now in the small walled yard between the wayside cross and the tavern.
+- The dry stone wall behind the merchant lost two metres at its west end and one at its east end, and the smith's trough is turned end-on. Without that the side lane was too narrow to walk.
+- No tables stand under the tavern's awnings. They closed the mouth of the side lane, so they are out in the square.
+
+## Files
+
+| | |
+|---|---|
+| `Tools/Art/village_plan.py` | Positions of everything, and the annotated plan |
+| `Tools/Art/tavern.py` | The tavern, about 147,000 triangles |
+| `Tools/Art/village.py` | Homes, walls, tables, cobbles. `see` renders the lane outside Unreal, `export` writes the meshes and `village.json` |
+| `Tools/Art/village_walk.py` | Stands a man of 38 cm radius on every spot and checks he can get there |
+| `Tools/setup_project.py` | `add_village` moves, removes and adds. Three new materials: slate, red cloth, old glass |
+
+Order to rebuild from nothing: `lane.py export`, `lane_more.py export`, `lane_inside.py export`, `village.py export`, `story_spots.py`, then stage `lane` in Unreal. The first script writes a ground without the square, and `village.py` replaces it.
 
 ## What the camera decided
 
 - It sees about 14 m across, so the whole tavern is never in one picture. Its door, lit windows, porch and red cloth have to say what it is.
-- Homes on the north side can come within 3.5 m of the middle of the road and hide nothing, as long as their ridges stay near 5 m.
-- South of the tavern the player vanishes behind it, so nothing playable goes there.
+- Homes on the north side can come within 3.5 m of the middle of the road, as long as their ridges stay near 5 m.
 - The packet's arrival sight line to the tavern is not possible with this camera. Smoke, light and sound can announce it.
-
-## The tavern
-
-Modelled in `Tools/Art/tavern.py`: about 145,000 triangles. Rendered outside Unreal only. It has no export yet, and its slate and red cloth materials do not exist in Unreal yet.
 
 ## Not known yet
 
-- Cost in frame time of six more buildings.
-- Whether walking and fighting near the porch posts feels cramped. Nothing here has been in Unreal.
+- **Frame time.** About 380,000 triangles and eleven lights more than before, two of the lights with shadows.
+- Whether fighting between the porch posts feels cramped.
+- How the new slate, cloth and glass look in Unreal. Only their shader code has been compiled.
+- The run-down and freed states of the new buildings. So far they look the same before and after.

@@ -528,6 +528,12 @@ bool UAOEFilmSubsystem::PlayPlace(float DeltaTime)
 	static const FView Views[] = {
 		{ TEXT("Arriving"), 9.f, TEXT("board"), { -700, -70, 0 }, { 1, 0.03, 0 }, TEXT("board"), EAOEWeather::Overcast, 1850.f, -1.f },
 		{ TEXT("Board"), 3.f, TEXT("board"), { 0, 0, 0 }, FVector::ZeroVector, TEXT("board"), EAOEWeather::Overcast, 1300.f, 0.8f },
+		// Packet 017: the approach to the tavern, its square and the lane beside it.
+		{ TEXT("To the tavern"), 6.f, TEXT("board"), { -60, -90, 0 }, { 0.975, 0.22, 0 }, TEXT("door"), EAOEWeather::Overcast, 1850.f, -1.f },
+		{ TEXT("Square"), 5.f, TEXT("square"), { 0, 0, 0 }, FVector::ZeroVector, TEXT("door"), EAOEWeather::Overcast, 1850.f, -1.f },
+		{ TEXT("Tavern door"), 5.f, TEXT("door"), { 0, 0, 0 }, FVector::ZeroVector, TEXT("porch"), EAOEWeather::Overcast, 1850.f, -1.f },
+		{ TEXT("Side lane"), 6.f, TEXT("sidemouth"), { 0, 0, 0 }, { 0.94, 0.34, 0 }, TEXT("sidelane"), EAOEWeather::Overcast, 1850.f, -1.f },
+		{ TEXT("Yard"), 4.f, TEXT("yard"), { 0, 0, 0 }, FVector::ZeroVector, TEXT("porch"), EAOEWeather::Overcast, 1850.f, -1.f },
 		{ TEXT("Rags"), 7.f, TEXT("counter"), { -330, -60, 0 }, FVector::ZeroVector, TEXT(""), EAOEWeather::Overcast, 1300.f, -1.f },
 		{ TEXT("Well"), 8.f, TEXT("well"), { 10, -10, 0 }, FVector::ZeroVector, TEXT("rope"), EAOEWeather::Overcast, 1300.f, 1.0f },
 		{ TEXT("Stall"), 5.f, TEXT("counter"), { 0, 0, 0 }, FVector::ZeroVector, TEXT("merchant"), EAOEWeather::Overcast, 1450.f, -1.f },

@@ -5,6 +5,7 @@ Safe to run again: everything is replaced. What happened is written to SetupResu
 To run only some stages, put their names in Tools/run_setup.txt, for example: knight effects
 """
 import json
+import math
 import os
 import shutil
 import sys
@@ -944,6 +945,49 @@ def add_more(layout, more):
     layout["eaves"], layout["spots"], layout["forge_smoke"] = more["eaves"], more["spots"], more["smoke"]
 
 
+def add_village(layout, village):
+    """Packet 017 (Tools/Art/village.py): the cottage moves aside, the tavern and five homes stand round a cobbled square. Runs after add_more."""
+    dx, dy, dz = village["moved"]
+    old = layout["solid"][0]  # the cottage was always the first solid
+    ox, oy = old[0], old[1]
+    layout["at"] = {"SM_L_Cottage": [dx, dy, dz], "SM_L_Inside": [dx, dy, dz]}
+    old[0], old[1], old[2] = old[0] + dx, old[1] + dy, old[2] + dz
+    for lamp in layout["lights"]:  # its window, its lantern, its hearth and candle
+        if abs(lamp[0] - ox) < 400 and abs(lamp[1] - oy) < 330:
+            lamp[0], lamp[1], lamp[2] = lamp[0] + dx, lamp[1] + dy, lamp[2] + dz
+    x, y, z = layout["smoke"]
+    layout["smoke"] = [x + dx, y + dy, z + dz]; layout["cottage_eave"] = [930 + dx, 356 + dy, 250 + dz]; layout["smokes"] = village["smoke"]
+
+    def within(px, py, x, y, w, d, yaw):
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); u, v = px - x, py - y
+        return abs(u * c + v * s) < w and abs(v * c - u * s) < d
+
+    def paved(px, py, spare):
+        for ring in village["paved"]:
+            into = False
+            for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+                if (ay > py) != (by > py) and px < (bx - ax) * (py - ay) / (by - ay) + ax:
+                    into = not into
+            if into and (px * 7.31 + py * 3.17) % 1 > spare:
+                return True
+        return False
+
+    gone = 0
+    for name, places in layout["scatter"].items():
+        spare = 2.0 if any(k in name for k in ("Leaf", "Tree", "Twigs", "StoneA", "StoneB")) else 0.10 if name == "SM_L_GrassC" else 0.02  # leaves blow onto stone; hardly a blade grows on it
+        wide = 60 if "Tree" in name else 0
+        kept = [p for p in places if not any(within(p[0], p[1], x, y, w + wide, d + wide, yaw) for x, y, w, d, yaw in village["feet"]) and not paved(p[0], p[1], spare)]
+        if "Tree" in name:
+            lost = [p for p in places if p not in kept]; gone += len(lost)
+            layout["solid"] = [s for s in layout["solid"] if not (s[5] == 340 and any(abs(s[0] - p[0]) < 2 and abs(s[1] - p[1]) < 2 for p in lost))]
+        layout["scatter"][name] = kept
+    layout["meshes"] += village["meshes"]; layout["solid"] += village["solid"]; layout["lights"] += village["lights"]
+    layout.setdefault("spots", {}).update(village["spots"]); layout.setdefault("eaves", []).extend(village["eaves"]); layout["film"] = village["film"]
+    if "surface" in village:
+        layout["surface"] = village["surface"]
+    layout["trees_out"] = gone
+
+
 def indoors(mats, to):
     """The same materials under a roof: the rain does not reach them."""
     dry = {}
@@ -977,7 +1021,7 @@ def lane():
 float2 w = Uv * float2(%f, %f); float3 t = Texture2DSample(Base, BaseSampler, w).rgb; float3 a = t * lerp(%s, %s, Shade.g); float3 n = Texture2DSample(Relief, ReliefSampler, w).xyz * 2.0 - 1.0; n = float3(n.x, n.y * %f, 0) * %f;
 float m = saturate((Shade.b * 1.45 - 0.66 + (0.45 - dot(t, 0.33)) * 0.8) * 2.0) * step(0.02, Shade.b); a = lerp(a, %s * (0.7 + 1.2 * t.g), m * 0.9); float shadow_ = pow(saturate(Shade.r), %f); a *= shadow_;
 float open_ = saturate(Up.z * 0.75 + 0.42) * saturate(Shade.r * 1.6 - 0.25); float soak_ = saturate(Wet) * open_ * %f; float run_ = saturate(Wet) * open_ * %f; a *= lerp(1.0, 0.50, soak_); n *= lerp(1.0, 0.65, run_);
-n.z = sqrt(saturate(1.0 - dot(n.xy, n.xy))) + 0.1; Bump = normalize(n); Rough = lerp(saturate(%f + 0.1 * m - (t.g - 0.35) * 0.15), 0.30 + 0.25 * t.g, run_ * (1.0 - 0.6 * m)); Ao = saturate(shadow_ * 1.1); return a;""" % (su, sv, tint(lo), tint(hi), green, bump, tint(moss), 0.42 if name == "Shake" else 0.75, *dict(Stone=(.62, .85), Timber=(.95, .45), Shake=(1.0, .60), Plaster=(.70, .10), Bark=(.85, .40)).get(name, (.8, .4)), rough), 3,
+n.z = sqrt(saturate(1.0 - dot(n.xy, n.xy))) + 0.1; Bump = normalize(n); Rough = lerp(saturate(%f + 0.1 * m - (t.g - 0.35) * 0.15), 0.30 + 0.25 * t.g, run_ * (1.0 - 0.6 * m)); Ao = saturate(shadow_ * 1.1); return a;""" % (su, sv, tint(lo), tint(hi), green, bump, tint(moss), 0.42 if name == "Shake" else 0.75, *dict(Stone=(.62, .85), Timber=(.95, .45), Shake=(1.0, .60), Plaster=(.70, .10), Slate=(.55, 1.0), Bark=(.85, .40)).get(name, (.8, .4)), rough), 3,
                    [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("Shade", vc), ("Wet", outdoors(g)), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS)), ("Base", g.tex(tex[picture + "_BaseColor"])), ("Relief", g.tex(tex[picture + "_Normal"], "normal"))], [("Bump", 3), ("Rough", 1), ("Ao", 1)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Ao")
         g.out(g.node(unreal.MaterialExpressionConstant, r=0.35), P.MP_SPECULAR)
@@ -988,7 +1032,8 @@ n.z = sqrt(saturate(1.0 - dot(n.xy, n.xy))) + 0.1; Bump = normalize(n); Rough = 
     many = INSTANCED
     mats = {"M_L_Stone": surface("Stone", "Stone", .52, .52, (.42, .40, .37), (1.0, .95, .86), .86, -1.0, usage=many), "M_L_Timber": surface("Timber", "Timber", .8, .4, (.34, .25, .18), (.75, .62, .50), .82, -1.0),
             "M_L_Shake": surface("Shake", "Timber", 1.1, .55, (.95, .84, .76), (2.3, 2.15, 1.98), .84, -1.0), "M_L_Plaster": surface("Plaster", "Stone", .45, .45, (1.5, 1.32, 1.05), (1.7, 1.52, 1.25), .92, -1.0),
-            "M_L_Bark": surface("Bark", "Bark", 1.0, .5, (.6, .55, .5), (1.0, .95, .9), .92, usage=many)}
+            "M_L_Bark": surface("Bark", "Bark", 1.0, .5, (.6, .55, .5), (1.0, .95, .9), .92, usage=many),
+            "M_L_Slate": surface("Slate", "Stone", 1.0, 1.0, (.165, .175, .195), (.47, .49, .53), .64, -1.0, .8, moss=(.050, .058, .022))}
     for name, rgb, rough, metal in (("Iron", (.035, .032, .030), .55, .6), ("Wax", (.6, .5, .35), .5, 0)):
         g = Graph(to + "/M_L_" + name)
         g.out(g.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*rgb, 1)), P.MP_BASE_COLOR); g.out(g.node(unreal.MaterialExpressionConstant, r=rough), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=metal), P.MP_METALLIC)
@@ -999,15 +1044,20 @@ n.z = sqrt(saturate(1.0 - dot(n.xy, n.xy))) + 0.1; Bump = normalize(n); Rough = 
                    [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS)), ("Shade", g.node(unreal.MaterialExpressionVertexColor)), ("Wet", outdoors(g)), ("Noise", g.tex(tex["Noise"], "data"))], [("Rough", 1)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_ROUGHNESS, "Rough")
         mats["M_L_" + name] = g.done()
-    if "Canvas_BaseColor" in tex:  # sacking on a frame: it lifts and slaps in the wind, and darkens in the rain
-        g = Graph(to + "/M_L_Canvas")
+    for cloth, dye in (("Canvas", "(0.72 + 0.5 * Shade.g)"), ("Red", "lerp(float3(0.20, 0.050, 0.040), float3(0.62, 0.105, 0.075), Shade.g)")) if "Canvas_BaseColor" in tex else ():  # sacking on a frame: it lifts and slaps in the wind, and darkens in the rain
+        g = Graph(to + "/M_L_" + cloth)
         world, vc = g.node(unreal.MaterialExpressionWorldPosition), g.node(unreal.MaterialExpressionVertexColor)
-        c = g.code("float3 t = Texture2DSample(Base, BaseSampler, Uv).rgb; float3 n = Texture2DSample(Relief, ReliefSampler, Uv).xyz * 2.0 - 1.0; float wet_ = saturate(Wet) * saturate(Up.z * 2.0 + 0.3); float3 a = t * (0.72 + 0.5 * Shade.g) * saturate(Shade.r) * lerp(1.0, 0.42, wet_); Rough = lerp(0.95, 0.55, wet_); n = float3(n.x, -n.y, 0) * 0.9; n.z = 1; Bump = normalize(n); return a;", 3,
+        c = g.code("float3 t = Texture2DSample(Base, BaseSampler, Uv).rgb; float3 n = Texture2DSample(Relief, ReliefSampler, Uv).xyz * 2.0 - 1.0; float wet_ = saturate(Wet) * saturate(Up.z * 2.0 + 0.3); float3 a = t * DYE * saturate(Shade.r) * lerp(1.0, 0.42, wet_); Rough = lerp(0.95, 0.55, wet_); n = float3(n.x, -n.y, 0) * 0.9; n.z = 1; Bump = normalize(n); return a;".replace("DYE", dye), 3,
                    [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("Shade", vc), ("Wet", outdoors(g)), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS)), ("Base", g.tex(tex["Canvas_BaseColor"])), ("Relief", g.tex(tex["Canvas_Normal"], "normal"))], [("Bump", 3), ("Rough", 1)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_ROUGHNESS, "Rough")
         g.out(g.code("float f = min(Wind.z, 4.0), B = Wind.w; float s = sin(B * 2.1 + World.x * 0.021) * 0.6 + sin(B * 3.7 - World.y * 0.034 + World.x * 0.011) * 0.4 + sin(T * 13.0 + World.x * 0.09) * 0.12 * f; float2 way = Wind.xy / max(length(Wind.xy), 0.01); return float3(way * s * 1.1, s * 1.6 + 0.8) * f * Shade.b;", 3, [("Shade", vc), ("World", world), ("T", g.node(unreal.MaterialExpressionTime)), ("Wind", told(g, "Wind"))]), P.MP_WORLD_POSITION_OFFSET)
         cutaway(g)
-        mats["M_L_Canvas"] = g.done()
+        mats["M_L_" + cloth] = g.done()
+    g = Graph(to + "/M_L_Pane")  # old glass with a fire somewhere behind it: amber, uneven, never quite still
+    c = g.code("float3 p = World * 0.022; float n = Texture2DSample(Noise, NoiseSampler, p.xy + p.z * 0.71).r * 0.6 + Texture2DSample(Noise, NoiseSampler, p.xz * 2.3 + p.y).g * 0.4; float near_ = smoothstep(0.34, 0.68, n); float live = 0.90 + 0.10 * sin(T * 2.3 + World.x * 0.004) * sin(T * 5.1 + World.y * 0.006); Glow = lerp(float3(0.30, 0.075, 0.012), float3(1.0, 0.47, 0.12), near_) * 1.3 * live; return float3(0.02, 0.015, 0.01);", 3, [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("T", g.node(unreal.MaterialExpressionTime)), ("Noise", g.tex(tex["Noise"], "data"))], [("Glow", 3)])
+    g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Glow"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.28), P.MP_ROUGHNESS)
+    cutaway(g)
+    mats["M_L_Pane"] = g.done()
     g = Graph(to + "/M_L_Water")  # still water in the well, the barrels and the trough
     g.m.set_editor_property("tangent_space_normal", False)
     c = g.code("""float2 p = World.xy * 0.01; float2 rip = float2(sin(p.x * 21.0 + T * 1.3 + p.y * 8.0), cos(p.y * 25.0 - T * 1.1 + p.x * 6.0)) * 0.02;
@@ -1079,6 +1129,9 @@ Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.72
     extra = os.path.join(src, "more.json")
     if os.path.exists(extra):
         add_more(layout, json.load(open(extra)))
+    village = os.path.join(src, "village.json")
+    if os.path.exists(village):
+        add_village(layout, json.load(open(village))); note("the square: %d trees taken out" % layout["trees_out"])
     story = os.path.join(src, "story.json")
     if os.path.exists(story):
         layout["story"] = json.load(open(story))
@@ -1214,15 +1267,15 @@ def lane_map(layout, meshes, sky):
         return actor
 
     for name in layout["meshes"]:
-        part = model(meshes[name], solid=name == "SM_L_Ground").static_mesh_component
-        if name in ("SM_L_Cottage", "SM_L_More"):  # answers only to the camera, by its true shape, so roofs open when they hide him
+        part = model(meshes[name], layout.get("at", {}).get(name, (0, 0, 0)), solid=name == "SM_L_Ground").static_mesh_component
+        if name in ("SM_L_Cottage", "SM_L_More", "SM_L_Tavern") or name.startswith("SM_L_Home"):  # answers only to the camera, by its true shape, so roofs open when they hide him
             unreal.AOEScatter.mark_as_cover(part)
     made_of = next(getattr(unreal, n) for n in dir(unreal) if n == "AOESurface")
     cube = EAL.load_asset("/Engine/BasicShapes/Cube")
     for i, (x, y, z, sx, sy, sz, yaw) in enumerate(layout["solid"]):
         solid = model(cube, (x, y, z), (sx / 100, sy / 100, sz / 100), yaw, "Solid %02d" % i, "Solid", True, False, True)
-        # The one long low block is the dry stone wall. Everything else here is timber, bark or daub.
-        unreal.AOESurfaceMap.mark_surface(solid.static_mesh_component, made_of.STONE if sx > 800 and sz < 200 else made_of.WOOD)
+        # Dry stone walls are low, thin blocks; the tavern stands on a storey of stone. Everything else here is timber, bark or daub.
+        unreal.AOESurfaceMap.mark_surface(solid.static_mesh_component, made_of.STONE if (sy < 80 and 155 <= sz <= 175) or sz == 500 else made_of.WOOD)
     for at, size in (((-900, 200, 200), (.5, 40, 12)), ((2900, 200, 200), (.5, 40, 12)), ((1000, -1000, 200), (42, .5, 12)), ((1000, 1500, 200), (42, .5, 12))):
         model(cube, at, size, 0, "Edge", "Solid", True, False, True)
     squares = layout["surface"]
@@ -1276,22 +1329,23 @@ def lane_map(layout, meshes, sky):
         if extent:
             actor.set_editor_property("extent", extent)
 
-    power = dict(window=(18.0, 1100.0, 20.0), lantern=(10.5, 900.0, 5.0), candle=(3.8, 600.0, 14.0), stall=(5.5, 620.0, 5.0), forge=(24.0, 950.0, 22.0), iron=(3.2, 380.0, 6.0), hearth=(9.0, 520.0, 9.0))
+    power = dict(window=(18.0, 1100.0, 20.0), lantern=(10.5, 900.0, 5.0), candle=(3.8, 600.0, 14.0), stall=(5.5, 620.0, 5.0), forge=(24.0, 950.0, 22.0), iron=(3.2, 380.0, 6.0), hearth=(9.0, 520.0, 9.0),
+                 pane=(2.8, 520.0, 18.0), porch=(4.8, 700.0, 5.0), door=(10.0, 800.0, 22.0), great=(6.4, 900.0, 30.0), home=(4.6, 640.0, 18.0))  # the tavern and the homes round the square
     for i, (x, y, z, kind) in enumerate(layout["lights"]):
         cd, reach, size = power[kind]
-        lamp = light(unreal.PointLight, (x, y, z), (0, 0), "%s %d" % (kind, i), intensity_units=unreal.LightUnits.CANDELAS, intensity=cd, light_color=colour(1.0, .46, .16) if kind in ("forge", "iron", "hearth") else colour(1.0, .62, .30), attenuation_radius=reach, cast_shadows=kind not in ("candle", "stall", "iron"), source_radius=size, volumetric_scattering_intensity=dict(window=1.6, lantern=3.0, candle=2.0, stall=2.0, forge=2.4, iron=1.0, hearth=1.2)[kind])
+        lamp = light(unreal.PointLight, (x, y, z), (0, 0), "%s %d" % (kind, i), intensity_units=unreal.LightUnits.CANDELAS, intensity=cd, light_color=colour(1.0, .46, .16) if kind in ("forge", "iron", "hearth") else colour(1.0, .62, .30), attenuation_radius=reach, cast_shadows=kind not in ("candle", "stall", "iron", "pane", "porch", "home"), source_radius=size, volumetric_scattering_intensity=dict(window=1.6, lantern=3.0, candle=2.0, stall=2.0, forge=2.4, iron=1.0, hearth=1.2, pane=1.2, porch=2.6, door=1.8, great=1.6, home=1.4)[kind])
         if kind == "forge":
             lamp.get_owner().set_editor_property("tags", ["Forge"])  # the bellows find it by this
-        if E and kind != "iron":
+        if E and kind not in ("iron", "pane", "great", "home"):
             air(E.CANDLES, (x, y, z), "Sparks %d" % i)
     if E:
-        air(E.CHIMNEY, layout["smoke"], "Chimney smoke"); air(E.MIST, (0, 0, 0), "Mist")
+        [air(E.CHIMNEY, at, "Smoke %d" % i) for i, at in enumerate([layout["smoke"]] + layout.get("smokes", []))]; air(E.MIST, (0, 0, 0), "Mist")
         if "forge_smoke" in layout:
             air(E.CHIMNEY, layout["forge_smoke"], "Smithy smoke")
         # Water runs off the low edges: the new roofs, and the cottage's eave on the lane side, which stands turned by -5.7 degrees.
         for i, (x, y, z, half) in enumerate(layout.get("eaves", [])):
             air(E.EAVES, (x, y, z), "Eaves %d" % i, unreal.Vector(half, 0, 0))
-        air(E.EAVES, (930, 356, 250), "Eaves cottage", unreal.Vector(370, -37, 0))
+        air(E.EAVES, layout.get("cottage_eave", (930, 356, 250)), "Eaves cottage", unreal.Vector(370, -37, 0))
     else:
         note("no ambience: the name of its list of kinds was not found; candidates %s" % [n for n in dir(unreal) if "mbience" in n])
 

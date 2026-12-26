@@ -1,6 +1,6 @@
 # Review notes
 
-For anyone reviewing this branch, human or AI. Updated at every push. Last updated 26 December 2026, afternoon. Newest work: the plan for Packet 017 redrawn after the owner's picture, and a model of the tavern (`VillagePlan.md`).
+For anyone reviewing this branch, human or AI. Updated at every push. Last updated 26 December 2026, 16:15. Newest work: the owner agreed to the plan for Packet 017, and the tavern square is laid out in the level's source files (`VillagePlan.md`).
 
 Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules and expected asset paths are in `Handoff.md`.
 
@@ -47,10 +47,10 @@ Treat behaviour and looks as unproven until this file says otherwise. Last commi
 | Screen (not a packet) | Forged-iron health, mana and stamina, enemy bars, prompts, menu, title in the owner's own lettering. Falls back to plain bars without the pictures | Preview drawn outside Unreal | **not built** |
 | 015 Integration gate | Cannot start before the build | | |
 | 016 Liberated hub | First step only: the attack, the leader, the milestone, people and trade after it. See `Opening.md` | Compiles, never run | **not built** |
-| 017 Tavern square | Annotated plan over the present footprint, and the tavern modelled and rendered in the existing level through the game's camera angle, outside Unreal. See `VillagePlan.md` | Waiting for the owner's yes before anything is moved | proposal |
+| 017 Tavern square | Tavern, five homes, cobbled square, side lane, walls. The cottage moved. Agreed by the owner. See `VillagePlan.md` | Rendered through the game's camera angle outside Unreal. Every spot, attacker and film stop checked for reach with a 38 cm body. New shader code compiles | **not built** |
 | Sword and bow (not a packet) | Both weapons modelled, seven attacks, arrows that stick | Poses checked in Blender from the game's own numbers | **not built** |
 
-First run on the PC: stages `hollow vessel arms residents screen sounds weather lane`, then `-AOECreatureFilm`, then `-AOEStoryFilm`, then `-AOEPlaceFilm` (13 views: arriving, board, clothes, well, stall, smithy, way on, then each weather). Both end with frame-rate measurements.
+First run on the PC: stages `hollow vessel arms residents screen sounds weather lane`, then `-AOECreatureFilm`, then `-AOEStoryFilm`, then `-AOEPlaceFilm` (18 views: arriving, board, to the tavern, square, tavern door, side lane, yard, clothes, well, stall, smithy, way on, then each weather), then `-AOEFilm`, whose walk is now the approach to the tavern and the side lane to the smithy. The films end with frame-rate measurements. The square adds about 380,000 triangles and eleven lights, so compare them with the older numbers.
 
 ### For ChatGPT
 

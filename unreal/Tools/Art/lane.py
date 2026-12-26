@@ -23,6 +23,8 @@ def puddle(x, y):  # standing water: 1 in the middle, 0 outside an uneven edge
     q = np.zeros(np.broadcast(x, y).shape)
     for a, b, l, w, t in PUDDLES: u, v = (x-a)*math.cos(t)+(y-b)*math.sin(t), -(x-a)*math.sin(t)+(y-b)*math.cos(t); q = np.maximum(q, 1-smooth(.62, 1.15, np.hypot(u/l, v/w)+(fbm(x*1.7, y*1.7, 5)-.5)*.9))
     return q
+PADS = [] # (x, y, half long, half deep, yaw, z): under a building the ground stays below the floor
+PAVE = None # x, y -> 0..1: cobbles laid on top of what the lane has. See village.py
 def ground(x, y):
     x, y = np.asarray(x, float), np.asarray(y, float); d, lane, yard = parts(x, y); s = y-curve(x); w = np.maximum(lane, yard); z = (fbm(x*.22, y*.22, 1)-.5)*.9+(fbm(x*1.3, y*1.3, 4)-.5)*.14; z = z*(1-.8*w)-.10*lane
     rut = np.exp(-((np.abs(s)-.72)/.17)**2); z -= rut*lane*(.075+.07*noise(x*.7, y*.2, 6)); z += .045*np.exp(-((np.abs(s)-1.05)/.2)**2)*lane+(fbm(x*5, y*5, 2)-.5)*.05
@@ -209,10 +211,13 @@ def lantern(P, c, s=1.):
 def props():
     P = Pile('Props')
     # fences: split rails between leaning posts, some fallen
-    def fence(pts, gap=(), broken=()): # broken: the rails are down, and one can walk through. The dice are thrown all the same, so nothing else in the lane moves
-        prev = None
+    def fence(pts, gap=(), broken=(), out=()): # out: posts taken away for the square, with what hung on them.
+        #  broken: the rails are down, and one can walk through. The dice are thrown all the same, so nothing else in the lane moves
+        nonlocal P
+        prev = None; P_ = P; gone = Pile('gone')
         for i, (x, y) in enumerate(pts):
-            z = G(x, y); l = R.normal(size=2)*.07; tp = np.array([x+l[0], y+l[1], z+R.uniform(1.0, 1.25)]); tube(P, 'Bark', [(x, y, z-.2), ((x+tp[0])/2+R.normal()*.01, (y+tp[1])/2, (z+tp[2])/2), tp], [.085, .075, .06], 7, moss=.25); SOLID.append((x, y, z+.5, .3, .3, 1.4, 0))
+            P = gone if i in out or i-1 in out else P_; Q_ = P if i in out else P_
+            z = G(x, y); l = R.normal(size=2)*.07; tp = np.array([x+l[0], y+l[1], z+R.uniform(1.0, 1.25)]); tube(Q_, 'Bark', [(x, y, z-.2), ((x+tp[0])/2+R.normal()*.01, (y+tp[1])/2, (z+tp[2])/2), tp], [.085, .075, .06], 7, moss=.25); i in out or SOLID.append((x, y, z+.5, .3, .3, 1.4, 0))
             if prev is not None and i not in gap:
                 for f in (.40, .82):
                     a = prev[0]*(1-f)+prev[1]*f+[0, 0, R.normal()*.04]; b = np.array([x, y, z])*(1-f)+tp*f+[0, 0, R.normal()*.04]; d = (b-a)*.06
@@ -222,17 +227,19 @@ def props():
                     kept = R.bit_generator.state; c = (prev[0]+[x, y, z])/2
                     for u, v, t in (((-.95, .30), (.55, .62), .06), ((-.30, -.75), (.62, -1.35), .05)): q = [np.array([c[0]+k[0], c[1]+k[1], G(c[0]+k[0], c[1]+k[1])+t]) for k in (u, v)]; beam(P, q[0], q[1], .085, 4, moss=.3)
                     R.bit_generator.state = kept
-            prev = (np.array([x, y, z]), tp)
-    fence([(x, curve(x)-2.35+.25*math.sin(x*1.3)) for x in np.arange(-6, 7.2, 1.9)]); fence([(x, curve(x)-2.5+.2*math.sin(x)) for x in np.arange(12.2, 27, 2.0)], (3,)); fence([(x, curve(x)+2.5) for x in np.arange(-6, 3.6, 1.95)], broken=(2,)); fence([(4.2+.15*i, 4.0+1.75*i) for i in range(4)])
-    # a dry stone wall, half down, and the way through it
+            prev = (np.array([x, y, z]), tp); P = P_
+    fence([(x, curve(x)-2.35+.25*math.sin(x*1.3)) for x in np.arange(-6, 7.2, 1.9)], out=(5, 6)); fence([(x, curve(x)-2.5+.2*math.sin(x)) for x in np.arange(12.2, 27, 2.0)], (3,), out=(0, 1, 2)); fence([(x, curve(x)+2.5) for x in np.arange(-6, 3.6, 1.95)], broken=(2,)); fence([(4.2+.15*i, 4.0+1.75*i) for i in range(4)], out=(0, 1, 2, 3))
+    # a dry stone wall, half down. Open at both ends: the side lane from the square to the smithy runs behind it
+    WALL = (17.6, 22.9); P_ = P; gone = Pile('gone')
     for x0, x1 in ((15.6, 24.),):
         x = x0
         while x < x1:
+            P = P_ if WALL[0] < x < WALL[1]-.3 else gone
             y = 4.1+.35*math.sin(x*.5); full = 1.05*float(np.clip(fbm(x*.5, 3, 5)*2.1-.25, .15, 1)); z = G(x, y)-.12; w = R.uniform(.28, .55); top = z
             while top < z+full: hh = R.uniform(.15, .25); [rock(P, (x+w/2+R.normal()*.03, y+q*.19+R.normal()*.03, top+hh/2), (w*1.05, .42, hh*1.1), .55, rot(R.normal()*.08, R.normal()*.04, R.normal()*.05), 2, moss=.7*(R.random() < .5)) for q in (-1, 1)]; top += hh
             if R.random() < .5: q = R.uniform(-1, 1); rock(P, (x, y-.75+q*.4, G(x, y-.75+q*.4)+.05), R.uniform(.18, .4, 3)*[1, 1, .7], .45, moss=.4)
             x += w*.92
-        SOLID.append(((x0+x1)/2, 4.15, .4, x1-x0, .7, 1.6, 0))
+        P = P_; SOLID.append((sum(WALL)/2, 4.15, .4, WALL[1]-WALL[0], .7, 1.6, 0))
     # wayside cross with candles, where the lane begins
     cx, cy = 3.6, curve(3.6)+2.75; z = G(cx, cy); 
     for i in range(3): rock(P, (cx, cy, z+.02+i*.19), (1.5-.36*i, 1.3-.34*i, .27), .7, rot(.3+.1*i), 3, moss=.6)
@@ -267,14 +274,17 @@ def props():
     c = np.array([5.2, 3.6]); z = G(*c); tube(P, 'Bark', [(*c, z-.1), (*c, z+.42)], [.30, .27], 12, scale=1); box(P, 'Timber', (c[0]+.28, c[1]-.10, z+.72), (.75, .045, .045), rot(.4, .75), 3, .004); box(P, 'Iron', (c[0]+.04, c[1]-.20, z+.47), (.20, .025, .13), rot(.4, .75)); SOLID.append((*c, z+.3, .6, .6, .8, 0))
     for i in range(16): a, r = R.uniform(0, 6.28), R.uniform(.45, 1.3); p = np.array([c[0]+math.cos(a)*r, c[1]+math.sin(a)*r]); d = rot(R.uniform(0, 6))@np.array([.19, 0, 0]); q = np.array([*p, G(*p)+.07]); tube(P, 'Bark', [q-d, q+d], [.075, .07], 5)
     for i in range(5): x, y = hx-1.9+i*.0+R.uniform(-.5, .5), hy-3.3+R.uniform(-.5, .1); rock(P, (x, y, G(x, y)+.17), (.62, .42, .36), .25, sub=3, mat='Cloth', rough=.6) if 0 else None
-    # old graves on the rise past the wall
-    for i, (x, y) in enumerate([(17.2, 6.4), (18.6, 6.9), (20.1, 6.3), (17.9, 8.6), (19.6, 8.9), (21.7, 8.0)]): z = G(x, y); Q = rot(-1.5+R.normal()*.15, 0, 0)@rot(0, R.normal()*.13, R.normal()*.10); rock(P, np.array([x, y, z+.38]), (.17, .56, 1.15), .72, Q, 3, moss=.7, rough=.8); rock(P, (x-.1, y-.9, z+.02), (.9, 1.7, .3), .35, rot(.1), 2, mat='Stone', moss=1., shade=.6)
+    # the old graves, moved together into the walled yard between the wayside cross and the tavern: the cottage stands where they were
+    for i, (x, y) in enumerate([(1.30, 8.95), (2.22, 8.7), (1.36, 10.75), (2.26, 10.6), (1.28, 12.3), (2.2, 12.2)]): SOLID.append((x, y, G(x, y)+.4, .6, .3, 1.2, 0)); z = G(x, y); Q = rot(-1.5+R.normal()*.15, 0, 0)@rot(0, R.normal()*.13, R.normal()*.10); rock(P, np.array([x, y, z+.38]), (.17, .56, 1.15), .72, Q, 3, moss=.7, rough=.8); rock(P, (x-.1, y-.9, z+.02), (.9, 1.7, .3), .35, rot(.1), 2, mat='Stone', moss=1., shade=.6)
     # a post with a lantern at the bend
     x, y = 13.4, curve(13.4)+1.9; z = G(x, y); beam(P, (x, y, z-.2), (x+.05, y-.05, z+2.7), .15, 5); beam(P, (x+.05, y, z+2.5), (x-.05, y-.75, z+2.62), .09, 3); lantern(P, (x-.04, y-.66, z+2.25), 1.25); LIGHTS.append((x-.04, y-.75, z+2.1, 'lantern')); SOLID.append((x, y, z+1.2, .3, .3, 2.6, 0))
     return P.done()
+def pads(x, y, z):
+    for a, b, l, d, yaw, h in PADS: dx, dy, c, s = x-a, y-b, math.cos(yaw), math.sin(yaw); z = np.where((np.abs(dx*c+dy*s) < l) & (np.abs(-dx*s+dy*c) < d), np.minimum(z, h), z)
+    return z
 def terrain():
-    P = Pile('Ground'); nx, ny = 460, 380; x, y = np.meshgrid(np.linspace(-16, 38, nx+1), np.linspace(-20, 25, ny+1)); z = ground(x, y); d, lane, yard = parts(x, y); s = y-curve(x); V = np.c_[x.ravel(), y.ravel(), z.ravel()]; F = [(j*(nx+1)+i, j*(nx+1)+i+1, (j+1)*(nx+1)+i+1, (j+1)*(nx+1)+i) for j in range(ny) for i in range(nx)]; U = V[np.array(F).ravel()][:, :2]
-    mud = np.clip(np.maximum(lane, yard*.9)-.35*np.exp(-(s/.28)**2)*lane*fbm(x*.9, y*.9, 2)*1.6, 0, 1); cob = np.clip(1.5*yard*smooth(.40, .62, fbm(x*.33+4, y*.33, 1))+.95*lane*smooth(.50, .66, fbm(x*.27+9, y*.35, 0)), 0, 1); wet = np.clip(np.exp(-((np.abs(s)-.72)/.24)**2)*lane*smooth(.35, .6, noise(x*.5, y*.15, 3))*1.2+.35*lane+.2*yard*smooth(.5, .7, fbm(x*.6, y*.6, 6)), 0, .78); wet = np.maximum(wet, puddle(x, y)); mud = np.maximum(mud, puddle(x, y)*.8); cob = cob*(1-.55*puddle(x, y)); surface_map(mud, cob, x, y)
+    P = Pile('Ground'); nx, ny = 460, 380; x, y = np.meshgrid(np.linspace(-16, 38, nx+1), np.linspace(-20, 25, ny+1)); z = ground(x, y); d, lane, yard = parts(x, y); s = y-curve(x); V = np.c_[x.ravel(), y.ravel(), pads(x, y, z).ravel()]; F = [(j*(nx+1)+i, j*(nx+1)+i+1, (j+1)*(nx+1)+i+1, (j+1)*(nx+1)+i) for j in range(ny) for i in range(nx)]; U = V[np.array(F).ravel()][:, :2]
+    mud = np.clip(np.maximum(lane, yard*.9)-.35*np.exp(-(s/.28)**2)*lane*fbm(x*.9, y*.9, 2)*1.6, 0, 1); cob = np.clip(1.5*yard*smooth(.40, .62, fbm(x*.33+4, y*.33, 1))+.95*lane*smooth(.50, .66, fbm(x*.27+9, y*.35, 0)), 0, 1); wet = np.clip(np.exp(-((np.abs(s)-.72)/.24)**2)*lane*smooth(.35, .6, noise(x*.5, y*.15, 3))*1.2+.35*lane+.2*yard*smooth(.5, .7, fbm(x*.6, y*.6, 6)), 0, .78); wet = np.maximum(wet, puddle(x, y)); mud = np.maximum(mud, puddle(x, y)*.8); cob = np.maximum(cob, PAVE(x, y)) if PAVE else cob; cob = cob*(1-.55*puddle(x, y)); surface_map(mud, cob, x, y)
     P.add('Ground', V, F, U, wet.ravel(), 0., mud.ravel()); P.b['Ground'][3][0][:, 1] = cob.ravel(); return P.done()
 def surface_map(mud, cob, x, y):
     """What the ground is made of, every 20 cm, for blood, fire and feet: 0 earth, 1 leaves, 2 stone, 4 water."""
@@ -351,7 +361,7 @@ def scatter():
     lay('SM_L_Herb', 13000, lambda X, Y, w, d: (1-smooth(.30, .75, w))*np.clip(fbm(X*.6+2, Y*.6, 4)*3.0-1.05, .02, 1)*.62+edge(w)*.16, 0, (.7, 1.5))
     lay('SM_L_Bramble', 1500, lambda X, Y, w, d: (1-smooth(.02, .12, w))*np.clip(fbm(X*.25+20, Y*.25, 3)*4-2.15, 0, 1)*.32, -.02, (.7, 1.3))
     lay('SM_L_Twigs', 1500, lambda X, Y, w, d: .12+.42*shade(X, Y)+.10*edge(w), 0, (.8, 1.5))
-    for x, y, a, s_ in ((1.6, -4.3, .5, 1.), (18.6, 6.4, 2.3, 1.1), (23.5, -3.4, -.35, .95), (-4.2, 3.9, 1.2, .85)): SCATTER.setdefault('SM_L_Log', []).append((x, y, round(G(x, y)-.03, 3), a, s_)); SOLID.append((x, y, G(x, y)+.2, 3.2*s_, .5, .7, a))
+    for x, y, a, s_ in ((1.6, -4.3, .5, 1.), (24.6, 13.2, 2.9, 1.1), (23.5, -3.4, -.35, .95), (-4.2, 3.9, 1.2, .85)): SCATTER.setdefault('SM_L_Log', []).append((x, y, round(G(x, y)-.03, 3), a, s_)); SOLID.append((x, y, G(x, y)+.2, 3.2*s_, .5, .7, a))
     lay('SM_L_LeafDrift', 4200, lambda X, Y, w, d: .35+.5*(fbm(X*.5, Y*.5, 3) > .55), 0, (.8, 1.3))
     lay('SM_L_StoneA', 900, lambda X, Y, w, d: .25*edge(w)+.05, -.02, (.4, 1.4)); lay('SM_L_StoneB', 900, lambda X, Y, w, d: .25*edge(w)+.05, -.02, (.4, 1.3)); lay('SM_L_StoneC', 500, lambda X, Y, w, d: .10*edge(w)+.03, -.05, (.5, 2.0))
     T_ = [(1.5, 6.8, 0), (-5, 5.5, 1), (5.2, -6.2, 2), (-3.5, -6.5, 0), (13.5, -6.0, 1), (20.5, -5.2, 0), (25, 7.5, 2), (15.3, 10.8, 1), (4.5, 12.5, 2), (22, 12, 0), (-8, 11, 2), (28, -3.8, 1), (10, -11, 0), (0, -11.5, 1), (18.5, -11, 2), (29, 13, 1), (31, 3.5, 0), (10, 15.5, 0), (-10, -3.8, 2)]
