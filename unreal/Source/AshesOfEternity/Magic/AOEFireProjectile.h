@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "FX/AOESpellVFX.h"
 #include "GameFramework/Actor.h"
 #include "AOEFireProjectile.generated.h"
 
@@ -38,12 +39,11 @@ private:
 	TObjectPtr<const UAOESpellDefinition> Spell;
 
 	FVector Velocity = FVector::ZeroVector;
-	FVector LastFlame[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	FAOESpellTrace Trace;
 	float Charge = 0.f;
 	float Power = 1.f;
 	float BurstBonus = 0.f;
 	float Age = 0.f;
-	float TrailDebt = 0.f;
 	bool bSpent = false;
 	bool bFirstTick = true;
 };

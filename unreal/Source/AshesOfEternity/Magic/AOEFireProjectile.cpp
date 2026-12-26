@@ -7,8 +7,7 @@
 #include "Engine/HitResult.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
-#include "FX/AOEFxSubsystem.h"
-#include "FX/AOEMarksSubsystem.h"
+#include "FX/AOESpellVFX.h"
 #include "Magic/AOESpellDefinition.h"
 
 AAOEFireProjectile::AAOEFireProjectile()
@@ -45,7 +44,7 @@ AAOEFireProjectile* AAOEFireProjectile::Launch(UWorld* World, AActor* Caster, co
 		Bolt->Charge = InCharge;
 		Bolt->Power = InPower;
 		Bolt->BurstBonus = InBurstBonus;
-		Bolt->LastFlame[0] = Bolt->LastFlame[1] = From;
+		Bolt->Trace.Strand[0] = Bolt->Trace.Strand[1] = From;
 		Bolt->Shape->SetSphereRadius(16.f + 22.f * InCharge);
 		Bolt->Light->SetLightColor(InSpell.Colour);
 		Bolt->Light->SetIntensity(13.f + 28.f * InCharge);
@@ -114,55 +113,14 @@ void AAOEFireProjectile::Tick(float DeltaTime)
 	}
 	SetActorLocation(To);
 
-	UAOEFxSubsystem* Fx = UAOEFxSubsystem::Get(this);
-	if (!Fx)
-	{
-		return;
-	}
-	const FVector Ahead = Velocity.GetSafeNormal();
-	const FVector Right = FVector::CrossProduct(FVector::UpVector, Ahead).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector);
-	const FVector Up = FVector::CrossProduct(Ahead, Right);
-	const float Spread = FMath::Min(1.f, Age * 6.f) * (9.f + 5.f * Charge);
-	TrailDebt += DeltaTime * (62.f + 40.f * Charge);
-	const int32 Puffs = FMath::FloorToInt(TrailDebt);
-	TrailDebt -= static_cast<float>(Puffs);
-	for (int32 Strand = 0; Strand < 2; ++Strand)
-	{
-		const float Angle = Age * 17.f + Strand * UE_PI;
-		const FVector At = To + (Right * FMath::Cos(Angle) + Up * FMath::Sin(Angle)) * Spread;
-		for (int32 Puff = 0; Puff < Puffs; ++Puff)
-		{
-			FAOEFxBurst Flame;
-			Flame.Kind = EAOEFxKind::Flame;
-			Flame.Count = 1;
-			// Carried along with the bolt, each at its own pace, so together they are one body of fire with a ragged tail.
-			Flame.Direction = Ahead;
-			Flame.bTrailing = true;
-			Flame.ConeDegrees = 2.f;
-			Flame.Speed = Velocity.Size() * 0.4f; // Any faster and it flies on through whatever the bolt hits.
-			Flame.Drag = 6.f;
-			Flame.Rise = 60.f;
-			Flame.Radius = 3.f + 9.f * Charge;
-			Flame.SizeStart = 84.f + 80.f * Charge;
-			Flame.SizeEnd = 52.f + 60.f * Charge;
-			Flame.Life = 0.17f + 0.09f * Charge;
-			Fx->Burst(FMath::Lerp(LastFlame[Strand], At, (Puff + 0.5) / Puffs), Flame);
-		}
-		LastFlame[Strand] = At;
-	}
-	FAOEFxBurst Ember;
-	Ember.Count = 1 + FMath::RoundToInt(2.f * Charge);
-	Ember.Direction = -Ahead;
-	Ember.ConeDegrees = 55.f;
-	Ember.Speed = 420.f;
-	Ember.Drag = 1.6f;
-	Ember.Rise = -120.f;
-	Ember.SizeStart = 1.9f;
-	Ember.SizeEnd = 0.6f;
-	Ember.Life = 0.7f;
-	Ember.Radius = 12.f;
-	Ember.Swirl = 420.f;
-	Fx->Burst(To, Ember);
+	FAOESpellMoment Now;
+	Now.At = To;
+	Now.Direction = Velocity.GetSafeNormal();
+	Now.Speed = static_cast<float>(Velocity.Size());
+	Now.Charge = Charge;
+	Now.Age = Age;
+	Now.Step = DeltaTime;
+	FAOESpellVFX::Play(this, *Spell, EAOESpellStage::Travel, Now, Trace);
 }
 
 void AAOEFireProjectile::Explode(const FHitResult& Hit)
@@ -189,6 +147,7 @@ void AAOEFireProjectile::Explode(const FHitResult& Hit)
 			Struck.AddUnique(Other);
 		}
 	}
+	bool bEarned = Charge > 0.f; // A charged one was paid for. It gives nothing back.
 	for (AActor* Other : Struck)
 	{
 		IAOEDamageable* Target = Cast<IAOEDamageable>(Other);
@@ -209,81 +168,21 @@ void AAOEFireProjectile::Explode(const FHitResult& Hit)
 		Blow.Bone = bDirect ? Hit.BoneName : NAME_None;
 		Blow.BurstBonus = BurstBonus + Charge;
 		Blow.School = Spell->School;
+		Blow.Attack = Spell->Id;
+		// One bolt earns once, however many it burns.
+		Blow.Aether = bEarned ? 0.f : Spell->AetherReturn;
+		bEarned = true;
 		Blow.Source = GetOwner();
 		Target->ReceiveHit(Blow);
 	}
 
-	if (UAOEFxSubsystem* Fx = UAOEFxSubsystem::Get(this))
-	{
-		const FVector Away = Hit.ImpactNormal.IsNearlyZero() ? -Ahead : FVector(Hit.ImpactNormal);
-		const float Big = 1.f + 1.7f * Charge;
-		// One ball of fire that opens, with a few tongues torn off it. Fewer, larger and better than many small.
-		FAOEFxBurst Fire;
-		Fire.Kind = EAOEFxKind::Blast;
-		Fire.Count = Charge > 0.4f ? 3 : 1;
-		Fire.Speed = 60.f * Big;
-		Fire.Drag = 4.f;
-		Fire.Rise = 60.f;
-		Fire.SizeStart = 58.f * Big;
-		Fire.SizeEnd = 185.f * Big;
-		Fire.Life = 0.62f + 0.35f * Charge;
-		Fire.Radius = Charge > 0.4f ? 34.f : 6.f;
-		Fx->Burst(At + Away * 14.0, Fire);
-		FAOEFxBurst Tongues;
-		Tongues.Kind = EAOEFxKind::Flame;
-		Tongues.Count = 5 + FMath::RoundToInt(9.f * Charge);
-		Tongues.Direction = Away + FVector(0.0, 0.0, 0.5);
-		Tongues.ConeDegrees = 80.f;
-		Tongues.Speed = 330.f * Big;
-		Tongues.Drag = 4.5f;
-		Tongues.Rise = 90.f;
-		Tongues.SizeStart = 62.f * Big;
-		Tongues.SizeEnd = 105.f * Big;
-		Tongues.Life = 0.5f + 0.25f * Charge;
-		Tongues.Radius = 12.f * Big;
-		Fx->Burst(At + Away * 8.0, Tongues);
-		FAOEFxBurst Sparks;
-		Sparks.Count = 22 + FMath::RoundToInt(60.f * Charge);
-		Sparks.Direction = Away + FVector(0.0, 0.0, 0.6);
-		Sparks.ConeDegrees = 72.f;
-		Sparks.Speed = 900.f * FMath::Sqrt(Big);
-		Sparks.Drag = 1.3f;
-		Sparks.Rise = -980.f;
-		Sparks.SizeStart = 2.2f;
-		Sparks.SizeEnd = 0.8f;
-		Sparks.Life = 0.9f;
-		Fx->Burst(At, Sparks);
-		FAOEFxBurst Drift = Sparks; // A few that do not fall, and take their time going out.
-		Drift.Count = 12 + FMath::RoundToInt(20.f * Charge);
-		Drift.Speed = 160.f;
-		Drift.Rise = 70.f;
-		Drift.Swirl = 380.f;
-		Drift.Life = 2.4f;
-		Drift.SizeStart = 1.7f;
-		Fx->Burst(At, Drift);
-		FAOEFxBurst Smoke;
-		Smoke.Kind = EAOEFxKind::Smoke;
-		Smoke.Count = 5 + FMath::RoundToInt(8.f * Charge);
-		Smoke.Direction = Away;
-		Smoke.ConeDegrees = 80.f;
-		Smoke.Speed = 160.f * Big;
-		Smoke.Drag = 2.2f;
-		Smoke.Rise = 80.f;
-		Smoke.SizeStart = 46.f * Big;
-		Smoke.SizeEnd = 150.f * Big;
-		Smoke.Life = 1.5f;
-		Smoke.Radius = 20.f;
-		Smoke.Colour = FLinearColor(0.035f, 0.030f, 0.028f, 0.42f);
-		Fx->Burst(At + Away * 12.0, Smoke);
-		// Held above the ground: seen from high up, a light lying on it only burns a white hole.
-		Fx->Flash(At + Away * 25.0 + FVector(0.0, 0.0, 120.0), Spell->Colour, 15.f + 48.f * Charge, 900.f * Big, 0.32f + 0.4f * Charge);
-	}
-	// The ground under it is burnt, whether it met a body or the earth.
-	FHitResult Ground;
-	if (UAOEMarksSubsystem* Marks = UAOEMarksSubsystem::Get(this); Marks && GetWorld()->LineTraceSingleByObjectType(Ground, At + FVector(0.0, 0.0, 20.0), At - FVector(0.0, 0.0, 170.0), FCollisionObjectQueryParams(ECC_WorldStatic)))
-	{
-		Marks->Add(EAOEMark::Scorch, Ground.ImpactPoint, Ground.ImpactNormal, Ahead, 58.f * (1.f + 1.7f * Charge), AAOESurfaceMap::At(Ground), 0.12f, 26.f);
-	}
+	FAOESpellMoment Now;
+	Now.At = At;
+	Now.Direction = Ahead;
+	Now.Normal = Hit.ImpactNormal;
+	Now.Charge = Charge;
+	Now.bFlesh = Cast<IAOEDamageable>(Hit.GetActor()) != nullptr;
+	FAOESpellVFX::Play(this, *Spell, EAOESpellStage::Impact, Now);
 	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
 	{
 		Audio->PlayAt(this, Charge > 0.4f ? TEXT("blast") : TEXT("hit"), At, 0.7f + 0.3f * Charge, 1.f);

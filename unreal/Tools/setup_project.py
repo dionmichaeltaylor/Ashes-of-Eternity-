@@ -578,7 +578,7 @@ float edge = Share + step(0.002, Share) * step(Share, 0.998) * (0.0045 * sin(y *
 float low = saturate((0.32 - Share) * 4.0) * (0.5 + 0.5 * sin(T * 4.2)); float3 blood = lerp(float3(0.045, 0.0012, 0.0014), float3(0.36, 0.016, 0.010), saturate((n - 0.30) * 1.7)) * (0.30 + 0.85 * body) * lerp(1.12, 0.62, Uv.y); blood += float3(0.55, 0.045, 0.022) * smoothstep(0.030, 0.0, abs(edge - x)) * 0.55 * body + float3(0.30, 0.01, 0.005) * low * body;
 float3 c = float3(0.0075, 0.0068, 0.0072) * (0.6 + body); c = lerp(c, float3(0.115, 0.050, 0.022) * (0.4 + 0.6 * body), was * 0.85); c = lerp(c, blood, in_); c += float3(0.80, 0.86, 1.0) * (0.17 * smoothstep(0.16, 0.0, abs(y + 0.56)) * (0.55 + 0.45 * n2) + 0.030 * smoothstep(0.20, 0.0, abs(y - 0.70)));
 Solid = 0.96; return %s;""" % (SEEN % "c"), [("Share", 1.0), ("Trail", 1.0)], [("Noise", "Noise", "data")])
-    # Mana: violet light inside a cracked stone, as high as there is mana. Above that the stone is dead, and only its cracks remember.
+    # Aether: violet light inside a cracked stone, as high as there is aether. Above that the stone is dead, and only its cracks remember.
     look("Stone", """float4 g = Texture2DSample(Gem, GemSampler, Uv); float n = Texture2DSample(Noise, NoiseSampler, Uv * 0.13 + float2(T * 0.004, -T * 0.006)).r; float high = g.b + (n - 0.5) * 0.10 + 0.008 * sin(T * 1.9 + Uv.x * 9.0); float in_ = smoothstep(Share + 0.035, Share - 0.035, high) * step(0.004, Share); float crack = g.g, light_ = g.r;
 float2 p = Uv * 2.0 - 1.0; float round_ = sqrt(saturate(1.0 - dot(p, p))); float beat = 0.80 + 0.20 * sin(T * 1.3 + n * 5.0); float3 dead = float3(0.030, 0.027, 0.034) * (0.35 + 1.6 * light_) + float3(0.075, 0.032, 0.16) * crack * 0.5; float3 live = float3(0.085, 0.020, 0.26) * (0.25 + 2.1 * light_ * light_ + 0.9 * n * round_) + float3(0.62, 0.30, 1.0) * crack * beat * 0.95 + float3(0.30, 0.12, 0.70) * smoothstep(0.05, 0.0, abs(high - Share)) * 0.6;
 float3 c = lerp(dead, live, in_); Solid = g.a; return %s;""" % (SEEN % "c"), [("Share", 1.0)], [("Gem", "Gem", "data"), ("Noise", "Noise", "data")])
@@ -652,6 +652,38 @@ float3 s = float3(u * 1.5, seed * 41.0 + T * 0.12); float3 bend = sin(s.yzx * 2.
     marks(pic["Marks"])
     remains(src, to)
     EAL.save_directory("/Game/FX")
+
+
+def blood():
+    """Blood magic: the cord that ribbons are drawn with, and the lance (Tools/Art/blood_lance.py). Dark, wet and lit by the scene. Nothing here glows."""
+    g = Graph("/Game/FX/M_FxCord", blend=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True, usage=INSTANCED)
+    g.m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
+    g.m.set_editor_property("enable_responsive_aa", True)
+
+    def data(i):
+        return g.to_pixel(g.node(unreal.MaterialExpressionPerInstanceCustomData, data_index=i, const_default_value=0.5))
+    # Each piece is a tapered capsule, so neighbours run into each other without a seam. The unevenness belongs to the place in the world, not to the piece, or every joint would show.
+    c = g.code(NOISE + """float x = Uv.x * (Length + 2.0) - 1.0, y = Uv.y * 2.0 - 1.0; float t = saturate(x / max(Length, 0.001)); float rough_ = fn.n(World * 0.23 + float3(0, 0, Seed * 31.0)), fine = fn.n(World * 0.61 - float3(0, 0, T * 1.6));
+float h = max(lerp(WideA, WideB, t) * (0.76 + 0.48 * rough_), 0.03); float2 q = float2(x - t * Length, y) / h; float d = length(q); float up = sqrt(saturate(1.0 - d * d)); Bump = normalize(float3(q.x * 0.5 + (fine - 0.5) * 0.35, q.y * 0.95, up + 0.18));
+Cut = smoothstep(1.0, 0.78, d) * saturate(Power); float vein = smoothstep(0.55, 0.85, fine) * up; return lerp(float3(0.240, 0.0120, 0.0120), float3(0.024, 0.0015, 0.0019), up) + float3(0.080, 0.004, 0.004) * vein;""", 3,
+               [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("World", g.node(unreal.MaterialExpressionWorldPosition)), ("T", g.node(unreal.MaterialExpressionTime)), ("Seed", data(1)), ("WideA", data(2)), ("WideB", data(3)), ("Length", data(4)), ("Power", data(5))], [("Bump", 3), ("Cut", 1)])
+    g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_OPACITY, "Cut")
+    g.out(g.node(unreal.MaterialExpressionConstant, r=0.27), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.32), P.MP_SPECULAR)
+    g.done()
+
+    # The lance: clotted black at the heart, red only where it is thin enough for light, with wet running over it.
+    g = Graph("/Game/Magic/M_BloodLance")
+    c = g.code(NOISE + """float3 p = Local * 0.11; float a = fn.b(p * float3(1.0, 1.0, 0.35)), b = fn.n(p * float3(4.0, 4.0, 1.1) - float3(0, 0, T * 2.4)); float edge = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(N)))), 2.2); float thin = saturate(Shade.g);
+float3 c = lerp(float3(0.016, 0.0012, 0.0015), float3(0.150, 0.0080, 0.0080), saturate(a * 0.9 + thin * 0.7 - 0.25)); c = lerp(c, float3(0.32, 0.017, 0.015), edge * 0.65) * (0.35 + 0.65 * Shade.r); Rough = lerp(0.52, 0.16, smoothstep(0.42, 0.62, b)); return c;""", 3,
+               [("Local", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("T", g.node(unreal.MaterialExpressionTime)), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)), ("Shade", g.node(unreal.MaterialExpressionVertexColor))], [("Rough", 1)])
+    g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.5), P.MP_SPECULAR)
+    look = g.done()
+    mesh = fbx(os.path.join(ART, "FX", "SM_BloodLance.fbx"), "/Game/Magic", "SM_BloodLance")
+    assign(mesh, {"M_BloodLance": look})
+    EAL.save_loaded_asset(mesh)
+    size = mesh.get_bounding_box()
+    note("the lance runs from %.0f to %.0f cm" % (size.min.z, size.max.z))
+    EAL.save_directory("/Game/FX"); EAL.save_directory("/Game/Magic")
 
 
 def marks(shapes):
@@ -1519,7 +1551,7 @@ def gait():
         note(line)
 
 
-STAGES = [knight, rig, gait, hollow, vessel, arms, residents, screen, staff, effects, sounds, greyhaven, scans, weather, lane, standins]
+STAGES = [knight, rig, gait, hollow, vessel, arms, residents, screen, staff, effects, blood, sounds, greyhaven, scans, weather, lane, standins]
 HUSKS_READY = False
 
 

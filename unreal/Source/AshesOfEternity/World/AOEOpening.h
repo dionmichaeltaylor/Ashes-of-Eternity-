@@ -21,7 +21,7 @@ public:
 	AAOEOpening();
 	virtual void Tick(float DeltaTime) override;
 
-	/** While this is true the screen shows nothing of him: no blood, no mana, no prompts. */
+	/** While this is true the screen shows nothing of him: no blood, no aether, no prompts. */
 	bool IsAsleep() const { return Step != EStep::Done && Step != EStep::Armed; }
 
 private:

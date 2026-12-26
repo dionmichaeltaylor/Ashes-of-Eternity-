@@ -22,9 +22,9 @@ AddPerk(TEXT("Bows.Shadow"), TEXT("Unseen Killer"), TEXT("Shots from hiding do f
 AddPerk(TEXT("Bows.Burst"), TEXT("Powder Heads"), TEXT("Explosive arrows blow limbs apart."), EAOESkill::Bows, EAOESkill::None, 60, 1, { TEXT("Bows.Element") }, { { EAOEStat::BurstChance, 0.2f } });
 AddPerk(TEXT("Bows.Master"), TEXT("The Long Silence"), TEXT("A kill from hiding keeps you hidden."), EAOESkill::Bows, EAOESkill::None, 80, 1, { TEXT("Bows.Joint"), TEXT("Bows.Shadow") }, { { EAOEStat::CritChance, 0.1f } });
 AddPerk(TEXT("Staffs.Focus"), TEXT("Focus"), TEXT("Staffs amplify every spell."), EAOESkill::Staffs, EAOESkill::None, 0, 3, {}, { { EAOEStat::SpellDamage, 0.06f } });
-AddPerk(TEXT("Staffs.Flow"), TEXT("Flow"), TEXT("Carry more mana."), EAOESkill::Staffs, EAOESkill::None, 0, 2, {}, { { EAOEStat::MaxMana, 15.f } });
+AddPerk(TEXT("Staffs.Flow"), TEXT("Flow"), TEXT("Carry more Aether."), EAOESkill::Staffs, EAOESkill::None, 0, 2, {}, { { EAOEStat::MaxAether, 15.f } });
 AddPerk(TEXT("Staffs.Haste"), TEXT("Swift Cast"), TEXT("Cast faster while holding a staff."), EAOESkill::Staffs, EAOESkill::None, 10, 2, { TEXT("Staffs.Focus") }, { { EAOEStat::CastSpeed, 0.08f } });
-AddPerk(TEXT("Staffs.Thrift"), TEXT("Thrift"), TEXT("Spells cost less mana."), EAOESkill::Staffs, EAOESkill::None, 10, 2, { TEXT("Staffs.Flow") }, { { EAOEStat::SpellCost, -0.06f } });
+AddPerk(TEXT("Staffs.Thrift"), TEXT("Thrift"), TEXT("Spells cost less Aether."), EAOESkill::Staffs, EAOESkill::None, 10, 2, { TEXT("Staffs.Flow") }, { { EAOEStat::SpellCost, -0.06f } });
 AddPerk(TEXT("Staffs.Chain"), TEXT("Spell Chain"), TEXT("A second different spell within two seconds is stronger."), EAOESkill::Staffs, EAOESkill::None, 25, 1, { TEXT("Staffs.Haste") }, {});
 AddPerk(TEXT("Staffs.Ward"), TEXT("Warding Stance"), TEXT("Standing still with a staff raises a ward."), EAOESkill::Staffs, EAOESkill::None, 25, 1, { TEXT("Staffs.Flow") }, { { EAOEStat::Armour, 10.f } });
 AddPerk(TEXT("Staffs.Crit"), TEXT("Arcane Fracture"), TEXT("Spells can strike critically."), EAOESkill::Staffs, EAOESkill::None, 40, 2, { TEXT("Staffs.Focus") }, { { EAOEStat::CritChance, 0.05f } });
@@ -33,7 +33,7 @@ AddPerk(TEXT("Staffs.Twin"), TEXT("Twinned Casting"), TEXT("Some spells fire twi
 AddPerk(TEXT("Staffs.Master"), TEXT("Archon"), TEXT("Charged spells no longer slow your movement."), EAOESkill::Staffs, EAOESkill::None, 80, 1, { TEXT("Staffs.Twin"), TEXT("Staffs.Ward") }, { { EAOEStat::SpellDamage, 0.15f }, { EAOEStat::CastSpeed, 0.1f } });
 AddPerk(TEXT("Blood.Vein"), TEXT("Open Vein"), TEXT("Blood spells deal more damage."), EAOESkill::Blood, EAOESkill::None, 0, 3, {}, { { EAOEStat::SpellDamage, 0.07f } });
 AddPerk(TEXT("Blood.Leech"), TEXT("Leech"), TEXT("Heal for part of the damage you deal."), EAOESkill::Blood, EAOESkill::None, 0, 2, {}, { { EAOEStat::Lifesteal, 0.03f } });
-AddPerk(TEXT("Blood.Price"), TEXT("Blood Price"), TEXT("Pay for spells with health when your mana is empty."), EAOESkill::Blood, EAOESkill::None, 10, 1, { TEXT("Blood.Vein") }, {});
+AddPerk(TEXT("Blood.Price"), TEXT("Blood Price"), TEXT("Pay for spells with health when your Aether is empty."), EAOESkill::Blood, EAOESkill::None, 10, 1, { TEXT("Blood.Vein") }, {});
 AddPerk(TEXT("Blood.Tendril"), TEXT("Grasping Tendrils"), TEXT("Tendrils hold enemies for longer."), EAOESkill::Blood, EAOESkill::None, 10, 2, { TEXT("Blood.Vein") }, { { EAOEStat::Duration, 0.15f } });
 AddPerk(TEXT("Blood.Rupture"), TEXT("Rupture"), TEXT("Blood boils inside a wounded limb and it bursts."), EAOESkill::Blood, EAOESkill::None, 25, 2, { TEXT("Blood.Tendril") }, { { EAOEStat::BurstChance, 0.15f } });
 AddPerk(TEXT("Blood.Reaver"), TEXT("Blood Reaver"), TEXT("Unlocks the floating crimson blade."), EAOESkill::Blood, EAOESkill::None, 25, 1, { TEXT("Blood.Price") }, {});
@@ -60,7 +60,7 @@ AddPerk(TEXT("Storm.Leap"), TEXT("Thunderleap"), TEXT("Jump on a burst of wind a
 AddPerk(TEXT("Storm.Stun"), TEXT("Seizure"), TEXT("Shocked enemies lose control of their limbs."), EAOESkill::Storm, EAOESkill::None, 40, 2, { TEXT("Storm.Chain"), TEXT("Storm.Wet") }, { { EAOEStat::Stagger, 0.15f } });
 AddPerk(TEXT("Storm.Tornado"), TEXT("Hungry Wind"), TEXT("Unlocks a tornado that carries loose debris."), EAOESkill::Storm, EAOESkill::None, 40, 1, { TEXT("Storm.Leap") }, {});
 AddPerk(TEXT("Storm.Tempest"), TEXT("Wrath of the Tempest"), TEXT("Unlocks a storm that picks its own targets."), EAOESkill::Storm, EAOESkill::None, 60, 1, { TEXT("Storm.Stun") }, { { EAOEStat::Duration, 0.25f } });
-AddPerk(TEXT("Storm.Master"), TEXT("Eye of the Storm"), TEXT("Storms you call never strike you and refill your mana."), EAOESkill::Storm, EAOESkill::None, 80, 1, { TEXT("Storm.Tempest"), TEXT("Storm.Tornado") }, { { EAOEStat::SpellDamage, 0.15f }, { EAOEStat::CastSpeed, 0.1f } });
+AddPerk(TEXT("Storm.Master"), TEXT("Eye of the Storm"), TEXT("Storms you call never strike you and refill your Aether."), EAOESkill::Storm, EAOESkill::None, 80, 1, { TEXT("Storm.Tempest"), TEXT("Storm.Tornado") }, { { EAOEStat::SpellDamage, 0.15f }, { EAOEStat::CastSpeed, 0.1f } });
 AddPerk(TEXT("Pyromancy.Ember"), TEXT("Ember Heart"), TEXT("Fire spells deal more damage."), EAOESkill::Pyromancy, EAOESkill::None, 0, 3, {}, { { EAOEStat::SpellDamage, 0.07f } });
 AddPerk(TEXT("Pyromancy.Kindle"), TEXT("Kindling"), TEXT("Things burn for longer."), EAOESkill::Pyromancy, EAOESkill::None, 0, 2, {}, { { EAOEStat::Duration, 0.15f } });
 AddPerk(TEXT("Pyromancy.Blast"), TEXT("Bigger Blast"), TEXT("Fireballs explode over a wider area."), EAOESkill::Pyromancy, EAOESkill::None, 10, 2, { TEXT("Pyromancy.Ember") }, { { EAOEStat::Radius, 0.15f } });
@@ -90,7 +90,7 @@ AddPerk(TEXT("Celestial.Slow"), TEXT("Slowed Hour"), TEXT("Unlocks a field that 
 AddPerk(TEXT("Celestial.Regrow"), TEXT("Knit Flesh"), TEXT("Allies can regrow a lost limb."), EAOESkill::Celestial, EAOESkill::None, 40, 1, { TEXT("Celestial.Purge") }, { { EAOEStat::MaxHealth, 20.f } });
 AddPerk(TEXT("Celestial.Judge"), TEXT("Judgement"), TEXT("The more corrupted the enemy, the harder you hit."), EAOESkill::Celestial, EAOESkill::None, 40, 2, { TEXT("Celestial.Brand") }, { { EAOEStat::CritChance, 0.05f } });
 AddPerk(TEXT("Celestial.Rewind"), TEXT("Undo"), TEXT("Once per rest, return to where you were five seconds ago."), EAOESkill::Celestial, EAOESkill::None, 60, 1, { TEXT("Celestial.Slow"), TEXT("Celestial.Regrow") }, {});
-AddPerk(TEXT("Celestial.Master"), TEXT("Eighth Architect"), TEXT("Death leaves you standing for five more seconds."), EAOESkill::Celestial, EAOESkill::None, 80, 1, { TEXT("Celestial.Rewind"), TEXT("Celestial.Judge") }, { { EAOEStat::SpellDamage, 0.15f }, { EAOEStat::MaxMana, 30.f } });
+AddPerk(TEXT("Celestial.Master"), TEXT("Eighth Architect"), TEXT("Death leaves you standing for five more seconds."), EAOESkill::Celestial, EAOESkill::None, 80, 1, { TEXT("Celestial.Rewind"), TEXT("Celestial.Judge") }, { { EAOEStat::SpellDamage, 0.15f }, { EAOEStat::MaxAether, 30.f } });
 AddPerk(TEXT("Survival.Tough"), TEXT("Hard Living"), TEXT("More health."), EAOESkill::Survival, EAOESkill::None, 0, 3, {}, { { EAOEStat::MaxHealth, 10.f } });
 AddPerk(TEXT("Survival.Wind"), TEXT("Second Wind"), TEXT("More stamina."), EAOESkill::Survival, EAOESkill::None, 0, 3, {}, { { EAOEStat::MaxStamina, 10.f } });
 AddPerk(TEXT("Survival.Foot"), TEXT("Light Foot"), TEXT("Run faster and make less noise."), EAOESkill::Survival, EAOESkill::None, 10, 2, { TEXT("Survival.Wind") }, { { EAOEStat::SprintSpeed, 0.04f } });
@@ -112,19 +112,19 @@ AddPerk(TEXT("Dual.Paladin"), TEXT("Oathkeeper"), TEXT("Parrying releases a burs
 AddPerk(TEXT("Dual.Twilight"), TEXT("Twilight"), TEXT("Light and dark spells strengthen each other in turn."), EAOESkill::Dark, EAOESkill::Celestial, 60, 1, {}, { { EAOEStat::SpellDamage, 0.12f }, { EAOEStat::SpellCost, -0.1f } });
 
 AddPerk(TEXT("Sorcery.Raw"), TEXT("Raw Power"), TEXT("Every school of magic hits harder."), EAOESkill::Sorcery, EAOESkill::None, 0, 3, {}, { { EAOEStat::SpellDamage, 0.05f } });
-AddPerk(TEXT("Sorcery.Well"), TEXT("Deep Well"), TEXT("Carry far more mana."), EAOESkill::Sorcery, EAOESkill::None, 0, 3, {}, { { EAOEStat::MaxMana, 15.f } });
-AddPerk(TEXT("Sorcery.Over"), TEXT("Overcharge"), TEXT("Hold any attack spell to charge it, for double the damage and triple the mana."), EAOESkill::Sorcery, EAOESkill::None, 10, 1, { TEXT("Sorcery.Raw") }, {});
+AddPerk(TEXT("Sorcery.Well"), TEXT("Deep Well"), TEXT("Carry far more Aether."), EAOESkill::Sorcery, EAOESkill::None, 0, 3, {}, { { EAOEStat::MaxAether, 15.f } });
+AddPerk(TEXT("Sorcery.Over"), TEXT("Overcharge"), TEXT("Hold any attack spell to charge it, for double the damage and triple the Aether."), EAOESkill::Sorcery, EAOESkill::None, 10, 1, { TEXT("Sorcery.Raw") }, {});
 AddPerk(TEXT("Sorcery.Wide"), TEXT("Wide Ruin"), TEXT("Every spell covers more ground."), EAOESkill::Sorcery, EAOESkill::None, 10, 2, { TEXT("Sorcery.Raw") }, { { EAOEStat::Radius, 0.12f } });
 AddPerk(TEXT("Sorcery.Limb"), TEXT("Limb from Limb"), TEXT("Your spells tear bodies apart more easily."), EAOESkill::Sorcery, EAOESkill::None, 25, 2, { TEXT("Sorcery.Wide") }, { { EAOEStat::BurstChance, 0.15f } });
-AddPerk(TEXT("Sorcery.Back"), TEXT("Backlash"), TEXT("When your mana runs out, a shockwave throws back everyone near you."), EAOESkill::Sorcery, EAOESkill::None, 25, 1, { TEXT("Sorcery.Well") }, { { EAOEStat::Stagger, 0.2f } });
+AddPerk(TEXT("Sorcery.Back"), TEXT("Backlash"), TEXT("When your Aether runs out, a shockwave throws back everyone near you."), EAOESkill::Sorcery, EAOESkill::None, 25, 1, { TEXT("Sorcery.Well") }, { { EAOEStat::Stagger, 0.2f } });
 AddPerk(TEXT("Sorcery.Chain"), TEXT("Chain Reaction"), TEXT("An enemy that bursts repeats half the spell on everyone beside it."), EAOESkill::Sorcery, EAOESkill::None, 40, 1, { TEXT("Sorcery.Over"), TEXT("Sorcery.Limb") }, {});
-AddPerk(TEXT("Sorcery.Cast"), TEXT("Overcast"), TEXT("Cast with no mana left. It costs health, and it corrupts the land around you."), EAOESkill::Sorcery, EAOESkill::None, 40, 1, { TEXT("Sorcery.Back"), TEXT("Sorcery.Well") }, {});
+AddPerk(TEXT("Sorcery.Cast"), TEXT("Overcast"), TEXT("Cast with no Aether left. It costs health, and it corrupts the land around you."), EAOESkill::Sorcery, EAOESkill::None, 40, 1, { TEXT("Sorcery.Back"), TEXT("Sorcery.Well") }, {});
 AddPerk(TEXT("Sorcery.Word"), TEXT("The Forbidden Word"), TEXT("Unlocks the cataclysm of every school you raise to level 80."), EAOESkill::Sorcery, EAOESkill::None, 60, 1, { TEXT("Sorcery.Chain"), TEXT("Sorcery.Cast") }, {});
 AddPerk(TEXT("Sorcery.Master"), TEXT("Decimator"), TEXT("Every tenth enemy a cataclysm touches dies at once. Bosses resist."), EAOESkill::Sorcery, EAOESkill::None, 80, 1, { TEXT("Sorcery.Word") }, { { EAOEStat::SpellDamage, 0.2f } });
 
 // Class: id, story, main skill, second skill, starting attributes (Str, Agi, Int, Vit, End, Wil), permanent bonus.
 // The first three are what a new game offers (Docs/THREE_CLASS_PROGRESSION_AND_ULTIMATES.md on the design branch). The rest are kept for older saves.
-AddClass(TEXT("Archmage"), TEXT("The staff. Fire first, and later the other schools."), EAOESkill::Pyromancy, EAOESkill::Staffs, { 1, 0, 4, 2, 0, 3 }, { { EAOEStat::SpellDamage, 0.05f }, { EAOEStat::MaxMana, 15.f } });
+AddClass(TEXT("Archmage"), TEXT("The staff. Fire first, and later the other schools."), EAOESkill::Pyromancy, EAOESkill::Staffs, { 1, 0, 4, 2, 0, 3 }, { { EAOEStat::SpellDamage, 0.05f }, { EAOEStat::MaxAether, 15.f } });
 AddClass(TEXT("Warrior"), TEXT("The sword. Close, heavy and hard to stop."), EAOESkill::Swords, EAOESkill::Survival, { 4, 1, 0, 3, 2, 0 }, { { EAOEStat::WeaponDamage, 0.05f }, { EAOEStat::Armour, 8.f } });
 AddClass(TEXT("Archer"), TEXT("The bow. Quick feet, and a long reach."), EAOESkill::Bows, EAOESkill::Survival, { 1, 4, 0, 1, 4, 0 }, { { EAOEStat::CritChance, 0.05f }, { EAOEStat::MaxStamina, 15.f } });
 AddClass(TEXT("Sellsword"), TEXT("You fought for whoever paid. Tough, simple and hard to kill."), EAOESkill::Swords, EAOESkill::Survival, { 4, 1, 0, 3, 2, 0 }, { { EAOEStat::WeaponDamage, 0.05f }, { EAOEStat::Armour, 8.f } });
@@ -133,7 +133,7 @@ AddClass(TEXT("Shadewalker"), TEXT("You were never seen, until you wanted to be.
 AddClass(TEXT("Stormcaller"), TEXT("Lightning found you as a child and never left."), EAOESkill::Storm, EAOESkill::Staffs, { 0, 3, 4, 0, 1, 2 }, { { EAOEStat::CastSpeed, 0.08f } });
 AddClass(TEXT("Ashbound"), TEXT("A survivor of Drakmor. Everything you touch burns."), EAOESkill::Pyromancy, EAOESkill::Staffs, { 1, 0, 4, 2, 0, 3 }, { { EAOEStat::BurstChance, 0.12f }, { EAOEStat::Radius, 0.1f } });
 AddClass(TEXT("Warden"), TEXT("You held a wall that nobody else would."), EAOESkill::Earth, EAOESkill::Swords, { 3, 0, 1, 4, 2, 0 }, { { EAOEStat::Armour, 15.f }, { EAOEStat::Stagger, 0.1f } });
-AddClass(TEXT("Lightbearer"), TEXT("You heal the corrupted. Sometimes that means killing them."), EAOESkill::Celestial, EAOESkill::Staffs, { 0, 0, 3, 3, 0, 4 }, { { EAOEStat::MaxHealth, 15.f }, { EAOEStat::MaxMana, 15.f } });
+AddClass(TEXT("Lightbearer"), TEXT("You heal the corrupted. Sometimes that means killing them."), EAOESkill::Celestial, EAOESkill::Staffs, { 0, 0, 3, 3, 0, 4 }, { { EAOEStat::MaxHealth, 15.f }, { EAOEStat::MaxAether, 15.f } });
 AddClass(TEXT("Ranger"), TEXT("You hunted animals before the corruption. Now you hunt what they became."), EAOESkill::Bows, EAOESkill::Survival, { 1, 4, 0, 1, 4, 0 }, { { EAOEStat::LimbDamage, 0.12f }, { EAOEStat::MaxStamina, 15.f } });
 AddClass(TEXT("Hollow"), TEXT("You remember nothing. No starting skills, but you learn faster than anyone."), EAOESkill::None, EAOESkill::None, { 2, 2, 1, 2, 2, 1 }, { { EAOEStat::XPGain, 0.15f } });
-AddClass(TEXT("Sorcerer"), TEXT("Every teacher you had is dead. You were stronger than all of them."), EAOESkill::Sorcery, EAOESkill::Staffs, { 0, 1, 4, 1, 0, 4 }, { { EAOEStat::SpellDamage, 0.08f }, { EAOEStat::MaxMana, 20.f } });
+AddClass(TEXT("Sorcerer"), TEXT("Every teacher you had is dead. You were stronger than all of them."), EAOESkill::Sorcery, EAOESkill::Staffs, { 0, 1, 4, 1, 0, 4 }, { { EAOEStat::SpellDamage, 0.08f }, { EAOEStat::MaxAether, 20.f } });

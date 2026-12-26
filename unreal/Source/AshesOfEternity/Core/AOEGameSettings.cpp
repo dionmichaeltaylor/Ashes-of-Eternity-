@@ -44,3 +44,9 @@ void UAOEGameSettings::SetLearned(int32 Lesson)
 	Learned |= 1 << Lesson;
 	SaveConfig();
 }
+
+void UAOEGameSettings::SetFlashReduced(bool bReduced)
+{
+	bReducedFlash = bReduced;
+	SaveConfig();
+}

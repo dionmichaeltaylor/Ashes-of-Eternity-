@@ -1,6 +1,6 @@
 # Review notes
 
-For anyone reviewing this branch, human or AI. Updated at every push. Last updated 26 December 2026, evening. Newest work: Greyhaven looks taken during the attack and comes back to life when it is freed (`Opening.md`, `World/AOEHomecoming`).
+For anyone reviewing this branch, human or AI. Updated at every push. Last updated 26 December 2026, 18:15. Newest work: Aether in place of mana, one entry point for spell effects, and Blood Lance (`VfxFramework.md`).
 
 Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules and expected asset paths are in `Handoff.md`.
 
@@ -16,7 +16,7 @@ Claude builds and runs the project on the owner's PC. ChatGPT writes and reviews
 
 The effects documents, including `VFX_FRAMEWORK_1.0_HANDOFF.md` and the full catalogue, were read on 26 December. The answer is in `VfxFramework.md`: what is taken over, what is not and why, and what does not agree. The source on `vfx/fire-blood-foundation` stays unmerged. **Two of these files had been missed until now**, because only one of ChatGPT's branches was being watched. All branches are watched from today.
 
-Two different things are both called blood. **Wounds** are what happens when anything is hit: `Combat/Gore/`, see `BloodAndHits.md`. **Blood magic** is the second spell school, confirmed by the owner on 24 December. It is not built yet.
+Two different things are both called blood. **Wounds** are what happens when anything is hit: `Combat/Gore/`, see `BloodAndHits.md`. **Blood magic** is the second spell school, confirmed by the owner on 24 December. Its first spell, Blood Lance, is written and has not been run.
 
 `design/three-class-progression` was read and is design only. Nothing in it is built.
 
@@ -48,9 +48,10 @@ Treat behaviour and looks as unproven until this file says otherwise. Last commi
 | 015 Integration gate | Cannot start before the build | | |
 | 016 Liberated hub | First step only: the attack, the leader, the milestone, people and trade after it. **New:** the village itself changes, from dark and boarded up to lit and mended. See `Opening.md` | Compiles, never run. Both states rendered outside Unreal and checked for reach | **not built** |
 | 017 Tavern square | Tavern, five homes, cobbled square, side lane, walls. The cottage moved. Agreed by the owner. See `VillagePlan.md` | Rendered through the game's camera angle outside Unreal. Every spot, attacker and film stop checked for reach with a 38 cm body. New shader code compiles | **not built** |
+| Aether, spell effects, Blood Lance (VFX Framework 1.0) | See `VfxFramework.md`. **Q**, or the left shoulder on a pad, changes spell | All 57 game files compile. The Aether rules pass a test outside Unreal. The lance was rendered outside Unreal | **not built** |
 | Sword and bow (not a packet) | Both weapons modelled, seven attacks, arrows that stick | Poses checked in Blender from the game's own numbers | **not built** |
 
-First run on the PC: stages `hollow vessel arms residents screen sounds weather lane`, then `-AOECreatureFilm`, then `-AOEStoryFilm`, then `-AOEPlaceFilm` (18 views: arriving, board, to the tavern, square, tavern door, side lane, yard, clothes, well, stall, smithy, way on, then each weather), then `-AOEFilm`, whose walk is now the approach to the tavern and the side lane to the smithy. The films end with frame-rate measurements. The square adds about 380,000 triangles and eleven lights, so compare them with the older numbers.
+First run on the PC: stages `hollow vessel arms residents screen blood sounds weather lane`, then `-AOECreatureFilm`, then `-AOEStoryFilm`, then `-AOEPlaceFilm` (18 views: arriving, board, to the tavern, square, tavern door, side lane, yard, clothes, well, stall, smithy, way on, then each weather), then `-AOEFilm`, whose walk is now the approach to the tavern and the side lane to the smithy. The films end with frame-rate measurements. The square adds about 380,000 triangles and eleven lights, so compare them with the older numbers.
 
 ### For ChatGPT
 

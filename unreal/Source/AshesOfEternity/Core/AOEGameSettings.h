@@ -41,7 +41,17 @@ public:
 	bool HasLearned(int32 Lesson) const { return (Learned & (1 << Lesson)) != 0; }
 	void SetLearned(int32 Lesson);
 
+	/** Spells light the scene up less, and let it go more slowly. */
+	UFUNCTION(BlueprintPure, Category = "Settings")
+	bool IsFlashReduced() const { return bReducedFlash; }
+
+	UFUNCTION(BlueprintCallable, Category = "Settings")
+	void SetFlashReduced(bool bReduced);
+
 private:
+	UPROPERTY(Config)
+	bool bReducedFlash = false;
+
 	UPROPERTY(Config)
 	bool bGuidance = true;
 

@@ -190,3 +190,15 @@ Not imported, built or run in Unreal.
 Compiles. Not imported, built or run in Unreal.
 
 **Later:** ChatGPT's effects framework, blueprint and catalogue read and answered in `VfxFramework.md`. No effect was changed.
+
+## 26 December 2026, 18:15: Aether, and the first Blood spell
+
+The owner approved Aether in place of mana, with the reactions and Convergences, and chose Blood Lance.
+
+- Mana is Aether everywhere, and older saves still load what was left of it. It is earned by blows that land, by dodging one that would have landed and by stopping one before it falls. Until now it came back for every bolt thrown, whether it hit or not.
+- Spells are drawn through one entry point. The fire was moved, not changed.
+- Blood Lance: 12 Aether, through up to four enemies, and they bleed. The first model was a thread at the game's distance. It is twice as thick now, with thorns.
+- The Leech perk heals now. It was listed and did nothing.
+- The staff carries two spells. **Q** changes between them, and the choice is saved.
+
+Compiles. Not imported, built or run in Unreal.

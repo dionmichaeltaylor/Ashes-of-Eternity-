@@ -4,8 +4,8 @@ UAOEAttributeSet::UAOEAttributeSet()
 {
 	InitMaxHealth(100.f);
 	InitHealth(100.f);
-	InitMaxMana(100.f);
-	InitMana(100.f);
+	InitMaxAether(100.f);
+	InitAether(100.f);
 	InitMaxStamina(100.f);
 	InitStamina(100.f);
 }
@@ -28,15 +28,15 @@ void UAOEAttributeSet::ClampValue(const FGameplayAttribute& Attribute, float& Va
 	{
 		Value = FMath::Clamp(Value, 0.f, GetMaxHealth());
 	}
-	else if (Attribute == GetManaAttribute())
+	else if (Attribute == GetAetherAttribute())
 	{
-		Value = FMath::Clamp(Value, 0.f, GetMaxMana());
+		Value = FMath::Clamp(Value, 0.f, GetMaxAether());
 	}
 	else if (Attribute == GetStaminaAttribute())
 	{
 		Value = FMath::Clamp(Value, 0.f, GetMaxStamina());
 	}
-	else if (Attribute == GetMaxHealthAttribute() || Attribute == GetMaxManaAttribute() || Attribute == GetMaxStaminaAttribute())
+	else if (Attribute == GetMaxHealthAttribute() || Attribute == GetMaxAetherAttribute() || Attribute == GetMaxStaminaAttribute())
 	{
 		Value = FMath::Max(Value, 1.f);
 	}

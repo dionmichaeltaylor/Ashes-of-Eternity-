@@ -165,6 +165,7 @@ void AAOEEnemy::Tick(float DeltaTime)
 		GetMesh()->SetScalarParameterValueOnMaterials(TEXT("HitFlash"), FlashLeft);
 	}
 	TickBurning(DeltaTime);
+	TickBleeding(DeltaTime);
 
 	switch (State)
 	{
@@ -736,6 +737,32 @@ void AAOEEnemy::TickBurning(float DeltaTime)
 	}
 }
 
+void AAOEEnemy::TickBleeding(float DeltaTime)
+{
+	if (Bleeding <= 0.f || !IsAlive())
+	{
+		return;
+	}
+	Bleeding -= DeltaTime;
+	BleedTick -= DeltaTime;
+	if (BleedTick > 0.f)
+	{
+		return;
+	}
+	// Few and heavy, as a pulse is, and never more than one wound's worth: a second lance keeps it open longer and does not double it.
+	BleedTick = 0.6f;
+	FAOEHit Drain;
+	Drain.Damage = 3.5f;
+	Drain.Direction = FVector::UpVector;
+	const float Left = Attributes->GetHealth() - Drain.Damage;
+	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), Left);
+	SinceHurt = 0.f;
+	if (Left <= 0.f)
+	{
+		Die(Drain);
+	}
+}
+
 void AAOEEnemy::ReceiveHit(const FAOEHit& Hit)
 {
 	if (!IsAlive())
@@ -744,13 +771,23 @@ void AAOEEnemy::ReceiveHit(const FAOEHit& Hit)
 	}
 	APawn* Attacker = Cast<APawn>(Hit.Source.Get());
 	Alert(Attacker);
-	if (const AAOECharacter* Player = Cast<AAOECharacter>(Attacker); Player && Hit.School != EAOESkill::None)
+	AAOECharacter* Player = Cast<AAOECharacter>(Attacker);
+	if (Player && Hit.School != EAOESkill::None)
 	{
 		Player->GetProgression()->AddSkillXP(Hit.School, Hit.Damage * 0.15f);
+	}
+	if (Player)
+	{
+		Player->OnBlowLanded(Hit, GetAimPoint());
 	}
 	SinceHurt = 0.f;
 	FlashLeft = 1.f;
 	Burning = FMath::Max(Burning, Hit.BurnSeconds);
+	if (Hit.BleedSeconds > 0.f)
+	{
+		BleedTick = Bleeding > 0.f ? BleedTick : 0.6f;
+		Bleeding = FMath::Max(Bleeding, Hit.BleedSeconds);
+	}
 
 	const float Left = Attributes->GetHealth() - Hit.Damage;
 	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), Left);
@@ -768,6 +805,12 @@ void AAOEEnemy::ReceiveHit(const FAOEHit& Hit)
 		const float Force = Hit.bStagger ? 1.f : FMath::Clamp(0.18f + 2.4f * Share, 0.f, 1.f);
 		Gore->Wound(Dismemberment->GetProfile(), At + Hit.Direction.GetSafeNormal() * 12.0, Hit.Direction + FVector(0.0, 0.0, 0.22), Force);
 		OpenWound(At, Hit.Bone, Force);
+		if (Hit.BleedSeconds > 0.f)
+		{
+			// It runs from where it was opened, for as long as it does harm.
+			const FName From = Hit.Bone.IsNone() || GetMesh()->GetBoneIndex(Hit.Bone) == INDEX_NONE ? FName(TEXT("spine_03")) : Hit.Bone;
+			Gore->StartBleeding(Dismemberment->GetProfile(), GetMesh(), From, GetMesh()->GetSocketTransform(From).InverseTransformVectorNoScale(-Hit.Direction), Hit.BleedSeconds);
+		}
 		Hold(0.035f + 0.065f * Force);
 	}
 	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
@@ -787,6 +830,10 @@ void AAOEEnemy::ReceiveHit(const FAOEHit& Hit)
 	{
 		// Away from the blow, whichever way that is for the body.
 		const bool bFromBehind = FVector::DotProduct(Hit.Direction, GetActorForwardVector()) > 0.2;
+		if (Player && (State == EAOEEnemyState::WindUp || State == EAOEEnemyState::Strike))
+		{
+			Player->OnInterrupted();
+		}
 		Enter(EAOEEnemyState::Stagger);
 		Steady = 1.35f;
 		AttackIndex = INDEX_NONE;

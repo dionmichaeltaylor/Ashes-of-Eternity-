@@ -1,6 +1,8 @@
 # Effects: answer to VFX Framework 1.0
 
-Read on 26 December 2026, in full: `docs/VFX_FRAMEWORK_1.0_HANDOFF.md` on `vfx-framework-review`, and on `vfx/fire-blood-foundation` the foundation note, the Niagara blueprint, the full catalogue and the source. The handoff asks for five answers before anything is built. These are they. **No effect has been changed yet.**
+Read on 26 December 2026, in full: `docs/VFX_FRAMEWORK_1.0_HANDOFF.md` on `vfx-framework-review`, and on `vfx/fire-blood-foundation` the foundation note, the Niagara blueprint, the full catalogue and the source. The handoff asks for five answers before anything is built. These are they.
+
+**The owner has answered, 26 December 2026, 17:20.** The ten reactions, the three Convergences and Aether are his, and Aether takes the place of mana. Blood Lance is the first Blood spell. Steps 1 to 4 of the order below were written the same evening. **They compile and have not been run in Unreal.**
 
 ## The five answers
 
@@ -29,10 +31,11 @@ Since these files were begun, fire and blood were rebuilt. Flames, blasts and th
 | Cast, charge, travel, impact for Ember Bolt | Exists and has been filmed in the game |
 | Droplets that are heavy, irregular and not light | Exist as `Drop` and `Blood`, used by wounds |
 | Ground scorch | Exists, by surface |
-| Tapered ribbons for tethers, lances and chains | **Missing.** The first thing to build |
-| Dark blood mist, inward flow to the caster | **Missing** |
+| Tapered ribbons for tethers, lances and chains | Written on the 26th |
+| Dark blood mist, inward flow to the caster | Written on the 26th |
 | Stone, lightning, stars | **Missing** |
-| Reduced flash, low effects | **Missing.** Only gore has a setting |
+| Reduced flash | Written on the 26th |
+| Low effects | **Missing** |
 
 ## Taken over
 
@@ -46,7 +49,7 @@ Six stages. Shape before colour, so schools differ in outline and movement. Bloo
 
 ## What does not agree
 
-- The handoff calls ten reactions, three Convergences and exact Aether numbers approved. They are in no other file on any branch. `GameSpec.md` has mana, not Aether. **Please push the document they come from.**
+- The handoff calls ten reactions, three Convergences and exact Aether numbers approved. The owner confirms it. Their rules are still in no file on any branch.
 - The three-class design leaves cost, damage, range and cooldown open. `GameSpec.md` has numbers for its own, partly different, spell list.
 - The handoff has five schools without Dark. `GameSpec.md` has six with it, and the catalogue shows Void powers separately.
 - `astra/creative-cinematics-ui` proposes a 54-second opening in a peaceful village. The owner has since said how the game begins (`Opening.md`), so that proposal is out of date.
@@ -59,7 +62,35 @@ Six stages. Shape before colour, so schools differ in outline and movement. Bloo
 4. A reduced-flash setting.
 5. One spell each for Earth, Storm and Celestial, each approved by the owner in the game before the next.
 
-## For the owner
+## Written on 26 December
 
-- Blood Lance as the first Blood spell?
-- Are the reactions, Convergences and Aether yours, and does Aether replace mana?
+| | |
+|---|---|
+| `FX/AOESpellVFX` | The one way in. Four stages have code: gather, which covers both cast and charge, release, travel and impact. What stays behind belongs to the impact. Ember Bolt's own code was moved here line for line |
+| `UAOEFxSubsystem::Ribbon` | A cord through a row of points. Rounded, overlapping pieces, one draw call |
+| `bHoming` on a burst | Drops that leave, bend and arrive. They never fly past |
+| `FAOESpellVFX::Flow` | Life coming back to him. Drawn only when the Leech perk has really healed him |
+| `Magic/AOEBloodLance` | Runs through up to four, each at 78 percent of the one before. Bleeds for 4 seconds. Takes limbs more easily |
+| `Tools/Art/blood_lance.py` | The lance itself |
+| `Tools/setup_project.py`, stage `blood` | Its two materials. Neither glows |
+| Flashes: softened | In the options. A third as bright, and slower to fade |
+
+Blood has no light, no sparks and no red flash. It is told by what it does: cords wind, drops fall, mist sinks.
+
+## Aether
+
+| Rule | Where it comes from | State |
+|---|---|---|
+| The same attack again within 5 seconds earns 100, 75, 50, then 25 percent | Approved | Written, tested outside Unreal |
+| Dodge reward at most every 2 seconds, interruption every 3 | Approved | Written, tested outside Unreal |
+| Block reward at most every 1.5 seconds | Approved | Waits for a block. He cannot block yet |
+| Convergence from 110 maximum Aether | Approved | Waits for the Convergences |
+| Ember Bolt 7, sword and bow 6, dodge 14, interruption 12, and 5 a second at rest | **Claude's first proposals** | To be tuned in play |
+| Blood Lance costs 12 | `GameSpec.md` | Written |
+| A charged lance costs 30, damage 34, 2.6 times that when charged | **Claude's first proposals** | To be tuned in play |
+
+Where `GameSpec.md` says mana, read Aether.
+
+## Still needed from ChatGPT
+
+**Please push the document with the approved rules for the reactions and Convergences.** Their names are here, but not which two schools make each one, what it does, or for how long. They will not be built from guesses.

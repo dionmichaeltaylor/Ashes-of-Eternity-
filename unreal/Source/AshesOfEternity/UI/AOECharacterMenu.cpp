@@ -20,10 +20,10 @@ namespace
 		{
 		case EAOEAttribute::Strength: return LOCTEXT("Strength", "Sword damage, damage to limbs and stagger.");
 		case EAOEAttribute::Agility: return LOCTEXT("Agility", "Bow damage, critical hits and running speed.");
-		case EAOEAttribute::Intelligence: return LOCTEXT("Intelligence", "Spell damage and mana.");
+		case EAOEAttribute::Intelligence: return LOCTEXT("Intelligence", "Spell damage and Aether.");
 		case EAOEAttribute::Vitality: return LOCTEXT("Vitality", "Health.");
 		case EAOEAttribute::Endurance: return LOCTEXT("Endurance", "Stamina and armour.");
-		case EAOEAttribute::Willpower: return LOCTEXT("Willpower", "Casting speed and mana.");
+		case EAOEAttribute::Willpower: return LOCTEXT("Willpower", "Casting speed and Aether.");
 		default: return FText::GetEmpty();
 		}
 	}
@@ -72,6 +72,10 @@ bool FAOECharacterMenu::Confirm(UAOEProgressionComponent& Progression)
 		if (Settings && SelectedRow == 3)
 		{
 			Settings->SetGuidanceShown(!Settings->IsGuidanceShown());
+		}
+		else if (Settings && SelectedRow == 4)
+		{
+			Settings->SetFlashReduced(!Settings->IsFlashReduced());
 		}
 		else if (Settings)
 		{
@@ -178,6 +182,13 @@ TArray<FAOECharacterMenu::FRow> FAOECharacterMenu::BuildRows(const UAOEProgressi
 		Guidance.Detail = LOCTEXT("GuidanceDetail", "Short lines for a first-time player. Turned off and on again, they start from the beginning.");
 		Guidance.bAvailable = true;
 		Guidance.Status = bShown ? LOCTEXT("TurnOff", "Enter to turn off") : LOCTEXT("TurnOn", "Enter to turn on");
+		const bool bSoft = Settings && Settings->IsFlashReduced();
+		// Rows moves when it grows, so nothing above may be touched after this.
+		FRow& Flashes = Rows.AddDefaulted_GetRef();
+		Flashes.Title = bSoft ? LOCTEXT("FlashSoft", "Flashes: softened") : LOCTEXT("FlashFull", "Flashes: full");
+		Flashes.Detail = LOCTEXT("FlashDetail", "How brightly spells light up everything round them.");
+		Flashes.bAvailable = true;
+		Flashes.Status = bSoft ? LOCTEXT("FlashToFull", "Enter for full") : LOCTEXT("FlashToSoft", "Enter to soften");
 		return Rows;
 	}
 
@@ -195,7 +206,8 @@ TArray<FAOECharacterMenu::FRow> FAOECharacterMenu::BuildRows(const UAOEProgressi
 		Add(LOCTEXT("Walk", "Walk"), LOCTEXT("WalkKeys", "W A S D"), LOCTEXT("WalkPad", "Left stick"), LOCTEXT("WalkDetail", "Hold left Alt to go slowly."));
 		Add(LOCTEXT("Sprint", "Sprint"), LOCTEXT("SprintKeys", "Left Shift"), LOCTEXT("SprintPad", "Hold left stick in"), LOCTEXT("SprintDetail", "Uses stamina. Running is heard."));
 		Add(LOCTEXT("Aim", "Aim"), LOCTEXT("AimKeys", "Mouse"), LOCTEXT("AimPad", "Right stick"), LOCTEXT("AimDetail", "He turns to where you point."));
-		Add(LOCTEXT("Attack", "Attack"), LOCTEXT("AttackKeys", "Left mouse button"), LOCTEXT("AttackPad", "Right trigger"), LOCTEXT("AttackDetail", "Uses mana."));
+		Add(LOCTEXT("Attack", "Attack"), LOCTEXT("AttackKeys", "Left mouse button"), LOCTEXT("AttackPad", "Right trigger"), LOCTEXT("AttackDetail", "Ember Bolt is free. Other spells use Aether."));
+		Add(LOCTEXT("NextSpell", "Next spell"), LOCTEXT("NextSpellKeys", "Q"), LOCTEXT("NextSpellPad", "Left shoulder"), LOCTEXT("NextSpellDetail", "With the staff. Blows that land, dodges and interruptions earn Aether."));
 		Add(LOCTEXT("Charge", "Charged attack"), LOCTEXT("ChargeKeys", "Hold right mouse button"), LOCTEXT("ChargePad", "Hold right shoulder"), LOCTEXT("ChargeDetail", "Let go to release it."));
 		Add(LOCTEXT("Dodge", "Dodge"), LOCTEXT("DodgeKeys", "Left Control"), LOCTEXT("DodgePad", "B"), LOCTEXT("DodgeDetail", "Uses stamina."));
 		Add(LOCTEXT("Jump", "Jump"), LOCTEXT("JumpKeys", "Space"), LOCTEXT("JumpPad", "A"), FText::GetEmpty());

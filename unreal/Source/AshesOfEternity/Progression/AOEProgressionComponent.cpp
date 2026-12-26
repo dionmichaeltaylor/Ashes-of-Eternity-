@@ -237,7 +237,7 @@ float UAOEProgressionComponent::GetStat(EAOEStat Stat, EAOESkill ForSkill) const
 	switch (Stat)
 	{
 	case EAOEStat::MaxHealth: Total = 100.f + 8.f * AboveBase(EAOEAttribute::Vitality); break;
-	case EAOEStat::MaxMana: Total = 100.f + 6.f * AboveBase(EAOEAttribute::Intelligence) + 3.f * AboveBase(EAOEAttribute::Willpower); break;
+	case EAOEStat::MaxAether: Total = 100.f + 6.f * AboveBase(EAOEAttribute::Intelligence) + 3.f * AboveBase(EAOEAttribute::Willpower); break;
 	case EAOEStat::MaxStamina: Total = 100.f + 7.f * AboveBase(EAOEAttribute::Endurance); break;
 	case EAOEStat::Armour: Total = AboveBase(EAOEAttribute::Endurance); break;
 	case EAOEStat::SprintSpeed: Total = 0.005f * AboveBase(EAOEAttribute::Agility); break;

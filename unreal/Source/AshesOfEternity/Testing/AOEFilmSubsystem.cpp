@@ -305,6 +305,8 @@ void UAOEFilmSubsystem::PlayFight(float DeltaTime)
 	const float Beat = FMath::Fmod(Time, 6.f);
 	const bool bCharge = Beat > 3.9f && Beat < 5.1f;
 	Press(Keys->ChargedAttack, bCharge);
+	// Fire for the first ten seconds, then blood.
+	Press(Keys->NextSpell, Time > 10.f && Time < 10.12f);
 	Press(Keys->Attack, Enemy && !bCharge && Time > 1.8f);
 	Press(Keys->Dodge, Beat > 2.9f && Beat < 3.0f);
 }

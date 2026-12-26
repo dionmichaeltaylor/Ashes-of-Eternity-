@@ -26,7 +26,7 @@ struct ASHESOFETERNITY_API FAOEPlayerRecord
 	float Health = 100.f;
 
 	UPROPERTY(SaveGame)
-	float Mana = 100.f;
+	float Aether = 100.f;
 
 	UPROPERTY(SaveGame)
 	float Stamina = 100.f;
@@ -48,6 +48,10 @@ struct ASHESOFETERNITY_API FAOEPlayerRecord
 
 	UPROPERTY(SaveGame)
 	EAOEWeaponKind Weapon = EAOEWeaponKind::Staff;
+
+	/** The spell he had ready, by its Id. Older saves have none, and load with Ember Bolt. */
+	UPROPERTY(SaveGame)
+	FName Spell;
 };
 
 UCLASS()

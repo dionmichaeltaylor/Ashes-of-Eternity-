@@ -12,6 +12,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "FX/AOEFxSubsystem.h"
+#include "Magic/AOEBloodLance.h"
 #include "Magic/AOEFireProjectile.h"
 #include "Magic/AOESpellDefinition.h"
 #include "Combat/AOEDamageable.h"
@@ -62,9 +63,10 @@ void UAOEStaffComponent::Initialise(USkeletalMeshComponent* InBody, UAOEVoidCore
 {
 	Body = InBody;
 	Void = InVoid;
+	LearnFirst();
 	if (!Spell)
 	{
-		Spell = UAOESpellDefinition::CreateEmberBolt(this);
+		Spell = Known[0];
 	}
 	if (!Body)
 	{
@@ -118,6 +120,46 @@ void UAOEStaffComponent::Initialise(USkeletalMeshComponent* InBody, UAOEVoidCore
 	LastTip = GetTip();
 }
 
+void UAOEStaffComponent::LearnFirst()
+{
+	if (Known.IsEmpty())
+	{
+		// Both ask for skill level 0, so anyone who can hold a staff can cast them.
+		Known = { UAOESpellDefinition::CreateEmberBolt(this), UAOESpellDefinition::CreateBloodLance(this) };
+	}
+}
+
+bool UAOEStaffComponent::SelectSpell(FName Id)
+{
+	if (Kind != EAOEWeaponKind::Staff)
+	{
+		return false;
+	}
+	LearnFirst();
+	for (UAOESpellDefinition* One : Known)
+	{
+		if (One && One->Id == Id)
+		{
+			if (One != Spell)
+			{
+				// What was coming together belonged to the other spell.
+				Interrupt();
+				Spell = One;
+				Combo = -1;
+				Trace = FAOESpellTrace();
+			}
+			return true;
+		}
+	}
+	return false;
+}
+
+bool UAOEStaffComponent::NextSpell()
+{
+	const int32 Now_ = Known.IndexOfByKey(Spell);
+	return Known.Num() > 1 && Now_ != INDEX_NONE && SelectSpell(Known[(Now_ + 1) % Known.Num()]->Id);
+}
+
 void UAOEStaffComponent::SetWeapon(EAOEWeaponKind InKind)
 {
 	Interrupt();
@@ -132,7 +174,7 @@ void UAOEStaffComponent::SetWeapon(EAOEWeaponKind InKind)
 	{
 	case EAOEWeaponKind::Sword: Spell = UAOESpellDefinition::CreateSwordCuts(this); break;
 	case EAOEWeaponKind::Bow: Spell = UAOESpellDefinition::CreateBowShot(this); break;
-	default: Spell = UAOESpellDefinition::CreateEmberBolt(this); break;
+	default: LearnFirst(); Spell = Known[0]; break;
 	}
 	if (!Staff)
 	{
@@ -225,7 +267,8 @@ void UAOEStaffComponent::BeginCharge()
 	{
 		if (Kind == EAOEWeaponKind::Staff)
 		{
-			Audio->PlayAt(this, TEXT("fire"), GetTip(), 0.4f, 0.55f);
+			const bool bBlood = Spell->School == EAOESkill::Blood;
+			Audio->PlayAt(this, bBlood ? TEXT("gore") : TEXT("fire"), GetTip(), bBlood ? 0.3f : 0.4f, bBlood ? 0.5f : 0.55f);
 		}
 		else if (Kind == EAOEWeaponKind::Bow)
 		{
@@ -243,7 +286,7 @@ void UAOEStaffComponent::ReleaseCharge()
 	bCharging = false;
 	const float Cost = Spell->ChargeCost * Charge;
 	// Checked before anything is paid: a misspelt movement must not leave a charge waiting for the next blow.
-	if (Charge < 0.15f || !AOEStaffMoves::Find(Spell->ChargedMove) || (OnSpendMana.IsBound() && !OnSpendMana.Execute(Cost)))
+	if (Charge < 0.15f || !AOEStaffMoves::Find(Spell->ChargedMove) || (OnSpendAether.IsBound() && !OnSpendAether.Execute(Cost)))
 	{
 		Interrupt();
 		return;
@@ -340,6 +383,9 @@ void UAOEStaffComponent::Cut()
 		Blow.Bone = bFound ? Flesh.BoneName : NAME_None;
 		Blow.BurstBonus = BurstBonus + 0.4f * Loaded;
 		Blow.School = Spell->School;
+		Blow.Attack = Spell->Id;
+		// One cut earns once, however many it finds. A great blow was paid for with breath.
+		Blow.Aether = Struck.Num() == 1 && Loaded <= 0.f ? Spell->AetherReturn : 0.f;
 		Blow.Source = GetOwner();
 		Target->ReceiveHit(Blow);
 	}
@@ -351,46 +397,31 @@ void UAOEStaffComponent::Cut()
 
 void UAOEStaffComponent::Cast(const FVector& Tip, const FVector& Direction)
 {
-	AAOEFireProjectile::Launch(GetWorld(), GetOwner(), *Spell, Tip, Direction, Loaded, Power, BurstBonus);
-	if (Loaded <= 0.f && OnSpendMana.IsBound())
+	const bool bBlood = Spell->Delivery == EAOESpellDelivery::Lance;
+	if (bBlood)
 	{
-		OnSpendMana.Execute(-Spell->ManaReturn);
+		AAOEBloodLance::Throw(GetWorld(), GetOwner(), *Spell, Tip, Direction, Loaded, Power, BurstBonus);
+	}
+	else
+	{
+		AAOEFireProjectile::Launch(GetWorld(), GetOwner(), *Spell, Tip, Direction, Loaded, Power, BurstBonus);
 	}
 	if (Void)
 	{
 		Void->Surge(1.2f + 5.f * Loaded);
 	}
-	if (UAOEFxSubsystem* Fx = UAOEFxSubsystem::Get(this))
-	{
-		// The fire lets go of the staff: a tongue forwards, sparks round it, light on everything near.
-		FAOEFxBurst Tongue;
-		Tongue.Kind = EAOEFxKind::Flame;
-		Tongue.Count = 3 + FMath::RoundToInt(6.f * Loaded);
-		Tongue.Direction = Direction;
-		Tongue.ConeDegrees = 22.f;
-		Tongue.Speed = 480.f;
-		Tongue.Drag = 5.f;
-		Tongue.SizeStart = 40.f;
-		Tongue.SizeEnd = 74.f + 60.f * Loaded;
-		Tongue.Life = 0.36f;
-		Fx->Burst(Tip, Tongue);
-		FAOEFxBurst Sparks;
-		Sparks.Count = 18 + FMath::RoundToInt(40.f * Loaded);
-		Sparks.Direction = Direction;
-		Sparks.ConeDegrees = 38.f;
-		Sparks.Speed = 850.f;
-		Sparks.Drag = 2.4f;
-		Sparks.Rise = -260.f;
-		Sparks.SizeStart = 2.1f;
-		Sparks.SizeEnd = 0.8f;
-		Sparks.Life = 0.55f;
-		Sparks.Swirl = 500.f;
-		Fx->Burst(Tip, Sparks);
-		Fx->Flash(Tip + FVector(0.0, 0.0, 70.0), Spell->Colour, 9.f + 34.f * Loaded, 900.f, 0.28f + 0.2f * Loaded);
-	}
+	FAOESpellMoment Left;
+	Left.At = Tip;
+	Left.Direction = Direction;
+	Left.Charge = Loaded;
+	FAOESpellVFX::Play(this, *Spell, EAOESpellStage::Release, Left);
 	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
 	{
-		Audio->PlayAt(this, TEXT("fire"), Tip, 0.8f, 1.f - 0.25f * Loaded);
+		Audio->PlayAt(this, bBlood ? TEXT("staff") : TEXT("fire"), Tip, 0.8f, bBlood ? 0.72f - 0.12f * Loaded : 1.f - 0.25f * Loaded);
+		if (bBlood)
+		{
+			Audio->PlayAt(this, TEXT("gore"), Tip, 0.28f, 1.6f - 0.4f * Loaded);
+		}
 	}
 }
 
@@ -422,7 +453,7 @@ void UAOEStaffComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 		Charge = FMath::Min(1.f, Charge + Step / SecondsToFullCharge);
 		FaceTime = 0.2f;
 	}
-	else if (bAttacking && Wait <= 0.f && Spell->Moves.Num() > 0 && (!OnSpendMana.IsBound() || OnSpendMana.Execute(Spell->ManaCost)))
+	else if (bAttacking && Wait <= 0.f && Spell->Moves.Num() > 0 && (!OnSpendAether.IsBound() || OnSpendAether.Execute(Spell->AetherCost)))
 	{
 		Combo = (Combo + 1) % Spell->Moves.Num();
 		FaceTime = 0.5f;
@@ -684,62 +715,20 @@ void UAOEStaffComponent::UpdateFire(float DeltaTime)
 {
 	const FVector Tip = GetTip();
 	const FVector Swing = (Tip - LastTip) / FMath::Max(DeltaTime, 0.001f);
-	UAOEFxSubsystem* Fx = UAOEFxSubsystem::Get(this);
 
 	// How much fire is on the staff: a pilot flame at rest, more as a spell comes together.
 	const bool bGathering = Move && !bReleased && !bCharging;
 	const float Held = bCharging ? 0.35f + 0.65f * Charge : (bGathering ? FMath::Clamp(MoveTime / FMath::Max(Move->Hit, 0.05f), 0.f, 1.f) : 0.f);
-	FireDebt += DeltaTime * (14.f + 60.f * Held + FMath::Min(static_cast<float>(Swing.Length()) * 0.05f, 45.f) * (Move ? 1.f : 0.f));
-	if (Fx)
-	{
-		while (FireDebt >= 1.f)
-		{
-			FireDebt -= 1.f;
-			// Laid along the path since the last frame, so a fast sweep draws an unbroken line.
-			const FVector At = FMath::Lerp(LastTip, Tip, FMath::FRand());
-			FAOEFxBurst Lick;
-			Lick.Kind = EAOEFxKind::Flame;
-			Lick.Count = 1;
-			Lick.ConeDegrees = 24.f;
-			Lick.Speed = 70.f;
-			Lick.Rise = 90.f;
-			Lick.Radius = 3.f + 5.f * Held;
-			Lick.SizeStart = 26.f + 34.f * Held;
-			Lick.SizeEnd = 22.f + 26.f * Held;
-			Lick.Life = 0.34f + 0.12f * Held;
-			if (Swing.Length() > 260.0)
-			{
-				// Swung through the air, the fire is dragged along and streams back off the crystal.
-				Lick.Direction = Swing;
-				Lick.bTrailing = true;
-				Lick.ConeDegrees = 6.f;
-				Lick.Speed = FMath::Min(static_cast<float>(Swing.Length()) * 0.8f, 900.f);
-				Lick.Drag = 5.f;
-				Lick.SizeStart *= 1.5f;
-				Lick.Life *= 0.75f;
-			}
-			Fx->Burst(At, Lick);
-			if (Held > 0.05f)
-			{
-				// Drawn in from the air round him, turning as it comes.
-				const float Around = Life * 7.f + FMath::FRand() * UE_TWO_PI;
-				const float Far = (bCharging ? 105.f : 60.f) * FMath::FRandRange(0.5f, 1.f);
-				const FVector Out = FVector(FMath::Cos(Around), FMath::Sin(Around), FMath::FRandRange(-0.7f, 0.5f)) * Far;
-				const FVector Across = FVector::CrossProduct(FVector::UpVector, Out).GetSafeNormal();
-				FAOEFxBurst Drawn;
-				Drawn.Count = 1;
-				Drawn.Direction = -Out.GetSafeNormal() + Across * 0.55;
-				Drawn.ConeDegrees = 5.f;
-				Drawn.Speed = Far * 4.6f;
-				Drawn.Drag = 0.6f;
-				Drawn.SizeStart = 2.2f;
-				Drawn.SizeEnd = 1.6f;
-				Drawn.Life = 0.30f;
-				Drawn.Radius = 1.f;
-				Fx->Burst(Tip + Out, Drawn);
-			}
-		}
-	}
+	FAOESpellMoment Moment;
+	Moment.At = Tip;
+	Moment.Before = LastTip;
+	Moment.Held = Held;
+	Moment.bCharging = bCharging;
+	Moment.Speed = Move ? static_cast<float>(Swing.Length()) : 0.f;
+	Moment.Direction = Swing;
+	Moment.Age = Life;
+	Moment.Step = DeltaTime;
+	FAOESpellVFX::Play(this, *Spell, EAOESpellStage::Gather, Moment, Trace);
 	LastTip = Tip;
 
 	if (Glow)
@@ -748,10 +737,11 @@ void UAOEStaffComponent::UpdateFire(float DeltaTime)
 		Glow->SetWorldLocation(Tip + FVector(0.0, 0.0, 60.0));
 		Glow->SetLightColor(Spell->Colour);
 		const float Flicker = 1.f + 0.16f * FMath::Sin(Life * 23.f) + 0.10f * FMath::Sin(Life * 41.f + 1.f);
-		Glow->SetIntensity((2.4f + 20.f * Held) * Flicker);
+		// Blood is no lamp: just enough to see the staff by, and steady.
+		Glow->SetIntensity(Spell->School == EAOESkill::Blood ? 0.7f + 1.6f * Held : (2.4f + 20.f * Held) * Flicker);
 	}
 	if (Staff)
 	{
-		Staff->SetScalarParameterValueOnMaterials(TEXT("Heat"), 0.35f + 2.2f * Held);
+		Staff->SetScalarParameterValueOnMaterials(TEXT("Heat"), Spell->School == EAOESkill::Blood ? 0.05f : 0.35f + 2.2f * Held);
 	}
 }

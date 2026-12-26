@@ -15,6 +15,7 @@
 #include "Progression/AOEProgressionCatalogue.h"
 #include "Progression/AOEProgressionComponent.h"
 #include "Equipment/AOEWardrobeComponent.h"
+#include "Magic/AOESpellDefinition.h"
 #include "Weapons/AOEStaffComponent.h"
 #include "World/AOEOpening.h"
 #include "World/AOESiege.h"
@@ -246,6 +247,7 @@ void AAOEHUD::DrawHUD()
 		const FText Prompt = Character->GetInteraction()->GetFocusedPrompt();
 		DrawPrompt(Prompt.ToString());
 		DrawCoins(*Character);
+		DrawSpell(*Character);
 		if (Player && !Player->ScriptedCursor.IsSet())
 		{
 			DrawGuidance();
@@ -362,6 +364,26 @@ void AAOEHUD::DrawCoins(const AAOECharacter& Character)
 	}
 }
 
+void AAOEHUD::DrawSpell(const AAOECharacter& Character)
+{
+	// Named when it changes, and then no more: after that the staff itself shows which it is.
+	const UAOESpellDefinition* Spell = Character.GetStaff()->GetWeapon() == EAOEWeaponKind::Staff ? Character.GetStaff()->GetSpell() : nullptr;
+	const FName Now = Spell ? Spell->Id : FName();
+	if (SpellShown != Now)
+	{
+		SpellShown = Now;
+		SpellLeft = Spell ? 2.8f : 0.f;
+	}
+	SpellLeft -= RenderDelta;
+	if (Spell && SpellLeft > 0.f)
+	{
+		const float Unit = GetUnit();
+		FLinearColor Ink = Spell->School == EAOESkill::Blood ? FLinearColor(0.52f, 0.10f, 0.08f) : FLinearColor(0.78f, 0.44f, 0.16f);
+		Ink.A = FMath::Min(1.f, SpellLeft * 1.6f);
+		Script(Spell->DisplayName.ToString(), Canvas->ClipX * 0.5f, Canvas->ClipY - 196.f * Unit, 31.f * Unit, Ink, EHold::Middle);
+	}
+}
+
 void AAOEHUD::DrawTitle()
 {
 	TitleFade = FMath::Min(1.f, TitleFade + RenderDelta * 0.5f);
@@ -435,12 +457,12 @@ void AAOEHUD::DrawVitals(const AAOECharacter& Character)
 	const float Unit = GetUnit();
 	const float Middle = Canvas->ClipX * 0.5f;
 	const float Foot = Canvas->ClipY - 62.f * Unit;
-	const float Mana = FMath::Clamp(Stats->GetMana() / FMath::Max(Stats->GetMaxMana(), 1.f), 0.f, 1.f);
+	const float Aether = FMath::Clamp(Stats->GetAether() / FMath::Max(Stats->GetMaxAether(), 1.f), 0.f, 1.f);
 	const float Stamina = FMath::Clamp(Stats->GetStamina() / FMath::Max(Stats->GetMaxStamina(), 1.f), 0.f, 1.f);
-	ManaShown = FMath::FInterpTo(ManaShown, Mana, RenderDelta, 9.f);
+	AetherShown = FMath::FInterpTo(AetherShown, Aether, RenderDelta, 9.f);
 	if (Frame && Vial && Stone)
 	{
-		// Blood in two glass arms that empties towards the middle, a cracked stone of mana between them, and a thread of breath under each arm.
+		// Blood in two glass arms that empties towards the middle, a cracked stone of aether between them, and a thread of breath under each arm.
 		const float Scale = 0.86f * Unit;
 		const float Y = Canvas->ClipY - 104.f * Unit;
 		Vial->SetScalarParameterValue(TEXT("Share"), FMath::Clamp(Health, 0.f, 1.f));
@@ -458,7 +480,7 @@ void AAOEHUD::DrawVitals(const AAOECharacter& Character)
 			DrawRect(FLinearColor(0.010f, 0.009f, 0.008f, 0.85f), Side > 0.f ? Root : Root - Thread, Under, Thread, 4.f * Scale);
 			DrawRect(FLinearColor(0.40f, 0.29f, 0.12f, 0.95f), Side > 0.f ? Root : Root - Thread * Stamina, Under + 0.7f * Scale, Thread * Stamina, 2.4f * Scale);
 		}
-		Stone->SetScalarParameterValue(TEXT("Share"), ManaShown);
+		Stone->SetScalarParameterValue(TEXT("Share"), AetherShown);
 		Living(Stone, Middle, Y, 92.f * Scale, 92.f * Scale);
 		Picture(Frame, Middle, Y, 1024.f * Scale, 256.f * Scale);
 	}
@@ -494,7 +516,7 @@ void AAOEHUD::DrawVitals(const AAOECharacter& Character)
 	};
 	const float Wide = 330.f * Unit;
 	Line(Foot - 20.f * Unit, Wide, 16.f * Unit, FMath::Clamp(Health, 0.f, 1.f), FMath::Clamp(HealthTrail, 0.f, 1.f), FLinearColor(0.20f, 0.006f, 0.006f), FLinearColor(0.42f, 0.030f, 0.020f));
-	Line(Foot + 4.f * Unit, Wide * 0.80f, 6.f * Unit, FMath::Clamp(Stats->GetMana() / FMath::Max(Stats->GetMaxMana(), 1.f), 0.f, 1.f), 0.f, FLinearColor(0.055f, 0.022f, 0.22f), FLinearColor(0.16f, 0.08f, 0.46f));
+	Line(Foot + 4.f * Unit, Wide * 0.80f, 6.f * Unit, FMath::Clamp(Stats->GetAether() / FMath::Max(Stats->GetMaxAether(), 1.f), 0.f, 1.f), 0.f, FLinearColor(0.055f, 0.022f, 0.22f), FLinearColor(0.16f, 0.08f, 0.46f));
 	Line(Foot + 17.f * Unit, Wide * 0.60f, 3.f * Unit, FMath::Clamp(Stats->GetStamina() / FMath::Max(Stats->GetMaxStamina(), 1.f), 0.f, 1.f), 0.f, FLinearColor(0.16f, 0.13f, 0.06f), FLinearColor(0.34f, 0.28f, 0.14f));
 	Point(Middle - Wide - 16.f * Unit, Foot - 12.f * Unit, 22.f * Unit, FLinearColor(0.10f, 0.004f, 0.004f));
 	Point(Middle + Wide + 16.f * Unit, Foot - 12.f * Unit, 22.f * Unit, FLinearColor(0.035f, 0.014f, 0.12f));

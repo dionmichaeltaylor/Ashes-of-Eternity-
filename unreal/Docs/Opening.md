@@ -22,7 +22,7 @@ Where everything stands is data: `SourceArt/World/Lane/story.json`, written by `
 
 - **Coins.** Hollows carry 2 to 5, the leader 45 to 60. Prices 14, 18, 20 and 32. "Coin" is a neutral word, not a name from the story.
 - **Three classes.** A new game offers the three from the design branch. The ten older ones stay in the code for saves that have them. Perk trees are unchanged.
-- **Sword and bow use stamina** for their charged blows, the staff uses mana.
+- **Sword and bow use stamina** for their charged blows, the staff uses aether.
 - **On death** he wakes in the field again. What he has killed stays dead.
 
 ## Open

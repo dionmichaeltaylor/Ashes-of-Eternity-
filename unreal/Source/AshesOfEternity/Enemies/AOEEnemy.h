@@ -98,6 +98,7 @@ private:
 	void TickWindUp(float DeltaTime);
 	void TickStrike(float DeltaTime);
 	void TickBurning(float DeltaTime);
+	void TickBleeding(float DeltaTime);
 
 	bool CanSee(const APawn* Who) const;
 	/** Only a few may strike at once. The rest go round, looking for an opening. */
@@ -147,6 +148,8 @@ private:
 	float Burning = 0.f;
 	float BurnTick = 0.f;
 	float FlameTick = 0.f;
+	float Bleeding = 0.f;
+	float BleedTick = 0.f;
 	float SinceHurt = 100.f;
 	/** Cannot be knocked off balance again until this runs out, so nothing can be held still for ever. */
 	float Steady = 0.f;

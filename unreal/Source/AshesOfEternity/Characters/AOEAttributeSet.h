@@ -26,12 +26,12 @@ public:
 	ATTRIBUTE_ACCESSORS_BASIC(UAOEAttributeSet, MaxHealth)
 
 	UPROPERTY(BlueprintReadOnly, Category = "Vitals")
-	FGameplayAttributeData Mana;
-	ATTRIBUTE_ACCESSORS_BASIC(UAOEAttributeSet, Mana)
+	FGameplayAttributeData Aether;
+	ATTRIBUTE_ACCESSORS_BASIC(UAOEAttributeSet, Aether)
 
 	UPROPERTY(BlueprintReadOnly, Category = "Vitals")
-	FGameplayAttributeData MaxMana;
-	ATTRIBUTE_ACCESSORS_BASIC(UAOEAttributeSet, MaxMana)
+	FGameplayAttributeData MaxAether;
+	ATTRIBUTE_ACCESSORS_BASIC(UAOEAttributeSet, MaxAether)
 
 	UPROPERTY(BlueprintReadOnly, Category = "Vitals")
 	FGameplayAttributeData Stamina;

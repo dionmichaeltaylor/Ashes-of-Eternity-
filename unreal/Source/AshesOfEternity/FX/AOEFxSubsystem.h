@@ -75,12 +75,23 @@ struct FAOEFxBurst
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
 	bool bTrailing = false;
 
+	/** It goes to Home and nowhere else: off slowly, quick in the middle, and gently home at the end of its life. Speed, Drag, Rise and Swirl do nothing. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
+	bool bHoming = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
+	FVector Home = FVector::ZeroVector;
+
+	/** How far out of the straight line it swings on the way. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
+	float Bend = 0.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
 	FLinearColor Colour = FLinearColor(1.f, 0.55f, 0.2f);
 };
 
 /**
- * All flame, embers and smoke in the world, and blood, in six draw calls and with a fixed ceiling.
+ * All flame, embers and smoke in the world, and blood, in seven draw calls and with a fixed ceiling.
  *
  * This stands in for Niagara until there are Niagara systems to use: those are editor assets and
  * cannot be written as text. Callers only say what they want, so swapping the inside of this class
@@ -101,6 +112,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "FX")
 	void Burst(const FVector& Location, const FAOEFxBurst& Burst);
+
+	/**
+	 * A cord of blood through these points, for this frame only: whoever wants it asks again in the next. Widths are half the cord, in cm,
+	 * one for each point. It is one unbroken body, not a row of dots: every piece is rounded at both ends and sinks into the next.
+	 */
+	void Ribbon(const TArray<FVector>& Points, const TArray<float>& Widths, float Power, float Seed);
 
 	/** Light that jumps up and dies away. Four at once; the weakest gives way. */
 	UFUNCTION(BlueprintCallable, Category = "FX")
@@ -124,6 +141,21 @@ private:
 		float Seed = 0.f;
 		float Roll = 0.f;
 		bool bTrailing = false;
+		bool bHoming = false;
+		FVector Start = FVector::ZeroVector;
+		FVector Home = FVector::ZeroVector;
+		FVector Aside = FVector::ZeroVector;
+	};
+
+	/** From one point of a ribbon to the next. */
+	struct FPiece
+	{
+		FVector From;
+		FVector To;
+		float Wide[2];
+		float Along = 0.f;
+		float Seed = 0.f;
+		float Power = 1.f;
 	};
 
 	struct FFlash
@@ -137,6 +169,9 @@ private:
 	/** Draws one speck of everything as the game opens, so no effect is still being prepared when it is first needed. */
 	void WarmUp(float DeltaTime);
 	void Draw(int32 Kind, const FVector& Eye, const FVector& EyeUp);
+	void DrawRibbons(const FVector& Eye);
+	/** Room for as many as are wanted. Spare ones shrink to nothing instead of being removed, because removing rebuilds the buffers. False when there is nothing at all. */
+	bool Fit(UInstancedStaticMeshComponent& Sheet);
 
 	UPROPERTY(Transient)
 	TObjectPtr<AActor> Stage;
@@ -147,7 +182,11 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UPointLightComponent>> Lights;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> Cords;
+
 	TArray<FParticle> Particles[static_cast<int32>(EAOEFxKind::Count)];
+	TArray<FPiece> Pieces;
 	TArray<FFlash> Flashes;
 	TArray<FTransform> Transforms;
 	FRandomStream Random = FRandomStream(7151);

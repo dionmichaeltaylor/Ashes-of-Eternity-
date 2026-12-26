@@ -140,6 +140,8 @@ void AAOEArrow::Land(const FHitResult& Hit, bool bBody)
 		Blow.Bone = Hit.BoneName;
 		Blow.BurstBonus = BurstBonus;
 		Blow.School = Shot->School;
+		Blow.Attack = Shot->Id;
+		Blow.Aether = Charge > 0.f ? 0.f : Shot->AetherReturn;
 		Blow.Source = GetOwner();
 		Target->ReceiveHit(Blow);
 	}

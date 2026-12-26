@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "AbilitySystemInterface.h"
+#include "Characters/AOEAether.h"
 #include "Combat/AOEDamageable.h"
 #include "Engine/TimerHandle.h"
 #include "GameFramework/Character.h"
@@ -55,6 +56,10 @@ public:
 	UAOEIsometricCamera* GetCamera() const { return Camera; }
 
 	/** In his hands from now on. */
+	/** One of his blows has landed: what it earns him, and what it gives back. */
+	void OnBlowLanded(const FAOEHit& Hit, const FVector& Where);
+	/** He stopped an enemy's blow before it fell. */
+	void OnInterrupted();
 	void SetWeapon(EAOEWeaponKind Kind);
 
 	int32 GetCoins() const { return Coins; }
@@ -135,7 +140,14 @@ protected:
 	float DodgeStamina = 22.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
-	float ManaPerSecond = 5.f;
+	float AetherPerSecond = 5.f;
+
+	/** For a blow that would have landed and did not, and for stopping one of theirs before it fell. First proposals: only how often is settled. */
+	UPROPERTY(EditDefaultsOnly, Category = "Combat")
+	float DodgeAether = 14.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Combat")
+	float InterruptAether = 12.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
 	float StaminaPerSecond = 24.f;
@@ -163,7 +175,7 @@ private:
 
 	/** Where a spell goes: under the cursor, or along the right stick on a pad, with help towards enemies. */
 	FVector FindAim() const;
-	bool SpendMana(float Cost);
+	bool SpendAether(float Cost);
 	void ChangeAttribute(const FGameplayAttribute& Attribute, float By);
 	void FaceAim(float DeltaTime);
 	void Die();
@@ -171,9 +183,10 @@ private:
 	void LoadBody();
 	void OnZoom(const FInputActionValue& Value);
 	void OnZoomStep();
+	void OnNextSpell();
 	void UpdateMoveSpeed();
 
-	/** Pushes level, class and perk totals into health, mana, stamina and speed. */
+	/** Pushes level, class and perk totals into health, Aether, stamina and speed. */
 	UFUNCTION()
 	void ApplyProgression();
 
@@ -206,4 +219,7 @@ private:
 	FVector DodgeDirection = FVector::ForwardVector;
 	FTransform Start;
 	FTimerHandle RespawnTimer;
+
+	FAOEAetherRewards Rewards;
+	float RefusedWait = 0.f;
 };

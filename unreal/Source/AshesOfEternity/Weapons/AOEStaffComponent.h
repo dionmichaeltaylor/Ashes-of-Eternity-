@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "FX/AOESpellVFX.h"
 #include "Weapons/AOEStaffMoves.h"
 #include "Weapons/AOEWeaponKind.h"
 #include "AOEStaffComponent.generated.h"
@@ -15,8 +16,8 @@ class UStaticMeshComponent;
 
 /** Asks the owner where a spell should go. Returns a point in the world. */
 DECLARE_DELEGATE_RetVal(FVector, FAOEAimSignature);
-/** Tries to spend mana. A negative cost gives it back. Returns false when there is not enough. */
-DECLARE_DELEGATE_RetVal_OneParam(bool, FAOESpendManaSignature, float);
+/** Tries to spend Aether. A negative cost gives it back. Returns false when there is not enough. */
+DECLARE_DELEGATE_RetVal_OneParam(bool, FAOESpendAetherSignature, float);
 
 /**
  * What he fights with: where it is, whose hands are on it, and what comes of it. Written for the staff; the sword and the
@@ -56,13 +57,16 @@ public:
 
 	FVector GetTip() const;
 	UAOESpellDefinition* GetSpell() const { return Spell; }
-	void SetSpell(UAOESpellDefinition* InSpell) { Spell = InSpell; }
+	/** One of those he knows, by its Id. False if he does not know it, or has no staff in his hands. */
+	bool SelectSpell(FName Id);
+	/** The next one he knows. False when there is no other. */
+	bool NextSpell();
 
 	/** For lighting it together with the body. */
 	UStaticMeshComponent* GetStaffMesh() const { return Staff; }
 
 	FAOEAimSignature OnAim;
-	FAOESpendManaSignature OnSpendMana;
+	FAOESpendAetherSignature OnSpendAether;
 	/** Multiplies every spell's damage. The owner fills it in from level and perks. */
 	float Power = 1.f;
 	float BurstBonus = 0.f;
@@ -70,11 +74,16 @@ public:
 protected:
 	virtual void OnUnregister() override;
 
-	/** Empty uses Ember Bolt. */
+	/** What the next attack will be. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Staff")
 	TObjectPtr<UAOESpellDefinition> Spell;
 
+	/** Everything he can cast with a staff. Empty is filled in with what every bearer of a staff can do. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Staff")
+	TArray<TObjectPtr<UAOESpellDefinition>> Known;
+
 private:
+	void LearnFirst();
 	void StartMove(FName Name, float InPace);
 	void Release();
 	void Cast(const FVector& Tip, const FVector& Direction);
@@ -140,7 +149,7 @@ private:
 	/** Charge carried by the spell about to leave. */
 	float Loaded = 0.f;
 	float Life = 0.f;
-	float FireDebt = 0.f;
+	FAOESpellTrace Trace;
 	/** Moved on before each blow, so the first one is the first in the list. */
 	int32 Combo = -1;
 	bool bAttacking = false;

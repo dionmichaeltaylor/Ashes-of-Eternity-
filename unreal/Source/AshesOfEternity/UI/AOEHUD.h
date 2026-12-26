@@ -13,7 +13,7 @@ class UMaterialInterface;
 class UTexture2D;
 
 /**
- * Everything drawn on the glass: cursor, health and mana, prompts, messages, title and character screen.
+ * Everything drawn on the glass: cursor, health and aether, prompts, messages, title and character screen.
  *
  * Forged iron and old gold, modelled and lit by Tools/Art/hud_art.py, with the two liquids drawn live by materials.
  * Sizes are pixels of a 1080-line screen. Without the pictures (stage "screen" of setup_project.py) it falls back to plain bars and letters.
@@ -66,6 +66,7 @@ private:
 	void DrawPrompt(const FString& Text);
 	void DrawGuidance();
 	void DrawCoins(const AAOECharacter& Character);
+	void DrawSpell(const AAOECharacter& Character);
 
 	FAOECharacterMenu Menu;
 	FAOEGuidance Guidance;
@@ -122,5 +123,7 @@ private:
 	/** How long the thing in reach has been in reach, so its prompt can rise into view. */
 	float PromptShown = 0.f;
 	FString LastPrompt;
-	float ManaShown = 1.f;
+	float AetherShown = 1.f;
+	FName SpellShown;
+	float SpellLeft = 0.f;
 };

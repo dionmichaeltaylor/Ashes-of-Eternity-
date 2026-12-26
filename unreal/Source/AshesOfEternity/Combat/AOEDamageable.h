@@ -34,6 +34,10 @@ struct FAOEHit
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit")
 	float BurnSeconds = 0.f;
 
+	/** Keeps bleeding for this long afterwards. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit")
+	float BleedSeconds = 0.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit")
 	FName Bone;
 
@@ -44,6 +48,14 @@ struct FAOEHit
 	/** The skill that grows from landing this. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit")
 	EAOESkill School = EAOESkill::None;
+
+	/** Which attack it was. The same one again and again earns less and less Aether. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit")
+	FName Attack;
+
+	/** What landing it is worth to whoever dealt it, before that. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hit")
+	float Aether = 0.f;
 
 	TWeakObjectPtr<AActor> Source;
 };

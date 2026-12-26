@@ -113,7 +113,7 @@ Move around during each run. Results are added to `Saved/Benchmarks/benchmarks.c
 | Folder | Contents |
 |---|---|
 | Core | Game mode, player controller, input bindings |
-| Characters | Player, isometric camera, health/mana/stamina |
+| Characters | Player, isometric camera, health/aether/stamina |
 | Characters/Corruption | Mutation system for wildlife and thralls |
 | Combat/Gore | Limb damage, cutting and bursting, blood and chunks |
 | Progression | Classes, levels, skills and perks. Balance lives in `AOEProgressionTable.inl` |

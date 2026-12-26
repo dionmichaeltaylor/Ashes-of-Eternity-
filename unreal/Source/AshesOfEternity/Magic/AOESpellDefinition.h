@@ -11,6 +11,8 @@ enum class EAOESpellDelivery : uint8
 {
 	/** Flies until it meets something. */
 	Projectile,
+	/** Flies through whoever is in its way. */
+	Lance,
 	/** Everything in front of him within reach. */
 	Blade,
 	Arrow
@@ -33,6 +35,13 @@ public:
 	static UAOESpellDefinition* CreateSwordCuts(UObject* Outer);
 	static UAOESpellDefinition* CreateBowShot(UObject* Outer);
 
+	/** The second spell and the first of the Blood school: thrown, it runs through several and leaves them bleeding. */
+	static UAOESpellDefinition* CreateBloodLance(UObject* Outer);
+
+	/** By this it is saved, chosen, and told apart from other attacks. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell")
+	FName Id;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell")
 	FText DisplayName;
 
@@ -43,13 +52,13 @@ public:
 	EAOESpellDelivery Delivery = EAOESpellDelivery::Projectile;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0"))
-	float ManaCost = 0.f;
+	float AetherCost = 0.f;
 
-	/** Mana given back when a plain attack leaves the staff. */
+	/** Aether earned when it lands, the first time. See FAOEAetherRewards. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0"))
-	float ManaReturn = 0.f;
+	float AetherReturn = 0.f;
 
-	/** Extra mana spent on a full charge. */
+	/** Extra Aether spent on a full charge. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0"))
 	float ChargeCost = 25.f;
 
@@ -71,6 +80,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0", Units = "s"))
 	float BurnSeconds = 2.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0", Units = "s"))
+	float BleedSeconds = 0.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0", Units = "cm/s"))
 	float Push = 260.f;

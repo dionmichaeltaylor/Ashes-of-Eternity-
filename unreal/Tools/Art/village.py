@@ -149,6 +149,7 @@ if __name__ == '__main__' and JOB[0] in ('see', 'export'):
         if os.environ.get('STATE') == 'taken': # dark windows, cold hearths, nobody about; the fires are only their light here
             see = see.replace('person(0, 0, 0,', '(lambda *a: None)(0, 0, 0,').replace("'iron') else (1, .47, .16)", "'iron', 'siege') else (1, .47, .16)"); place += "MADE['SM_L_Back'].hide_render = True; L['lights'] = [l for l in L['lights'] if len(l) < 5]+[[f[0]-30, f[1]-40, f[2]+90, 'siege'] for f in json.load(open(OUT+'story.json'))['fires']]\nfor o_ in [*MADE.values(), *one]:\n    if o_.name in ('SM_L_Cottage', 'SM_L_Tavern') or 'Home' in o_.name:\n        for s_ in o_.material_slots:\n            if s_.material.name.startswith(('M_L_Glow', 'M_L_Pane')): s_.material = s_.material.copy(); s_.material.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = .004\n"
         else: place += "MADE['SM_L_Taken'].hide_render = True\n"
+        place += open(os.environ['EXTRA']).read() if os.environ.get('EXTRA') else '' # something else to stand in the picture
         exec(compile(src+place+see, HERE+'/village_see.py', 'exec'), ns_)
     else:
         ns_ = dict(__name__='see', __file__=HERE+'/village_see.py'); sys.argv = ['village_see.py']; exec(compile(src, HERE+'/village_see.py', 'exec'), ns_); import bpy; from convert import fbx, centimetres; from mathutils import Matrix

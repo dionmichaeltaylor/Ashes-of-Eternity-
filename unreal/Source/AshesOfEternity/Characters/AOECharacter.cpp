@@ -34,6 +34,8 @@
 #include "TimerManager.h"
 #include "UI/AOEHUD.h"
 #include "UObject/ConstructorHelpers.h"
+#include "FX/AOESpellVFX.h"
+#include "Magic/AOESpellDefinition.h"
 #include "Weapons/AOEStaffComponent.h"
 
 AAOECharacter::AAOECharacter()
@@ -138,7 +140,7 @@ void AAOECharacter::BeginPlay()
 		Staff->GetStaffMesh()->SetLightingChannels(true, true, false);
 	}
 	Staff->OnAim.BindUObject(this, &AAOECharacter::FindAim);
-	Staff->OnSpendMana.BindUObject(this, &AAOECharacter::SpendMana);
+	Staff->OnSpendAether.BindUObject(this, &AAOECharacter::SpendAether);
 	if (UAOEAnimInstance* Animation = Cast<UAOEAnimInstance>(GetMesh()->GetAnimInstance()))
 	{
 		static const FName Names[] = { TEXT("Idle"), TEXT("Walk"), TEXT("Run"), TEXT("Sprint"), TEXT("CastThrust"), TEXT("CastSweep"), TEXT("CastWheel"), TEXT("CastJab"), TEXT("FallBack"), TEXT("FallForward"), TEXT("GetUp") };
@@ -217,6 +219,7 @@ void AAOECharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 	Input->BindAction(Config->Dodge, ETriggerEvent::Started, this, &AAOECharacter::OnDodge);
 	Input->BindAction(Config->Interact, ETriggerEvent::Started, this, &AAOECharacter::OnInteract);
 	Input->BindAction(Config->Zoom, ETriggerEvent::Triggered, this, &AAOECharacter::OnZoom);
+	Input->BindAction(Config->NextSpell, ETriggerEvent::Started, this, &AAOECharacter::OnNextSpell);
 	Input->BindAction(Config->ZoomStep, ETriggerEvent::Started, this, &AAOECharacter::OnZoomStep);
 }
 
@@ -270,11 +273,12 @@ void AAOECharacter::ApplyProgression()
 		AbilitySystem->SetNumericAttributeBase(Attribute, FMath::Min(Current + FMath::Max(0.f, NewMax - OldMax), NewMax));
 	};
 	Apply(EAOEStat::MaxHealth, UAOEAttributeSet::GetMaxHealthAttribute(), UAOEAttributeSet::GetHealthAttribute());
-	Apply(EAOEStat::MaxMana, UAOEAttributeSet::GetMaxManaAttribute(), UAOEAttributeSet::GetManaAttribute());
+	Apply(EAOEStat::MaxAether, UAOEAttributeSet::GetMaxAetherAttribute(), UAOEAttributeSet::GetAetherAttribute());
 	Apply(EAOEStat::MaxStamina, UAOEAttributeSet::GetMaxStaminaAttribute(), UAOEAttributeSet::GetStaminaAttribute());
 	const EAOEWeaponKind Held = Staff->GetWeapon();
-	const EAOESkill Skill = Held == EAOEWeaponKind::Sword ? EAOESkill::Swords : (Held == EAOEWeaponKind::Bow ? EAOESkill::Bows : EAOESkill::Pyromancy);
-	Staff->Power = 1.f + Progression->GetStat(Skill == EAOESkill::Pyromancy ? EAOEStat::SpellDamage : EAOEStat::WeaponDamage, Skill);
+	const EAOESkill Skill = Held == EAOEWeaponKind::Sword ? EAOESkill::Swords : (Held == EAOEWeaponKind::Bow ? EAOESkill::Bows : (Staff->GetSpell() ? Staff->GetSpell()->School : EAOESkill::Pyromancy));
+	const bool bSteel = Skill == EAOESkill::Swords || Skill == EAOESkill::Bows;
+	Staff->Power = 1.f + Progression->GetStat(bSteel ? EAOEStat::WeaponDamage : EAOEStat::SpellDamage, Skill);
 	Staff->BurstBonus = Progression->GetStat(EAOEStat::BurstChance, Skill);
 	UpdateMoveSpeed();
 }
@@ -283,7 +287,7 @@ void AAOECharacter::OnLevelUp(int32 NewLevel)
 {
 	// Levelling up restores everything.
 	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), Attributes->GetMaxHealth());
-	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetManaAttribute(), Attributes->GetMaxMana());
+	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetAetherAttribute(), Attributes->GetMaxAether());
 	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetStaminaAttribute(), Attributes->GetMaxStamina());
 	if (const APlayerController* PlayerController = Cast<APlayerController>(GetController()))
 	{
@@ -324,19 +328,56 @@ void AAOECharacter::OnZoomStep()
 	Camera->CycleZoom();
 }
 
+void AAOECharacter::OnNextSpell()
+{
+	if (CanAct() && Staff->NextSpell())
+	{
+		// What makes fire stronger does nothing for blood.
+		ApplyProgression();
+		if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
+		{
+			Audio->PlayAt(this, TEXT("staff"), GetActorLocation(), 0.25f, 1.5f);
+		}
+	}
+}
+
+void AAOECharacter::OnBlowLanded(const FAOEHit& Hit, const FVector& Where)
+{
+	if (Hit.Aether > 0.f)
+	{
+		ChangeAttribute(UAOEAttributeSet::GetAetherAttribute(), Rewards.ForAttack(Hit.Attack, GetWorld()->GetTimeSeconds(), Hit.Aether));
+	}
+	const float Drawn = Hit.Damage * Progression->GetStat(EAOEStat::Lifesteal, Hit.School);
+	if (Drawn > 0.f && IsAlive() && Attributes->GetHealth() < Attributes->GetMaxHealth())
+	{
+		ChangeAttribute(UAOEAttributeSet::GetHealthAttribute(), Drawn);
+		// Seen only when it has happened: what he takes comes across to him.
+		FAOESpellVFX::Flow(this, Where, GetAimPoint(), FMath::Clamp(Drawn / 12.f, 0.15f, 1.f));
+	}
+}
+
+void AAOECharacter::OnInterrupted()
+{
+	if (Rewards.IsReady(EAOEAetherDeed::Interrupt, GetWorld()->GetTimeSeconds()))
+	{
+		ChangeAttribute(UAOEAttributeSet::GetAetherAttribute(), InterruptAether);
+	}
+}
+
 void AAOECharacter::WriteSaveRecord(FAOEPlayerRecord& OutRecord) const
 {
 	OutRecord.Location = GetActorLocation();
 	OutRecord.ActorYaw = static_cast<float>(GetActorRotation().Yaw);
 	OutRecord.CameraDistance = Camera->GetZoom();
 	OutRecord.Health = Attributes->GetHealth();
-	OutRecord.Mana = Attributes->GetMana();
+	OutRecord.Aether = Attributes->GetAether();
 	OutRecord.Stamina = Attributes->GetStamina();
 	OutRecord.Progression = Progression->GetRecord();
 	OutRecord.Worn = Wardrobe->GetRecord();
 	OutRecord.Owned = Wardrobe->GetOwned();
 	OutRecord.Coins = Coins;
 	OutRecord.Weapon = Staff->GetWeapon();
+	OutRecord.Spell = Staff->GetSpell() ? Staff->GetSpell()->Id : NAME_None;
 }
 
 void AAOECharacter::ApplySaveRecord(const FAOEPlayerRecord& Record)
@@ -357,6 +398,10 @@ void AAOECharacter::ApplySaveRecord(const FAOEPlayerRecord& Record)
 	{
 		SetWeapon(Record.Weapon);
 	}
+	if (Record.Weapon == EAOEWeaponKind::Staff && Staff->SelectSpell(Record.Spell.IsNone() ? FName(TEXT("EmberBolt")) : Record.Spell))
+	{
+		ApplyProgression();
+	}
 	Wardrobe->SetOwned(Record.Owned);
 	if (!bArmoured)
 	{
@@ -366,7 +411,7 @@ void AAOECharacter::ApplySaveRecord(const FAOEPlayerRecord& Record)
 
 	// Base values, so active effects re-evaluate on top instead of being baked in.
 	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), Record.Health);
-	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetManaAttribute(), Record.Mana);
+	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetAetherAttribute(), Record.Aether);
 	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetStaminaAttribute(), Record.Stamina);
 }
 
@@ -470,7 +515,7 @@ void AAOECharacter::ChangeAttribute(const FGameplayAttribute& Attribute, float B
 	AbilitySystem->SetNumericAttributeBase(Attribute, AbilitySystem->GetNumericAttributeBase(Attribute) + By);
 }
 
-bool AAOECharacter::SpendMana(float Cost)
+bool AAOECharacter::SpendAether(float Cost)
 {
 	if (Staff->GetWeapon() != EAOEWeaponKind::Staff)
 	{
@@ -487,12 +532,19 @@ bool AAOECharacter::SpendMana(float Cost)
 		AAOEEnemy::MakeNoise(this, GetActorLocation(), this);
 		return true;
 	}
-	const float Real = Cost > 0.f ? Cost * FMath::Max(0.2f, 1.f - Progression->GetStat(EAOEStat::SpellCost, EAOESkill::Pyromancy)) : Cost;
-	if (Real > Attributes->GetMana())
+	const float Real = Cost > 0.f ? Cost * FMath::Max(0.2f, 1.f - Progression->GetStat(EAOEStat::SpellCost, Staff->GetSpell() ? Staff->GetSpell()->School : EAOESkill::Pyromancy)) : Cost;
+	if (Real > Attributes->GetAether())
 	{
+		// Said once in a while, not at every try: he may be holding the button down.
+		const APlayerController* Hands = Cast<APlayerController>(GetController());
+		if (AAOEHUD* HUD = RefusedWait <= 0.f && Hands ? Hands->GetHUD<AAOEHUD>() : nullptr)
+		{
+			RefusedWait = 2.5f;
+			HUD->ShowMessage(TEXT("Not enough Aether"), 1.4f);
+		}
 		return false;
 	}
-	ChangeAttribute(UAOEAttributeSet::GetManaAttribute(), -Real);
+	ChangeAttribute(UAOEAttributeSet::GetAetherAttribute(), -Real);
 	AAOEEnemy::MakeNoise(this, GetActorLocation(), this);
 	return true;
 }
@@ -506,6 +558,7 @@ void AAOECharacter::Tick(float DeltaTime)
 	SafeLeft -= DeltaTime;
 	DodgeWait -= DeltaTime;
 	StaminaPause -= DeltaTime;
+	RefusedWait -= DeltaTime;
 	HeroLight->SetWorldLocation(GetActorLocation() + FRotator(0.0, Camera->GetGroundYaw(), 0.0).RotateVector(FVector(-190.0, -150.0, 270.0)));
 	EdgeLight->SetWorldLocation(GetActorLocation() + FRotator(0.0, Camera->GetGroundYaw(), 0.0).RotateVector(FVector(250.0, 130.0, 190.0)));
 	if (bDead)
@@ -513,7 +566,7 @@ void AAOECharacter::Tick(float DeltaTime)
 		return;
 	}
 
-	ChangeAttribute(UAOEAttributeSet::GetManaAttribute(), ManaPerSecond * DeltaTime);
+	ChangeAttribute(UAOEAttributeSet::GetAetherAttribute(), AetherPerSecond * DeltaTime);
 	const bool bSprinting = bWantsSprint && !bWinded && !Staff->IsCasting() && GetVelocity().SizeSquared2D() > FMath::Square(RunSpeed * 0.8f);
 	NoiseWait -= DeltaTime;
 	if (bSprinting && NoiseWait <= 0.f)
@@ -717,6 +770,11 @@ void AAOECharacter::OnDodge()
 
 void AAOECharacter::ReceiveHit(const FAOEHit& Hit)
 {
+	if (!bDead && DodgeLeft > 0.f && SafeLeft > 0.f && Rewards.IsReady(EAOEAetherDeed::Dodge, GetWorld()->GetTimeSeconds()))
+	{
+		// It would have landed.
+		ChangeAttribute(UAOEAttributeSet::GetAetherAttribute(), DodgeAether);
+	}
 	if (bDead || SafeLeft > 0.f)
 	{
 		return;
@@ -779,7 +837,7 @@ void AAOECharacter::Respawn()
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 	Camera->Snap();
 	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), Attributes->GetMaxHealth());
-	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetManaAttribute(), Attributes->GetMaxMana());
+	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetAetherAttribute(), Attributes->GetMaxAether());
 	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetStaminaAttribute(), Attributes->GetMaxStamina());
 	if (UAOEAnimInstance* Animation = Cast<UAOEAnimInstance>(GetMesh()->GetAnimInstance()))
 	{

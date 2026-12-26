@@ -1664,7 +1664,7 @@ The destruction tree. Its perks strengthen all six schools.
 
 ## Spell list
 
-Numbers are first proposals, to be tuned once spells can be cast. Reach is a radius in metres. 0 means one target or the caster.
+**Mana is called Aether since 26 December 2026.** Numbers are first proposals, to be tuned once spells can be cast. Reach is a radius in metres. 0 means one target or the caster.
 
 ### Blood
 

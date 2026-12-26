@@ -44,6 +44,7 @@ UAOEInputConfig* UAOEInputConfig::CreateDefault(UObject* Outer)
 	Config->ChargedAttack = MakeAction(Config, TEXT("IA_ChargedAttack"), EInputActionValueType::Boolean);
 	Config->Dodge = MakeAction(Config, TEXT("IA_Dodge"), EInputActionValueType::Boolean);
 	Config->Interact = MakeAction(Config, TEXT("IA_Interact"), EInputActionValueType::Boolean);
+	Config->NextSpell = MakeAction(Config, TEXT("IA_NextSpell"), EInputActionValueType::Boolean);
 	Config->ZoomStep = MakeAction(Config, TEXT("IA_ZoomStep"), EInputActionValueType::Boolean);
 	Config->Zoom = MakeAction(Config, TEXT("IA_Zoom"), EInputActionValueType::Axis1D);
 	Config->QuickSave = MakeAction(Config, TEXT("IA_QuickSave"), EInputActionValueType::Boolean);
@@ -86,6 +87,8 @@ UAOEInputConfig* UAOEInputConfig::CreateDefault(UObject* Outer)
 	Context->MapKey(Config->Dodge, EKeys::Gamepad_FaceButton_Right);
 	Context->MapKey(Config->Interact, EKeys::E);
 	Context->MapKey(Config->Interact, EKeys::Gamepad_FaceButton_Left);
+	Context->MapKey(Config->NextSpell, EKeys::Q);
+	Context->MapKey(Config->NextSpell, EKeys::Gamepad_LeftShoulder);
 	Context->MapKey(Config->ZoomStep, EKeys::Z);
 	Context->MapKey(Config->ZoomStep, EKeys::Gamepad_RightThumbstick);
 	Context->MapKey(Config->Zoom, EKeys::MouseWheelAxis);

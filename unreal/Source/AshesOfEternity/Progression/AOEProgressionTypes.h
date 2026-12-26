@@ -43,7 +43,7 @@ UENUM(BlueprintType)
 enum class EAOEStat : uint8
 {
 	MaxHealth,
-	MaxMana,
+	MaxAether,
 	MaxStamina,
 	SprintSpeed,
 	Armour,
