@@ -34,6 +34,7 @@
 | 014 | [Starting-area onboarding](ProductionPacket_014_StartingAreaOnboarding.md) | Optional functional player guidance | Depends on interaction/shop UI |
 | 015 | [Starting-area integration gate](ProductionPacket_015_StartingAreaIntegrationAndPolish.md) | Integrate and verify the complete opening area | Initial opening-area gate; coordinate with 016 |
 | 016 | [Greyhaven liberated village and permanent hub](ProductionPacket_016_GreyhavenLiberatedHub.md) | Make Greyhaven the persistent central hub after the opening threat is cleared; support milestone-driven evolution | Architecture inspection after / alongside 006–015; coordinate with existing world-state, progression and save systems |
+| 017 | [Greyhaven tavern square and village layout](ProductionPacket_017_Greyhaven_TavernSquareAndVillageLayout.md) | Establish the central tavern square and dense, atmospheric medieval village layout using the supplied visual reference | Inspect current level footprint first; coordinate with 010, 013, 015 and 016 |
 
 
 ## Working rules
