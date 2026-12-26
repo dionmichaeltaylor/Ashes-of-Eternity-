@@ -158,3 +158,13 @@ Faults found in the pictures, and fixed:
 - Low health barely showed at the edge of the screen. Stronger now.
 
 **Later the same day:** the beginning of the game, from waking in the field to the first trade (`Opening.md`), a sword and a bow that can be fought with, clothing to buy, and a plan for the village round its tavern (`VillagePlan.md`). Compiles; not built, not run.
+
+## 26 December 2026, afternoon: the tavern, and the plan drawn again
+
+The owner sent an aerial picture as a reference, with a clear limit: develop the level that is there, add no districts or facilities, and show an annotated plan before anything large moves.
+
+- `Tools/Art/tavern.py`: the tavern as a model. The first porch roof hid its door from the camera, so the roof is now open in the middle. Cloth and glass were too bright for the dusk and were taken down.
+- `Tools/Art/tavern_place.py`: the tavern in the existing level, seen from the game's camera angle. It showed two clashes the plan had missed, with the wayside cross and the chopping block, and both are cleared.
+- `Tools/Art/village_plan.py`: the plan with every change numbered. Counting properly, nine trees are in the way, not four as said before.
+
+Nothing was moved, exported, built or run.

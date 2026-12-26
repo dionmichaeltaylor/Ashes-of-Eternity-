@@ -1,6 +1,6 @@
 # Review notes
 
-For anyone reviewing this branch, human or AI. Updated at every push. Last updated 26 December 2026, 14:45. Newest work: the beginning of the game (`Opening.md`) and the proposal for Packet 017 (`VillagePlan.md`).
+For anyone reviewing this branch, human or AI. Updated at every push. Last updated 26 December 2026, afternoon. Newest work: the plan for Packet 017 redrawn after the owner's picture, and a model of the tavern (`VillagePlan.md`).
 
 Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules and expected asset paths are in `Handoff.md`.
 
@@ -47,7 +47,7 @@ Treat behaviour and looks as unproven until this file says otherwise. Last commi
 | Screen (not a packet) | Forged-iron health, mana and stamina, enemy bars, prompts, menu, title in the owner's own lettering. Falls back to plain bars without the pictures | Preview drawn outside Unreal | **not built** |
 | 015 Integration gate | Cannot start before the build | | |
 | 016 Liberated hub | First step only: the attack, the leader, the milestone, people and trade after it. See `Opening.md` | Compiles, never run | **not built** |
-| 017 Tavern square | Annotated plan over the present footprint, tested as grey blocks through the game's camera. See `VillagePlan.md` | Waiting for the owner's yes before anything is moved | proposal |
+| 017 Tavern square | Annotated plan over the present footprint, and the tavern modelled and rendered in the existing level through the game's camera angle, outside Unreal. See `VillagePlan.md` | Waiting for the owner's yes before anything is moved | proposal |
 | Sword and bow (not a packet) | Both weapons modelled, seven attacks, arrows that stick | Poses checked in Blender from the game's own numbers | **not built** |
 
 First run on the PC: stages `hollow vessel arms residents screen sounds weather lane`, then `-AOECreatureFilm`, then `-AOEStoryFilm`, then `-AOEPlaceFilm` (13 views: arriving, board, clothes, well, stall, smithy, way on, then each weather). Both end with frame-rate measurements.

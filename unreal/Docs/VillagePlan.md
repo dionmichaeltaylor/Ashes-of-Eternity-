@@ -1,29 +1,36 @@
 # Packet 017: Greyhaven round its tavern square
 
-**A proposal, 26 December 2026. Nothing has been moved or built.** The packet asks for the owner's yes before anything important moves.
+**A proposal, 26 December 2026. Nothing has been moved or built.** The owner asked for an annotated plan of the existing level before any large building moves, and has not yet said yes to it.
 
-Drawn by `Tools/Art/village_plan.py plan OUT.png`, and tested as grey blocks through the game's camera by `village_plan.py block OUT.jpg`. The pictures were sent to the owner and are not in the repository. All positions are in the script, in metres.
+The owner's aerial picture arrived on 26 December. He called it a visual and architectural reference, not a map and not a list of buildings. What is taken from it: the tavern's character (stone below, timber above, a steep gable, lower wings, a porch, red cloth, amber windows), crooked homes close together, cobbles, and warm light against a cold dusk. **Left out, by his instruction:** every other building and district in the picture, fast travel, new facilities and new lore.
+
+`Tools/Art/village_plan.py plan OUT.png` draws the plan. `Tools/Art/tavern_place.py OUT 28 "8.0,2.4,1.2"` shows the tavern in the existing level through the game's camera angle. The pictures went to the owner and are not in the repository. All positions are in the script, in metres.
 
 ## What stands where
 
 | | |
 |---|---|
-| Stays | Road, well, merchant, bench, smithy, notice board, gate posts, map bounds |
-| Moves | The furnished cottage, 11 m east, behind the merchant |
-| New | A two-storey tavern, 11 by 6.6 m, where the cottage is now. Its door opens on the square. Five homes: four along the north side, one at the south-east |
-| Square | About 11 by 8 m, on the ground that is already paved. The road runs through its northern half |
-| Main ways | Field, broken fence, road, square, merchant, smithy, road on |
-| Trees | Four have to move or go |
+| Stays | Map size and edges, camera, road, entrance, approach from the field, well, merchant, bench, smithy, notice board, wayside cross |
+| Moves | The furnished cottage, 11 m east, behind the merchant, with its blocking shape and lights |
+| New | The tavern, 12.7 by 6.7 m, where the cottage is now, its door on the square. Five homes: four on the north side, one in the south-east |
+| Square | About 15 by 8 m, spreading from ground that is already paved. The road runs through it |
+| Side lane | From the square, behind the merchant, to the smithy. It doubles as the cottage's courtyard. A small yard lies west of the tavern |
+| Main ways | Field, broken fence, road, square, merchant, smithy, road on. Unchanged |
+| Taken out | Nine trees that stand inside the new footprints, and the fence along the square |
+| Ground that closes | The strips behind the new buildings. The player can stand there today. Afterwards low walls, carts and woodpiles shut the gaps |
 
 ## What the camera decided
 
-- It sees about 14 m across. The whole tavern is never in one picture, so its door, lit windows and tables have to say what it is. Set further back than this, only the foot of its wall was seen.
-- Homes on the north side can come within 3.5 m of the middle of the road and still hide nothing, as long as their ridges stay near 5 m. They give the street its enclosure and show their roofs.
-- South of the tavern the player vanishes behind it, and nothing there can be seen from the road. An earlier draft had a back court and two more buildings there. They were cut, and the gaps between buildings are closed low down.
-- The packet's arrival sight line to the tavern is therefore not possible with this camera. Smoke, light and sound can announce it instead.
+- It sees about 14 m across, so the whole tavern is never in one picture. Its door, lit windows, porch and red cloth have to say what it is.
+- Homes on the north side can come within 3.5 m of the middle of the road and hide nothing, as long as their ridges stay near 5 m.
+- South of the tavern the player vanishes behind it, so nothing playable goes there.
+- The packet's arrival sight line to the tavern is not possible with this camera. Smoke, light and sound can announce it.
+
+## The tavern
+
+Modelled in `Tools/Art/tavern.py`: about 145,000 triangles. Rendered outside Unreal only. It has no export yet, and its slate and red cloth materials do not exist in Unreal yet.
 
 ## Not known yet
 
-- The owner's reference picture has not reached this side. The plan follows the packet's words only.
 - Cost in frame time of six more buildings.
-- Everything has been tested as blocks, not in Unreal.
+- Whether walking and fighting near the porch posts feels cramped. Nothing here has been in Unreal.
