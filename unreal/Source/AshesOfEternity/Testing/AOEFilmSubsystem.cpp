@@ -52,6 +52,7 @@
 
 namespace
 {
+	constexpr int64 MostBytes = 330 * 1024 * 1024;
 	constexpr float LongestWalk = 30.f;
 	constexpr float FightSeconds = 30.f;
 	constexpr float MeasureSeconds = 15.f;
@@ -151,20 +152,31 @@ void UAOEFilmSubsystem::OnPicture(int32 Width, int32 Height, const TArray<FColor
 		}
 		if (FImageUtils::CompressImage(Packed, TEXT("jpg"), FImageView(Middle.GetData(), MiddleWidth, MiddleHeight), 82))
 		{
-			Film->Serialize(Packed.GetData(), Packed.Num());
-			++Pictures;
+			Keep(Packed);
 		}
 		return;
 	}
 	if (Film && FImageUtils::CompressImage(Packed, TEXT("jpg"), FImageView(Pixels.GetData(), Width, Height), 78))
 	{
-		Film->Serialize(Packed.GetData(), Packed.Num());
-		++Pictures;
+		Keep(Packed);
 	}
+}
+
+void UAOEFilmSubsystem::Keep(const TArray64<uint8>& Packed)
+{
+	// A long film goes on in a second file, so that each can be sent.
+	if (Film->Tell() > MostBytes)
+	{
+		Film = TUniquePtr<FArchive>(IFileManager::Get().CreateFileWriter(*(Folder() / FString::Printf(TEXT("%s_%d.mjpeg"), *FilmName, ++Reel))));
+	}
+	Film->Serialize(const_cast<uint8*>(Packed.GetData()), Packed.Num());
+	++Pictures;
 }
 
 void UAOEFilmSubsystem::OpenFilm(const TCHAR* Name)
 {
+	FilmName = Name;
+	Reel = 1;
 	Film = TUniquePtr<FArchive>(IFileManager::Get().CreateFileWriter(*(Folder() / FString::Printf(TEXT("%s.mjpeg"), Name))));
 	Pictures = 0;
 }

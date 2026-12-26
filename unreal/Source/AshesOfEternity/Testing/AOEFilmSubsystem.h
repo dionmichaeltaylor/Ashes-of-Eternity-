@@ -54,6 +54,7 @@ private:
 
 	void Go(EStep NewStep);
 	void OpenFilm(const TCHAR* Name);
+	void Keep(const TArray64<uint8>& Packed);
 	void PlayWalk(float DeltaTime);
 	void PlayFight(float DeltaTime);
 	void PlaySurfaces();
@@ -93,6 +94,8 @@ private:
 	int32 Shown = INDEX_NONE;
 	int32 Blows = 0;
 	int32 Pictures = 0;
+	FString FilmName;
+	int32 Reel = 1;
 	int32 Wave = 0;
 	bool bMoves = false;
 	bool bCreature = false;
