@@ -516,9 +516,10 @@ def vessel():
 
 
 def residents():
-    """The people of the lane: a smith, a merchant, and their work. The villager borrows the merchant's face and the Vessel's cloth."""
+    """The people of the lane: a smith, a merchant, a woman of the village, and their work."""
     dress("Smith", ["Body", "Hair", "Tunic", "Trousers", "Boots", "Apron", "Tools"])
     dress("Merchant", ["Body", "Hair", "Tunic", "Trousers", "Boots", "Hood"])
+    dress("Villager", ["Body", "Tunic", "Boots", "Hood", "Apron"])
     moves(EAL.load_asset("/Game/Characters/VoidKnight/SK_VoidKnight"), os.path.join(ART, "Characters", "Residents", "Anims"), "/Game/Characters/Residents/Anims")
 
 

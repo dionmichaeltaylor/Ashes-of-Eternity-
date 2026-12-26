@@ -1,6 +1,6 @@
 # Review notes
 
-For anyone reviewing this branch, human or AI. Updated at every push. Last updated 25 December 2026, 05:20. Newest work: the overnight queue, next section.
+For anyone reviewing this branch, human or AI. Updated at every push. Last updated 26 December 2026, 13:15. Newest work: the overnight queue and what was added on the 26th, next section.
 
 Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules and expected asset paths are in `Handoff.md`.
 
@@ -20,35 +20,41 @@ Two different things are both called blood. **Wounds** are what happens when any
 
 `design/three-class-progression` was read and is design only. Nothing in it is built.
 
-## Overnight, 24 to 25 December: Packets 001 to 013
+## 24 to 26 December: Packets 001 to 014
 
-**Nothing in this section has been compiled, imported or run in Unreal.** The owner's PC dropped off the link at about 03:00, before the first build of this work. Everything below was written and checked outside Unreal only. Treat every line of C++ here as unproven until this file says otherwise. Last commit that was built, run and filmed: the knight's movement, 24 December, 21:35.
+**Nothing in this section has been imported, linked, built or run in Unreal.** The owner's PC dropped off the link at about 03:00 on the 25th, before the first build of this work. What has been checked since, outside Unreal:
+
+- **C++:** every game file is put through a compiler against the real 5.9 headers, with Unreal's own header tool (`Tools/CompileCheck/check.py`). That finds wrong names and types. It does not link, and says nothing about behaviour.
+- **Import script:** `Tools/CompileCheck/dry_setup.py` runs the new stages against a stand-in for Unreal and puts all their shader code through a compiler. `names.py` looks up every class, property and function name in the engine's headers. Neither shows how anything looks.
+
+Treat behaviour and looks as unproven until this file says otherwise. Last commit that was built, run and filmed: the knight's movement, 24 December, 21:35.
 
 | Packet | What exists | Checked how | Label |
 |---|---|---|---|
 | 001 Ashen Hollow | New body, 67,478 triangles, three 2048 materials, simulated cloth, 11 movements, senses and two attacks from the fight sheet | Rendered in Blender in motion. Soles within about 2 cm of the ground | **not built** |
 | 002 Vessel in rags | Body, hair and five garments on the knight's skeleton. Hands that close round the staff | Rendered in Blender. Found and fixed tonight: every lock of hair faced inwards | **not built** |
-| 003 Combat integration | Noise, notice, search, one attacker at a time, committed blows, scuffed ash as the warning | Read through only | **not built** |
-| 004 Equipment | `AOEWardrobeComponent`: eight slots, saved by name, save version 3 | Read through only. There was no equipment, inventory or item code before this | **not built** |
-| 005 Quality gate | Lantern hooks joined. Six trees moved out of the foreground: they caused the dark stump | Rendered in Blender. House interiors are not done | **not built** |
+| 003 Combat integration | Noise, notice, search, one attacker at a time, committed blows, scuffed ash as the warning | Compiles, never run | **not built** |
+| 004 Equipment | `AOEWardrobeComponent`: eight slots, saved by name, save version 3 | Compiles, never run. There was no equipment, inventory or item code before this | **not built** |
+| 005 Quality gate | Lantern hooks joined. Six trees moved out of the foreground: they caused the dark stump. **New on the 26th:** a furnished room inside the cottage, about 61,000 triangles, with a hearth and a candle | Rendered in Blender | **not built** |
 | 006 Merchant and smith | Both men, their clothes and tools, the stall and the smithy | Rendered in Blender. **No trade yet, see Blocked** | **not built** |
-| 007 Residents | Smith hammers, merchant tends the counter, one villager strolls and takes shelter from rain and fights. No names | Hammer and iron measured to meet within 1 cm. Stroll checked against every solid | **not built** |
-| 008, 009 Weather | One weather state drives rain, wet surfaces, puddles, wind, light, fog and sound | Read through only | **not built** |
+| 007 Residents | Smith hammers, merchant tends the counter, a village woman strolls and takes shelter from rain and fights. No names. **New on the 26th:** she has her own body, dress, headcloth and apron instead of the merchant's face | Hammer and iron measured to meet within 1 cm. Stroll checked against every solid | **not built** |
+| 008, 009 Weather | One weather state drives rain, wet surfaces, puddles, wind, light, fog and sound | Compiles, never run | **not built** |
 | 010 Layout | Well, stall, bench under a roof, smithy, blank board, way-on lantern. No map expansion | Rendered through the game's camera angle. Path clearance at least 1.3 m from the middle of the lane | **not built** |
-| 011 Interactables | Well, bellows, board | Read through only | **not built** |
+| 011 Interactables | Well, bellows, board | Compiles, never run | **not built** |
 | 012 Soundscape | 14 new sounds, all made by `Tools/Art/place_sounds.py` | **Nobody has listened to them** | **not built** |
 | 013 Dusk light | Forge, hot iron, stall and way-on lights | Blender only | **not built** |
-| 014 Onboarding | Not started | | |
+| 014 Onboarding | One line for walking and one for where the controls are, each shown once, gone when done, ignored for 16 s or dismissed. Hidden in fights. A controls page and an on/off switch in the character screen. Button names follow the pad or the keyboard. **Left out on purpose:** combat teaching (no safe practice target exists) and trade teaching (no trade exists) | Preview drawn outside Unreal | **not built** |
+| Screen (not a packet) | Forged-iron health, mana and stamina, enemy bars, prompts, menu, title in the owner's own lettering. Falls back to plain bars without the pictures | Preview drawn outside Unreal | **not built** |
 | 015 Integration gate | Cannot start before the build | | |
 | 016 Liberated hub | Findings and proposal: `HubProposal.md` | | no code |
 
-First run on the PC: stages `hollow vessel residents sounds weather lane`, then `-AOECreatureFilm`, then `-AOEPlaceFilm` (13 views: arriving, board, clothes, well, stall, smithy, way on, then each weather). Both end with frame-rate measurements.
+First run on the PC: stages `hollow vessel residents screen sounds weather lane`, then `-AOECreatureFilm`, then `-AOEPlaceFilm` (13 views: arriving, board, clothes, well, stall, smithy, way on, then each weather). Both end with frame-rate measurements.
 
 ### For ChatGPT
 
 - Packets 006 to 015 say only `undefined` under Requirements. The Goal text was used instead. If there was more, please push it.
 - In `ProductionQueue.md` the links for 012, 013 and 015 did not match the file names.
-- Review most needed: `Enemies/AOEEnemy.cpp`, `World/AOEWeatherSubsystem.cpp`, `Residents/AOEResident.cpp`, `Equipment/AOEWardrobeComponent.cpp`. Compile errors found by eye would save a round.
+- Review most needed: `Enemies/AOEEnemy.cpp`, `World/AOEWeatherSubsystem.cpp`, `Residents/AOEResident.cpp`, `Equipment/AOEWardrobeComponent.cpp`, `UI/AOEGuidance.cpp`. Compile errors are covered now; look for wrong behaviour.
 
 ### Blocked, waiting for the owner
 

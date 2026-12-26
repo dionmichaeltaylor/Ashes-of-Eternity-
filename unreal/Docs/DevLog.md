@@ -143,3 +143,16 @@ Faults found while checking outside Unreal, and fixed:
 - A lantern post stood exactly between the camera and the anvil. Moved.
 - Six trees stood between the camera and the lane. Moved behind the camera.
 
+
+## 26 December 2026: more to load when the PC is back
+
+**Written and checked outside Unreal. Not built, not run.** Details per packet are in `REVIEW.md`.
+
+- A furnished room inside the cottage, a forged-iron screen with its own lettering and title, a woman of the village with her own body and clothes, short guidance for a first-time player and a controls page.
+- The game's C++ can now be compiled here against the real 5.9 headers, and the import script can be rehearsed with its shaders compiled. Two faults came out of it and are fixed: a material slot name that only exists in the editor, and names that hid others, which Unreal's build refuses.
+
+Faults found in the pictures, and fixed:
+
+- The headcloth sank into the dress. It now lies over it everywhere.
+- The dress was split at the back, because the space it was made in was too small for a long skirt.
+- Low health barely showed at the edge of the screen. Stronger now.

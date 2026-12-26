@@ -68,7 +68,7 @@ void AAOEResident::Wear(const TCHAR* Who, const TCHAR* Part)
 
 void AAOEResident::Dress()
 {
-	const TCHAR* Own = Work == EAOEResidentRole::Smith ? TEXT("Smith") : TEXT("Merchant");
+	const TCHAR* Own = Work == EAOEResidentRole::Smith ? TEXT("Smith") : (Work == EAOEResidentRole::Merchant ? TEXT("Merchant") : TEXT("Villager"));
 	const FString Body = FString::Printf(TEXT("/Game/Characters/%s/SK_%s_Body.SK_%s_Body"), Own, Own, Own);
 	if (USkeletalMesh* Model = LoadObject<USkeletalMesh>(nullptr, *Body, nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
@@ -80,16 +80,17 @@ void AAOEResident::Dress()
 		SetActorHiddenInGame(true);
 		return;
 	}
-	Wear(Own, TEXT("Hair"));
 	if (Work == EAOEResidentRole::Villager)
 	{
-		// The merchant's build in the Vessel's kind of cloth.
-		for (const TCHAR* Part : { TEXT("Tunic"), TEXT("Trousers"), TEXT("Boots"), TEXT("Hood") })
+		// Everyone stands on the knight's skeleton, and he is a tall man. She is not.
+		GetMesh()->SetRelativeScale3D(FVector(0.92));
+		for (const TCHAR* Part : { TEXT("Tunic"), TEXT("Boots"), TEXT("Hood"), TEXT("Apron") })
 		{
-			Wear(TEXT("Vessel"), Part);
+			Wear(Own, Part);
 		}
 		return;
 	}
+	Wear(Own, TEXT("Hair"));
 	for (const TCHAR* Part : { TEXT("Tunic"), TEXT("Trousers"), TEXT("Boots") })
 	{
 		Wear(Own, Part);
@@ -127,7 +128,7 @@ void AAOEResident::BeginPlay()
 		GetCharacterMovement()->DisableMovement();
 		return;
 	}
-	// Never in anyone's way: he can be walked through, and walks through nobody's fight.
+	// Never in anyone's way: she can be walked through, and walks through nobody's fight.
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 	TMap<int32, FVector> Found;
 	for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It)
@@ -253,7 +254,7 @@ void AAOEResident::Stroll(float DeltaTime)
 	{
 		return;
 	}
-	// The roof stands beside the last stretch of his walk, so he goes there along it and turns in at the end.
+	// The roof stands beside the last stretch of her walk, so she goes there along it and turns in at the end.
 	const int32 Last = Way.Num() - 1;
 	const bool bIn = bSheltering && Next > Last;
 	const FVector Goal = bIn ? Shelter : Way[FMath::Clamp(Next, 0, Last)];
@@ -282,7 +283,7 @@ void AAOEResident::Stroll(float DeltaTime)
 			Step = 1;
 		}
 		Next = FMath::Clamp(Next + Step, 0, Last);
-		// He has time: at the well, at the stall, at the board.
+		// She has time: at the well, at the stall, at the board.
 		Pause = FMath::FRand() < 0.55f ? FMath::FRandRange(3.f, 8.f) : 0.f;
 		return;
 	}
