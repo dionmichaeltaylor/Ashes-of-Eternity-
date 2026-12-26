@@ -188,3 +188,5 @@ Not imported, built or run in Unreal.
 - The story film stands in the square and watches the lights before it goes to the merchant.
 
 Compiles. Not imported, built or run in Unreal.
+
+**Later:** ChatGPT's effects framework, blueprint and catalogue read and answered in `VfxFramework.md`. No effect was changed.

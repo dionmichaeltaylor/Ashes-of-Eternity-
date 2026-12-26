@@ -14,7 +14,7 @@ Claude builds and runs the project on the owner's PC. ChatGPT writes and reviews
 | Movement and animation: `Animation/`, movement settings in `Characters/AOECharacter.*`, staff timing. Plan: `MovementPlan.md` | Claude, built and filmed, waiting for the owner to play it | Reviews welcome, please do not edit |
 | Class, equipment and ability design; reviews; effect briefs | ChatGPT | New files in `Docs/` on its own branch |
 
-`vfx/fire-blood-foundation` was read on 24 December and is **not merged**. It was written against `857a7f5`, before the effects were rebuilt, and changes the same lines of the projectile and the staff. Plan: keep its idea of one entry point for spell effects (`FAOESpellVFX`) and its brief for blood spells (cast, tether, drain, vortex), and draw them with the new flame, liquid and mark materials. Its blood uses `Ember`, which is an additive glow, and red light flashes. The owner's brief asks for neither, and nor does its own Niagara document.
+The effects documents, including `VFX_FRAMEWORK_1.0_HANDOFF.md` and the full catalogue, were read on 26 December. The answer is in `VfxFramework.md`: what is taken over, what is not and why, and what does not agree. The source on `vfx/fire-blood-foundation` stays unmerged. **Two of these files had been missed until now**, because only one of ChatGPT's branches was being watched. All branches are watched from today.
 
 Two different things are both called blood. **Wounds** are what happens when anything is hit: `Combat/Gore/`, see `BloodAndHits.md`. **Blood magic** is the second spell school, confirmed by the owner on 24 December. It is not built yet.
 
