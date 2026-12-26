@@ -104,6 +104,56 @@ UAOEEnemyDefinition* UAOEEnemyDefinition::CreateAshenHollow(UObject* Outer)
 	return Hollow;
 }
 
+UAOEEnemyDefinition* UAOEEnemyDefinition::CreateLeader(UObject* Outer)
+{
+	UAOEEnemyDefinition* Leader = CreateAshenHollow(Outer);
+	Leader->DisplayName = NSLOCTEXT("AOE", "Leader", "Leader of the Hollows");
+	Leader->bBoss = true;
+	Leader->FramingMargin = 260.f;
+	Leader->Health = 620.f;
+	Leader->Poise = 130.f;
+	Leader->PushTaken = 0.15f;
+	Leader->StaggerSeconds = 1.1f;
+	Leader->CorpseSeconds = 14.f;
+	Leader->FallRate = 0.8f;
+	Leader->ApproachSpeed = 165.f;
+	Leader->ChaseSpeed = 285.f;
+	Leader->TurnSpeed = 115.f;
+	Leader->SightRange = 3000.f;
+	Leader->HearingRange = 3000.f;
+	Leader->LoseRange = 8000.f;
+	Leader->SearchSeconds = 0.f;
+	Leader->Rest = FVector2f(0.5f, 1.2f);
+	Leader->Experience = 160.f;
+	Leader->Coins = FIntPoint(45, 60);
+	// The same body, so the same movements, but slower to raise and much worse to stand under.
+	for (FAOEEnemyAttack& Attack : Leader->Attacks)
+	{
+		Attack.WindUp *= 1.35f;
+		Attack.Recovery *= 1.25f;
+		Attack.Damage *= 1.7f;
+		Attack.Range *= 1.2f;
+		Attack.Reach *= 1.2f;
+		Attack.WarningPitch *= 0.72f;
+	}
+	FAOEEnemyAttack Hack;
+	Hack.Motion = TEXT("AttackHack");
+	Hack.MotionHit = 24.f / 30.f;
+	Hack.WindUp = 1.15f;
+	Hack.Active = 0.12f;
+	Hack.Recovery = 1.35f;
+	Hack.Range = 230.f;
+	Hack.Arc = 95.f;
+	Hack.Damage = 30.f;
+	Hack.Lunge = 220.f;
+	Hack.bHeavy = true;
+	Hack.bCommits = true;
+	Hack.bScrapes = true;
+	Hack.WarningPitch = 0.5f;
+	Leader->Attacks.Add(Hack);
+	return Leader;
+}
+
 UAOEEnemyDefinition* UAOEEnemyDefinition::CreateShade(UObject* Outer, bool bLarge)
 {
 	UAOEEnemyDefinition* Shade = NewObject<UAOEEnemyDefinition>(Outer);

@@ -72,6 +72,9 @@ FAOEProgressionCatalogue::FAOEProgressionCatalogue()
 		Class.SecondSkill = SecondSkill;
 		Class.Attributes = TArray<int32>(Attributes);
 		Class.Bonuses = MakeBonuses(Bonuses);
+		const auto Knows = [MainSkill, SecondSkill](EAOESkill Skill) { return MainSkill == Skill || SecondSkill == Skill; };
+		Class.Weapon = Knows(EAOESkill::Swords) ? EAOEWeaponKind::Sword : (Knows(EAOESkill::Bows) ? EAOEWeaponKind::Bow : EAOEWeaponKind::Staff);
+		Class.bOffered = Classes.Num() <= 3;
 	};
 
 #include "Progression/AOEProgressionTable.inl"

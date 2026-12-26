@@ -37,6 +37,22 @@ const TArray<FAOEWearable>& UAOEWardrobeComponent::Catalogue()
 		FAOEWearable Hood = Make(TEXT("RagHood"), LOCTEXT("RagHood", "Rough Hood"), EAOEWearSlot::Head, TEXT("SK_Vessel_Hood"));
 		Hood.bHidesHair = true;
 		List.Add(Hood);
+
+		// What the merchant has. Plain, whole and warm: nothing here is a hero's.
+		const auto Sell = [&List](const TCHAR* Id, const FText& Name, const FText& Detail, EAOEWearSlot Slot, const TCHAR* Part, float Armour, int32 Price)
+		{
+			FAOEWearable Item = Make(Id, Name, Slot, Part);
+			Item.Mesh = TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Characters/Traveller/%s.%s"), Part, Part)));
+			Item.Detail = Detail;
+			Item.Armour = Armour;
+			Item.Price = Price;
+			Item.bHidesHair = Slot == EAOEWearSlot::Head;
+			List.Add(Item);
+		};
+		Sell(TEXT("RoadHood"), LOCTEXT("RoadHood", "Wool Hood"), LOCTEXT("RoadHoodDetail", "Thick, and dry on the inside."), EAOEWearSlot::Head, TEXT("SK_Traveller_Hood"), 3.f, 14);
+		Sell(TEXT("RoadTunic"), LOCTEXT("RoadTunic", "Padded Tunic"), LOCTEXT("RoadTunicDetail", "Two layers of wool, sewn through. No holes yet."), EAOEWearSlot::Chest, TEXT("SK_Traveller_Tunic"), 9.f, 32);
+		Sell(TEXT("RoadTrousers"), LOCTEXT("RoadTrousers", "Heavy Trousers"), LOCTEXT("RoadTrousersDetail", "Cut for someone who walks all day."), EAOEWearSlot::Legs, TEXT("SK_Traveller_Trousers"), 5.f, 20);
+		Sell(TEXT("RoadBoots"), LOCTEXT("RoadBoots", "Sound Boots"), LOCTEXT("RoadBootsDetail", "Both soles are where they should be."), EAOEWearSlot::Feet, TEXT("SK_Traveller_Boots"), 4.f, 18);
 		return List;
 	}();
 	return All;
@@ -108,6 +124,7 @@ bool UAOEWardrobeComponent::Wear(FName Id)
 		return false;
 	}
 	Worn[static_cast<int32>(Item->Slot)] = Id;
+	Owned.AddUnique(Id);
 	ShowAll();
 	OnChanged.Broadcast(Item->Slot, Id);
 	return true;
@@ -127,6 +144,17 @@ void UAOEWardrobeComponent::TakeOff(EAOEWearSlot Slot)
 FName UAOEWardrobeComponent::GetWorn(EAOEWearSlot Slot) const
 {
 	return Slot < EAOEWearSlot::Count ? Worn[static_cast<int32>(Slot)] : NAME_None;
+}
+
+float UAOEWardrobeComponent::GetArmour() const
+{
+	float Sum = 0.f;
+	for (const FName& Id : Worn)
+	{
+		const FAOEWearable* Item = Id.IsNone() ? nullptr : Find(Id);
+		Sum += Item ? Item->Armour : 0.f;
+	}
+	return Sum;
 }
 
 TArray<FName> UAOEWardrobeComponent::GetRecord() const
@@ -153,6 +181,7 @@ void UAOEWardrobeComponent::SetRecord(const TArray<FName>& Ids)
 		if (const FAOEWearable* Item = Find(Id))
 		{
 			Worn[static_cast<int32>(Item->Slot)] = Id;
+			Owned.AddUnique(Id);
 		}
 	}
 	ShowAll();

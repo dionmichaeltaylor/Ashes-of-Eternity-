@@ -3,7 +3,10 @@
 #include "Audio/AOEAudioSubsystem.h"
 #include "Core/AOEPlayerController.h"
 #include "Engine/World.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "TimerManager.h"
+#include "World/AOEStory.h"
 
 void AAOELevelMood::BeginPlay()
 {
@@ -20,7 +23,8 @@ void AAOELevelMood::Begin()
 		Audio->PlayAmbience(this, Ambience);
 	}
 	AAOEPlayerController* Player = Cast<AAOEPlayerController>(GetWorld()->GetFirstPlayerController());
-	if (bOpensOnTitle && Player)
+	// A film or a measurement starts at once.
+	if (bOpensOnTitle && Player && AOEStory::IsTold() && !FParse::Param(FCommandLine::Get(), TEXT("AOEStoryFilm")))
 	{
 		Player->ShowTitle(Music);
 	}

@@ -40,6 +40,23 @@ void UAOEWorldStateSubsystem::SetRegionCorruption(FName RegionId, float Corrupti
 	OnRegionCorruptionChanged.Broadcast(RegionId, Clamped);
 }
 
+bool UAOEWorldStateSubsystem::HasMilestone(FName RegionId, FName Milestone) const
+{
+	const FAOERegionState* Region = Regions.Find(RegionId);
+	return Region && Region->Milestones.Contains(Milestone);
+}
+
+void UAOEWorldStateSubsystem::SetMilestone(FName RegionId, FName Milestone)
+{
+	if (RegionId.IsNone() || Milestone.IsNone() || HasMilestone(RegionId, Milestone))
+	{
+		return;
+	}
+	Regions.FindOrAdd(RegionId).Milestones.Add(Milestone);
+	UE_LOG(LogAOE, Display, TEXT("%s: %s"), *RegionId.ToString(), *Milestone.ToString());
+	OnMilestone.Broadcast(RegionId, Milestone);
+}
+
 void UAOEWorldStateSubsystem::ReplaceAll(const TMap<FName, FAOERegionState>& NewRegions)
 {
 	Regions = NewRegions;

@@ -114,6 +114,66 @@ namespace
 					{ 0.16f, FVector(-20, 42, 120), FVector(0.2, 0.18, 0.96), 1.0f, -0.08f, 0.04f },
 					{ 0.34f, FVector(-5, 44, 140), FVector(0, 0.08, 1), 1.0f, 0.0f, -0.1f },
 					{ 998.0f, FVector(-5, 44, 140), FVector(0, 0.08, 1), 1.0f, 0.0f, -0.1f }
+				} },
+			// ---- The sword. From his right shoulder down to his left hip, back up the way it came, and straight in.
+			{ TEXT("CutDown"), 0.66f, 0.22f, TEXT("CastSweep"), 0.600f,
+				{
+					{ 0.10f, FVector(-40, 4, 158), FVector(-0.35, -0.62, 0.70), 0.35f, -0.62f, -0.08f },
+					{ 0.17f, FVector(-24, 34, 146), FVector(-0.28, 0.72, 0.64), 0.35f, -0.10f, 0.08f },
+					{ 0.22f, FVector(-2, 50, 118), FVector(0.34, 0.93, -0.12), 0.2f, 0.30f, 0.20f },
+					{ 0.29f, FVector(20, 36, 92), FVector(0.76, 0.42, -0.50), 0.0f, 0.62f, 0.20f },
+					{ 0.42f, FVector(20, 26, 94), FVector(0.86, -0.06, -0.50), 0.0f, 0.50f, 0.10f }
+				} },
+			{ TEXT("CutBack"), 0.64f, 0.20f, TEXT("CastWheel"), 0.667f,
+				{
+					{ 0.09f, FVector(28, 22, 104), FVector(0.88, -0.36, -0.30), 0.0f, 0.70f, 0.06f },
+					{ 0.15f, FVector(14, 44, 114), FVector(0.72, 0.66, 0.00), 0.0f, 0.34f, 0.12f },
+					{ 0.20f, FVector(-10, 54, 122), FVector(-0.10, 0.98, 0.16), 0.0f, -0.08f, 0.12f },
+					{ 0.28f, FVector(-40, 32, 132), FVector(-0.86, 0.38, 0.34), 0.0f, -0.52f, 0.02f },
+					{ 0.42f, FVector(-46, 12, 128), FVector(-0.80, -0.20, 0.56), 0.0f, -0.36f, 0.0f }
+				} },
+			{ TEXT("CutThrust"), 0.72f, 0.24f, TEXT("CastThrust"), 0.667f,
+				{
+					{ 0.13f, FVector(-40, -12, 116), FVector(0.14, 0.97, 0.16), 0.5f, -0.56f, -0.06f },
+					{ 0.24f, FVector(-10, 68, 124), FVector(0.03, 0.99, 0.04), 0.0f, 0.42f, 0.28f },
+					{ 0.34f, FVector(-14, 58, 122), FVector(0.05, 0.99, 0.04), 0.0f, 0.30f, 0.20f },
+					{ 0.52f, FVector(-34, 26, 104), FVector(0.02, 0.86, 0.20), 0.0f, 0.05f, 0.04f }
+				} },
+			{ TEXT("CutGreat"), 0.94f, 0.26f, TEXT("CastWheel"), 0.667f,
+				{
+					{ 0.10f, FVector(-16, 6, 176), FVector(-0.10, -0.80, 0.58), 1.0f, -0.18f, -0.16f },
+					{ 0.19f, FVector(-10, 40, 164), FVector(-0.04, 0.55, 0.83), 1.0f, 0.0f, 0.06f },
+					{ 0.26f, FVector(-4, 58, 108), FVector(0.03, 0.94, -0.32), 1.0f, 0.12f, 0.38f },
+					{ 0.44f, FVector(-4, 54, 90), FVector(0.03, 0.86, -0.50), 1.0f, 0.10f, 0.36f },
+					{ 0.68f, FVector(-28, 28, 96), FVector(0.02, 0.80, 0.10), 0.4f, 0.0f, 0.10f }
+				} },
+			{ TEXT("CutCharge"), 999.0f, 0.0f, NAME_None, 0.000f,
+				{
+					{ 0.18f, FVector(-26, 8, 156), FVector(-0.20, -0.52, 0.83), 1.0f, -0.40f, -0.06f },
+					{ 0.36f, FVector(-22, 4, 164), FVector(-0.16, -0.62, 0.76), 1.0f, -0.50f, -0.10f },
+					{ 998.0f, FVector(-22, 4, 164), FVector(-0.16, -0.62, 0.76), 1.0f, -0.50f, -0.10f }
+				} },
+			// ---- The bow. He stands side on to what he shoots, so his chest turns to the right.
+			{ TEXT("Shoot"), 0.74f, 0.34f, NAME_None, 0.000f,
+				{
+					{ 0.10f, FVector(20, 50, 128), FVector(0.10, 0.04, 0.99), 0.15f, -0.42f, 0.0f },
+					{ 0.20f, FVector(4, 66, 146), FVector(0.05, 0.0, 1.0), 0.55f, -0.70f, 0.0f },
+					{ 0.33f, FVector(-3, 70, 151), FVector(0.04, 0.0, 1.0), 1.0f, -0.82f, -0.02f },
+					{ 0.36f, FVector(-2, 71, 150), FVector(0.05, 0.08, 0.99), 0.0f, -0.80f, -0.02f },
+					{ 0.54f, FVector(18, 56, 128), FVector(0.12, 0.22, 0.97), 0.0f, -0.45f, 0.0f }
+				} },
+			{ TEXT("ShootFull"), 0.72f, 0.05f, NAME_None, 0.000f,
+				{
+					{ 0.04f, FVector(-4, 71, 151), FVector(0.04, 0.0, 1.0), 1.0f, -0.92f, -0.04f },
+					{ 0.08f, FVector(-3, 72, 150), FVector(0.05, 0.14, 0.99), 0.0f, -0.90f, -0.02f },
+					{ 0.30f, FVector(2, 68, 144), FVector(0.07, 0.18, 0.98), 0.0f, -0.78f, 0.0f },
+					{ 0.52f, FVector(20, 54, 126), FVector(0.12, 0.22, 0.97), 0.0f, -0.40f, 0.0f }
+				} },
+			{ TEXT("DrawCharge"), 999.0f, 0.0f, NAME_None, 0.000f,
+				{
+					{ 0.14f, FVector(18, 54, 132), FVector(0.08, 0.02, 1.0), 0.3f, -0.50f, 0.0f },
+					{ 0.42f, FVector(-4, 71, 151), FVector(0.04, 0.0, 1.0), 1.0f, -0.92f, -0.04f },
+					{ 998.0f, FVector(-4, 71, 151), FVector(0.04, 0.0, 1.0), 1.0f, -0.92f, -0.04f }
 				} }
 		};
 		return All;
@@ -138,21 +198,28 @@ const FAOEStaffMove* AOEStaffMoves::Find(FName Name)
 	return Moves().FindByPredicate([Name](const FAOEStaffMove& Move) { return Move.Name == Name; });
 }
 
-const FAOEStaffKey& AOEStaffMoves::Rest()
+const FAOEStaffKey& AOEStaffMoves::Rest(EAOEWeaponKind Kind)
 {
+	// The sword hangs low at his right, point forward and down. The bow is in his left hand, along his leg.
+	static const FAOEStaffKey Sword = { 0.f, FVector(-41.0, 12.0, 86.0), FVector(0.06, 0.78, -0.42).GetSafeNormal(), 0.f, 0.f, 0.f };
+	static const FAOEStaffKey Bow = { 0.f, FVector(42.0, 16.0, 90.0), FVector(0.10, 0.62, 0.78).GetSafeNormal(), 0.f, 0.f, 0.f };
+	if (Kind == EAOEWeaponKind::Sword || Kind == EAOEWeaponKind::Bow)
+	{
+		return Kind == EAOEWeaponKind::Sword ? Sword : Bow;
+	}
 	static const FAOEStaffKey Key = { 0.f, FVector(-47.0, 20.0, 100.0), FVector(0.05, 0.10, 1.0), 0.f, 0.f, 0.f };
 	return Key;
 }
 
-FAOEStaffKey AOEStaffMoves::Sample(const FAOEStaffMove& Move, float Time)
+FAOEStaffKey AOEStaffMoves::Sample(const FAOEStaffMove& Move, float Time, EAOEWeaponKind Kind)
 {
 	// The rest pose comes before the first key and after the last.
 	const int32 Last = Move.Keys.Num() + 1;
-	FAOEStaffKey End = Rest();
+	FAOEStaffKey End = Rest(Kind);
 	End.Time = Move.Length;
 	const auto Key = [&](int32 Index) -> const FAOEStaffKey&
 	{
-		return Index <= 0 ? Rest() : (Index >= Last ? End : Move.Keys[Index - 1]);
+		return Index <= 0 ? Rest(Kind) : (Index >= Last ? End : Move.Keys[Index - 1]);
 	};
 
 	int32 Index = 0;

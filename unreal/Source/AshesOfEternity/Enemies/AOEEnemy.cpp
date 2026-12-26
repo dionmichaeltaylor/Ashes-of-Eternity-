@@ -878,9 +878,10 @@ void AAOEEnemy::Die(const FAOEHit& Hit)
 	{
 		Audio->PlayAt(this, TEXT("gore"), GetAimPoint(), 0.8f);
 	}
-	if (const AAOECharacter* Player = Cast<AAOECharacter>(Target.Get()))
+	if (AAOECharacter* Player = Cast<AAOECharacter>(Target.Get()))
 	{
 		Player->GetProgression()->AddXP(Definition->Experience);
+		Player->AddCoins(FMath::RandRange(Definition->Coins.X, Definition->Coins.Y));
 	}
 	// Turned by the blow as it goes down, so a crowd never falls like dominoes.
 	const FVector Flat = Hit.Direction.GetSafeNormal2D();

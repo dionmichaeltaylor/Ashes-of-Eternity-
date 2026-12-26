@@ -17,6 +17,10 @@ public:
 	/** The assigned config, or the code-built default when none is assigned. */
 	UAOEInputConfig* GetInputConfig();
 
+	/** The character screen, open or shut. */
+	void ToggleMenu();
+	void OpenShop();
+
 	/** Shows the title over the world and plays its music. Any button begins. */
 	void ShowTitle(FName MusicAfterwards);
 
@@ -48,7 +52,6 @@ private:
 	void QuickSave();
 	void QuickLoad();
 
-	void ToggleMenu();
 	void MenuLeft() { MoveMenu(-1, 0); }
 	void MenuRight() { MoveMenu(1, 0); }
 	void MenuUp() { MoveMenu(0, -1); }

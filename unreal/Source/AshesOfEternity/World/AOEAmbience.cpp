@@ -102,6 +102,61 @@ void AAOEAmbience::Tick(float DeltaTime)
 		}
 		break;
 	}
+	case EAOEMovingAir::Fire:
+	{
+		Debt += Step * 17.f;
+		SparkDebt += Step * 9.f;
+		FAOEFxBurst Tongue;
+		Tongue.Kind = EAOEFxKind::Flame;
+		Tongue.Count = 1;
+		Tongue.Direction = FVector(Wind.X * 0.5, Wind.Y * 0.5, 130.0);
+		Tongue.ConeDegrees = 12.f;
+		Tongue.Speed = 70.f;
+		Tongue.Drag = 1.2f;
+		Tongue.Rise = 60.f;
+		Tongue.SizeEnd = 70.f;
+		for (; Debt >= 1.f; Debt -= 1.f)
+		{
+			// Tall in the middle, licking at the edges.
+			const double Out = FMath::FRand();
+			const double Round = FMath::FRand() * UE_TWO_PI;
+			Tongue.SizeStart = static_cast<float>(FMath::Lerp(130.0, 62.0, Out));
+			Tongue.Life = static_cast<float>(FMath::Lerp(0.85, 0.5, Out));
+			Fx->Burst(GetActorLocation() + FVector(FMath::Cos(Round), FMath::Sin(Round), 0.0) * 42.0 * Out, Tongue);
+			if (FMath::FRand() < 0.34f)
+			{
+				Puff.Kind = EAOEFxKind::Smoke;
+				Puff.Direction = FVector(Wind.X, Wind.Y, 120.0);
+				Puff.ConeDegrees = 12.f;
+				Puff.Speed = 110.f + static_cast<float>(Wind.Size()) * 0.6f;
+				Puff.Drag = 0.2f;
+				Puff.Radius = 22.f;
+				Puff.SizeStart = 60.f;
+				Puff.SizeEnd = 330.f;
+				Puff.Life = 4.6f;
+				Puff.Swirl = 46.f;
+				Puff.Colour = FLinearColor(0.012f, 0.011f, 0.011f, 0.50f);
+				Fx->Burst(GetActorLocation() + FVector(0.0, 0.0, 120.0), Puff);
+			}
+		}
+		FAOEFxBurst Spark;
+		Spark.Count = 1;
+		Spark.Direction = FVector(Wind.X, Wind.Y, 160.0);
+		Spark.ConeDegrees = 30.f;
+		Spark.Speed = 210.f;
+		Spark.Drag = 0.7f;
+		Spark.Rise = 60.f;
+		Spark.Swirl = 260.f;
+		Spark.Radius = 34.f;
+		Spark.SizeStart = 2.0f;
+		Spark.SizeEnd = 0.5f;
+		Spark.Life = 2.1f;
+		for (; SparkDebt >= 1.f; SparkDebt -= 1.f)
+		{
+			Fx->Burst(GetActorLocation() + FVector(0.0, 0.0, 60.0), Spark);
+		}
+		break;
+	}
 	case EAOEMovingAir::Eaves:
 	{
 		const float Running = Weather ? FMath::Max(Rain, Weather->GetPool() * 0.10f) : 0.f;

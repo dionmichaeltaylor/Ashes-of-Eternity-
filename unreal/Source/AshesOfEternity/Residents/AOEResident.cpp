@@ -6,6 +6,7 @@
 #include "Audio/AOEAudioSubsystem.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Core/AOEPlayerController.h"
 #include "Core/AshesOfEternity.h"
 #include "Enemies/AOEEnemy.h"
 #include "Engine/SkeletalMesh.h"
@@ -15,6 +16,7 @@
 #include "FX/AOEFxSubsystem.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "World/AOEStory.h"
 #include "World/AOEWeatherSubsystem.h"
 
 namespace
@@ -151,9 +153,39 @@ void AAOEResident::BeginPlay()
 	Found.GenerateValueArray(Way);
 }
 
+void AAOEResident::ComeOut(bool bNowOut)
+{
+	bOut = bNowOut;
+	SetActorHiddenInGame(!bOut);
+	SetActorEnableCollision(bOut);
+	GetCharacterMovement()->SetComponentTickEnabled(bOut);
+}
+
+FText AAOEResident::GetInteractionPrompt_Implementation(const APawn* InstigatorPawn) const
+{
+	return bOut && Work == EAOEResidentRole::Merchant ? NSLOCTEXT("AOE", "Trade", "Trade") : FText::GetEmpty();
+}
+
+void AAOEResident::Interact_Implementation(APawn* InstigatorPawn)
+{
+	AAOEPlayerController* Player = InstigatorPawn ? Cast<AAOEPlayerController>(InstigatorPawn->GetController()) : nullptr;
+	if (Player && bOut && Work == EAOEResidentRole::Merchant)
+	{
+		Player->OpenShop();
+	}
+}
+
 void AAOEResident::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (const bool bSafe = AOEStory::Has(this, AOEStory::Freed); bSafe != bOut)
+	{
+		ComeOut(bSafe);
+	}
+	if (!bOut)
+	{
+		return;
+	}
 	Regard(DeltaTime);
 	if (Work == EAOEResidentRole::Smith)
 	{

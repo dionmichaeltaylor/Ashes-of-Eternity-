@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "Weapons/AOEStaffMoves.h"
+#include "Weapons/AOEWeaponKind.h"
 #include "AOEStaffComponent.generated.h"
 
 class UAOEAnimInstance;
@@ -18,7 +19,8 @@ DECLARE_DELEGATE_RetVal(FVector, FAOEAimSignature);
 DECLARE_DELEGATE_RetVal_OneParam(bool, FAOESpendManaSignature, float);
 
 /**
- * The staff: where it is, whose hands are on it, and what leaves it.
+ * What he fights with: where it is, whose hands are on it, and what comes of it. Written for the staff; the sword and the
+ * bow are held, moved and paid for in the same way, and differ in what happens when the movement lands.
  *
  * It moves along a written path, the hands are placed on it, and the body turns with it. Fire is
  * drawn in along the way and leaves at the exact moment the movement lands.
@@ -34,6 +36,10 @@ public:
 	void Initialise(USkeletalMeshComponent* InBody, UAOEVoidCoreComponent* InVoid);
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
+	/** Puts a weapon in his hands, or takes it away. */
+	void SetWeapon(EAOEWeaponKind InKind);
+	EAOEWeaponKind GetWeapon() const { return Kind; }
 
 	/** Hold to keep attacking. */
 	void SetAttacking(bool bInAttacking) { bAttacking = bInAttacking; }
@@ -71,6 +77,13 @@ protected:
 private:
 	void StartMove(FName Name, float InPace);
 	void Release();
+	void Cast(const FVector& Tip, const FVector& Direction);
+	/** Everyone in front of him, within reach of the blade. */
+	void Cut();
+	void Shoot(const FVector& Aim);
+	void UpdateSteel();
+	void UpdateBow(float DeltaTime);
+	FName GetChargeMove() const;
 	void UpdateStaff(float DeltaTime);
 	void UpdateFire(float DeltaTime);
 
@@ -85,6 +98,22 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UPointLightComponent> Glow;
+
+	/** The bow's string, in two halves that meet at the arrow, and the arrow on it. */
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> Strings[2];
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> Nocked;
+
+	EAOEWeaponKind Kind = EAOEWeaponKind::Staff;
+	/** Which way the edge of the sword looks. It leads in every cut. */
+	FVector Edge = FVector::YAxisVector;
+	FVector EdgeFrom = FVector::ZeroVector;
+	/** How firmly his right hand is on the string. */
+	float StringHand = 0.f;
+	/** The string goes on trembling a moment after it is let go. */
+	float Thrum = 0.f;
 
 	/** The staff's own weight, and the hips under a blow. */
 	FVector Sway = FVector::ZeroVector;

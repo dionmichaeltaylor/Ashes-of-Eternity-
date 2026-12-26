@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
 #include "Progression/AOEProgressionTypes.h"
+#include "Weapons/AOEWeaponKind.h"
 #include "World/AOEWorldStateTypes.h"
 #include "AOESaveGame.generated.h"
 
@@ -37,6 +38,16 @@ struct ASHESOFETERNITY_API FAOEPlayerRecord
 	/** What he has on, by name. Added in version 3. Empty in older saves, which load in the starting rags. */
 	UPROPERTY(SaveGame)
 	TArray<FName> Worn;
+
+	/** The rest was added in version 4. Older saves have the staff in his hands and nothing in his purse. */
+	UPROPERTY(SaveGame)
+	TArray<FName> Owned;
+
+	UPROPERTY(SaveGame)
+	int32 Coins = 0;
+
+	UPROPERTY(SaveGame)
+	EAOEWeaponKind Weapon = EAOEWeaponKind::Staff;
 };
 
 UCLASS()
@@ -46,7 +57,7 @@ class ASHESOFETERNITY_API UAOESaveGame : public USaveGame
 
 public:
 	/** Raise this when the meaning of saved data changes, and add an upgrade step on load. */
-	static constexpr int32 CurrentVersion = 3;
+	static constexpr int32 CurrentVersion = 4;
 
 	UPROPERTY(SaveGame)
 	int32 Version = 0;

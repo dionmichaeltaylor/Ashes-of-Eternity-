@@ -272,8 +272,10 @@ void AAOECharacter::ApplyProgression()
 	Apply(EAOEStat::MaxHealth, UAOEAttributeSet::GetMaxHealthAttribute(), UAOEAttributeSet::GetHealthAttribute());
 	Apply(EAOEStat::MaxMana, UAOEAttributeSet::GetMaxManaAttribute(), UAOEAttributeSet::GetManaAttribute());
 	Apply(EAOEStat::MaxStamina, UAOEAttributeSet::GetMaxStaminaAttribute(), UAOEAttributeSet::GetStaminaAttribute());
-	Staff->Power = 1.f + Progression->GetStat(EAOEStat::SpellDamage, EAOESkill::Pyromancy);
-	Staff->BurstBonus = Progression->GetStat(EAOEStat::BurstChance, EAOESkill::Pyromancy);
+	const EAOEWeaponKind Held = Staff->GetWeapon();
+	const EAOESkill Skill = Held == EAOEWeaponKind::Sword ? EAOESkill::Swords : (Held == EAOEWeaponKind::Bow ? EAOESkill::Bows : EAOESkill::Pyromancy);
+	Staff->Power = 1.f + Progression->GetStat(Skill == EAOESkill::Pyromancy ? EAOEStat::SpellDamage : EAOEStat::WeaponDamage, Skill);
+	Staff->BurstBonus = Progression->GetStat(EAOEStat::BurstChance, Skill);
 	UpdateMoveSpeed();
 }
 
@@ -332,6 +334,9 @@ void AAOECharacter::WriteSaveRecord(FAOEPlayerRecord& OutRecord) const
 	OutRecord.Stamina = Attributes->GetStamina();
 	OutRecord.Progression = Progression->GetRecord();
 	OutRecord.Worn = Wardrobe->GetRecord();
+	OutRecord.Owned = Wardrobe->GetOwned();
+	OutRecord.Coins = Coins;
+	OutRecord.Weapon = Staff->GetWeapon();
 }
 
 void AAOECharacter::ApplySaveRecord(const FAOEPlayerRecord& Record)
@@ -347,6 +352,12 @@ void AAOECharacter::ApplySaveRecord(const FAOEPlayerRecord& Record)
 
 	// Progress first: it sets the maximums that the saved values are clamped against.
 	Progression->SetRecord(Record.Progression);
+	Coins = Record.Coins;
+	if (Staff->GetWeapon() != Record.Weapon)
+	{
+		SetWeapon(Record.Weapon);
+	}
+	Wardrobe->SetOwned(Record.Owned);
 	if (!bArmoured)
 	{
 		// Saves from before clothes were kept know of none: he is given back his rags.
@@ -357,6 +368,41 @@ void AAOECharacter::ApplySaveRecord(const FAOEPlayerRecord& Record)
 	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), Record.Health);
 	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetManaAttribute(), Record.Mana);
 	AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetStaminaAttribute(), Record.Stamina);
+}
+
+void AAOECharacter::SetWeapon(EAOEWeaponKind Kind)
+{
+	Staff->SetWeapon(Kind);
+	ApplyProgression();
+}
+
+void AAOECharacter::AddCoins(int32 More)
+{
+	Coins = FMath::Max(0, Coins + More);
+	if (UAOEAudioSubsystem* Audio = More != 0 ? UAOEAudioSubsystem::Get(this) : nullptr)
+	{
+		Audio->PlayAt(this, TEXT("coin"), GetActorLocation(), 0.45f);
+	}
+}
+
+void AAOECharacter::LieDown()
+{
+	UAOEAnimInstance* Animation = Cast<UAOEAnimInstance>(GetMesh()->GetAnimInstance());
+	if (!bLying && Animation)
+	{
+		bLying = true;
+		// The first moment of getting up, held.
+		Animation->PlayAction(TEXT("GetUp"), 0.0001f, 0.f, 0.6f, EAOEBodyMask::Full, 1.f, 0.02f);
+	}
+}
+
+void AAOECharacter::ComeTo()
+{
+	if (UAOEAnimInstance* Animation = bLying ? Cast<UAOEAnimInstance>(GetMesh()->GetAnimInstance()) : nullptr)
+	{
+		Animation->SetActionRate(0.62f);
+	}
+	bLying = false;
 }
 
 // ---------------------------------------------------------------- Body
@@ -426,6 +472,21 @@ void AAOECharacter::ChangeAttribute(const FGameplayAttribute& Attribute, float B
 
 bool AAOECharacter::SpendMana(float Cost)
 {
+	if (Staff->GetWeapon() != EAOEWeaponKind::Staff)
+	{
+		// Steel and string are paid for with breath.
+		if (Cost > Attributes->GetStamina())
+		{
+			return false;
+		}
+		if (Cost > 0.f)
+		{
+			ChangeAttribute(UAOEAttributeSet::GetStaminaAttribute(), -Cost);
+			StaminaPause = 0.8f;
+		}
+		AAOEEnemy::MakeNoise(this, GetActorLocation(), this);
+		return true;
+	}
 	const float Real = Cost > 0.f ? Cost * FMath::Max(0.2f, 1.f - Progression->GetStat(EAOEStat::SpellCost, EAOESkill::Pyromancy)) : Cost;
 	if (Real > Attributes->GetMana())
 	{
@@ -660,7 +721,7 @@ void AAOECharacter::ReceiveHit(const FAOEHit& Hit)
 	{
 		return;
 	}
-	const float Armour = FMath::Max(0.f, Progression->GetStat(EAOEStat::Armour));
+	const float Armour = FMath::Max(0.f, Progression->GetStat(EAOEStat::Armour) + Wardrobe->GetArmour());
 	const float Damage = Hit.Damage * 100.f / (100.f + Armour);
 	ChangeAttribute(UAOEAttributeSet::GetHealthAttribute(), -Damage);
 	const float Share = Damage / FMath::Max(Attributes->GetMaxHealth(), 1.f);

@@ -10,7 +10,10 @@ UENUM(BlueprintType)
 enum class EAOESpellDelivery : uint8
 {
 	/** Flies until it meets something. */
-	Projectile
+	Projectile,
+	/** Everything in front of him within reach. */
+	Blade,
+	Arrow
 };
 
 /**
@@ -25,6 +28,10 @@ class ASHESOFETERNITY_API UAOESpellDefinition : public UPrimaryDataAsset
 public:
 	/** The first Fire attack, built in code so the game runs before any asset exists. */
 	static UAOESpellDefinition* CreateEmberBolt(UObject* Outer);
+
+	/** The plain attacks of the other two weapons. They are not spells, but they are the same kind of thing: a movement, a cost and what comes of it. */
+	static UAOESpellDefinition* CreateSwordCuts(UObject* Outer);
+	static UAOESpellDefinition* CreateBowShot(UObject* Outer);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell")
 	FText DisplayName;
@@ -67,6 +74,13 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0", Units = "cm/s"))
 	float Push = 260.f;
+
+	/** How far a blade reaches, and half the angle it sweeps. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "0", Units = "cm"))
+	float Reach = 215.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spell", meta = (ClampMin = "5", ClampMax = "180", Units = "deg"))
+	float Arc = 68.f;
 
 	/** Staff movements, taken in turn. Names are in AOEStaffMoves.cpp. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Staff")

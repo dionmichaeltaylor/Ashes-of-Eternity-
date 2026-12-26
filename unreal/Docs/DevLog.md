@@ -156,3 +156,5 @@ Faults found in the pictures, and fixed:
 - The headcloth sank into the dress. It now lies over it everywhere.
 - The dress was split at the back, because the space it was made in was too small for a long skirt.
 - Low health barely showed at the edge of the screen. Stronger now.
+
+**Later the same day:** the beginning of the game, from waking in the field to the first trade (`Opening.md`), a sword and a bow that can be fought with, clothing to buy, and a plan for the village round its tavern (`VillagePlan.md`). Compiles; not built, not run.

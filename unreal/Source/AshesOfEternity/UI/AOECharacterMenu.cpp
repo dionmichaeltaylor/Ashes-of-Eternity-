@@ -122,6 +122,10 @@ TArray<FAOECharacterMenu::FRow> FAOECharacterMenu::BuildRows(const UAOEProgressi
 	{
 		for (const FAOEClassDefinition& Class : Catalogue.GetClasses())
 		{
+			if (!Class.bOffered && Record.ClassId != Class.Id)
+			{
+				continue;
+			}
 			FRow& Row = Rows.AddDefaulted_GetRef();
 			Row.Id = Class.Id;
 			Row.Title = FText::FromName(Class.Id);

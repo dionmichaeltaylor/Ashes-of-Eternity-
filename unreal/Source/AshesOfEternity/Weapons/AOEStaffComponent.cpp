@@ -14,13 +14,28 @@
 #include "FX/AOEFxSubsystem.h"
 #include "Magic/AOEFireProjectile.h"
 #include "Magic/AOESpellDefinition.h"
+#include "Combat/AOEDamageable.h"
+#include "Engine/HitResult.h"
+#include "Engine/OverlapResult.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Weapons/AOEArrow.h"
 
 namespace
 {
 	/** Height of the crystal above the middle of the staff, in cm. */
 	constexpr double TipHeight = 92.0;
 	constexpr float SecondsToFullCharge = 0.95f;
+	/** From the grip to the point of the sword. */
+	constexpr double BladeLength = 78.0;
+	/** The bow, as Tools/Art/arms.py makes it: how far the ends of the limbs are from the grip, and how far behind it the string stands. */
+	constexpr double BowHalf = 64.0;
+	constexpr double BowBrace = 15.0;
+	constexpr double BowDraw = 48.0;
+
+	UStaticMesh* LoadArm(const TCHAR* Name)
+	{
+		return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Weapons/Starter/%s.%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
 
 	FAOEStaffKey Mix(const FAOEStaffKey& A, const FAOEStaffKey& B, float Alpha)
 	{
@@ -76,7 +91,73 @@ void UAOEStaffComponent::Initialise(USkeletalMeshComponent* InBody, UAOEVoidCore
 	Glow->SetAttenuationRadius(700.f);
 	Glow->SetCastShadows(false);
 	Glow->RegisterComponent();
+
+	UStaticMesh* Thread = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	UMaterialInterface* Dark = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Weapons/Starter/M_Arms_String.M_Arms_String"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	const auto Add = [this](UStaticMesh* Model_)
+	{
+		UStaticMeshComponent* Piece = NewObject<UStaticMeshComponent>(GetOwner());
+		Piece->SetupAttachment(Body);
+		Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Piece->SetStaticMesh(Model_);
+		Piece->SetLightingChannels(true, true, false);
+		Piece->SetVisibility(false);
+		Piece->RegisterComponent();
+		return Piece;
+	};
+	for (TObjectPtr<UStaticMeshComponent>& Half : Strings)
+	{
+		Half = Add(Thread);
+		Half->SetCastShadow(false);
+		if (Dark)
+		{
+			Half->SetMaterial(0, Dark);
+		}
+	}
+	Nocked = Add(LoadArm(TEXT("SM_Arrow")));
 	LastTip = GetTip();
+}
+
+void UAOEStaffComponent::SetWeapon(EAOEWeaponKind InKind)
+{
+	Interrupt();
+	bAttacking = false;
+	Kind = InKind;
+	Combo = -1;
+	Wait = 0.35f;
+	Plain = From = Now = AOEStaffMoves::Rest(Kind);
+	Blend = 1.f;
+	StringHand = 0.f;
+	switch (Kind)
+	{
+	case EAOEWeaponKind::Sword: Spell = UAOESpellDefinition::CreateSwordCuts(this); break;
+	case EAOEWeaponKind::Bow: Spell = UAOESpellDefinition::CreateBowShot(this); break;
+	default: Spell = UAOESpellDefinition::CreateEmberBolt(this); break;
+	}
+	if (!Staff)
+	{
+		return;
+	}
+	const TCHAR* const Asset = Kind == EAOEWeaponKind::Sword ? TEXT("SM_Sword") : TEXT("SM_Bow");
+	UStaticMesh* Model = Kind == EAOEWeaponKind::Sword || Kind == EAOEWeaponKind::Bow
+		? LoadArm(Asset)
+		: LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Weapons/Staff/SM_Staff.SM_Staff"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UE_CLOG(!Model && Kind != EAOEWeaponKind::None, LogAOE, Warning, TEXT("A weapon has not been imported yet. Run the arms and staff stages of Tools/setup_project.py."));
+	Staff->SetWorldScale3D(FVector::OneVector);
+	Staff->SetStaticMesh(Kind == EAOEWeaponKind::None ? nullptr : Model);
+	Staff->SetVisibility(Kind != EAOEWeaponKind::None);
+	for (UStaticMeshComponent* Half : Strings)
+	{
+		Half->SetVisibility(Kind == EAOEWeaponKind::Bow);
+	}
+	Nocked->SetVisibility(false);
+	Glow->SetIntensity(0.f);
+	LastTip = GetTip();
+}
+
+FName UAOEStaffComponent::GetChargeMove() const
+{
+	return Kind == EAOEWeaponKind::Sword ? TEXT("CutCharge") : (Kind == EAOEWeaponKind::Bow ? TEXT("DrawCharge") : TEXT("Charge"));
 }
 
 void UAOEStaffComponent::OnUnregister()
@@ -91,12 +172,20 @@ void UAOEStaffComponent::OnUnregister()
 		Glow->DestroyComponent();
 		Glow = nullptr;
 	}
+	for (TObjectPtr<UStaticMeshComponent>* Piece : { &Strings[0], &Strings[1], &Nocked })
+	{
+		if (*Piece)
+		{
+			(*Piece)->DestroyComponent();
+			*Piece = nullptr;
+		}
+	}
 	Super::OnUnregister();
 }
 
 FVector UAOEStaffComponent::GetTip() const
 {
-	const FVector Local = Now.Middle + Now.Direction * TipHeight;
+	const FVector Local = Now.Middle + Now.Direction * (Kind == EAOEWeaponKind::Sword ? BladeLength : (Kind == EAOEWeaponKind::Bow ? 0.0 : TipHeight));
 	return Body ? Body->GetComponentTransform().TransformPosition(Local) : GetOwner()->GetActorLocation();
 }
 
@@ -125,16 +214,23 @@ void UAOEStaffComponent::StartMove(FName Name, float InPace)
 
 void UAOEStaffComponent::BeginCharge()
 {
-	if (bCharging || Wait > 0.f || !Spell)
+	if (bCharging || Wait > 0.f || !Spell || Kind == EAOEWeaponKind::None)
 	{
 		return;
 	}
 	bCharging = true;
 	Charge = 0.f;
-	StartMove(TEXT("Charge"), 1.f);
+	StartMove(GetChargeMove(), 1.f);
 	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
 	{
-		Audio->PlayAt(this, TEXT("fire"), GetTip(), 0.4f, 0.55f);
+		if (Kind == EAOEWeaponKind::Staff)
+		{
+			Audio->PlayAt(this, TEXT("fire"), GetTip(), 0.4f, 0.55f);
+		}
+		else if (Kind == EAOEWeaponKind::Bow)
+		{
+			Audio->PlayAt(this, TEXT("wood"), GetTip(), 0.25f, 0.6f);
+		}
 	}
 }
 
@@ -178,11 +274,84 @@ void UAOEStaffComponent::Release()
 	const FVector Tip = GetTip();
 	const FVector Aim = OnAim.IsBound() ? OnAim.Execute() : Tip + GetOwner()->GetActorForwardVector() * 1000.0;
 	const FVector Direction = (Aim - Tip).GetSafeNormal(UE_SMALL_NUMBER, GetOwner()->GetActorForwardVector());
-
-	if (Spell->Delivery == EAOESpellDelivery::Projectile)
+	switch (Spell->Delivery)
 	{
-		AAOEFireProjectile::Launch(GetWorld(), GetOwner(), *Spell, Tip, Direction, Loaded, Power, BurstBonus);
+	case EAOESpellDelivery::Blade: Cut(); break;
+	case EAOESpellDelivery::Arrow: Shoot(Aim); break;
+	default: Cast(Tip, Direction); break;
 	}
+	Loaded = 0.f;
+}
+
+void UAOEStaffComponent::Shoot(const FVector& Aim)
+{
+	const FTransform& Frame = Body->GetComponentTransform();
+	AAOEArrow::Loose(GetWorld(), GetOwner(), *Spell, Frame.TransformPosition(Now.Middle + FVector(0.0, 12.0, 3.0)), Aim, Loaded, Power, BurstBonus);
+	Thrum = 1.f;
+	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
+	{
+		Audio->PlayAt(this, TEXT("staff"), GetTip(), 0.65f, 1.7f - 0.35f * Loaded);
+	}
+}
+
+void UAOEStaffComponent::Cut()
+{
+	const AActor* Man = GetOwner();
+	const FVector Here = Man->GetActorLocation() + FVector(0.0, 0.0, 30.0);
+	const FVector Ahead = Man->GetActorForwardVector();
+	const FTransform& Frame = Body->GetComponentTransform();
+	const FVector Swing = Frame.TransformVectorNoScale(Edge);
+	const float Reach = Spell->Reach * (1.f + 0.18f * Loaded);
+	TArray<FOverlapResult> Near;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(AOECut), true, Man);
+	GetWorld()->OverlapMultiByObjectType(Near, Here, FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeSphere(Reach + 40.f), Params);
+	TArray<AActor*, TInlineAllocator<8>> Struck;
+	for (const FOverlapResult& Overlap : Near)
+	{
+		AActor* Other = Overlap.GetActor();
+		IAOEDamageable* Target = Cast<IAOEDamageable>(Other);
+		if (!Target || !Target->IsAlive() || Struck.Contains(Other))
+		{
+			continue;
+		}
+		const FVector To = Target->GetAimPoint() - Here;
+		const double Away = To.Size2D();
+		const double Off = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(To.GetSafeNormal2D(), Ahead), -1.0, 1.0)));
+		// Someone pressed right up against him cannot be stepped past.
+		if (Away > Reach || Off > (Away < 90.0 ? 110.0 : static_cast<double>(Spell->Arc)))
+		{
+			continue;
+		}
+		FHitResult Between;
+		if (GetWorld()->LineTraceSingleByObjectType(Between, Here, Target->GetAimPoint(), FCollisionObjectQueryParams(ECC_WorldStatic), Params))
+		{
+			continue;
+		}
+		Struck.Add(Other);
+		FHitResult Flesh;
+		const bool bFound = GetWorld()->SweepSingleByChannel(Flesh, Here, Target->GetAimPoint(), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(8.f), Params) && Flesh.GetActor() == Other;
+		FAOEHit Blow;
+		Blow.Damage = Spell->Damage * FMath::Lerp(1.f, Spell->ChargeDamage, Loaded) * Power * (Struck.Num() > 1 ? 0.7f : 1.f);
+		Blow.Direction = (To.GetSafeNormal2D() * 0.8 + Swing * 0.7).GetSafeNormal(UE_SMALL_NUMBER, Ahead);
+		Blow.Point = bFound ? FVector(Flesh.ImpactPoint) : Target->GetAimPoint() - To.GetSafeNormal2D() * 18.0;
+		Blow.Push = Spell->Push * (1.f + 1.8f * Loaded);
+		// The third of the three, and any great blow, knocks an ordinary one off balance.
+		Blow.bStagger = Loaded > 0.5f || Combo == 2;
+		Blow.Bone = bFound ? Flesh.BoneName : NAME_None;
+		Blow.BurstBonus = BurstBonus + 0.4f * Loaded;
+		Blow.School = Spell->School;
+		Blow.Source = GetOwner();
+		Target->ReceiveHit(Blow);
+	}
+	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this); Audio && Struck.Num() > 0)
+	{
+		Audio->PlayAt(this, TEXT("hit"), GetTip(), 0.85f, 0.95f - 0.2f * Loaded);
+	}
+}
+
+void UAOEStaffComponent::Cast(const FVector& Tip, const FVector& Direction)
+{
+	AAOEFireProjectile::Launch(GetWorld(), GetOwner(), *Spell, Tip, Direction, Loaded, Power, BurstBonus);
 	if (Loaded <= 0.f && OnSpendMana.IsBound())
 	{
 		OnSpendMana.Execute(-Spell->ManaReturn);
@@ -223,7 +392,6 @@ void UAOEStaffComponent::Release()
 	{
 		Audio->PlayAt(this, TEXT("fire"), Tip, 0.8f, 1.f - 0.25f * Loaded);
 	}
-	Loaded = 0.f;
 }
 
 void UAOEStaffComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -231,6 +399,16 @@ void UAOEStaffComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	if (!Body || !Staff || !Spell)
 	{
+		return;
+	}
+	if (Kind == EAOEWeaponKind::None)
+	{
+		if (UAOEAnimInstance* Animation = Cast<UAOEAnimInstance>(Body->GetAnimInstance()))
+		{
+			Animation->SetHands(FAOEHandTarget(), FAOEHandTarget());
+			Animation->SetSpine(0.f, 0.f);
+			Animation->SetHips(0.f, FVector::ZeroVector);
+		}
 		return;
 	}
 	// Real time, even through a slow frame: spells must leave when the clock says so. A long stop is not caught up.
@@ -258,21 +436,28 @@ void UAOEStaffComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 
 	if (Void)
 	{
-		Void->SetCharge(bCharging ? Charge : 0.f);
+		Void->SetCharge(bCharging && Kind == EAOEWeaponKind::Staff ? Charge : 0.f);
 	}
 	UpdateStaff(Step);
 	if (Move && !bReleased && !bCharging && MoveTime >= Move->Hit)
 	{
 		Release();
 	}
-	UpdateFire(Step);
+	if (Kind == EAOEWeaponKind::Staff)
+	{
+		UpdateFire(Step);
+	}
+	else if (Kind == EAOEWeaponKind::Sword)
+	{
+		UpdateSteel();
+	}
 }
 
 void UAOEStaffComponent::UpdateStaff(float DeltaTime)
 {
 	const FVector Velocity = GetOwner()->GetVelocity();
 	const double Speed = Velocity.Size2D();
-	FAOEStaffKey Goal = AOEStaffMoves::Rest();
+	FAOEStaffKey Goal = AOEStaffMoves::Rest(Kind);
 	UAOEAnimInstance* Animation = Cast<UAOEAnimInstance>(Body->GetAnimInstance());
 	const bool bWeight = Animation && Animation->HasWeight();
 	// The hips are a moment ahead of the hands, on the way in and on the way out.
@@ -280,7 +465,7 @@ void UAOEStaffComponent::UpdateStaff(float DeltaTime)
 	float Drive = 0.f;
 	if (Move && bWeight)
 	{
-		const FAOEStaffKey Ahead = AOEStaffMoves::Sample(*Move, FMath::Min(MoveTime + 0.07f, Move->Length));
+		const FAOEStaffKey Ahead = AOEStaffMoves::Sample(*Move, FMath::Min(MoveTime + 0.07f, Move->Length), Kind);
 		Turn = Ahead.Twist * 0.42f;
 		Drive = Ahead.Lean;
 	}
@@ -298,13 +483,13 @@ void UAOEStaffComponent::UpdateStaff(float DeltaTime)
 		}
 		else
 		{
-			Goal = AOEStaffMoves::Sample(*Move, MoveTime);
+			Goal = AOEStaffMoves::Sample(*Move, MoveTime, Kind);
 			if (bCharging)
 			{
 				// It shakes harder the more it holds.
 				const double Shake = 1.0 * Charge * Charge;
 				Goal.Middle += FVector(FMath::Sin(Life * 53.f), FMath::Sin(Life * 59.f + 2.f), FMath::Sin(Life * 47.f + 1.f)) * Shake;
-				Goal.Direction = (Goal.Direction + FVector(FMath::Sin(Life * 3.1f), FMath::Cos(Life * 3.1f), 0.0) * 0.10).GetSafeNormal();
+				Goal.Direction = (Goal.Direction + FVector(FMath::Sin(Life * 3.1f), FMath::Cos(Life * 3.1f), 0.0) * (Kind == EAOEWeaponKind::Staff ? 0.10 : 0.015)).GetSafeNormal();
 			}
 		}
 	}
@@ -368,6 +553,39 @@ void UAOEStaffComponent::UpdateStaff(float DeltaTime)
 	}
 	Now.Middle += Carried;
 
+	if (Kind == EAOEWeaponKind::Sword)
+	{
+		// The edge goes first. At rest it settles, looking down.
+		const FVector Point = Now.Middle + Now.Direction * BladeLength;
+		FVector Going = Move ? Point - EdgeFrom : FVector::ZeroVector;
+		EdgeFrom = Point;
+		Going -= Now.Direction * FVector::DotProduct(Going, Now.Direction);
+		const FVector Wanted = Going.Size() > 4.0 ? Going.GetSafeNormal() : (Move ? Edge : FVector(0.0, 0.0, -1.0));
+		Edge = FMath::Lerp(Edge, FVector::DotProduct(Wanted, Edge) < -0.2 && Move ? -Wanted : Wanted, 1.0 - FMath::Exp(-DeltaTime * (Move ? 26.0 : 5.0)));
+		Edge = (Edge - Now.Direction * FVector::DotProduct(Edge, Now.Direction)).GetSafeNormal(UE_SMALL_NUMBER, FVector::YAxisVector);
+		Staff->SetRelativeLocationAndRotation(Now.Middle, FRotationMatrix::MakeFromZX(Now.Direction, Edge).ToQuat());
+		if (Animation)
+		{
+			FAOEHandTarget Right;
+			Right.Location = Now.Middle;
+			Right.Pole = FVector(-0.75, -0.35, -0.75);
+			Right.Weight = 1.f;
+			FAOEHandTarget Left;
+			Left.Location = Now.Middle - Now.Direction * 11.0;
+			Left.Pole = FVector(0.85, -0.20, -0.65);
+			Left.Weight = Now.BothHands;
+			Right.Shaft = Left.Shaft = Now.Direction;
+			Animation->SetHands(Right, Left);
+			Animation->SetSpine(Now.Twist - HipTurn, Now.Lean);
+			Animation->SetHips(HipTurn, FVector(0.0, HipDrive * 42.0, -FMath::Abs(HipDrive) * 22.0 - FMath::Abs(HipTurn) * 5.0));
+		}
+		return;
+	}
+	if (Kind == EAOEWeaponKind::Bow)
+	{
+		UpdateBow(DeltaTime);
+		return;
+	}
 	const FVector Side = FVector::CrossProduct(Now.Direction, FMath::Abs(Now.Direction.Y) < 0.9 ? FVector::YAxisVector : FVector::XAxisVector).GetSafeNormal();
 	Staff->SetRelativeLocationAndRotation(Now.Middle, FRotationMatrix::MakeFromZX(Now.Direction, Side).ToQuat());
 
@@ -387,6 +605,79 @@ void UAOEStaffComponent::UpdateStaff(float DeltaTime)
 		// Back over the rear foot as he gathers, forward and down over the front one as it lands.
 		Animation->SetHips(HipTurn, FVector(0.0, HipDrive * 42.0, -FMath::Abs(HipDrive) * 22.0 - FMath::Abs(HipTurn) * 5.0));
 	}
+}
+
+void UAOEStaffComponent::UpdateBow(float DeltaTime)
+{
+	// The limbs bend towards him, so the string stands behind his left hand. Its middle is wherever his right hand has taken it.
+	const FQuat Held = FRotationMatrix::MakeFromZX(Now.Direction, FVector::XAxisVector).ToQuat();
+	Staff->SetRelativeLocationAndRotation(Now.Middle, Held);
+	const bool bDrawing = Move && (bCharging || !bReleased);
+	StringHand = FMath::FInterpTo(StringHand, bDrawing ? 1.f : 0.f, DeltaTime, bDrawing ? 16.f : 7.f);
+	Thrum = FMath::Max(0.f, Thrum - DeltaTime * 4.5f);
+	const double Draw = bDrawing ? Now.BothHands : 0.0;
+	const FVector Nock = Now.Middle + Held.RotateVector(FVector(1.6 * Thrum * FMath::Sin(Life * 190.f), -BowBrace - BowDraw * Draw, 0.0));
+	for (int32 Half = 0; Half < 2; ++Half)
+	{
+		// The bow is one stiff piece, so the ends of the string stay on its ends.
+		const FVector End = Now.Middle + Held.RotateVector(FVector(0.0, -BowBrace, (Half == 0 ? 1.0 : -1.0) * BowHalf));
+		const FVector Along = End - Nock;
+		Strings[Half]->SetRelativeLocationAndRotation((End + Nock) * 0.5, FRotationMatrix::MakeFromZ(Along).ToQuat());
+		Strings[Half]->SetRelativeScale3D(FVector(0.0045, 0.0045, Along.Size() / 100.0));
+	}
+	Nocked->SetVisibility(bDrawing && StringHand > 0.35f);
+	// Made with its middle at the origin and its point upwards.
+	const FVector Way = (Now.Middle + Held.RotateVector(FVector(0.0, 0.0, 3.0)) - Nock).GetSafeNormal(UE_SMALL_NUMBER, FVector::YAxisVector);
+	Nocked->SetRelativeLocationAndRotation(Nock + Way * 39.0, FRotationMatrix::MakeFromZ(Way).ToQuat());
+
+	if (UAOEAnimInstance* Animation = Cast<UAOEAnimInstance>(Body->GetAnimInstance()))
+	{
+		FAOEHandTarget Left;
+		Left.Location = Now.Middle;
+		Left.Pole = FVector(0.65, -0.20, -0.85);
+		Left.Weight = 1.f;
+		FAOEHandTarget Right;
+		Right.Location = Nock + FVector(-1.5, -2.0, 0.0);
+		// The elbow stays high and goes straight back.
+		Right.Pole = FVector(-0.80, -0.65, 0.15);
+		Right.Weight = StringHand;
+		Right.Shaft = Left.Shaft = Now.Direction;
+		Animation->SetHands(Right, Left);
+		Animation->SetSpine(Now.Twist - HipTurn, Now.Lean);
+		Animation->SetHips(HipTurn, FVector(0.0, HipDrive * 20.0, -FMath::Abs(HipTurn) * 5.0));
+	}
+}
+
+void UAOEStaffComponent::UpdateSteel()
+{
+	// The air it cuts, for as long as a blink. The blade itself is too quick to be seen whole.
+	const FVector Tip = GetTip();
+	const double Quick = (Tip - LastTip).Size();
+	UAOEFxSubsystem* Fx = UAOEFxSubsystem::Get(this);
+	if (Fx && Move && !bCharging && Quick > 9.0)
+	{
+		const FVector Root = Body->GetComponentTransform().TransformPosition(Now.Middle);
+		FAOEFxBurst Air;
+		Air.Kind = EAOEFxKind::Smoke;
+		Air.Count = 1;
+		Air.Direction = Tip - LastTip;
+		Air.ConeDegrees = 3.f;
+		Air.Speed = 60.f;
+		Air.Drag = 4.f;
+		Air.SizeEnd = 15.f;
+		Air.SizeStart = 9.f;
+		Air.Life = 0.13f;
+		const int32 Steps = FMath::Clamp(FMath::CeilToInt32(Quick / 7.0), 2, 14);
+		for (int32 Index = 0; Index < Steps; ++Index)
+		{
+			const FVector At = FMath::Lerp(LastTip, Tip, (Index + 0.5) / Steps);
+			Air.Colour = FLinearColor(0.26f, 0.27f, 0.29f, 0.16f);
+			Fx->Burst(At, Air);
+			Air.Colour.A = 0.07f;
+			Fx->Burst(FMath::Lerp(At, Root, 0.28), Air);
+		}
+	}
+	LastTip = Tip;
 }
 
 void UAOEStaffComponent::UpdateFire(float DeltaTime)

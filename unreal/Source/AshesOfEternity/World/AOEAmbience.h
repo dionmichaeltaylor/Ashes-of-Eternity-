@@ -14,7 +14,9 @@ enum class EAOEMovingAir : uint8
 	/** Low mist drifting past, and ash in the air, wherever the player is. */
 	Mist,
 	/** Water off the edge of a roof while it rains, and drops for a good while after. Extent is half the edge. */
-	Eaves
+	Eaves,
+	/** Something burning that should not be: tall flames, thick smoke, sparks on the wind. */
+	Fire
 };
 
 /** Air that moves. Uses the shared effects, so it never adds a draw call. */

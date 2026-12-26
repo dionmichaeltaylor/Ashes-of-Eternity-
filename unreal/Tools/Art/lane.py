@@ -209,7 +209,7 @@ def lantern(P, c, s=1.):
 def props():
     P = Pile('Props')
     # fences: split rails between leaning posts, some fallen
-    def fence(pts, gap=()):
+    def fence(pts, gap=(), broken=()): # broken: the rails are down, and one can walk through. The dice are thrown all the same, so nothing else in the lane moves
         prev = None
         for i, (x, y) in enumerate(pts):
             z = G(x, y); l = R.normal(size=2)*.07; tp = np.array([x+l[0], y+l[1], z+R.uniform(1.0, 1.25)]); tube(P, 'Bark', [(x, y, z-.2), ((x+tp[0])/2+R.normal()*.01, (y+tp[1])/2, (z+tp[2])/2), tp], [.085, .075, .06], 7, moss=.25); SOLID.append((x, y, z+.5, .3, .3, 1.4, 0))
@@ -217,9 +217,13 @@ def props():
                 for f in (.40, .82):
                     a = prev[0]*(1-f)+prev[1]*f+[0, 0, R.normal()*.04]; b = np.array([x, y, z])*(1-f)+tp*f+[0, 0, R.normal()*.04]; d = (b-a)*.06
                     if R.random() < .14: b = b*.25+np.array([b[0], b[1], G(b[0], b[1])+.05])*.75
-                    m = (a+b)/2+[0, 0, -.05]; beam(P, a-d, b+d, .085, 4, moss=.25*R.random())
+                    m = (a+b)/2+[0, 0, -.05]; beam(Pile('gone') if i in broken else P, a-d, b+d, .085, 4, moss=.25*R.random())
+                if i in broken:
+                    kept = R.bit_generator.state; c = (prev[0]+[x, y, z])/2
+                    for u, v, t in (((-.95, .30), (.55, .62), .06), ((-.30, -.75), (.62, -1.35), .05)): q = [np.array([c[0]+k[0], c[1]+k[1], G(c[0]+k[0], c[1]+k[1])+t]) for k in (u, v)]; beam(P, q[0], q[1], .085, 4, moss=.3)
+                    R.bit_generator.state = kept
             prev = (np.array([x, y, z]), tp)
-    fence([(x, curve(x)-2.35+.25*math.sin(x*1.3)) for x in np.arange(-6, 7.2, 1.9)]); fence([(x, curve(x)-2.5+.2*math.sin(x)) for x in np.arange(12.2, 27, 2.0)], (3,)); fence([(x, curve(x)+2.5) for x in np.arange(-6, 3.6, 1.95)]); fence([(4.2+.15*i, 4.0+1.75*i) for i in range(4)])
+    fence([(x, curve(x)-2.35+.25*math.sin(x*1.3)) for x in np.arange(-6, 7.2, 1.9)]); fence([(x, curve(x)-2.5+.2*math.sin(x)) for x in np.arange(12.2, 27, 2.0)], (3,)); fence([(x, curve(x)+2.5) for x in np.arange(-6, 3.6, 1.95)], broken=(2,)); fence([(4.2+.15*i, 4.0+1.75*i) for i in range(4)])
     # a dry stone wall, half down, and the way through it
     for x0, x1 in ((15.6, 24.),):
         x = x0

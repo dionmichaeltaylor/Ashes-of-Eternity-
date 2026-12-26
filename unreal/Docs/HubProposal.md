@@ -1,6 +1,6 @@
 # Greyhaven as a lasting home: findings and proposal
 
-For Packet 016. Written 25 December 2026. **No code has been written for it.** The packet asks for a proposal first.
+For Packet 016. Written 25 December 2026. The first step of it was written on the 26th: see `Opening.md`. The rest is still a proposal.
 
 ## What is in the project now
 

@@ -29,6 +29,10 @@ class UInputAction;
  * Start it with -AOEPlaceFilm for the lane itself, whole pictures: arriving, the stall, the well, the smithy, the board, the clothes he
  * wears, then every kind of weather over the same two views. Then the frame rate in dry air and in heavy rain.
  *
+ * Start it with -AOEStoryFilm for the beginning of the game, played for real: waking, choosing, taking the weapon, clearing Greyhaven, its
+ * leader, and the first trade. Add -AOEClass=Warrior, Archer or Archmage. He cannot die in it, but everything else is as it is for a player.
+ * story.csv says what happened when.
+ *
  * The map marks the way with target points tagged Film0, Film1 and so on, and the fight with Arena.
  */
 UCLASS()
@@ -42,9 +46,11 @@ public:
 	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
+	/** The class screen and the shop stop the world, but not the film of them. */
+	virtual bool IsTickableWhenPaused() const override { return true; }
 
 private:
-	enum class EStep : uint8 { WarmUp, Walk, Fight, Surfaces, Settings, Measure, MeasureMore, Moves, Creature, CreatureCount, Place, PlaceDry, PlaceRain, Done };
+	enum class EStep : uint8 { WarmUp, Walk, Fight, Surfaces, Settings, Measure, MeasureMore, Moves, Creature, CreatureCount, Place, PlaceDry, PlaceRain, Story, Done };
 
 	void Go(EStep NewStep);
 	void OpenFilm(const TCHAR* Name);
@@ -58,6 +64,8 @@ private:
 	bool PlayCreature(float DeltaTime);
 	/** False when it is over. */
 	bool PlayPlace(float DeltaTime);
+	/** False when it is over. */
+	bool PlayStory(float DeltaTime);
 	FVector Marked(const TCHAR* Name, const FVector& Otherwise) const;
 	AAOEEnemy* Raise(const FVector& From, float Yaw, bool bAwake);
 	void ClearCrowd();
@@ -88,6 +96,10 @@ private:
 	int32 Wave = 0;
 	bool bMoves = false;
 	bool bCreature = false;
+	float Stuck = 0.f;
+	float Around = 1.f;
+	FVector LastSeen = FVector::ZeroVector;
+	int32 Deeds = 0;
 	/** Whole enemies to measure with: the Hollow, or the plain stand-ins. */
 	bool bHollows = false;
 	float StepTime = 0.f;

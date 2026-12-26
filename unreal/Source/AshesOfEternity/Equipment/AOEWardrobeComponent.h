@@ -47,6 +47,17 @@ struct ASHESOFETERNITY_API FAOEWearable
 	/** Hair is flattened away under it. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wearable")
 	bool bHidesHair = false;
+
+	/** A few words for whoever is thinking of buying it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wearable")
+	FText Detail;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wearable")
+	float Armour = 0.f;
+
+	/** In coins. Nothing means it is not for sale. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wearable")
+	int32 Price = 0;
 };
 
 /**
@@ -74,6 +85,15 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Wardrobe")
 	FName GetWorn(EAOEWearSlot Slot) const;
+
+	/** Everything he has on, added up. */
+	UFUNCTION(BlueprintPure, Category = "Wardrobe")
+	float GetArmour() const;
+
+	/** Whatever he has once put on is his. */
+	bool Owns(FName Id) const { return Owned.Contains(Id); }
+	const TArray<FName>& GetOwned() const { return Owned; }
+	void SetOwned(const TArray<FName>& Ids) { Owned = Ids; }
 
 	/** For the save file. Setting it replaces everything he has on. */
 	TArray<FName> GetRecord() const;
@@ -104,4 +124,5 @@ private:
 	TObjectPtr<USkeletalMeshComponent> Hair;
 
 	FName Worn[SlotCount];
+	TArray<FName> Owned;
 };

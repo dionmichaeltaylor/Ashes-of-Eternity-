@@ -123,6 +123,10 @@ AddPerk(TEXT("Sorcery.Word"), TEXT("The Forbidden Word"), TEXT("Unlocks the cata
 AddPerk(TEXT("Sorcery.Master"), TEXT("Decimator"), TEXT("Every tenth enemy a cataclysm touches dies at once. Bosses resist."), EAOESkill::Sorcery, EAOESkill::None, 80, 1, { TEXT("Sorcery.Word") }, { { EAOEStat::SpellDamage, 0.2f } });
 
 // Class: id, story, main skill, second skill, starting attributes (Str, Agi, Int, Vit, End, Wil), permanent bonus.
+// The first three are what a new game offers (Docs/THREE_CLASS_PROGRESSION_AND_ULTIMATES.md on the design branch). The rest are kept for older saves.
+AddClass(TEXT("Archmage"), TEXT("The staff. Fire first, and later the other schools."), EAOESkill::Pyromancy, EAOESkill::Staffs, { 1, 0, 4, 2, 0, 3 }, { { EAOEStat::SpellDamage, 0.05f }, { EAOEStat::MaxMana, 15.f } });
+AddClass(TEXT("Warrior"), TEXT("The sword. Close, heavy and hard to stop."), EAOESkill::Swords, EAOESkill::Survival, { 4, 1, 0, 3, 2, 0 }, { { EAOEStat::WeaponDamage, 0.05f }, { EAOEStat::Armour, 8.f } });
+AddClass(TEXT("Archer"), TEXT("The bow. Quick feet, and a long reach."), EAOESkill::Bows, EAOESkill::Survival, { 1, 4, 0, 1, 4, 0 }, { { EAOEStat::CritChance, 0.05f }, { EAOEStat::MaxStamina, 15.f } });
 AddClass(TEXT("Sellsword"), TEXT("You fought for whoever paid. Tough, simple and hard to kill."), EAOESkill::Swords, EAOESkill::Survival, { 4, 1, 0, 3, 2, 0 }, { { EAOEStat::WeaponDamage, 0.05f }, { EAOEStat::Armour, 8.f } });
 AddClass(TEXT("Reaver"), TEXT("You learned blood magic to stay alive. Now you like it."), EAOESkill::Blood, EAOESkill::Swords, { 3, 1, 2, 2, 0, 2 }, { { EAOEStat::Lifesteal, 0.04f }, { EAOEStat::BurstChance, 0.1f } });
 AddClass(TEXT("Shadewalker"), TEXT("You were never seen, until you wanted to be."), EAOESkill::Dark, EAOESkill::Bows, { 0, 4, 2, 0, 1, 3 }, { { EAOEStat::CritChance, 0.05f }, { EAOEStat::SprintSpeed, 0.04f } });

@@ -24,6 +24,15 @@ for job in views:
             c, r, n = tx('BaseColor', 'sRGB'), tx('ORM', 'Non-Color'), tx('Normal', 'Non-Color'); sp = N('ShaderNodeSeparateColor'); L(r.outputs[0], sp.inputs[0]); L(c.outputs[0], b.inputs['Base Color']); L(sp.outputs[1], b.inputs['Roughness']); sn, cb, inv = N('ShaderNodeSeparateColor'), N('ShaderNodeCombineColor'), N('ShaderNodeInvert'); L(n.outputs[0], sn.inputs[0]); L(sn.outputs[0], cb.inputs[0]); L(sn.outputs[1], inv.inputs['Color']); L(inv.outputs[0], cb.inputs[1]); L(sn.outputs[2], cb.inputs[2]); nm = N('ShaderNodeNormalMap'); L(cb.outputs[0], nm.inputs['Color']); L(nm.outputs[0], b.inputs['Normal'])
             if part in ('Tunic', 'Trousers', 'Hood', 'Rope'): g = N('ShaderNodeMath'); g.operation = 'GREATER_THAN'; g.inputs[1].default_value = .4; L(sp.outputs[2], g.inputs[0]); L(g.outputs[0], b.inputs['Alpha'])
             L(b.outputs[0], u.inputs[0])
+    if os.environ.get('ARMS'): # what he holds, from Tools/Art/arms_see.py
+        import json; WP = os.path.dirname(os.path.abspath(__file__))+'/../../SourceArt/Weapons/'
+        for thing in json.load(open(os.environ['ARMS']))[fr]:
+            if thing[0] == 'string':
+                a_, b_ = [mathutils.Vector(q) for q in thing[1:]]; bpy.ops.mesh.primitive_cylinder_add(radius=.0025, depth=(b_-a_).length, location=(a_+b_)/2); bpy.context.object.rotation_euler = (b_-a_).to_track_quat('Z', 'Y').to_euler(); continue
+            with bpy.data.libraries.load(f'/tmp/h1/{thing[0]}.blend') as (a, b): b.objects = list(a.objects)
+            o = b.objects[0]; S.collection.objects.link(o); o.matrix_world = mathutils.Matrix.Translation(thing[2])@mathutils.Matrix(thing[1]).to_4x4(); m = o.data.materials[0]; m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N = nt.nodes.new; L = nt.links.new; u = N('ShaderNodeOutputMaterial'); b = N('ShaderNodeBsdfPrincipled'); k_ = thing[0][3:]
+            def tw(k, cs): t = N('ShaderNodeTexImage'); t.image = bpy.data.images.load(WP+f'T_{k_}_{k}.png'); t.image.colorspace_settings.name = cs; return t
+            c, r = tw('BaseColor', 'sRGB'), tw('ORM', 'Non-Color'); sp = N('ShaderNodeSeparateColor'); L(r.outputs[0], sp.inputs[0]); L(c.outputs[0], b.inputs['Base Color']); L(sp.outputs[1], b.inputs['Roughness']); L(sp.outputs[2], b.inputs['Metallic']); L(b.outputs[0], u.inputs[0])
     bpy.ops.mesh.primitive_plane_add(size=60); f = bpy.context.object; m = bpy.data.materials.new('f'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.07, .063, .055, 1); f.data.materials.append(m)
     def light(p, e, col, size): l = bpy.data.lights.new('a', 'AREA'); l.energy = e; l.color = col; l.size = size; q = bpy.data.objects.new('a', l); S.collection.objects.link(q); q.location = p; q.rotation_euler = (mathutils.Vector((0, 0, 1.2))-mathutils.Vector(p)).to_track_quat('-Z', 'Y').to_euler()
     light((-4, -4, 5), 620, (1, .86, .72), 2); light((4, 3, 4), 520, (.6, .74, 1), 2); light((3, -4, 2), 130, (.7, .75, 1), 3); w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.05, .06, .08, 1);

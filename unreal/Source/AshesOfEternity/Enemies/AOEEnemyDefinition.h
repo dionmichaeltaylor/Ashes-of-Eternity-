@@ -83,6 +83,8 @@ public:
 	/** Not an enemy of the finished game: the knight's own body in plain ash, to fight against until creatures are approved. */
 	/** The Ashen Hollow: slow to notice, heavy, committed. Numbers from Docs/ChatGPT/AshenHollow_FightSheet.md on the design branch. */
 	static UAOEEnemyDefinition* CreateAshenHollow(UObject* Outer);
+	/** Who leads the attack on Greyhaven. How he fights is written; his own body is still to be designed and approved, and until then he wears a Hollow's. */
+	static UAOEEnemyDefinition* CreateLeader(UObject* Outer);
 	static UAOEEnemyDefinition* CreateShade(UObject* Outer, bool bLarge);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy")
@@ -202,6 +204,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
 	float Experience = 14.f;
+
+	/** Coins found on it: least and most. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
+	FIntPoint Coins = FIntPoint(2, 5);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
 	TArray<FName> Voices;

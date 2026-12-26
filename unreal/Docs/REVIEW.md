@@ -1,6 +1,6 @@
 # Review notes
 
-For anyone reviewing this branch, human or AI. Updated at every push. Last updated 26 December 2026, 13:15. Newest work: the overnight queue and what was added on the 26th, next section.
+For anyone reviewing this branch, human or AI. Updated at every push. Last updated 26 December 2026, 14:45. Newest work: the beginning of the game (`Opening.md`) and the proposal for Packet 017 (`VillagePlan.md`).
 
 Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules and expected asset paths are in `Handoff.md`.
 
@@ -34,9 +34,9 @@ Treat behaviour and looks as unproven until this file says otherwise. Last commi
 | 001 Ashen Hollow | New body, 67,478 triangles, three 2048 materials, simulated cloth, 11 movements, senses and two attacks from the fight sheet | Rendered in Blender in motion. Soles within about 2 cm of the ground | **not built** |
 | 002 Vessel in rags | Body, hair and five garments on the knight's skeleton. Hands that close round the staff | Rendered in Blender. Found and fixed tonight: every lock of hair faced inwards | **not built** |
 | 003 Combat integration | Noise, notice, search, one attacker at a time, committed blows, scuffed ash as the warning | Compiles, never run | **not built** |
-| 004 Equipment | `AOEWardrobeComponent`: eight slots, saved by name, save version 3 | Compiles, never run. There was no equipment, inventory or item code before this | **not built** |
+| 004 Equipment | `AOEWardrobeComponent`: eight slots, saved by name, save version 4: also what he owns, coins and weapon. Four pieces for sale, with armour | Compiles, never run | **not built** |
 | 005 Quality gate | Lantern hooks joined. Six trees moved out of the foreground: they caused the dark stump. **New on the 26th:** a furnished room inside the cottage, about 61,000 triangles, with a hearth and a candle | Rendered in Blender | **not built** |
-| 006 Merchant and smith | Both men, their clothes and tools, the stall and the smithy | Rendered in Blender. **No trade yet, see Blocked** | **not built** |
+| 006 Merchant and smith | Both men, their clothes and tools, the stall and the smithy. Trade in basic gear, once the village is freed | Clothes rendered in Blender. Shop compiles, never run | **not built** |
 | 007 Residents | Smith hammers, merchant tends the counter, a village woman strolls and takes shelter from rain and fights. No names. **New on the 26th:** she has her own body, dress, headcloth and apron instead of the merchant's face | Hammer and iron measured to meet within 1 cm. Stroll checked against every solid | **not built** |
 | 008, 009 Weather | One weather state drives rain, wet surfaces, puddles, wind, light, fog and sound | Compiles, never run | **not built** |
 | 010 Layout | Well, stall, bench under a roof, smithy, blank board, way-on lantern. No map expansion | Rendered through the game's camera angle. Path clearance at least 1.3 m from the middle of the lane | **not built** |
@@ -46,9 +46,11 @@ Treat behaviour and looks as unproven until this file says otherwise. Last commi
 | 014 Onboarding | One line for walking and one for where the controls are, each shown once, gone when done, ignored for 16 s or dismissed. Hidden in fights. A controls page and an on/off switch in the character screen. Button names follow the pad or the keyboard. **Left out on purpose:** combat teaching (no safe practice target exists) and trade teaching (no trade exists) | Preview drawn outside Unreal | **not built** |
 | Screen (not a packet) | Forged-iron health, mana and stamina, enemy bars, prompts, menu, title in the owner's own lettering. Falls back to plain bars without the pictures | Preview drawn outside Unreal | **not built** |
 | 015 Integration gate | Cannot start before the build | | |
-| 016 Liberated hub | Findings and proposal: `HubProposal.md` | | no code |
+| 016 Liberated hub | First step only: the attack, the leader, the milestone, people and trade after it. See `Opening.md` | Compiles, never run | **not built** |
+| 017 Tavern square | Annotated plan over the present footprint, tested as grey blocks through the game's camera. See `VillagePlan.md` | Waiting for the owner's yes before anything is moved | proposal |
+| Sword and bow (not a packet) | Both weapons modelled, seven attacks, arrows that stick | Poses checked in Blender from the game's own numbers | **not built** |
 
-First run on the PC: stages `hollow vessel residents screen sounds weather lane`, then `-AOECreatureFilm`, then `-AOEPlaceFilm` (13 views: arriving, board, clothes, well, stall, smithy, way on, then each weather). Both end with frame-rate measurements.
+First run on the PC: stages `hollow vessel arms residents screen sounds weather lane`, then `-AOECreatureFilm`, then `-AOEStoryFilm`, then `-AOEPlaceFilm` (13 views: arriving, board, clothes, well, stall, smithy, way on, then each weather). Both end with frame-rate measurements.
 
 ### For ChatGPT
 
@@ -58,7 +60,7 @@ First run on the PC: stages `hollow vessel residents screen sounds weather lane`
 
 ### Blocked, waiting for the owner
 
-- **Trade (006).** There is no currency, no item list and no prices anywhere in the project, so buying and selling would mean inventing an economy. Needed: what money is, what the merchant sells, rough prices, and how much he can carry.
+- **The plan for the village (017).** The cottage would move and a tavern take its place.
 - **Repair (006).** There is no durability in the game, so the smith has nothing to repair. The packet says not to invent it.
 - **The Hollow's look.** One creature at a time needs the owner's yes, seen in the lane.
 - **Marks on the ground as an attack warning.** Left out. The body gives the warning.

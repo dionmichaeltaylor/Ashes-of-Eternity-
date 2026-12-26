@@ -6,6 +6,7 @@
 #include "Engine/TimerHandle.h"
 #include "GameFramework/Character.h"
 #include "Progression/AOEProgressionTypes.h"
+#include "Weapons/AOEWeaponKind.h"
 #include "AOECharacter.generated.h"
 
 class UAOEAttributeSet;
@@ -52,6 +53,16 @@ public:
 	UAOEProgressionComponent* GetProgression() const { return Progression; }
 	UAOEWardrobeComponent* GetWardrobe() const { return Wardrobe; }
 	UAOEIsometricCamera* GetCamera() const { return Camera; }
+
+	/** In his hands from now on. */
+	void SetWeapon(EAOEWeaponKind Kind);
+
+	int32 GetCoins() const { return Coins; }
+	void AddCoins(int32 More);
+
+	/** Flat on the ground, until ComeTo. Asking again changes nothing. */
+	void LieDown();
+	void ComeTo();
 
 	/** Save system hooks. The character decides what about itself is worth saving. */
 	void WriteSaveRecord(FAOEPlayerRecord& OutRecord) const;
@@ -182,6 +193,8 @@ private:
 	bool bPadAim = false;
 	FVector2D StickAim = FVector2D::ZeroVector;
 	float Hurt = 0.f;
+	int32 Coins = 0;
+	bool bLying = false;
 	float DodgeLeft = 0.f;
 	float DodgeWait = 0.f;
 	/** In the old test armour, not as himself. */

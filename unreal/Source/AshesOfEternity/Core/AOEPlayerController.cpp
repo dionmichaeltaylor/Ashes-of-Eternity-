@@ -13,6 +13,7 @@
 #include "Progression/AOEProgressionComponent.h"
 #include "SaveSystem/AOESaveSubsystem.h"
 #include "UI/AOEHUD.h"
+#include "World/AOEStory.h"
 
 UAOEInputConfig* AAOEPlayerController::GetInputConfig()
 {
@@ -145,14 +146,38 @@ void AAOEPlayerController::ToggleMenu()
 	{
 		return;
 	}
+	if (HUD->GetShop().IsOpen())
+	{
+		HUD->GetShop().Close();
+		SetPause(false);
+		return;
+	}
 	HUD->GetMenu().Toggle(*Progression);
 	// The world freezes while choosing, so reading a perk is never punished.
 	SetPause(HUD->GetMenu().IsOpen());
 }
 
+void AAOEPlayerController::OpenShop()
+{
+	AAOEHUD* HUD = GetHUD<AAOEHUD>();
+	if (HUD && !HUD->GetMenu().IsOpen())
+	{
+		HUD->GetShop().Open();
+		SetPause(true);
+	}
+}
+
 void AAOEPlayerController::MoveMenu(int32 PageStep, int32 RowStep)
 {
 	AAOEHUD* HUD = GetHUD<AAOEHUD>();
+	if (HUD && HUD->GetShop().IsOpen())
+	{
+		if (RowStep != 0)
+		{
+			HUD->GetShop().MoveRow(RowStep);
+		}
+		return;
+	}
 	const UAOEProgressionComponent* Progression = GetProgression();
 	if (!HUD || !Progression || !HUD->GetMenu().IsOpen())
 	{
@@ -171,15 +196,29 @@ void AAOEPlayerController::MoveMenu(int32 PageStep, int32 RowStep)
 void AAOEPlayerController::MenuConfirm()
 {
 	AAOEHUD* HUD = GetHUD<AAOEHUD>();
+	if (AAOECharacter* Hero = HUD && HUD->GetShop().IsOpen() ? Cast<AAOECharacter>(GetPawn()) : nullptr)
+	{
+		HUD->GetShop().Confirm(*Hero);
+		return;
+	}
 	UAOEProgressionComponent* Progression = GetProgression();
 	if (HUD && Progression && HUD->GetMenu().IsOpen())
 	{
-		HUD->GetMenu().Confirm(*Progression);
+		const bool bNobodyYet = Progression->GetRecord().ClassId.IsNone();
+		// Once he has said who he is, there is something to be getting on with.
+		if (HUD->GetMenu().Confirm(*Progression) && bNobodyYet && !Progression->GetRecord().ClassId.IsNone())
+		{
+			ToggleMenu();
+		}
 	}
 }
 
 void AAOEPlayerController::QuickSave()
 {
+	if (!AOEStory::Has(this, AOEStory::Awake))
+	{
+		return; // There is nothing of him to save yet.
+	}
 	const bool bSaved = GetGameInstance()->GetSubsystem<UAOESaveSubsystem>()->SaveToSlot(UAOESaveSubsystem::QuickSaveSlot);
 	if (AAOEHUD* HUD = GetHUD<AAOEHUD>())
 	{

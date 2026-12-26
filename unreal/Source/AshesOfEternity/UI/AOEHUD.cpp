@@ -14,7 +14,10 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Progression/AOEProgressionCatalogue.h"
 #include "Progression/AOEProgressionComponent.h"
+#include "Equipment/AOEWardrobeComponent.h"
 #include "Weapons/AOEStaffComponent.h"
+#include "World/AOEOpening.h"
+#include "World/AOESiege.h"
 
 namespace
 {
@@ -195,9 +198,26 @@ void AAOEHUD::DrawHUD()
 	bPad = Player && Player->IsUsingPad();
 	Menu.SetPad(bPad);
 	// A film plays itself and needs telling nothing.
-	if (Character && Player && !bTitle && !Player->ScriptedCursor.IsSet())
+	if (Character && Player && !bTitle && !Player->ScriptedCursor.IsSet() && !(Opening.IsValid() && Opening->IsAsleep()))
 	{
 		Guidance.Tick(*Character, Menu.IsOpen(), RenderDelta);
+	}
+	if (Dark != DarkGoal && DarkRate > 0.f)
+	{
+		Dark = FMath::FInterpConstantTo(Dark, DarkGoal, FMath::Min(RenderDelta, 0.1f), DarkRate);
+	}
+	if (!Opening.IsValid())
+	{
+		for (TActorIterator<AAOEOpening> It(GetWorld()); It; ++It)
+		{
+			Opening = *It;
+		}
+	}
+	const bool bAsleep = Opening.IsValid() && Opening->IsAsleep();
+	if (Character && Shop.IsOpen())
+	{
+		DrawShop(*Character);
+		return;
 	}
 	if (Character && Menu.IsOpen())
 	{
@@ -212,22 +232,30 @@ void AAOEHUD::DrawHUD()
 	}
 
 	FVector2D Cursor;
-	if (Player && Player->GetCursor(Cursor))
+	if (!bAsleep && Player && Player->GetCursor(Cursor))
 	{
 		DrawReticle(Cursor);
 	}
 
-	if (Character)
+	if (Character && !bAsleep)
 	{
+		DrawStory();
 		DrawEnemies(*Character);
 		DrawVitals(*Character);
 		DrawLevel(*Character->GetProgression());
 		const FText Prompt = Character->GetInteraction()->GetFocusedPrompt();
 		DrawPrompt(Prompt.ToString());
+		DrawCoins(*Character);
 		if (Player && !Player->ScriptedCursor.IsSet())
 		{
 			DrawGuidance();
 		}
+	}
+
+	if (Dark > 0.001f)
+	{
+		// Eased, so it neither starts nor ends with a jump.
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, FMath::SmoothStep(0.f, 1.f, Dark)), 0.f, 0.f, Canvas->ClipX, Canvas->ClipY);
 	}
 
 	if (GetWorld()->GetRealTimeSeconds() < MessageEndTime)
@@ -316,6 +344,22 @@ void AAOEHUD::DrawGuidance()
 	X += Line.Keys.Num() > 0 ? 12.f * Unit : 0.f;
 	Script(Line.Text, X, Y - 17.f * Unit, Size, FLinearColor(Pale.R, Pale.G, Pale.B, Line.Alpha));
 	Script(bPad ? TEXT("D-pad down to hide") : TEXT("Down arrow to hide"), 64.f * Unit, Y + 27.f * Unit, 19.f * Unit, FLinearColor(0.50f, 0.45f, 0.38f, Line.Alpha));
+}
+
+void AAOEHUD::DrawCoins(const AAOECharacter& Character)
+{
+	// Only for a moment after it changes. The rest of the time it is in his purse.
+	if (CoinsShown != Character.GetCoins())
+	{
+		CoinsLeft = CoinsShown < 0 ? 0.f : 3.5f;
+		CoinsShown = Character.GetCoins();
+	}
+	CoinsLeft -= RenderDelta;
+	if (CoinsLeft > 0.f)
+	{
+		const float Unit = GetUnit();
+		Script(FString::Printf(TEXT("%d coins"), CoinsShown), Canvas->ClipX - 62.f * Unit, Canvas->ClipY - 118.f * Unit, 27.f * Unit, FLinearColor(0.72f, 0.48f, 0.18f, FMath::Min(1.f, CoinsLeft)), EHold::Right);
+	}
 }
 
 void AAOEHUD::DrawTitle()
@@ -475,7 +519,7 @@ void AAOEHUD::DrawEnemies(const AAOECharacter& Character)
 	{
 		// Only the ones being fought: a bar over every head would spoil an ambush.
 		const float Since = It->GetTimeSinceHurt();
-		if (!It->GetDefinition() || Since > 5.f || (!It->IsAlive() && Since > 0.7f) || FVector::Dist(It->GetActorLocation(), Character.GetActorLocation()) > 2500.0)
+		if (!It->GetDefinition() || It->GetDefinition()->bBoss || Since > 5.f || (!It->IsAlive() && Since > 0.7f) || FVector::Dist(It->GetActorLocation(), Character.GetActorLocation()) > 2500.0)
 		{
 			continue;
 		}
@@ -526,7 +570,7 @@ void AAOEHUD::DrawLevel(const UAOEProgressionComponent& Progression)
 	}
 }
 
-void AAOEHUD::DrawMenu(const UAOEProgressionComponent& Progression)
+void AAOEHUD::DrawPage(const FString& Heading, const FString& LeftNote, const FString& RightNote, const TArray<FAOECharacterMenu::FRow>& Rows, int32 Selected, const FString& Below)
 {
 	const FLinearColor Dim(0.36f, 0.32f, 0.27f);
 	const FLinearColor Owned(0.72f, 0.48f, 0.18f);
@@ -560,13 +604,11 @@ void AAOEHUD::DrawMenu(const UAOEProgressionComponent& Progression)
 	Picture(Corner, Left + In, Foot - In, Piece, Piece, 1.f, 2);
 	Picture(Corner, Right - In, Foot - In, Piece, Piece, 1.f, 3);
 
-	const FAOEProgressionRecord& Record = Progression.GetRecord();
-	Script(Menu.GetPageTitle(Progression).ToString(), Middle, Top + 26.f * Unit, 48.f * Unit, Pale, EHold::Middle);
+	Script(Heading, Middle, Top + 26.f * Unit, 48.f * Unit, Pale, EHold::Middle);
 	Picture(Rule, Middle, Top + 126.f * Unit, 1216.f * Unit, 76.f * Unit);
-	Script(FString::Printf(TEXT("Level %d"), Record.Level), Left + 92.f * Unit, Top + 52.f * Unit, 26.f * Unit, Owned);
-	Script(FString::Printf(TEXT("Perk points %d"), Record.PerkPoints), Right - 92.f * Unit, Top + 52.f * Unit, 26.f * Unit, Owned, EHold::Right);
+	Script(LeftNote, Left + 92.f * Unit, Top + 52.f * Unit, 26.f * Unit, Owned);
+	Script(RightNote, Right - 92.f * Unit, Top + 52.f * Unit, 26.f * Unit, Owned, EHold::Right);
 
-	const TArray<FAOECharacterMenu::FRow> Rows = Menu.BuildRows(Progression);
 	const float Start = Top + 172.f * Unit;
 	const float RowHeight = FMath::Min(96.f * Unit, (Foot - 74.f * Unit - Start) / static_cast<float>(FMath::Max(Rows.Num(), 1)));
 	const float Type = FMath::Clamp(RowHeight * 0.36f, 15.f * Unit, 30.f * Unit);
@@ -576,7 +618,7 @@ void AAOEHUD::DrawMenu(const UAOEProgressionComponent& Progression)
 	for (int32 Index = 0; Index < Rows.Num(); ++Index)
 	{
 		const FAOECharacterMenu::FRow& Row = Rows[Index];
-		const bool bChosen = Index == Menu.GetSelectedRow();
+		const bool bChosen = Index == Selected;
 		if (bChosen)
 		{
 			// Dried blood, strongest at the left.
@@ -599,7 +641,81 @@ void AAOEHUD::DrawMenu(const UAOEProgressionComponent& Progression)
 		Y += RowHeight;
 	}
 
-	DrawCentredText(bPad ? TEXT("D-pad to move   \u00B7   B to choose   \u00B7   View to close") : TEXT("Arrows to move   \u00B7   Enter to choose   \u00B7   K to close"), Foot - 54.f * Unit, Dim, 22.f);
+	DrawCentredText(Below, Foot - 54.f * Unit, Dim, 22.f);
+}
+
+void AAOEHUD::DrawMenu(const UAOEProgressionComponent& Progression)
+{
+	const FAOEProgressionRecord& Record = Progression.GetRecord();
+	DrawPage(Menu.GetPageTitle(Progression).ToString(), FString::Printf(TEXT("Level %d"), Record.Level), FString::Printf(TEXT("Perk points %d"), Record.PerkPoints),
+		Menu.BuildRows(Progression), Menu.GetSelectedRow(),
+		bPad ? TEXT("D-pad to move   \u00B7   B to choose   \u00B7   View to close") : TEXT("Arrows to move   \u00B7   Enter to choose   \u00B7   K to close"));
+}
+
+void AAOEHUD::DrawShop(const AAOECharacter& Character)
+{
+	DrawPage(TEXT("Trade"), FString::Printf(TEXT("Armour %d"), FMath::RoundToInt32(Character.GetWardrobe()->GetArmour())), FString::Printf(TEXT("%d coins"), Character.GetCoins()),
+		Shop.BuildRows(Character), Shop.GetSelectedRow(),
+		bPad ? TEXT("D-pad to move   \u00B7   B to buy or put on   \u00B7   View to leave") : TEXT("Arrows to move   \u00B7   Enter to buy or put on   \u00B7   K to leave"));
+}
+
+void AAOEHUD::Darken(float To, float Seconds)
+{
+	DarkGoal = To;
+	DarkRate = Seconds > 0.f ? 1.f / Seconds : 0.f;
+	if (Seconds <= 0.f)
+	{
+		Dark = To;
+	}
+}
+
+void AAOEHUD::DrawStory()
+{
+	if (!Siege.IsValid())
+	{
+		for (TActorIterator<AAOESiege> It(GetWorld()); It; ++It)
+		{
+			Siege = *It;
+		}
+	}
+	const float Unit = GetUnit();
+	const FString Now = Siege.IsValid() ? Siege->GetObjective().ToString() : FString();
+	if (!Now.IsEmpty())
+	{
+		LastObjective = Now;
+	}
+	ObjectiveShown = FMath::Clamp(ObjectiveShown + RenderDelta * (Now.IsEmpty() ? -1.5f : 0.8f), 0.f, 1.f);
+	if (ObjectiveShown > 0.f)
+	{
+		// Top left, small, with one short line of old gold beside it.
+		const float X = 62.f * Unit;
+		const float Y = 54.f * Unit;
+		const float Wide = ScriptWidth(LastObjective, 27.f * Unit);
+		for (int32 Band = 0; Band < 20; ++Band)
+		{
+			const float Step = static_cast<float>(Band);
+			DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.030f * ObjectiveShown), 0.f, Y - (26.f - 0.9f * Step) * Unit, X + Wide * (1.40f - 0.034f * Step), (84.f - 1.8f * Step) * Unit);
+		}
+		DrawRect(FLinearColor(OldGold.R, OldGold.G, OldGold.B, ObjectiveShown), X - 14.f * Unit, Y, 2.5f * Unit, 32.f * Unit);
+		Script(LastObjective, X, Y, 27.f * Unit, FLinearColor(Pale.R, Pale.G, Pale.B, ObjectiveShown));
+	}
+	const AAOEEnemy* Leader = Siege.IsValid() ? Siege->GetLeader() : nullptr;
+	if (Leader && Leader->GetDefinition() && Leader->GetTimeSinceHurt() >= 0.f && (Leader->IsAlive() || LeaderTrail > 0.01f))
+	{
+		const float Share = Leader->GetHealthShare();
+		LeaderTrail = Share > LeaderTrail ? Share : FMath::FInterpTo(LeaderTrail, Share, RenderDelta, 1.8f);
+		const float Middle = Canvas->ClipX * 0.5f;
+		const float Y = 108.f * Unit;
+		const float Half = 330.f * Unit;
+		Script(Leader->GetDefinition()->DisplayName.ToString(), Middle, Y - 52.f * Unit, 30.f * Unit, Pale, EHold::Middle);
+		DrawRect(FLinearColor(0.035f, 0.032f, 0.033f, 1.f), Middle - Half - 3.f * Unit, Y - 3.f * Unit, Half * 2.f + 6.f * Unit, 19.f * Unit);
+		DrawRect(FLinearColor(0.006f, 0.005f, 0.005f, 1.f), Middle - Half, Y, Half * 2.f, 13.f * Unit);
+		DrawRect(FLinearColor(0.52f, 0.40f, 0.26f, 0.9f), Middle - Half, Y, Half * 2.f * LeaderTrail, 13.f * Unit);
+		DrawRect(FLinearColor(0.20f, 0.007f, 0.006f, 1.f), Middle - Half, Y, Half * 2.f * Share, 13.f * Unit);
+		DrawRect(FLinearColor(0.40f, 0.028f, 0.018f, 1.f), Middle - Half, Y + 1.f * Unit, Half * 2.f * Share, 4.f * Unit);
+		// Where he calls the others.
+		DrawRect(FLinearColor(0.35f, 0.26f, 0.13f, 1.f), Middle - 1.f * Unit, Y - 3.f * Unit, 2.f * Unit, 19.f * Unit);
+	}
 }
 
 void AAOEHUD::DrawCentredText(const FString& Text, float Y, const FLinearColor& Colour, float Size)

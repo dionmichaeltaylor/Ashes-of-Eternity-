@@ -29,7 +29,7 @@ AActor* UAOEInteractionComponent::FindFocus() const
 		return nullptr;
 	}
 
-	// No crosshair in this game: whatever is closest within reach.
+	// No crosshair in this game: whatever is closest within reach and has something to offer. The rest must not stand in its way.
 	TArray<FOverlapResult> Around;
 	GetWorld()->OverlapMultiByObjectType(Around, Pawn->GetActorLocation(), FQuat::Identity, FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects), FCollisionShape::MakeSphere(Reach), FCollisionQueryParams(SCENE_QUERY_STAT(AOENearest), false, Pawn));
 	AActor* Closest = nullptr;
@@ -38,7 +38,7 @@ AActor* UAOEInteractionComponent::FindFocus() const
 	{
 		AActor* Actor = Overlap.GetActor();
 		const double Away = Actor ? FVector::DistSquared2D(Actor->GetActorLocation(), Pawn->GetActorLocation()) : 0.0;
-		if (Actor && Away < Best && Actor->Implements<UAOEInteractable>())
+		if (Actor && Away < Best && Actor->Implements<UAOEInteractable>() && !IAOEInteractable::Execute_GetInteractionPrompt(Actor, Pawn).IsEmpty())
 		{
 			Best = Away;
 			Closest = Actor;

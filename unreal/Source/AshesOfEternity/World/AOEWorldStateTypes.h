@@ -53,4 +53,8 @@ struct ASHESOFETERNITY_API FAOERegionState
 	/** 0 is healthy land, 1 is fully corrupted. Drives wildlife mutation. */
 	UPROPERTY(BlueprintReadOnly, SaveGame, Category = "World State")
 	float Corruption = 0.f;
+
+	/** What has happened here for good, by name: a fight won, a village freed. Added in save version 4. */
+	UPROPERTY(BlueprintReadOnly, SaveGame, Category = "World State")
+	TArray<FName> Milestones;
 };

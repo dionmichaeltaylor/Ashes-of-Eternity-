@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Weapons/AOEWeaponKind.h"
 #include "AOEProgressionTypes.generated.h"
 
 /** The six character attributes. */
@@ -132,6 +133,14 @@ struct ASHESOFETERNITY_API FAOEClassDefinition
 
 	UPROPERTY(BlueprintReadOnly, Category = "Progression")
 	TArray<FAOEStatBonus> Bonuses;
+
+	/** The weapon that lies waiting for him. */
+	UPROPERTY(BlueprintReadOnly, Category = "Progression")
+	EAOEWeaponKind Weapon = EAOEWeaponKind::Staff;
+
+	/** A new game offers it. The ten classes from before the three were settled are kept for saves that have them. */
+	UPROPERTY(BlueprintReadOnly, Category = "Progression")
+	bool bOffered = false;
 };
 
 /** Everything the save file needs to rebuild a character's progress. */

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
+#include "Trade/AOEShop.h"
 #include "UI/AOECharacterMenu.h"
 #include "UI/AOEGuidance.h"
 #include "AOEHUD.generated.h"
@@ -27,11 +28,15 @@ public:
 	virtual void DrawHUD() override;
 
 	FAOECharacterMenu& GetMenu() { return Menu; }
+	FAOEShop& GetShop() { return Shop; }
 	FAOEGuidance& GetGuidance() { return Guidance; }
 
 	/** Covers the world with the title until a button is pressed. */
 	void SetTitleShown(bool bShown);
 	bool IsTitleShown() const { return bTitle; }
+
+	/** The whole picture to black, 1, or back, 0, over so many seconds. */
+	void Darken(float To, float Seconds);
 
 	void ShowMessage(const FString& Message, float Seconds = 2.5f);
 
@@ -43,6 +48,11 @@ private:
 	void DrawBar(float X, float Y, float Width, float Height, float Share, float Trail, const FLinearColor& Colour);
 	void DrawLevel(const UAOEProgressionComponent& Progression);
 	void DrawMenu(const UAOEProgressionComponent& Progression);
+	void DrawShop(const AAOECharacter& Character);
+	/** The ironbound page both of them are written on. */
+	void DrawPage(const FString& Heading, const FString& Left, const FString& Right, const TArray<FAOECharacterMenu::FRow>& Rows, int32 Chosen, const FString& Foot);
+	/** What there is to do, and the one who leads them. */
+	void DrawStory();
 	void DrawCentredText(const FString& Text, float Y, const FLinearColor& Colour, float Size = 26.f);
 
 	/** One line in the game's own lettering. Size is the height of the type; X is its left end, its middle or its right end. */
@@ -55,9 +65,21 @@ private:
 	float GetUnit() const;
 	void DrawPrompt(const FString& Text);
 	void DrawGuidance();
+	void DrawCoins(const AAOECharacter& Character);
 
 	FAOECharacterMenu Menu;
 	FAOEGuidance Guidance;
+	FAOEShop Shop;
+	float Dark = 0.f;
+	float DarkGoal = 0.f;
+	float DarkRate = 0.f;
+	FString LastObjective;
+	float ObjectiveShown = 0.f;
+	float LeaderTrail = 1.f;
+	int32 CoinsShown = -1;
+	float CoinsLeft = 0.f;
+	TWeakObjectPtr<class AAOESiege> Siege;
+	TWeakObjectPtr<class AAOEOpening> Opening;
 	/** A pad was touched last. */
 	bool bPad = false;
 	FString CurrentMessage;

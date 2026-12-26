@@ -513,6 +513,23 @@ Emit = float3(0.42, 0.50, 0.72) * edge * up * orm.r * Rim + EYES; Rough = lerp(o
 def vessel():
     """The Vessel as he begins, in rags."""
     dress("Vessel", ["Body", "Hair", "Tunic", "Trousers", "Boots", "Wraps", "Hood"])
+    dress("Traveller", ["Tunic", "Trousers", "Boots", "Hood"])  # what the merchant sells, cut to the same body
+
+
+def arms():
+    """What lies in the field for him to find: a sword, a bow and its arrows (Tools/Art/arms.py). The staff has its own stage."""
+    src, to = os.path.join(ART, "Weapons"), "/Game/Weapons/Starter"
+    for name in ("Sword", "Bow", "Arrow"):
+        t = {k: texture(os.path.join(src, "T_%s_%s.png" % (name, k)), to, kind) for k, kind in (("BaseColor", "color"), ("Normal", "normal"), ("ORM", "data"))}
+        look = painted(to + "/M_" + name, t["BaseColor"], t["Normal"], t["ORM"], usage=[], two_sided=name == "Arrow")
+        mesh = fbx(os.path.join(src, "SM_%s.fbx" % name), to, "SM_" + name)
+        assign(mesh, {"M_" + name: look})
+        EAL.save_loaded_asset(mesh)
+        size = mesh.get_bounding_box()
+        note("%s runs from %.0f to %.0f cm, and %.0f to %.0f from back to front" % (name, size.min.z, size.max.z, size.min.y, size.max.y))
+    g = Graph(to + "/M_Arms_String")
+    g.out(g.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(.16, .13, .09, 1)), P.MP_BASE_COLOR); g.out(g.node(unreal.MaterialExpressionConstant, r=0.9), P.MP_ROUGHNESS)
+    g.done()
 
 
 def residents():
@@ -1062,6 +1079,9 @@ Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.72
     extra = os.path.join(src, "more.json")
     if os.path.exists(extra):
         add_more(layout, json.load(open(extra)))
+    story = os.path.join(src, "story.json")
+    if os.path.exists(story):
+        layout["story"] = json.load(open(story))
     meshes = {}
     for name in layout["meshes"] + layout["kit"]:
         mesh = meshes[name] = fbx(os.path.join(src, name + ".fbx"), to + "/Pieces", name)
@@ -1286,7 +1306,23 @@ def lane_map(layout, meshes, sky):
             note("look: %s" % error)
     volume.set_editor_property("settings", look)
     x, y, z = layout["start"]
-    put(unreal.PlayerStart, (x, y, z + 100), (0, 0), "Start here")
+    put(unreal.TargetPoint, (x, y, z + 100), label="Lane start", folder="Film").set_editor_property("tags", ["LaneStart"])  # films that are not about the story begin here
+    story = layout.get("story")
+    if story:
+        x, y, z = story["wake"]
+        put(unreal.PlayerStart, (x, y, z + 100), (0, story["wake_yaw"]), "He wakes here")
+        put(unreal.load_class(None, "/Script/AshesOfEternity.AOEOpening"), (x, y, z), label="Opening", folder="Story")
+        siege = put(unreal.load_class(None, "/Script/AshesOfEternity.AOESiege"), label="Siege", folder="Story")
+        posts = []
+        for px, py, pz, yaw, group in story["posts"]:
+            post = unreal.AOESiegePost()
+            post.set_editor_property("place", V(px, py, pz)); post.set_editor_property("yaw", yaw); post.set_editor_property("group", group)
+            posts.append(post)
+        siege.set_editor_property("posts", posts); siege.set_editor_property("leader_from", V(*story["leader"])); siege.set_editor_property("fires", [V(*f) for f in story["fires"]])
+        for arm in story["arms"]:  # flat in the grass
+            put(unreal.load_class(None, "/Script/AshesOfEternity.AOEPickup"), arm["at"], (88, arm["yaw"]), "Lying here: " + arm["kind"].lower(), "Story").set_editor_property("weapon", getattr(unreal.AOEWeaponKind, arm["kind"]))
+    else:
+        put(unreal.PlayerStart, (x, y, z + 100), (0, 0), "Start here")
     for i, at in enumerate(layout["film"]):
         put(unreal.TargetPoint, at, label="Film %02d" % i, folder="Film").set_editor_property("tags", ["Film%d" % i])
     fixture = unreal.load_class(None, "/Script/AshesOfEternity.AOEFixture")
@@ -1312,7 +1348,7 @@ def lane_map(layout, meshes, sky):
         put(unreal.TargetPoint, at, label="Spot " + name, folder="Spots").set_editor_property("tags", ["Spot_" + name])
     put(unreal.TargetPoint, layout["arena"], label="Arena", folder="Film").set_editor_property("tags", ["Arena"])
     mood = put(unreal.load_class(None, "/Script/AshesOfEternity.AOELevelMood"), label="Mood")
-    mood.set_editor_property("music", "greyhaven"); mood.set_editor_property("ambience", "wind"); mood.set_editor_property("opens_on_title", False)
+    mood.set_editor_property("music", "greyhaven"); mood.set_editor_property("ambience", "wind"); mood.set_editor_property("opens_on_title", bool(story))
     unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world().get_world_settings().set_editor_property("default_game_mode", unreal.load_class(None, "/Script/AshesOfEternity.AOEGameMode"))
     if not levels.save_current_level():
         raise RuntimeError("the lane could not be saved")
@@ -1399,7 +1435,7 @@ def gait():
         note(line)
 
 
-STAGES = [knight, rig, gait, hollow, vessel, residents, screen, staff, effects, sounds, greyhaven, scans, weather, lane, standins]
+STAGES = [knight, rig, gait, hollow, vessel, arms, residents, screen, staff, effects, sounds, greyhaven, scans, weather, lane, standins]
 HUSKS_READY = False
 
 

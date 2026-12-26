@@ -34,7 +34,15 @@
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Characters/AOEAttributeSet.h"
+#include "Progression/AOEProgressionComponent.h"
 #include "Testing/AOEBenchmarkSubsystem.h"
+#include "UI/AOEHUD.h"
+#include "Weapons/AOEPickup.h"
+#include "Weapons/AOEStaffComponent.h"
+#include "World/AOESiege.h"
+#include "World/AOEStory.h"
+#include "AbilitySystemComponent.h"
 #include "UnrealClient.h"
 #include "World/AOESurface.h"
 #include "World/AOEWeatherSubsystem.h"
@@ -98,7 +106,7 @@ namespace
 
 bool UAOEFilmSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
-	return Super::ShouldCreateSubsystem(Outer) && (FParse::Param(FCommandLine::Get(), TEXT("AOEFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEMoveFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOECreatureFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPlaceFilm")));
+	return Super::ShouldCreateSubsystem(Outer) && (FParse::Param(FCommandLine::Get(), TEXT("AOEFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEMoveFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOECreatureFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPlaceFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEStoryFilm")));
 }
 
 TStatId UAOEFilmSubsystem::GetStatId() const
@@ -589,6 +597,172 @@ bool UAOEFilmSubsystem::PlayPlace(float DeltaTime)
 	return true;
 }
 
+bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
+{
+	const UAOEInputConfig* Keys = Player->GetInputConfig();
+	AAOEHUD* HUD = Player->GetHUD<AAOEHUD>();
+	const auto Say = [this](const TCHAR* What)
+	{
+		const FVector At = Knight->GetActorLocation();
+		Notes += FString::Printf(TEXT("%.2f,%d,%.0f,%.0f,%.0f,%d,%d,%s\n"), StepTime, Deeds, At.X, At.Y, Knight->GetAttributes()->GetHealth(), Crowd.Num(), Knight->GetCoins(), What);
+		UE_LOG(LogAOE, Display, TEXT("Film: %s"), What);
+	};
+	const auto Next = [this, &Say](const TCHAR* What)
+	{
+		Say(What);
+		++Deeds;
+		Began = StepTime;
+		Stuck = 0.f;
+	};
+	const double Since = StepTime - Began;
+	AAOESiege* Siege = nullptr;
+	for (TActorIterator<AAOESiege> It(GetWorld()); It; ++It)
+	{
+		Siege = *It;
+	}
+	if (!HUD || !Siege || StepTime > 420.f)
+	{
+		Say(TEXT("Gave up"));
+		return false;
+	}
+	// Walks towards a place, and round whatever turns out to be in the way.
+	const auto Head = [this, DeltaTime](const FVector& To)
+	{
+		const FVector Here = Knight->GetActorLocation();
+		Stuck = FVector::Dist2D(Here, LastSeen) < 60.0 * DeltaTime ? Stuck + DeltaTime : FMath::Max(0.f, Stuck - DeltaTime * 0.5f);
+		LastSeen = Here;
+		if (Stuck > 0.9f)
+		{
+			Around = -Around;
+			Stuck = -1.1f;
+		}
+		const FVector Way = (To - Here).GetSafeNormal2D();
+		Walk(Stuck < 0.f ? Way.RotateAngleAxis(80.0 * Around, FVector::UpVector) : Way);
+		return FVector::Dist2D(Here, To);
+	};
+	switch (Deeds)
+	{
+	case 0:
+		// He is lying in the dark. The film begins with that.
+		Began = StepTime;
+		Next(TEXT("Asleep"));
+		break;
+	case 1:
+		if (HUD->GetMenu().IsOpen() && Since > 2.5)
+		{
+			FString Class = TEXT("Warrior");
+			FParse::Value(FCommandLine::Get(), TEXT("AOEClass="), Class);
+			Knight->GetProgression()->ChooseClass(FName(*Class));
+			Player->ToggleMenu();
+			Next(TEXT("Chose a class"));
+		}
+		break;
+	case 2:
+	{
+		const AAOEPickup* Mine = nullptr;
+		for (TActorIterator<AAOEPickup> It(GetWorld()); It; ++It)
+		{
+			Mine = !It->GetInteractionPrompt_Implementation(Knight.Get()).IsEmpty() ? *It : Mine;
+		}
+		if (Mine && Since > 1.5 && Head(Mine->GetActorLocation()) < 120.0)
+		{
+			Press(Keys->Interact, Blows++ % 10 == 0);
+		}
+		if (Knight->GetStaff()->GetWeapon() != EAOEWeaponKind::None)
+		{
+			Next(TEXT("Armed"));
+		}
+		break;
+	}
+	case 3:
+	{
+		// He always finds the closest, wherever it is, as a player would who follows the road.
+		AAOEEnemy* Closest = nullptr;
+		double Best = TNumericLimits<double>::Max();
+		Crowd.Reset();
+		for (TActorIterator<AAOEEnemy> It(GetWorld()); It; ++It)
+		{
+			if (It->IsAlive())
+			{
+				Crowd.Add(*It);
+				const double Away = FVector::Dist2D(It->GetActorLocation(), Knight->GetActorLocation());
+				if (Away < Best)
+				{
+					Best = Away;
+					Closest = *It;
+				}
+			}
+		}
+		if (Siege->IsOver())
+		{
+			Next(TEXT("Freed"));
+			break;
+		}
+		if (Knight->GetAttributes()->GetHealth() < 25.f)
+		{
+			Knight->GetAbilitySystemComponent()->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), Knight->GetAttributes()->GetMaxHealth());
+			Say(TEXT("Would have died"));
+		}
+		const bool bNear = Knight->GetStaff()->GetWeapon() == EAOEWeaponKind::Sword;
+		if (!Closest)
+		{
+			Head(Marked(TEXT("well"), Arena));
+			break;
+		}
+		PointAt(Closest->GetAimPoint(), DeltaTime);
+		const double Wanted = bNear ? 150.0 : 620.0;
+		if (Best > Wanted)
+		{
+			Head(Closest->GetActorLocation());
+		}
+		else if (!bNear && Best < 330.0)
+		{
+			Walk((Knight->GetActorLocation() - Closest->GetActorLocation()).GetSafeNormal2D());
+		}
+		Press(Keys->Attack, Best < (bNear ? 200.0 : 900.0));
+		// Out of the way of a blow that is on its way, more often than not.
+		if (Closest->GetState() == EAOEEnemyState::WindUp && Best < 260.0 && FMath::Frac(StepTime * 0.61) < 0.12)
+		{
+			Walk(FVector::CrossProduct(Closest->GetActorLocation() - Knight->GetActorLocation(), FVector::UpVector).GetSafeNormal());
+			Press(Keys->Dodge, true);
+		}
+		break;
+	}
+	case 4:
+		if (Since > 3.0 && Head(Marked(TEXT("counter"), Arena)) < 70.0)
+		{
+			Next(TEXT("At the counter"));
+		}
+		break;
+	case 5:
+		if (Since > 1.0 && !HUD->GetShop().IsOpen())
+		{
+			Press(Keys->Interact, Blows++ % 10 == 0);
+		}
+		if (HUD->GetShop().IsOpen())
+		{
+			Next(TEXT("Trading"));
+		}
+		break;
+	case 6:
+		if (Since > 2.0 && Blows >= 0)
+		{
+			Blows = -1;
+			HUD->GetShop().MoveRow(1);
+			Say(HUD->GetShop().Confirm(*Knight) ? TEXT("Bought a tunic") : TEXT("Could not buy the tunic"));
+		}
+		if (Since > 4.5)
+		{
+			Player->ToggleMenu();
+			Next(TEXT("Done"));
+		}
+		break;
+	default:
+		return Since < 6.0;
+	}
+	return true;
+}
+
 bool UAOEFilmSubsystem::PlayMoves(float DeltaTime)
 {
 	const TArray<FCourseShot>& Shots = Course();
@@ -676,6 +850,18 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 		{
 			return;
 		}
+		if (!AOEStory::IsTold())
+		{
+			// The game begins in the field now. These films were all shot from the road, and still are.
+			for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It)
+			{
+				if (It->ActorHasTag(TEXT("LaneStart")))
+				{
+					Knight->TeleportTo(It->GetActorLocation(), FRotator::ZeroRotator, false, true);
+					Knight->GetCamera()->Snap();
+				}
+			}
+		}
 		Arena = Knight->GetActorLocation();
 		for (int32 Index = 0; Index < 32; ++Index)
 		{
@@ -712,6 +898,17 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 			FApp::SetUseFixedTimeStep(true);
 			OpenFilm(TEXT("creature"));
 			Go(EStep::Creature);
+			return;
+		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("AOEStoryFilm")))
+		{
+			Notes = TEXT("time,step,x,y,health,left,coins,what\n");
+			FApp::SetFixedDeltaTime(1.0 / 30.0);
+			FApp::SetUseFixedTimeStep(true);
+			OpenFilm(TEXT("story"));
+			Deeds = 0;
+			AOEStory::IsHeld() = false;
+			Go(EStep::Story);
 			return;
 		}
 		if (FParse::Param(FCommandLine::Get(), TEXT("AOEPlaceFilm")))
@@ -840,6 +1037,19 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 			Began = FPlatformTime::Seconds();
 			Go(bRain ? EStep::PlaceRain : EStep::PlaceDry);
 		}
+		break;
+	case EStep::Story:
+		if (PlayStory(DeltaTime))
+		{
+			FScreenshotRequest::RequestScreenshot(FString(TEXT("film")), false, false);
+			break;
+		}
+		Film.Reset();
+		FFileHelper::SaveStringToFile(Notes, *(Folder() / TEXT("story.csv")));
+		FApp::SetUseFixedTimeStep(false);
+		Go(EStep::Done);
+		UE_LOG(LogAOE, Display, TEXT("Film: finished"));
+		UKismetSystemLibrary::QuitGame(this, Player.Get(), EQuitPreference::Quit, false);
 		break;
 	case EStep::PlaceRain:
 		if (FPlatformTime::Seconds() - Began > MeasureSeconds + 4.0)

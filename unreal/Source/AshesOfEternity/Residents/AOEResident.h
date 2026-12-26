@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "Interaction/AOEInteractable.h"
 #include "AOEResident.generated.h"
 
 class UAOEAnimInstance;
@@ -24,7 +25,7 @@ enum class EAOEResidentRole : uint8
  * for the player. The dress is the same kind of separate garment the Vessel wears.
  */
 UCLASS()
-class ASHESOFETERNITY_API AAOEResident : public ACharacter
+class ASHESOFETERNITY_API AAOEResident : public ACharacter, public IAOEInteractable
 {
 	GENERATED_BODY()
 
@@ -36,10 +37,16 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resident")
 	EAOEResidentRole Work = EAOEResidentRole::Villager;
 
+	/** Only the merchant has something to offer, and only once it is safe to stand there. */
+	virtual FText GetInteractionPrompt_Implementation(const APawn* InstigatorPawn) const override;
+	virtual void Interact_Implementation(APawn* InstigatorPawn) override;
+
 	bool IsSheltering() const { return bSheltering; }
 
 private:
 	void Dress();
+	/** Nobody is out of doors while the village is being fought over. */
+	void ComeOut(bool bOut);
 	void Wear(const TCHAR* Who, const TCHAR* Part);
 	void Regard(float DeltaTime);
 	void Strike();
@@ -61,4 +68,5 @@ private:
 	float TroubleTick = 0.f;
 	bool bTrouble = false;
 	float LastWork = 0.f;
+	bool bOut = true;
 };

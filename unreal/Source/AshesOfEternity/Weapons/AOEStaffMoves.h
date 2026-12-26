@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Weapons/AOEWeaponKind.h"
 
 /** One moment of a staff movement. */
 struct FAOEStaffKey
@@ -33,7 +34,10 @@ struct FAOEStaffMove
 };
 
 /**
- * How the staff moves. Every movement is a path for the staff itself; the hands follow the staff and
+ * How each weapon moves. Written for the staff, and read a little differently for the others:
+ * a sword's Middle is its grip and its Direction the blade, and BothHands brings his left hand to the pommel;
+ * a bow's Middle is where his left hand holds it, its Direction runs up the limbs, and BothHands is how far it is drawn.
+ * Every movement is a path for the staff itself; the hands follow the staff and
  * never the other way round, which is what keeps it from looking like a sword.
  */
 namespace AOEStaffMoves
@@ -41,8 +45,8 @@ namespace AOEStaffMoves
 	ASHESOFETERNITY_API const FAOEStaffMove* Find(FName Name);
 
 	/** How he carries it when he is doing nothing. */
-	ASHESOFETERNITY_API const FAOEStaffKey& Rest();
+	ASHESOFETERNITY_API const FAOEStaffKey& Rest(EAOEWeaponKind Kind = EAOEWeaponKind::Staff);
 
 	/** Passes smoothly through every key without stopping at any of them. */
-	ASHESOFETERNITY_API FAOEStaffKey Sample(const FAOEStaffMove& Move, float Time);
+	ASHESOFETERNITY_API FAOEStaffKey Sample(const FAOEStaffMove& Move, float Time, EAOEWeaponKind Kind = EAOEWeaponKind::Staff);
 }
