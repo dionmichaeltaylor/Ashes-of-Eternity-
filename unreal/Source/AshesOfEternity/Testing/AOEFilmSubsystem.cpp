@@ -735,7 +735,15 @@ bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
 		break;
 	}
 	case 4:
-		if (Since > 3.0 && Head(Marked(TEXT("counter"), Arena)) < 70.0)
+		// First he stands in the square and watches the windows light.
+		if (Since < 19.0)
+		{
+			if (Since > 2.0 && FVector::Dist2D(Knight->GetActorLocation(), Marked(TEXT("square"), Arena)) > 60.0)
+			{
+				Head(Marked(TEXT("square"), Arena));
+			}
+		}
+		else if (Head(Marked(TEXT("counter"), Arena)) < 70.0)
 		{
 			Next(TEXT("At the counter"));
 		}

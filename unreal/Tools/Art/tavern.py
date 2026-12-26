@@ -9,6 +9,7 @@ AT, YAW = (9.1, 9.0), -.045; M = rot(YAW); O_ = np.array([*AT, G(*AT)+.03]); T =
 WP = 4.72 # top of the wings' timber wall, just under the slates
 L, D, BW, BF = 6.2, 3.1, 2.55, 4.15       # half the length, half the depth, half the gable's width, how far forward it stands
 Z1, WE, WR, BE, BR = 2.75, 4.95, 8.05, 5.75, 10.6 # top of the stone, wings: eave and ridge, gable: eave and ridge
+AWNINGS = True
 TILE = ['Slate', .20, .40] # what the roofs are laid with, and how wide one is
 LOOK['Slate'] = (.9, .82); LOOK['Red'] = (1., .95)
 B = lambda a, b, s=.2, **k: beam(P, T(a), T(b), s, **k)
@@ -77,12 +78,12 @@ def stack(x, y, z0, z1, k=.46): # a chimney with a stone hat
         z += hh
     for a in (.4, 2., 3.5, 5.1): rock(P, T((x+math.cos(a)*k*.8, y+math.sin(a)*k*.8, z+.16)), (.16, .16, .34), .5, sub=1, shade=.35)
     [rock(P, T((x+a*k*.62, y+b*k*.62, z+.37+R.normal()*.02)), (k*1.30, k*1.26, .13), .72, M@rot(R.normal()*.12, R.normal()*.04, R.normal()*.04), 3, moss=.35*R.random(), shade=R.uniform(.45, .7), rough=1.4) for a in (-1, 1) for b in (-1, 1) if R.random() < .93]; SMOKES.append([round(float(v), 2) for v in T((x, y, z+.55))])
-def rag(a, b, drop, z, n, seed, mat='Red', out=.0, belly=.10, torn=.28): # cloth hung from a to b, falling by drop and standing out by `out` at its foot: awnings and banners
+def rag(a, b, drop, z, n, seed, mat='Red', out=.0, belly=.10, torn=.28, dark=1.): # cloth hung from a to b, falling by drop and standing out by `out` at its foot: awnings and banners
     a, b, n = np.asarray(a, float), np.asarray(b, float), np.array([*n, 0.]); q_ = np.random.default_rng(seed); ln = np.linalg.norm(b-a); nu, nv = max(6, int(ln/.07)), max(7, int(drop/.07)); u, v = np.meshgrid(np.linspace(0, 1, nu+1), np.linspace(0, 1, nv+1), indexing='ij'); foot = 1-torn*np.clip(np.abs(np.sin(np.linspace(0, 1, nu+1)*PI*q_.uniform(2, 5)+q_.uniform(0, 3)))*q_.uniform(.2, 1.3, nu+1)-.35, 0, 1); vv = v*foot[:, None]
     p = a+(b-a)*u[..., None]; p = np.concatenate([p, np.full((*u.shape, 1), z)], -1); p = p+n*(out*vv+(.040*np.sin(u*ln*9+q_.uniform(0, 6))+.022*np.sin(u*ln*21+v*2+q_.uniform(0, 6))+.05*(fbm(u*ln*2.2+seed*3, v*drop*2.2, 8)-.5))*vv+.03)[..., None]; p[..., 2] -= drop*vv*math.sqrt(max(0, 1-(out/max(drop, .01))**2) if out < drop else .35)+belly*np.sin(u*PI)*vv*.6; V = T(p.reshape(-1, 3)); F, U = [], []
     for i in range(nu):
         for j in range(nv): f = (i*(nv+1)+j, (i+1)*(nv+1)+j, (i+1)*(nv+1)+j+1, i*(nv+1)+j+1); F.append(f); U += [(u.ravel()[k]*ln*.8, v.ravel()[k]*drop*.8) for k in f]
-    for s in (1, -1): P.add(mat, V-np.array([*n[:2], 0])@M.T*.006*(s < 0), F if s > 0 else [f[::-1] for f in F], U if s > 0 else [x for i in range(0, len(U), 4) for x in U[i:i+4][::-1]], np.clip(vv.ravel()*.8, 0, 1), q_.random(), np.clip((.34+.62*fbm(u*ln*1.6+seed, v*drop*1.3, 5))*(.62+.62*fbm(u*ln*7+seed, v*drop*.9, 6))*(1.12-.45*vv**3), .16, 1.05).ravel()*(1. if s > 0 else .6))
+    for s in (1, -1): P.add(mat, V-np.array([*n[:2], 0])@M.T*.006*(s < 0), F if s > 0 else [f[::-1] for f in F], U if s > 0 else [x for i in range(0, len(U), 4) for x in U[i:i+4][::-1]], np.clip(vv.ravel()*.8, 0, 1), q_.random(), np.clip((.34+.62*fbm(u*ln*1.6+seed, v*drop*1.3, 5))*(.62+.62*fbm(u*ln*7+seed, v*drop*.9, 6))*(1.12-.45*vv**3), .16, 1.05).ravel()*(1. if s > 0 else .6)*dark)
 def build():
     W_, S_, N_ = (-1, 0), (0, 1), (0, -1)
     # ---- stone storey. The sides that can be seen have their openings; the others are one rough skin
@@ -140,8 +141,8 @@ def build():
     for s in (-1, 1): slates((s*2.13, -BF-.1, 3.40), 'x', .84, 2.05, 3.40, 2.58, -1, gaps=.12); rag((s*2.13-.78, py-.10), (s*2.13+.78, py-.10), .46, 2.40, N_, 3+s, out=.08, torn=.45)
     slates((0, -BF-.1, 3.38), 'x', 1.30, .62, 3.38, 3.08, -1, gaps=.0); rag((-1.28, -BF-.62), (1.28, -BF-.62), .40, 3.02, N_, 5, out=.06, torn=.4)
     for s in (-1, 1): B((s*1.18, py-.02, 2.15), (s*1.18, py-.46, 2.18), .07); lantern(P, T((s*1.18, py-.38, 1.86))); LAMPS.append((*T((s*1.0, py-.45, 1.75)), 'lantern'))
-    for x in (-4.3, 4.3): # and one over the windows of each wing
-        rag((x-1.45, -D-.30), (x+1.45, -D-.30), 1.05, 2.42, N_, 7+int(x), out=.86, torn=.25); [B((x+u, -D-.1, 1.95), (x+u, -D-1.05, 1.98), .06, seg=1) for u in (-1.42, 1.42)]; B((x-1.5, -D-1.05, 1.98), (x+1.5, -D-1.05, 1.98), .06, seg=2)
+    for x in (-4.3, 4.3): # and one over the windows of each wing. village.py hangs its own: torn while Greyhaven is taken, whole afterwards
+        AWNINGS and rag((x-1.45, -D-.30), (x+1.45, -D-.30), 1.05, 2.42, N_, 7+int(x), out=.86, torn=.25); [B((x+u, -D-.1, 1.95), (x+u, -D-1.05, 1.98), .06, seg=1) for u in (-1.42, 1.42)]; B((x-1.5, -D-1.05, 1.98), (x+1.5, -D-1.05, 1.98), .06, seg=2)
     for x in (-3.02, 3.02): B((x-.42, yw-.25, 4.75), (x+.42, yw-.25, 4.75), .07, seg=1); rag((x-.33, yw-.25), (x+.33, yw-.25), 1.95, 4.73, N_, 11+int(x*3), belly=0., torn=.22) # plain red cloth, no sign on it
     # ---- what stands outside
     def bench(x, y, a, table=True):

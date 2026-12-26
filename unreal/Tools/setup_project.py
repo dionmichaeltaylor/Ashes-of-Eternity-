@@ -240,11 +240,11 @@ def view_parameters():
             one.set_editor_property("default_value", value)
             vectors.append(one)
             changed = True
-    for name in ("Rain", "Wet", "Pool", "Forge"):
+    for name in ("Rain", "Wet", "Pool", "Forge", "Homely"):
         if name not in [str(v.get_editor_property("parameter_name")) for v in scalars]:
             one = unreal.CollectionScalarParameter()
             one.set_editor_property("parameter_name", name)
-            one.set_editor_property("default_value", 0.0)
+            one.set_editor_property("default_value", 1.0 if name == "Homely" else 0.0)  # lit, wherever nobody says otherwise
             scalars.append(one)
             changed = True
     if changed:
@@ -259,6 +259,14 @@ def told(g, name):
     n.set_editor_property("collection", view_parameters())
     n.set_editor_property("parameter_name", name)
     return n
+
+
+HOME, REACH = (910.0, 230.0), 2600.0  # the tavern's door, and how far the last house is: AAOEHomecoming stands on the one and is told the other
+
+
+def homely(g):
+    """0 while the village is taken, 1 once this very place has its light back. It comes outwards from the tavern: AOEHomecoming.cpp has the same sum for the lamps."""
+    return g.code("float share = saturate(length(World.xy - float2(%f, %f)) / %f) * 0.88; return smoothstep(share, share + 0.10, Homely);" % (*HOME, REACH), 1, [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Homely", told(g, "Homely"))])
 
 
 def outdoors(g, name="Wet"):
@@ -955,6 +963,9 @@ def add_village(layout, village):
     for lamp in layout["lights"]:  # its window, its lantern, its hearth and candle
         if abs(lamp[0] - ox) < 400 and abs(lamp[1] - oy) < 330:
             lamp[0], lamp[1], lamp[2] = lamp[0] + dx, lamp[1] + dy, lamp[2] + dz
+            lamp.append("home")
+        elif lamp[3] in ("forge", "iron"):
+            lamp.append("home")
     x, y, z = layout["smoke"]
     layout["smoke"] = [x + dx, y + dy, z + dz]; layout["cottage_eave"] = [930 + dx, 356 + dy, 250 + dz]; layout["smokes"] = village["smoke"]
 
@@ -981,7 +992,8 @@ def add_village(layout, village):
             lost = [p for p in places if p not in kept]; gone += len(lost)
             layout["solid"] = [s for s in layout["solid"] if not (s[5] == 340 and any(abs(s[0] - p[0]) < 2 and abs(s[1] - p[1]) < 2 for p in lost))]
         layout["scatter"][name] = kept
-    layout["meshes"] += village["meshes"]; layout["solid"] += village["solid"]; layout["lights"] += village["lights"]
+    layout["meshes"] += village["meshes"]; layout["solid"] += village["solid"]; layout["lights"] += [lamp + ["home"] for lamp in village["lights"]]
+    layout["states"] = village.get("states", {}); layout["meshes"] += [state["mesh"] for state in layout["states"].values()]
     layout.setdefault("spots", {}).update(village["spots"]); layout.setdefault("eaves", []).extend(village["eaves"]); layout["film"] = village["film"]
     if "surface" in village:
         layout["surface"] = village["surface"]
@@ -1054,7 +1066,7 @@ n.z = sqrt(saturate(1.0 - dot(n.xy, n.xy))) + 0.1; Bump = normalize(n); Rough = 
         cutaway(g)
         mats["M_L_" + cloth] = g.done()
     g = Graph(to + "/M_L_Pane")  # old glass with a fire somewhere behind it: amber, uneven, never quite still
-    c = g.code("float3 p = World * 0.022; float n = Texture2DSample(Noise, NoiseSampler, p.xy + p.z * 0.71).r * 0.6 + Texture2DSample(Noise, NoiseSampler, p.xz * 2.3 + p.y).g * 0.4; float near_ = smoothstep(0.34, 0.68, n); float live = 0.90 + 0.10 * sin(T * 2.3 + World.x * 0.004) * sin(T * 5.1 + World.y * 0.006); Glow = lerp(float3(0.30, 0.075, 0.012), float3(1.0, 0.47, 0.12), near_) * 1.3 * live; return float3(0.02, 0.015, 0.01);", 3, [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("T", g.node(unreal.MaterialExpressionTime)), ("Noise", g.tex(tex["Noise"], "data"))], [("Glow", 3)])
+    c = g.code("float3 p = World * 0.022; float n = Texture2DSample(Noise, NoiseSampler, p.xy + p.z * 0.71).r * 0.6 + Texture2DSample(Noise, NoiseSampler, p.xz * 2.3 + p.y).g * 0.4; float near_ = smoothstep(0.34, 0.68, n); float live = 0.90 + 0.10 * sin(T * 2.3 + World.x * 0.004) * sin(T * 5.1 + World.y * 0.006); Glow = lerp(float3(0.30, 0.075, 0.012), float3(1.0, 0.47, 0.12), near_) * 1.3 * live * lerp(0.004, 1.0, Lit); return float3(0.02, 0.015, 0.01);", 3, [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("T", g.node(unreal.MaterialExpressionTime)), ("Noise", g.tex(tex["Noise"], "data")), ("Lit", homely(g))], [("Glow", 3)])
     g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Glow"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.28), P.MP_ROUGHNESS)
     cutaway(g)
     mats["M_L_Pane"] = g.done()
@@ -1066,19 +1078,23 @@ Bump = normalize(float3(rip, 1)); return float3(0.010, 0.013, 0.014);""", 3, [("
     g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.07), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.35), P.MP_SPECULAR)
     mats["M_L_Water"] = g.done()
     g = Graph(to + "/M_L_Coal")  # live coals: they breathe, and the smith's bellows wake them (Forge, 0 at rest, 1 blown)
-    c = g.code("float3 p = World * 0.09; float n = Texture2DSample(Noise, NoiseSampler, p.xy + p.z * 0.5 + T * 0.006).r; float m = Texture2DSample(Noise, NoiseSampler, p.yx * 2.3 - T * 0.011).g; float heat = saturate((n * 0.65 + m * 0.35 - 0.34 + 0.05 * sin(T * 1.7 + World.x * 0.05) + Forge * 0.30) * 3.2); Glow = lerp(float3(0.9, 0.05, 0.005), float3(1.0, 0.42, 0.10), heat) * heat * heat * (7.0 + 16.0 * Forge); return float3(0.018, 0.015, 0.014);", 3, [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("T", g.node(unreal.MaterialExpressionTime)), ("Forge", told(g, "Forge")), ("Noise", g.tex(tex["Noise"], "data"))], [("Glow", 3)])
+    c = g.code("float3 p = World * 0.09; float n = Texture2DSample(Noise, NoiseSampler, p.xy + p.z * 0.5 + T * 0.006).r; float m = Texture2DSample(Noise, NoiseSampler, p.yx * 2.3 - T * 0.011).g; float heat = saturate((n * 0.65 + m * 0.35 - 0.34 + 0.05 * sin(T * 1.7 + World.x * 0.05) + Forge * 0.30) * 3.2); Glow = lerp(float3(0.9, 0.05, 0.005), float3(1.0, 0.42, 0.10), heat) * heat * heat * (7.0 + 16.0 * Forge) * max(Lit, Forge); return float3(0.018, 0.015, 0.014);", 3, [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("T", g.node(unreal.MaterialExpressionTime)), ("Forge", told(g, "Forge")), ("Lit", homely(g)), ("Noise", g.tex(tex["Noise"], "data"))], [("Glow", 3)])
     g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Glow"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.95), P.MP_ROUGHNESS)
     mats["M_L_Coal"] = g.done()
     g = Graph(to + "/M_L_Flame", blend=unreal.BlendMode.BLEND_ADDITIVE, unlit=True, two_sided=True)  # the hearth's fire, on a card that faces the one direction the camera ever looks from
     c = g.code("""float y = 1.0 - Uv.y, Seed = Shade.g; float t = T + Seed * 7.0; float n1 = Texture2DSample(Noise, NoiseSampler, float2(Uv.x * 0.55 + Seed, y * 0.42 - t * 0.62)).r, n2 = Texture2DSample(Noise, NoiseSampler, float2(Uv.x * 1.30 - Seed, y * 0.95 - t * 1.05)).g;
 float n = n1 * 0.62 + n2 * 0.38; float x = (Uv.x - 0.5) * 2.0 + (n1 - 0.5) * 0.9 * y; float wide = 0.78 * pow(saturate(1.0 - y), 0.62) * (0.75 + 0.5 * n2) + 0.001; float body = smoothstep(wide, wide * 0.25, abs(x)) * smoothstep(0.0, 0.07, y);
-float heat = saturate((body * 1.35 - (1.0 - n) * (0.45 + 1.25 * y)) * 2.2) * smoothstep(1.0, 0.80, y); return lerp(float3(1.0, 0.10, 0.008), float3(1.0, 0.46, 0.11), saturate(heat * 1.2 - 0.2 * y)) * heat * heat * 5.5;""", 3,
-               [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("T", g.node(unreal.MaterialExpressionTime)), ("Shade", g.node(unreal.MaterialExpressionVertexColor)), ("Noise", g.tex(tex["Noise"], "data"))])
+float heat = saturate((body * 1.35 - (1.0 - n) * (0.45 + 1.25 * y)) * 2.2) * smoothstep(1.0, 0.80, y); return lerp(float3(1.0, 0.10, 0.008), float3(1.0, 0.46, 0.11), saturate(heat * 1.2 - 0.2 * y)) * heat * heat * 5.5 * Lit;""", 3,
+               [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("T", g.node(unreal.MaterialExpressionTime)), ("Shade", g.node(unreal.MaterialExpressionVertexColor)), ("Lit", homely(g)), ("Noise", g.tex(tex["Noise"], "data"))])
     g.out(c, P.MP_EMISSIVE_COLOR); g.out(g.node(unreal.MaterialExpressionConstant, r=1.0), P.MP_OPACITY)
     mats["M_L_Flame"] = g.done()
     g = Graph(to + "/M_L_Glow", unlit=True)
     g.out(g.code("return float3(1.0, 0.36, 0.09) * 9.0 * (0.92 + 0.08 * sin(T * 11.0 + World.x) * sin(T * 7.3 + World.y));", 3, [("T", g.node(unreal.MaterialExpressionTime)), ("World", g.node(unreal.MaterialExpressionWorldPosition))]), P.MP_EMISSIVE_COLOR)
     mats["M_L_Glow"] = g.done()
+    g = Graph(to + "/M_L_Kept", unlit=True)  # the same light where somebody has to keep it: out while the village is taken
+    g.out(g.code("return float3(1.0, 0.36, 0.09) * 9.0 * (0.92 + 0.08 * sin(T * 11.0 + World.x) * sin(T * 7.3 + World.y)) * Lit;", 3, [("T", g.node(unreal.MaterialExpressionTime)), ("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Lit", homely(g))]), P.MP_EMISSIVE_COLOR)
+    cutaway(g)
+    mats["M_L_Kept"] = g.done()
 
     g = Graph(to + "/M_L_Ground")
     g.m.set_editor_property("tangent_space_normal", False)
@@ -1138,7 +1154,8 @@ Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.72
     meshes = {}
     for name in layout["meshes"] + layout["kit"]:
         mesh = meshes[name] = fbx(os.path.join(src, name + ".fbx"), to + "/Pieces", name)
-        assign(mesh, {**mats, **indoors(mats, to)} if name == "SM_L_Inside" else mats)
+        kept = {**mats, "M_L_Glow": mats["M_L_Kept"]}  # in the houses; the lamp posts, the stall and the wayside cross burn on whatever happens
+        assign(mesh, {**kept, **indoors(mats, to)} if name == "SM_L_Inside" else kept if name in ("SM_L_Cottage", "SM_L_Tavern", "SM_L_Back") or name.startswith("SM_L_Home") else mats)
         body = mesh.get_editor_property("body_setup")
         if body and name == "SM_L_Ground":
             body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
@@ -1270,12 +1287,20 @@ def lane_map(layout, meshes, sky):
         part = model(meshes[name], layout.get("at", {}).get(name, (0, 0, 0)), solid=name == "SM_L_Ground").static_mesh_component
         if name in ("SM_L_Cottage", "SM_L_More", "SM_L_Tavern") or name.startswith("SM_L_Home"):  # answers only to the camera, by its true shape, so roofs open when they hide him
             unreal.AOEScatter.mark_as_cover(part)
+        for tag, state in layout.get("states", {}).items():
+            if state["mesh"] == name:
+                part.get_owner().set_editor_property("tags", [tag.capitalize()])
     made_of = next(getattr(unreal, n) for n in dir(unreal) if n == "AOESurface")
     cube = EAL.load_asset("/Engine/BasicShapes/Cube")
     for i, (x, y, z, sx, sy, sz, yaw) in enumerate(layout["solid"]):
         solid = model(cube, (x, y, z), (sx / 100, sy / 100, sz / 100), yaw, "Solid %02d" % i, "Solid", True, False, True)
         # Dry stone walls are low, thin blocks; the tavern stands on a storey of stone. Everything else here is timber, bark or daub.
         unreal.AOESurfaceMap.mark_surface(solid.static_mesh_component, made_of.STONE if (sy < 80 and 155 <= sz <= 175) or sz == 500 else made_of.WOOD)
+    for tag, state in layout.get("states", {}).items():  # what stands in the way only while the village is taken, and only afterwards
+        for i, (x, y, z, sx, sy, sz, yaw) in enumerate(state["solid"]):
+            solid = model(cube, (x, y, z), (sx / 100, sy / 100, sz / 100), yaw, "%s solid %02d" % (tag.capitalize(), i), "Solid", True, False, True)
+            unreal.AOESurfaceMap.mark_surface(solid.static_mesh_component, made_of.WOOD)
+            solid.set_editor_property("tags", [tag.capitalize() + "Solid"])
     for at, size in (((-900, 200, 200), (.5, 40, 12)), ((2900, 200, 200), (.5, 40, 12)), ((1000, -1000, 200), (42, .5, 12)), ((1000, 1500, 200), (42, .5, 12))):
         model(cube, at, size, 0, "Edge", "Solid", True, False, True)
     squares = layout["surface"]
@@ -1320,28 +1345,33 @@ def lane_map(layout, meshes, sky):
             fog.set_editor_property(key, value)
         except Exception as error:
             note("fog: %s" % error)
+    if layout.get("states"):
+        put(unreal.load_class(None, "/Script/AshesOfEternity.AOEHomecoming"), (*HOME, 0), label="Homecoming", folder="Story").set_editor_property("reach", REACH)
     ambience = unreal.load_class(None, "/Script/AshesOfEternity.AOEAmbience")
     E = next((getattr(unreal, n) for n in dir(unreal) if "MovingAir" in n), None)
 
-    def air(kind, at, label, extent=None):
+    def air(kind, at, label, extent=None, home=False):
         actor = put(ambience, at, label=label, folder="Air")
         actor.set_editor_property("kind", kind)
         if extent:
             actor.set_editor_property("extent", extent)
+        if home:
+            actor.set_editor_property("tags", ["Homely"])
 
     power = dict(window=(18.0, 1100.0, 20.0), lantern=(10.5, 900.0, 5.0), candle=(3.8, 600.0, 14.0), stall=(5.5, 620.0, 5.0), forge=(24.0, 950.0, 22.0), iron=(3.2, 380.0, 6.0), hearth=(9.0, 520.0, 9.0),
-                 pane=(2.8, 520.0, 18.0), porch=(4.8, 700.0, 5.0), door=(10.0, 800.0, 22.0), great=(6.4, 900.0, 30.0), home=(4.6, 640.0, 18.0))  # the tavern and the homes round the square
-    for i, (x, y, z, kind) in enumerate(layout["lights"]):
+                 pane=(2.8, 520.0, 18.0), porch=(4.8, 700.0, 5.0), door=(10.0, 800.0, 22.0), great=(6.4, 900.0, 30.0), home=(4.6, 640.0, 18.0), table=(1.6, 380.0, 6.0))  # the tavern and the homes round the square
+    for i, (x, y, z, kind, *home) in enumerate(layout["lights"]):
         cd, reach, size = power[kind]
-        lamp = light(unreal.PointLight, (x, y, z), (0, 0), "%s %d" % (kind, i), intensity_units=unreal.LightUnits.CANDELAS, intensity=cd, light_color=colour(1.0, .46, .16) if kind in ("forge", "iron", "hearth") else colour(1.0, .62, .30), attenuation_radius=reach, cast_shadows=kind not in ("candle", "stall", "iron", "pane", "porch", "home"), source_radius=size, volumetric_scattering_intensity=dict(window=1.6, lantern=3.0, candle=2.0, stall=2.0, forge=2.4, iron=1.0, hearth=1.2, pane=1.2, porch=2.6, door=1.8, great=1.6, home=1.4)[kind])
+        lamp = light(unreal.PointLight, (x, y, z), (0, 0), "%s %d" % (kind, i), intensity_units=unreal.LightUnits.CANDELAS, intensity=cd, light_color=colour(1.0, .46, .16) if kind in ("forge", "iron", "hearth") else colour(1.0, .62, .30), attenuation_radius=reach, cast_shadows=kind not in ("candle", "stall", "iron", "pane", "porch", "home", "table"), source_radius=size, volumetric_scattering_intensity=dict(window=1.6, lantern=3.0, candle=2.0, stall=2.0, forge=2.4, iron=1.0, hearth=1.2, pane=1.2, porch=2.6, door=1.8, great=1.6, home=1.4, table=1.6)[kind])
+        lamp.get_owner().set_editor_property("tags", ["Homely"] if home else [])
         if kind == "forge":
-            lamp.get_owner().set_editor_property("tags", ["Forge"])  # the bellows find it by this
+            lamp.get_owner().set_editor_property("tags", ["Forge", "Homely"])  # the bellows find it by this
         if E and kind not in ("iron", "pane", "great", "home"):
-            air(E.CANDLES, (x, y, z), "Sparks %d" % i)
+            air(E.CANDLES, (x, y, z), "Sparks %d" % i, home=bool(home))
     if E:
-        [air(E.CHIMNEY, at, "Smoke %d" % i) for i, at in enumerate([layout["smoke"]] + layout.get("smokes", []))]; air(E.MIST, (0, 0, 0), "Mist")
+        [air(E.CHIMNEY, at, "Smoke %d" % i, home=True) for i, at in enumerate([layout["smoke"]] + layout.get("smokes", []))]; air(E.MIST, (0, 0, 0), "Mist")
         if "forge_smoke" in layout:
-            air(E.CHIMNEY, layout["forge_smoke"], "Smithy smoke")
+            air(E.CHIMNEY, layout["forge_smoke"], "Smithy smoke", home=True)
         # Water runs off the low edges: the new roofs, and the cottage's eave on the lane side, which stands turned by -5.7 degrees.
         for i, (x, y, z, half) in enumerate(layout.get("eaves", [])):
             air(E.EAVES, (x, y, z), "Eaves %d" % i, unreal.Vector(half, 0, 0))

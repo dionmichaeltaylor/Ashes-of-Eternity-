@@ -178,3 +178,13 @@ The owner agreed to the plan. `VillagePlan.md` has what stands where, and what d
 - The third fire of the attack is on the tavern's awning now, and one attacker stands 80 cm further west.
 
 Not imported, built or run in Unreal.
+
+## 26 December 2026, evening: taken, and set free
+
+- `World/AOEHomecoming`: holds the village in one of two states and lights it, outwards from the tavern, when the leader is dead. A loaded game goes straight to the right state.
+- `Tools/Art/village.py`: two new pieces, `SM_L_Taken` and `SM_L_Back`.
+- Four materials now ask whether anybody is at home: old glass, the lights in the houses, the smith's coals and the hearth.
+- The bellows cannot be worked while the village is taken.
+- The story film stands in the square and watches the lights before it goes to the merchant.
+
+Compiles. Not imported, built or run in Unreal.

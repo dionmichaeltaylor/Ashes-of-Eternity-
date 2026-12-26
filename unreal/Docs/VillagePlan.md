@@ -23,6 +23,10 @@ The owner's aerial picture is the reference for character only: he called it nei
 - The dry stone wall behind the merchant lost two metres at its west end and one at its east end, and the smith's trough is turned end-on. Without that the side lane was too narrow to walk.
 - No tables stand under the tavern's awnings. They closed the mouth of the side lane, so they are out in the square.
 
+## Two states
+
+The buildings are the same in both. `SM_L_Taken` and `SM_L_Back` are never there together, and each has its own blocking shapes. Nobody is ever closed in: a shape waits until the player has stepped away. The street lamps, the merchant's stall and the wayside cross burn in both, so the fight can be seen.
+
 ## Files
 
 | | |
@@ -43,7 +47,7 @@ Order to rebuild from nothing: `lane.py export`, `lane_more.py export`, `lane_in
 
 ## Not known yet
 
-- **Frame time.** About 380,000 triangles and eleven lights more than before, two of the lights with shadows.
+- **Frame time.** About 390,000 triangles and twelve lights more than before, two of the lights with shadows.
 - Whether fighting between the porch posts feels cramped.
 - How the new slate, cloth and glass look in Unreal. Only their shader code has been compiled.
-- The run-down and freed states of the new buildings. So far they look the same before and after.
+- How the change from taken to freed plays. See `Opening.md`.

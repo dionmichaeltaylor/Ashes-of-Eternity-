@@ -12,7 +12,8 @@ Owner's words, 26 December 2026: he wakes in a field with no memory of how he go
 | Weapon | Sword, bow and staff lie in the grass. Only his own can be taken | `Weapons/AOEPickup` |
 | Attack | Nine Ashen Hollows in four groups along the road. Four fires. A cleared group stays cleared after loading | `World/AOESiege` |
 | Leader | Comes down the road when the last of them is dead. Calls two more at half his health | `UAOEEnemyDefinition::CreateLeader` |
-| Freed | A short dark, then the fires are out and the people are there. Milestone `Freed` in region `Greyhaven` | `World/AOEStory`, `AOEWorldStateSubsystem` |
+| Taken | Windows dark, forge and chimneys cold, tavern door nailed shut behind a barricade, awnings torn, tables tipped over, stakes at two edges of the square | `World/AOEHomecoming`, mesh `SM_L_Taken` |
+| Freed | A short dark. The fires are out, the boards are off, the tables stand and the first holes in the roofs are covered with new wood. Then the lights come on outwards from the tavern, one house after another, for 16 seconds, and smoke rises from each chimney with them. It is still a run-down village: nothing is there that was not there before. Milestone `Freed` in region `Greyhaven` | `World/AOEStory`, `AOEWorldStateSubsystem`, `World/AOEHomecoming`, mesh `SM_L_Back` |
 | Trade | Four pieces of plain clothing with armour, paid for in coins | `Trade/AOEShop`, `AOEWardrobeComponent` |
 
 Where everything stands is data: `SourceArt/World/Lane/story.json`, written by `Tools/Art/story_spots.py`. It can follow the layout of Packet 017 without a change to the code.

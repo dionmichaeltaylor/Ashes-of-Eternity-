@@ -1,6 +1,6 @@
 # Review notes
 
-For anyone reviewing this branch, human or AI. Updated at every push. Last updated 26 December 2026, 16:15. Newest work: the owner agreed to the plan for Packet 017, and the tavern square is laid out in the level's source files (`VillagePlan.md`).
+For anyone reviewing this branch, human or AI. Updated at every push. Last updated 26 December 2026, evening. Newest work: Greyhaven looks taken during the attack and comes back to life when it is freed (`Opening.md`, `World/AOEHomecoming`).
 
 Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules and expected asset paths are in `Handoff.md`.
 
@@ -46,7 +46,7 @@ Treat behaviour and looks as unproven until this file says otherwise. Last commi
 | 014 Onboarding | One line for walking and one for where the controls are, each shown once, gone when done, ignored for 16 s or dismissed. Hidden in fights. A controls page and an on/off switch in the character screen. Button names follow the pad or the keyboard. **Left out on purpose:** combat teaching (no safe practice target exists) and trade teaching (no trade exists) | Preview drawn outside Unreal | **not built** |
 | Screen (not a packet) | Forged-iron health, mana and stamina, enemy bars, prompts, menu, title in the owner's own lettering. Falls back to plain bars without the pictures | Preview drawn outside Unreal | **not built** |
 | 015 Integration gate | Cannot start before the build | | |
-| 016 Liberated hub | First step only: the attack, the leader, the milestone, people and trade after it. See `Opening.md` | Compiles, never run | **not built** |
+| 016 Liberated hub | First step only: the attack, the leader, the milestone, people and trade after it. **New:** the village itself changes, from dark and boarded up to lit and mended. See `Opening.md` | Compiles, never run. Both states rendered outside Unreal and checked for reach | **not built** |
 | 017 Tavern square | Tavern, five homes, cobbled square, side lane, walls. The cottage moved. Agreed by the owner. See `VillagePlan.md` | Rendered through the game's camera angle outside Unreal. Every spot, attacker and film stop checked for reach with a 38 cm body. New shader code compiles | **not built** |
 | Sword and bow (not a packet) | Both weapons modelled, seven attacks, arrows that stick | Poses checked in Blender from the game's own numbers | **not built** |
 
@@ -56,7 +56,7 @@ First run on the PC: stages `hollow vessel arms residents screen sounds weather 
 
 - Packets 006 to 015 say only `undefined` under Requirements. The Goal text was used instead. If there was more, please push it.
 - In `ProductionQueue.md` the links for 012, 013 and 015 did not match the file names.
-- Review most needed: `Enemies/AOEEnemy.cpp`, `World/AOEWeatherSubsystem.cpp`, `Residents/AOEResident.cpp`, `Equipment/AOEWardrobeComponent.cpp`, `UI/AOEGuidance.cpp`. Compile errors are covered now; look for wrong behaviour.
+- Review most needed: `Enemies/AOEEnemy.cpp`, `World/AOEWeatherSubsystem.cpp`, `Residents/AOEResident.cpp`, `Equipment/AOEWardrobeComponent.cpp`, `UI/AOEGuidance.cpp`, `World/AOEHomecoming.cpp`. Compile errors are covered now; look for wrong behaviour.
 
 ### Blocked, waiting for the owner
 

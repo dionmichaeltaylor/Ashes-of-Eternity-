@@ -10,7 +10,6 @@
 #include "Engine/HitResult.h"
 #include "Engine/PointLight.h"
 #include "Engine/World.h"
-#include "EngineUtils.h"
 #include "UI/AOEHUD.h"
 #include "World/AOEAmbience.h"
 #include "World/AOEStory.h"
@@ -304,14 +303,7 @@ void AAOESiege::Light()
 			Glows.Add(Glow);
 		}
 	}
-	// The lamps people keep alight are out while they hide.
-	for (TActorIterator<APointLight> It(GetWorld()); It; ++It)
-	{
-		if (It->ActorHasTag(TEXT("Kept")))
-		{
-			It->GetLightComponent()->SetVisibility(false);
-		}
-	}
+	// The lamps people keep alight are out while they hide: see AAOEHomecoming.
 }
 
 void AAOESiege::PutOut()
@@ -332,13 +324,6 @@ void AAOESiege::PutOut()
 	}
 	Burning.Reset();
 	Glows.Reset();
-	for (TActorIterator<APointLight> It(GetWorld()); It; ++It)
-	{
-		if (It->ActorHasTag(TEXT("Kept")))
-		{
-			It->GetLightComponent()->SetVisibility(true);
-		}
-	}
 }
 
 #undef LOCTEXT_NAMESPACE

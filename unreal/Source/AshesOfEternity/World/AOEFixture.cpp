@@ -15,6 +15,7 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "UI/AOEHUD.h"
+#include "World/AOEStory.h"
 
 namespace
 {
@@ -91,8 +92,9 @@ void AAOEFixture::BeginPlay()
 
 FText AAOEFixture::GetInteractionPrompt_Implementation(const APawn* InstigatorPawn) const
 {
-	if (IsBusy())
+	if (IsBusy() || (Kind == EAOEFixtureKind::Bellows && !AOEStory::Has(this, AOEStory::Freed)))
 	{
+		// The forge is cold while the village is taken.
 		return FText::GetEmpty();
 	}
 	switch (Kind)
@@ -105,7 +107,7 @@ FText AAOEFixture::GetInteractionPrompt_Implementation(const APawn* InstigatorPa
 
 void AAOEFixture::Interact_Implementation(APawn* InstigatorPawn)
 {
-	if (IsBusy())
+	if (IsBusy() || GetInteractionPrompt_Implementation(InstigatorPawn).IsEmpty())
 	{
 		return;
 	}

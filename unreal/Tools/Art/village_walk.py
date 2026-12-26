@@ -1,12 +1,13 @@
 """Can everyone get where they have to? Reads the level's own lists through the import script's own code, stands a man of 38 cm radius on every spot, and draws where he can walk.
-   python3 village_walk.py [OUT.png]"""
+   [STATE=taken] python3 village_walk.py [OUT.png]"""
 import json, math, sys, os, numpy as np, cv2; HERE = os.path.dirname(os.path.abspath(__file__)); D = HERE+'/../../SourceArt/World/Lane/'; J = lambda n: json.load(open(D+n+'.json'))
-src = open(HERE+'/../setup_project.py').read(); ns = {'math': math}; exec(src[src.index('def add_more'):src.index('def indoors')], ns); L = J('layout'); ns['add_more'](L, J('more')); ns['add_village'](L, J('village')); T = J('story'); L['solid'] += [[-900, 200, 200, 50, 4000, 1200, 0], [2900, 200, 200, 50, 4000, 1200, 0], [1000, -1000, 200, 4200, 50, 1200, 0], [1000, 1500, 200, 4200, 50, 1200, 0]]
+src = open(HERE+'/../setup_project.py').read(); ns = {'math': math}; exec(src[src.index('def add_more'):src.index('def indoors')], ns); L = J('layout'); ns['add_more'](L, J('more')); ns['add_village'](L, J('village')); STATE = os.environ.get('STATE', 'back'); L['solid'] += L['states'][STATE]['solid']; print('Greyhaven', dict(taken='under attack', back='set free')[STATE]); T = J('story'); L['solid'] += [[-900, 200, 200, 50, 4000, 1200, 0], [2900, 200, 200, 50, 4000, 1200, 0], [1000, -1000, 200, 4200, 50, 1200, 0], [1000, 1500, 200, 4200, 50, 1200, 0]]
 C = 4.; X0, Y0, W, H = -950, -1050, 3950, 2650; x, y = np.meshgrid(X0+np.arange(int(W/C))*C, Y0+np.arange(int(H/C))*C); far = np.full(x.shape, 1e6)
 for sx, sy, sz, l, d, h, a in L['solid']: c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); u, v = np.abs((x-sx)*c+(y-sy)*s)-l/2, np.abs((y-sy)*c-(x-sx)*s)-d/2; far = np.minimum(far, np.hypot(np.maximum(u, 0), np.maximum(v, 0))+np.minimum(np.maximum(u, v), 0))
 free = (far > 38).astype(np.uint8); n, lab = cv2.connectedComponents(free, connectivity=4); at = lambda p: (int(round((p[1]-Y0)/C)), int(round((p[0]-X0)/C))); home = lab[at(T['wake'])]; bad = 0
 # Left out: places right up against their work, reached by standing beside them. They were so before the square was made.
 who = {'wakes': T['wake'], 'leader': T['leader'], 'start': L['start'], 'arena': L['arena'], **{'post %d' % i: p for i, p in enumerate(T['posts'])}, **{'arm '+a['kind']: a['at'] for a in T['arms']}, **{'film %d' % i: p for i, p in enumerate(L['film'])}, **{'spot '+k: v for k, v in L['spots'].items() if k not in ('rope', 'strike', 'porch', 'bellows', 'work', 'merchant', 'well', 'smith', 'anvil', 'shelter')}}
+if STATE == 'taken': who = {k: p for k, p in who.items() if 'film' not in k and k != 'spot door'}; L['film'] = [] # the door is barred, and those films are of the village set free
 for k, p in who.items():
     j = at(p); ok = lab[j] == home and free[j]; bad += not ok; print('%-16s %6.1f %6.1f  %4d cm to the nearest solid %s' % (k, p[0]/100, p[1]/100, far[j], '' if ok else '<-- NOT REACHED'))
 for name, line in (('film', L['film']), ('stroll', [L['spots']['stroll%d' % i] for i in range(7)])):
