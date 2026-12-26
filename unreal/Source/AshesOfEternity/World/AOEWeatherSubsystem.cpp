@@ -75,14 +75,14 @@ const FAOEWeatherState& UAOEWeatherSubsystem::Aim(EAOEWeather Which)
 {
 	static const TArray<FAOEWeatherState> Table = []()
 	{
-		auto Make = [](float Rain, float Cloud, float Fog, float Wind, float Gusting)
+		auto Make = [](float InRain, float InCloud, float InFog, float InWind, float InGusting)
 		{
 			FAOEWeatherState State;
-			State.Rain = Rain;
-			State.Cloud = Cloud;
-			State.Fog = Fog;
-			State.Wind = Wind;
-			State.Gusting = Gusting;
+			State.Rain = InRain;
+			State.Cloud = InCloud;
+			State.Fog = InFog;
+			State.Wind = InWind;
+			State.Gusting = InGusting;
 			return State;
 		};
 		return TArray<FAOEWeatherState>{ Make(0.f, 0.f, 1.f, 1.f, 0.35f), Make(0.38f, 0.22f, 1.25f, 1.2f, 0.4f), Make(1.f, 0.45f, 1.6f, 2.0f, 0.55f), Make(0.f, 0.12f, 0.9f, 2.7f, 1.f), Make(0.f, 0.16f, 2.7f, 0.45f, 0.15f), Make(0.f, 0.06f, 1.35f, 0.85f, 0.3f) };

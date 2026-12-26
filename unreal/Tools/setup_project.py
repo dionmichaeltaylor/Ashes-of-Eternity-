@@ -522,6 +522,49 @@ def residents():
     moves(EAL.load_asset("/Game/Characters/VoidKnight/SK_VoidKnight"), os.path.join(ART, "Characters", "Residents", "Anims"), "/Game/Characters/Residents/Anims")
 
 
+def screen():
+    """What is drawn on the glass: the ironwork, the lettering, and the materials for the two liquids, the wound and the title (UI/AOEHUD.cpp).
+    A material on the screen is written to it as it is, without the camera's exposure or gamma, so each one ends in SEEN."""
+    src, to = os.path.join(ART, "UI"), "/Game/UI"
+    if not os.path.isdir(src):
+        note("no pictures for the screen; it keeps its plain lines")
+        return
+    t = {}
+    for name in ("Frame", "Enemy", "Key", "Corner", "Rule", "Letters", "Title", "Gem", "Noise"):
+        a = t[name] = texture(os.path.join(src, "T_HUD_%s.png" % name), to, "data" if name in ("Gem", "Noise") else "color", whole=True)
+        if name not in ("Gem", "Noise"):
+            a.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+        a.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
+        if name != "Noise":
+            a.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP); a.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+        EAL.save_loaded_asset(a)
+    SEEN = "pow(max(%s, 0.0), 1.0 / 2.2)"
+
+    def look(name, text, numbers, pictures):
+        g = Graph(to + "/M_HUD_" + name, blend=unreal.BlendMode.BLEND_TRANSLUCENT, unlit=True, two_sided=True)
+        c = g.code(text, 3, [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("T", g.node(unreal.MaterialExpressionTime))] + [(n, g.number(n, v)) for n, v in numbers] + [(n, g.tex(t[p], kind)) for n, p, kind in pictures], [("Solid", 1)])
+        g.out(c, P.MP_EMISSIVE_COLOR); g.out(c, P.MP_OPACITY, "Solid"); g.done()
+
+    # Old blood in a glass tube. Uv.x runs from the stone outwards. It leans as it empties, darker below, and a skin of light lies along the glass.
+    look("Vial", """float x = Uv.x, y = Uv.y * 2.0 - 1.0; float body = sqrt(saturate(1.0 - y * y)); float n1 = Texture2DSample(Noise, NoiseSampler, float2(x * 0.42 - T * 0.006, Uv.y * 0.035 + T * 0.004)).r, n2 = Texture2DSample(Noise, NoiseSampler, float2(x * 0.95 + T * 0.009, Uv.y * 0.080 - T * 0.006)).g; float n = n1 * 0.6 + n2 * 0.4;
+float edge = Share + step(0.002, Share) * step(Share, 0.998) * (0.0045 * sin(y * 2.3 + T * 2.1) + 0.0030 * sin(T * 3.4 + 1.0) - 0.010 * y * y - 0.004 * y); float in_ = smoothstep(edge + 0.0035, edge - 0.0035, x), was = smoothstep(Trail + 0.004, Trail - 0.004, x) * (1.0 - in_);
+float low = saturate((0.32 - Share) * 4.0) * (0.5 + 0.5 * sin(T * 4.2)); float3 blood = lerp(float3(0.045, 0.0012, 0.0014), float3(0.36, 0.016, 0.010), saturate((n - 0.30) * 1.7)) * (0.30 + 0.85 * body) * lerp(1.12, 0.62, Uv.y); blood += float3(0.55, 0.045, 0.022) * smoothstep(0.030, 0.0, abs(edge - x)) * 0.55 * body + float3(0.30, 0.01, 0.005) * low * body;
+float3 c = float3(0.0075, 0.0068, 0.0072) * (0.6 + body); c = lerp(c, float3(0.115, 0.050, 0.022) * (0.4 + 0.6 * body), was * 0.85); c = lerp(c, blood, in_); c += float3(0.80, 0.86, 1.0) * (0.17 * smoothstep(0.16, 0.0, abs(y + 0.56)) * (0.55 + 0.45 * n2) + 0.030 * smoothstep(0.20, 0.0, abs(y - 0.70)));
+Solid = 0.96; return %s;""" % (SEEN % "c"), [("Share", 1.0), ("Trail", 1.0)], [("Noise", "Noise", "data")])
+    # Mana: violet light inside a cracked stone, as high as there is mana. Above that the stone is dead, and only its cracks remember.
+    look("Stone", """float4 g = Texture2DSample(Gem, GemSampler, Uv); float n = Texture2DSample(Noise, NoiseSampler, Uv * 0.13 + float2(T * 0.004, -T * 0.006)).r; float high = g.b + (n - 0.5) * 0.10 + 0.008 * sin(T * 1.9 + Uv.x * 9.0); float in_ = smoothstep(Share + 0.035, Share - 0.035, high) * step(0.004, Share); float crack = g.g, light_ = g.r;
+float2 p = Uv * 2.0 - 1.0; float round_ = sqrt(saturate(1.0 - dot(p, p))); float beat = 0.80 + 0.20 * sin(T * 1.3 + n * 5.0); float3 dead = float3(0.030, 0.027, 0.034) * (0.35 + 1.6 * light_) + float3(0.075, 0.032, 0.16) * crack * 0.5; float3 live = float3(0.085, 0.020, 0.26) * (0.25 + 2.1 * light_ * light_ + 0.9 * n * round_) + float3(0.62, 0.30, 1.0) * crack * beat * 0.95 + float3(0.30, 0.12, 0.70) * smoothstep(0.05, 0.0, abs(high - Share)) * 0.6;
+float3 c = lerp(dead, live, in_); Solid = g.a; return %s;""" % (SEEN % "c"), [("Share", 1.0)], [("Gem", "Gem", "data"), ("Noise", "Noise", "data")])
+    # Being hurt: the edges of sight darken and run with it, threads inwards. Never over the middle, where he is.
+    look("Wound", """float2 p = (Uv - 0.5) * 2.0; float n1 = Texture2DSample(Noise, NoiseSampler, Uv * float2(2.6, 1.5)).r, n2 = Texture2DSample(Noise, NoiseSampler, Uv * float2(6.4, 3.6) + 0.37).g, n3 = Texture2DSample(Noise, NoiseSampler, Uv * float2(13.0, 7.3) + 0.11).r; float rim = pow(pow(abs(p.x), 3.2) + pow(abs(p.y), 3.0), 0.42); float a = rim + (n1 - 0.5) * 0.42 + (n2 - 0.5) * 0.22; float reach = lerp(1.22, 0.74, Shown); float wet = smoothstep(reach - 0.10, reach + 0.42, a), thread = smoothstep(reach - 0.22, reach + 0.05, a) * smoothstep(0.58, 0.72, n3 * 0.6 + n2 * 0.4);
+Solid = saturate(wet * 0.88 + thread * 0.40) * saturate(Shown * 1.6); return %s;""" % (SEEN % "lerp(float3(0.060, 0.0020, 0.0020), float3(0.010, 0.0004, 0.0005), saturate(wet * 1.2 - 0.25)) * (0.7 + 0.6 * n2)"), [("Shown", 0.0)], [("Noise", "Noise", "data")])
+    # The owner's lettering. The violet in its cracks breathes, a slow light passes over the metal, and it comes up out of the dark from below.
+    look("Title", """float4 t = Texture2DSample(Art, ArtSampler, Uv); float violet = saturate((min(t.r, t.b) - t.g * 1.35) * 5.0) * step(t.g + 0.03, t.b); float n = Texture2DSample(Noise, NoiseSampler, Uv * float2(1.3, 0.8) + T * 0.02).r; float sweep = smoothstep(0.11, 0.0, abs(Uv.x + Uv.y * 0.22 - frac(T * 0.055) * 2.2 + 0.4));
+float3 c = t.rgb * (1.0 + 0.75 * sweep * (0.4 + n)) + t.rgb * violet * (1.1 + 1.0 * sin(T * 1.7 + n * 8.0)); float rise = smoothstep(0.0, 0.25, Shown * 1.45 - Uv.y * 0.75 + (n - 0.5) * 0.5); Solid = t.a * rise; return %s;""" % (SEEN % "c"), [("Shown", 1.0)], [("Art", "Title", "color"), ("Noise", "Noise", "data")])
+    EAL.save_directory(to)
+    note("the screen's ironwork and lettering are ready")
+
+
 def effects():
     src, to = os.path.join(ART, "FX"), "/Game/FX"
     pic = {k: texture(os.path.join(src, "T_Fx_%s.png" % k), to + "/Textures", kind, whole=True) for k, kind in (("Burst", "data"), ("Lick", "data"), ("Splash", "data"), ("Marks", "data"))}
@@ -1355,7 +1398,7 @@ def gait():
         note(line)
 
 
-STAGES = [knight, rig, gait, hollow, vessel, residents, staff, effects, sounds, greyhaven, scans, weather, lane, standins]
+STAGES = [knight, rig, gait, hollow, vessel, residents, screen, staff, effects, sounds, greyhaven, scans, weather, lane, standins]
 HUSKS_READY = False
 
 

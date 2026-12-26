@@ -24,7 +24,7 @@ void UAOEVoidCoreComponent::Initialise(USkeletalMeshComponent* InMesh)
 		return;
 	}
 	// Only the test armour has the core in its chest. In his rags nothing glows and nothing floats.
-	const bool bHasCore = Mesh->GetSkeletalMeshAsset()->GetMaterials().ContainsByPredicate([](const FSkeletalMaterial& Slot) { return Slot.ImportedMaterialSlotName.ToString().Contains(TEXT("VoidCore")) || Slot.MaterialSlotName.ToString().Contains(TEXT("VoidCore")); });
+	const bool bHasCore = Mesh->GetSkeletalMeshAsset()->GetMaterials().ContainsByPredicate([](const FSkeletalMaterial& Slot) { return Slot.MaterialSlotName.ToString().Contains(TEXT("VoidCore")) || Slot.MaterialSlotName.ToString().Contains(TEXT("VoidCore")); });
 	if (!bHasCore)
 	{
 		Mesh = nullptr;

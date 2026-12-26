@@ -1,5 +1,5 @@
 """Runs Unreal's own header tool over the game and the engine modules it uses, then a real C++ compiler over the game's files.
-   python3 check.py PROJECT_DIR [--gen] [--editor] [files...]"""
+   python3 check.py PROJECT_DIR [--gen] [--editor] [--shadow] [files...]"""
 import os,re,sys,json,glob,subprocess,concurrent.futures as cf
 E='/home/claude/unrealengine/unrealengine/Engine'; S=E+'/Source'; W='/home/claude/work/uecheck'; P=os.path.abspath(sys.argv[1]); ED='--editor' in sys.argv; OUT=W+('/gen_ed' if ED else '/gen'); NAME=os.path.basename(glob.glob(P+'/*.uproject')[0])[:-9]
 SKIP={'IOS','Android','Mac','Apple','Windows','Win64','TVOS','VisionOS','Hololens','PS4','PS5','XboxOne','Switch','D3D','Web','Emscripten'}
@@ -58,12 +58,13 @@ if not os.path.exists(PCH+'.pch') or not os.path.exists(OUT+'/pch.key') or open(
     if r.returncode: sys.exit(1)
     open(OUT+'/pch.key','w').write(key)
 args+=['-fsyntax-only','-include-pch',PCH+'.pch']
+if '--shadow' in sys.argv: args=[a for a in args if a!='-w']+['-Wno-everything','-Wshadow-all'] # Unreal's build stops at a name that hides another
 def one(p): r=subprocess.run(args+[p],capture_output=True,text=True); return p,r.returncode,r.stderr
 fs=[os.path.abspath(a) for a in sys.argv[2:] if not a.startswith('--')] or sorted(glob.glob(P+'/Source/**/*.cpp',recursive=True))+sorted(glob.glob(f'{OUT}/{NAME}/*.gen.cpp'))
 bad=0
 if '--nocc' not in sys.argv:
     with cf.ThreadPoolExecutor(2) as ex:
         for p,rc,err in ex.map(one,fs):
-            L=[l for l in err.splitlines() if ' error: ' in l]; (rc or '-v' in sys.argv) and print('ok  ' if rc==0 else 'FAIL',p.replace(P+'/Source/','').replace(OUT,'gen')); bad+=rc!=0
+            L=[l for l in err.splitlines() if ' error: ' in l or ('--shadow' in sys.argv and 'warning:' in l and '/Source/'+NAME in l)]; (rc or '-v' in sys.argv) and print('ok  ' if rc==0 else 'FAIL',p.replace(P+'/Source/','').replace(OUT,'gen')); bad+=rc!=0
             for l in L[:int(os.environ.get('N','8'))]: print('     ',l.replace(E,'E').replace(P,'P')[:300])
     print(len(fs)-bad,'of',len(fs),'files compile')

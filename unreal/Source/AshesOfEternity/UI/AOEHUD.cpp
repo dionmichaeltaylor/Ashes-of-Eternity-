@@ -7,12 +7,174 @@
 #include "Core/AOEPlayerController.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Interaction/AOEInteractionComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Progression/AOEProgressionCatalogue.h"
 #include "Progression/AOEProgressionComponent.h"
 #include "Weapons/AOEStaffComponent.h"
+
+namespace
+{
+	struct FAOELetter
+	{
+		int32 Code;
+		int32 X;
+		int32 Y;
+		int32 Wide;
+		int32 Tall;
+		int32 Left;
+		int32 Top;
+		float Step;
+	};
+
+	struct FAOEKern
+	{
+		int32 First;
+		int32 Second;
+		float Step;
+	};
+
+#include "UI/AOELetters.inl"
+
+	const FAOELetter* FindLetter(TCHAR Letter)
+	{
+		static const TMap<int32, const FAOELetter*> Table = []
+		{
+			TMap<int32, const FAOELetter*> Made;
+			for (const FAOELetter& One : Letters)
+			{
+				Made.Add(One.Code, &One);
+			}
+			return Made;
+		}();
+		const FAOELetter* const* Found = Table.Find(static_cast<int32>(Letter));
+		return Found ? *Found : nullptr;
+	}
+
+	float GetKern(TCHAR First, TCHAR Second)
+	{
+		static const TMap<uint32, float> Table = []
+		{
+			TMap<uint32, float> Made;
+			for (const FAOEKern& One : Kerns)
+			{
+				Made.Add((static_cast<uint32>(One.First) << 16) | static_cast<uint32>(One.Second), One.Step);
+			}
+			return Made;
+		}();
+		return Table.FindRef((static_cast<uint32>(First) << 16) | static_cast<uint32>(Second));
+	}
+
+	// The pictures have empty room round them, up to a size Unreal can make smaller copies of. This much more than the piece itself.
+	constexpr float KeyRoom = 256.f / 168.f;
+	constexpr float CornerRoom = 512.f / 320.f;
+
+	const FLinearColor Pale(0.78f, 0.70f, 0.57f);
+	const FLinearColor OldGold(0.62f, 0.43f, 0.18f);
+
+	UTexture2D* LoadPicture(const TCHAR* Name)
+	{
+		return LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/UI/T_HUD_%s.T_HUD_%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
+}
+
+void AAOEHUD::BeginPlay()
+{
+	Super::BeginPlay();
+	Frame = LoadPicture(TEXT("Frame"));
+	EnemyFrame = LoadPicture(TEXT("Enemy"));
+	Key = LoadPicture(TEXT("Key"));
+	Corner = LoadPicture(TEXT("Corner"));
+	Rule = LoadPicture(TEXT("Rule"));
+	Sheet = LoadPicture(TEXT("Letters"));
+	const auto Live = [this](const TCHAR* Name) -> UMaterialInstanceDynamic*
+	{
+		UMaterialInterface* Look = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/UI/M_HUD_%s.M_HUD_%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		return Look ? UMaterialInstanceDynamic::Create(Look, this) : nullptr;
+	};
+	Vial = Live(TEXT("Vial"));
+	Stone = Live(TEXT("Stone"));
+	Wound = Live(TEXT("Wound"));
+	TitleLook = Live(TEXT("Title"));
+}
+
+float AAOEHUD::GetUnit() const
+{
+	return Canvas->ClipY / 1080.f;
+}
+
+void AAOEHUD::Picture(UTexture2D* Image, float X, float Y, float Wide, float Tall, float Alpha, int32 Turn)
+{
+	if (Image)
+	{
+		const bool bAcross = (Turn & 1) != 0;
+		const bool bDown = (Turn & 2) != 0;
+		DrawTexture(Image, X - Wide * 0.5f, Y - Tall * 0.5f, Wide, Tall, bAcross ? 1.f : 0.f, bDown ? 1.f : 0.f, bAcross ? -1.f : 1.f, bDown ? -1.f : 1.f, FLinearColor(1.f, 1.f, 1.f, Alpha), BLEND_Translucent);
+	}
+}
+
+void AAOEHUD::Living(UMaterialInterface* Look, float X, float Y, float Wide, float Tall)
+{
+	if (Look)
+	{
+		DrawMaterialSimple(Look, X - Wide * 0.5f, Y - Tall * 0.5f, Wide, Tall);
+	}
+}
+
+float AAOEHUD::ScriptWidth(const FString& Text, float Size) const
+{
+	float Wide = 0.f;
+	for (int32 Index = 0; Index < Text.Len(); ++Index)
+	{
+		const FAOELetter* One = FindLetter(Text[Index]);
+		Wide += One ? One->Step : LetterSize * 0.25f;
+		if (Index + 1 < Text.Len())
+		{
+			Wide += GetKern(Text[Index], Text[Index + 1]);
+		}
+	}
+	return Wide * Size / LetterSize;
+}
+
+void AAOEHUD::Script(const FString& Text, float X, float Y, float Size, const FLinearColor& Colour, EHold Hold)
+{
+	if (!Sheet)
+	{
+		UFont* Font = Size > 40.f ? GEngine->GetLargeFont() : (Size > 20.f ? GEngine->GetMediumFont() : GEngine->GetSmallFont());
+		float Wide = 0.f;
+		float Tall = 0.f;
+		GetTextSize(Text, Wide, Tall, Font);
+		DrawText(Text, Colour, X - (Hold == EHold::Middle ? Wide * 0.5f : (Hold == EHold::Right ? Wide : 0.f)), Y, Font);
+		return;
+	}
+	const float Scale = Size / LetterSize;
+	const float Start = X - (Hold == EHold::Left ? 0.f : ScriptWidth(Text, Size) * (Hold == EHold::Middle ? 0.5f : 1.f));
+	// First its shade, a little lower and softer, then the letters.
+	for (int32 Pass = 0; Pass < 2; ++Pass)
+	{
+		const float Off = Pass == 0 ? FMath::Max(1.f, Size * 0.055f) : 0.f;
+		const FLinearColor Ink = Pass == 0 ? FLinearColor(0.f, 0.f, 0.f, 0.85f * Colour.A) : Colour;
+		float Pen = Start + Off;
+		for (int32 Index = 0; Index < Text.Len(); ++Index)
+		{
+			const FAOELetter* One = FindLetter(Text[Index]);
+			if (One && One->Wide > 0)
+			{
+				// One pixel more on every side, so the soft edge of the letter is not cut.
+				DrawTexture(Sheet, Pen + (One->Left - 1) * Scale, Y + Off + (LetterRise + One->Top - 1) * Scale, (One->Wide + 2) * Scale, (One->Tall + 2) * Scale,
+					(One->X - 1) / LetterSheetWide, (One->Y - 1) / LetterSheetTall, (One->Wide + 2) / LetterSheetWide, (One->Tall + 2) / LetterSheetTall, Ink, BLEND_Translucent);
+			}
+			Pen += (One ? One->Step : LetterSize * 0.25f) * Scale;
+			if (Index + 1 < Text.Len())
+			{
+				Pen += GetKern(Text[Index], Text[Index + 1]) * Scale;
+			}
+		}
+	}
+}
 
 void AAOEHUD::ShowMessage(const FString& Message, float Seconds)
 {
@@ -41,7 +203,6 @@ void AAOEHUD::DrawHUD()
 		return;
 	}
 
-	const float CentreY = Canvas->ClipY * 0.5f;
 	const AAOEPlayerController* Player = Cast<AAOEPlayerController>(GetOwningPlayerController());
 	FVector2D Cursor;
 	if (Player && Player->GetCursor(Cursor))
@@ -55,15 +216,14 @@ void AAOEHUD::DrawHUD()
 		DrawVitals(*Character);
 		DrawLevel(*Character->GetProgression());
 		const FText Prompt = Character->GetInteraction()->GetFocusedPrompt();
-		if (!Prompt.IsEmpty())
-		{
-			DrawCentredText(TEXT("[E]  ") + Prompt.ToString(), CentreY + 40.f, FLinearColor::White);
-		}
+		DrawPrompt(Prompt.ToString());
 	}
 
 	if (GetWorld()->GetRealTimeSeconds() < MessageEndTime)
 	{
-		DrawCentredText(CurrentMessage, Canvas->ClipY * 0.15f, FLinearColor(1.f, 0.75f, 0.4f));
+		// Fades as it leaves.
+		const float Left = static_cast<float>(MessageEndTime - GetWorld()->GetRealTimeSeconds());
+		DrawCentredText(CurrentMessage, Canvas->ClipY * 0.15f, FLinearColor(0.86f, 0.62f, 0.30f, FMath::Min(1.f, Left * 1.6f)), 34.f);
 	}
 }
 
@@ -91,19 +251,58 @@ void AAOEHUD::SetTitleShown(bool bShown)
 	TitleFade = 0.f;
 }
 
+void AAOEHUD::DrawPrompt(const FString& Text)
+{
+	if (Text.IsEmpty())
+	{
+		PromptShown = 0.f;
+		LastPrompt.Reset();
+		return;
+	}
+	if (Text != LastPrompt)
+	{
+		PromptShown = 0.f;
+		LastPrompt = Text;
+	}
+	PromptShown = FMath::Min(1.f, PromptShown + RenderDelta * 5.f);
+	const float Unit = GetUnit();
+	const float Size = 27.f * Unit;
+	const float Plate = 50.f * Unit;
+	const float Wide = Plate + 14.f * Unit + ScriptWidth(Text, Size);
+	const float Left = (Canvas->ClipX - Wide) * 0.5f;
+	const float Y = Canvas->ClipY * 0.66f + (1.f - PromptShown) * 8.f * Unit;
+	Picture(Key, Left + Plate * 0.5f, Y, Plate * KeyRoom, Plate * KeyRoom, PromptShown);
+	Script(TEXT("E"), Left + Plate * 0.5f, Y - 15.f * Unit, 25.f * Unit, FLinearColor(0.84f, 0.66f, 0.36f, PromptShown), EHold::Middle);
+	Script(Text, Left + Plate + 14.f * Unit, Y - 17.f * Unit, Size, FLinearColor(Pale.R, Pale.G, Pale.B, PromptShown));
+}
+
 void AAOEHUD::DrawTitle()
 {
 	TitleFade = FMath::Min(1.f, TitleFade + RenderDelta * 0.5f);
-	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.55f), 0.f, 0.f, Canvas->ClipX, Canvas->ClipY);
-	UFont* Font = GEngine->GetLargeFont();
-	const FString Name = TEXT("ASHES OF ETERNITY");
-	const float Scale = Canvas->ClipY / 270.f;
-	float Width = 0.f;
-	float Height = 0.f;
-	GetTextSize(Name, Width, Height, Font, Scale);
-	DrawText(Name, FLinearColor(0.80f, 0.72f, 0.60f, TitleFade), (Canvas->ClipX - Width) * 0.5f, Canvas->ClipY * 0.34f, Font, Scale);
-	const float Breath = 0.55f + 0.35f * FMath::Sin(GetWorld()->GetRealTimeSeconds() * 2.f);
-	DrawCentredText(TEXT("Press any button"), Canvas->ClipY * 0.72f, FLinearColor(0.80f, 0.76f, 0.70f, Breath * TitleFade));
+	const float Unit = GetUnit();
+	const float Middle = Canvas->ClipX * 0.5f;
+	const float Now = GetWorld()->GetRealTimeSeconds();
+	// The village goes on behind it: darker above and below, never quite gone.
+	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.38f), 0.f, 0.f, Canvas->ClipX, Canvas->ClipY);
+	for (int32 Band = 0; Band < 24; ++Band)
+	{
+		const float Tall = Canvas->ClipY * 0.018f * static_cast<float>(24 - Band);
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.045f), 0.f, 0.f, Canvas->ClipX, Tall);
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.045f), 0.f, Canvas->ClipY - Tall, Canvas->ClipX, Tall);
+	}
+	if (TitleLook)
+	{
+		TitleLook->SetScalarParameterValue(TEXT("Shown"), TitleFade);
+		const float Drift = 5.f * Unit * FMath::Sin(Now * 0.55f);
+		Living(TitleLook, Middle, Canvas->ClipY * 0.44f + Drift, 1262.f * Unit, 631.f * Unit);
+	}
+	else
+	{
+		Script(TEXT("Ashes of Eternity"), Middle, Canvas->ClipY * 0.34f, 120.f * Unit, FLinearColor(0.80f, 0.72f, 0.60f, TitleFade), EHold::Middle);
+	}
+	const float Breath = 0.60f + 0.32f * FMath::Sin(Now * 2.f);
+	Picture(Rule, Middle, Canvas->ClipY * 0.775f, 768.f * Unit, 48.f * Unit, TitleFade * 0.9f);
+	DrawCentredText(TEXT("Press any button"), Canvas->ClipY * 0.81f, FLinearColor(Pale.R, Pale.G, Pale.B, Breath * TitleFade), 34.f);
 }
 
 void AAOEHUD::DrawBar(float X, float Y, float Width, float Height, float Share, float Trail, const FLinearColor& Colour)
@@ -118,7 +317,19 @@ void AAOEHUD::DrawBar(float X, float Y, float Width, float Height, float Share, 
 void AAOEHUD::DrawVitals(const AAOECharacter& Character)
 {
 	// Red closing in from the edges after a blow.
-	if (Character.GetHurt() > 0.f)
+	if (Wound)
+	{
+		const UAOEAttributeSet* Now = Character.GetAttributes();
+		const float Left = Now->GetHealth() / FMath::Max(Now->GetMaxHealth(), 1.f);
+		const float Near = Character.IsAlive() ? FMath::Clamp((0.32f - Left) / 0.32f, 0.f, 1.f) : 0.f;
+		const float Shown = FMath::Max(Character.GetHurt(), Near * (0.42f + 0.10f * FMath::Sin(GetWorld()->GetRealTimeSeconds() * 4.2f)));
+		if (Shown > 0.01f)
+		{
+			Wound->SetScalarParameterValue(TEXT("Shown"), FMath::Min(Shown, 1.f));
+			DrawMaterialSimple(Wound, 0.f, 0.f, Canvas->ClipX, Canvas->ClipY);
+		}
+	}
+	else if (Character.GetHurt() > 0.f)
 	{
 		const float Alpha = 0.10f * Character.GetHurt();
 		for (int32 Ring = 0; Ring < 6; ++Ring)
@@ -135,10 +346,38 @@ void AAOEHUD::DrawVitals(const AAOECharacter& Character)
 	const UAOEAttributeSet* Stats = Character.GetAttributes();
 	const float Health = Stats->GetHealth() / FMath::Max(Stats->GetMaxHealth(), 1.f);
 	HealthTrail = Health > HealthTrail ? Health : FMath::FInterpTo(HealthTrail, Health, RenderDelta, 2.2f);
-	// Health in the middle, thin lines of mana and stamina under it, held between two points of old gold.
-	const float Unit = Canvas->ClipY / 1080.f;
+	const float Unit = GetUnit();
 	const float Middle = Canvas->ClipX * 0.5f;
 	const float Foot = Canvas->ClipY - 62.f * Unit;
+	const float Mana = FMath::Clamp(Stats->GetMana() / FMath::Max(Stats->GetMaxMana(), 1.f), 0.f, 1.f);
+	const float Stamina = FMath::Clamp(Stats->GetStamina() / FMath::Max(Stats->GetMaxStamina(), 1.f), 0.f, 1.f);
+	ManaShown = FMath::FInterpTo(ManaShown, Mana, RenderDelta, 9.f);
+	if (Frame && Vial && Stone)
+	{
+		// Blood in two glass arms that empties towards the middle, a cracked stone of mana between them, and a thread of breath under each arm.
+		const float Scale = 0.86f * Unit;
+		const float Y = Canvas->ClipY - 104.f * Unit;
+		Vial->SetScalarParameterValue(TEXT("Share"), FMath::Clamp(Health, 0.f, 1.f));
+		Vial->SetScalarParameterValue(TEXT("Trail"), FMath::Clamp(HealthTrail, 0.f, 1.f));
+		for (const float Side : { -1.f, 1.f })
+		{
+			const float From = Middle + Side * 60.f * Scale;
+			const float Long = 312.f * Scale;
+			const float Tall = 25.f * Scale;
+			// The left arm is the right one seen in a mirror.
+			DrawMaterial(Vial, Side > 0.f ? From : From - Long, Y - Tall * 0.5f, Long, Tall, Side > 0.f ? 0.f : 1.f, 0.f, Side, 1.f);
+			const float Thread = 238.f * Scale;
+			const float Root = Middle + Side * 68.f * Scale;
+			const float Under = Y + 23.5f * Scale;
+			DrawRect(FLinearColor(0.010f, 0.009f, 0.008f, 0.85f), Side > 0.f ? Root : Root - Thread, Under, Thread, 4.f * Scale);
+			DrawRect(FLinearColor(0.40f, 0.29f, 0.12f, 0.95f), Side > 0.f ? Root : Root - Thread * Stamina, Under + 0.7f * Scale, Thread * Stamina, 2.4f * Scale);
+		}
+		Stone->SetScalarParameterValue(TEXT("Share"), ManaShown);
+		Living(Stone, Middle, Y, 92.f * Scale, 92.f * Scale);
+		Picture(Frame, Middle, Y, 1024.f * Scale, 256.f * Scale);
+	}
+	else
+	{
 	for (int32 Band = 0; Band < 14; ++Band)
 	{
 		const float Rise = 11.f * Unit * static_cast<float>(Band);
@@ -174,15 +413,17 @@ void AAOEHUD::DrawVitals(const AAOECharacter& Character)
 	Point(Middle - Wide - 16.f * Unit, Foot - 12.f * Unit, 22.f * Unit, FLinearColor(0.10f, 0.004f, 0.004f));
 	Point(Middle + Wide + 16.f * Unit, Foot - 12.f * Unit, 22.f * Unit, FLinearColor(0.035f, 0.014f, 0.12f));
 
+	}
+
 	if (Character.GetStaff()->IsCharging())
 	{
-		const float Long = Canvas->ClipX * 0.08f;
-		DrawBar((Canvas->ClipX - Long) * 0.5f, Canvas->ClipY * 0.56f, Long, 4.f, Character.GetStaff()->GetCharge(), 0.f, FLinearColor(1.f, 0.42f, 0.10f, 1.f));
+		const float Long = 150.f * Unit;
+		DrawBar(Middle - Long * 0.5f, Canvas->ClipY * 0.56f, Long, 4.f * Unit, Character.GetStaff()->GetCharge(), 0.f, FLinearColor(1.f, 0.42f, 0.10f, 1.f));
 	}
 	if (!Character.IsAlive())
 	{
 		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.5f), 0.f, 0.f, Canvas->ClipX, Canvas->ClipY);
-		DrawCentredText(TEXT("The void takes you back"), Canvas->ClipY * 0.45f, FLinearColor(0.62f, 0.10f, 0.08f));
+		DrawCentredText(TEXT("The void takes you back"), Canvas->ClipY * 0.44f, FLinearColor(0.50f, 0.055f, 0.040f), 74.f);
 	}
 }
 
@@ -203,19 +444,28 @@ void AAOEHUD::DrawEnemies(const AAOECharacter& Character)
 		}
 		const float X = static_cast<float>(Screen.X);
 		const float Y = static_cast<float>(Screen.Y);
-		DrawBar(X - 42.f, Y, 84.f, 5.f, It->GetHealthShare(), 0.f, FLinearColor(0.40f, 0.02f, 0.015f, 1.f));
-		const FString Name = It->GetDefinition()->DisplayName.ToString();
-		float Width = 0.f;
-		float Height = 0.f;
-		GetTextSize(Name, Width, Height, GEngine->GetSmallFont());
-		DrawText(Name, FLinearColor(0.80f, 0.74f, 0.66f, 0.9f), X - Width * 0.5f, Y - Height - 4.f, GEngine->GetSmallFont());
+		const float Unit = GetUnit();
+		const float Gone = FMath::Clamp((5.f - Since) * 2.f, 0.f, 1.f);
+		if (EnemyFrame)
+		{
+			const float Half = 48.f * Unit;
+			DrawRect(FLinearColor(0.008f, 0.006f, 0.006f, 0.85f * Gone), X - Half, Y - 3.5f * Unit, Half * 2.f, 7.f * Unit);
+			DrawRect(FLinearColor(0.23f, 0.010f, 0.008f, Gone), X - Half, Y - 3.5f * Unit, Half * 2.f * It->GetHealthShare(), 7.f * Unit);
+			DrawRect(FLinearColor(0.44f, 0.035f, 0.022f, Gone), X - Half, Y - 3.f * Unit, Half * 2.f * It->GetHealthShare(), 2.f * Unit);
+			Picture(EnemyFrame, X, Y, 170.7f * Unit, 42.7f * Unit, Gone);
+		}
+		else
+		{
+			DrawBar(X - 42.f, Y, 84.f, 5.f, It->GetHealthShare(), 0.f, FLinearColor(0.40f, 0.02f, 0.015f, 1.f));
+		}
+		Script(It->GetDefinition()->DisplayName.ToString(), X, Y - 42.f * Unit, 21.f * Unit, FLinearColor(Pale.R, Pale.G, Pale.B, 0.95f * Gone), EHold::Middle);
 	}
 }
 
 void AAOEHUD::DrawLevel(const UAOEProgressionComponent& Progression)
 {
 	const FAOEProgressionRecord& Record = Progression.GetRecord();
-	const float Unit = Canvas->ClipY / 1080.f;
+	const float Unit = GetUnit();
 	const float Width = 396.f * Unit;
 	const float Left = (Canvas->ClipX - Width) * 0.5f;
 	const float Top = Canvas->ClipY - 24.f * Unit;
@@ -227,56 +477,90 @@ void AAOEHUD::DrawLevel(const UAOEProgressionComponent& Progression)
 	if (Record.ClassId.IsNone() || Record.PerkPoints > 0 || Record.AttributePoints > 0)
 	{
 		const FString Text = Record.ClassId.IsNone() ? TEXT("K   Choose your path") : TEXT("K   Points to spend");
-		float TextWidth = 0.f;
-		float TextHeight = 0.f;
-		GetTextSize(Text, TextWidth, TextHeight, GEngine->GetSmallFont());
-		DrawText(Text, FLinearColor(0.60f, 0.50f, 0.34f, 0.85f), Canvas->ClipX - TextWidth - 28.f * Unit, Canvas->ClipY - 40.f * Unit, GEngine->GetSmallFont());
+		Script(Text.RightChop(4), Canvas->ClipX - 34.f * Unit, Canvas->ClipY - 58.f * Unit, 23.f * Unit, FLinearColor(Pale.R, Pale.G, Pale.B, 0.85f), EHold::Right);
+		const float Plate = Canvas->ClipX - 34.f * Unit - ScriptWidth(Text.RightChop(4), 23.f * Unit) - 30.f * Unit;
+		Picture(Key, Plate, Canvas->ClipY - 43.f * Unit, 42.f * Unit * KeyRoom, 42.f * Unit * KeyRoom);
+		Script(TEXT("K"), Plate, Canvas->ClipY - 56.f * Unit, 21.f * Unit, FLinearColor(0.84f, 0.66f, 0.36f), EHold::Middle);
 	}
 }
 
 void AAOEHUD::DrawMenu(const UAOEProgressionComponent& Progression)
 {
-	const FLinearColor Bright(0.92f, 0.88f, 0.80f);
-	const FLinearColor Dim(0.52f, 0.49f, 0.45f);
-	const FLinearColor Owned(0.80f, 0.62f, 0.32f);
-	UFont* Title = GEngine->GetLargeFont();
-	UFont* Body = GEngine->GetMediumFont();
+	const FLinearColor Dim(0.36f, 0.32f, 0.27f);
+	const FLinearColor Owned(0.72f, 0.48f, 0.18f);
+	const float Unit = GetUnit();
+	const float Middle = Canvas->ClipX * 0.5f;
+	const float Half = FMath::Min(700.f * Unit, Canvas->ClipX * 0.46f);
+	const float Top = 60.f * Unit;
+	const float Foot = Canvas->ClipY - 60.f * Unit;
+	const float Left = Middle - Half;
+	const float Right = Middle + Half;
+	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.62f), 0.f, 0.f, Canvas->ClipX, Canvas->ClipY);
+	DrawRect(FLinearColor(0.0075f, 0.0070f, 0.0078f, 0.95f), Left, Top, Half * 2.f, Foot - Top);
+	for (int32 Band = 0; Band < 10; ++Band)
+	{
+		// Light falling from above onto old slate.
+		DrawRect(FLinearColor(0.10f, 0.085f, 0.075f, 0.010f), Left, Top, Half * 2.f, (Foot - Top) * 0.045f * static_cast<float>(Band + 1));
+	}
+	const float Iron = 3.f * Unit;
+	for (const float Edge : { Top, Foot - Iron })
+	{
+		DrawRect(FLinearColor(0.035f, 0.032f, 0.033f), Left, Edge, Half * 2.f, Iron);
+	}
+	for (const float Edge : { Left, Right - Iron })
+	{
+		DrawRect(FLinearColor(0.035f, 0.032f, 0.033f), Edge, Top, Iron, Foot - Top);
+	}
+	const float In = 150.f * Unit * 0.5f - 14.f * Unit;
+	const float Piece = 150.f * Unit * CornerRoom;
+	Picture(Corner, Left + In, Top + In, Piece, Piece, 1.f, 0);
+	Picture(Corner, Right - In, Top + In, Piece, Piece, 1.f, 1);
+	Picture(Corner, Left + In, Foot - In, Piece, Piece, 1.f, 2);
+	Picture(Corner, Right - In, Foot - In, Piece, Piece, 1.f, 3);
 
-	const float Left = Canvas->ClipX * 0.12f;
-	const float Right = Canvas->ClipX * 0.88f;
-	DrawRect(FLinearColor(0.008f, 0.007f, 0.007f, 0.93f), 0.f, 0.f, Canvas->ClipX, Canvas->ClipY);
-
-	float Y = Canvas->ClipY * 0.08f;
 	const FAOEProgressionRecord& Record = Progression.GetRecord();
-	DrawText(Menu.GetPageTitle(Progression).ToString(), Bright, Left, Y, Title, 1.4f);
-	DrawText(FString::Printf(TEXT("Level %d    Perk points %d"), Record.Level, Record.PerkPoints), Owned, Right - 260.f, Y, Body);
-	Y += 58.f;
+	Script(Menu.GetPageTitle(Progression).ToString(), Middle, Top + 26.f * Unit, 48.f * Unit, Pale, EHold::Middle);
+	Picture(Rule, Middle, Top + 126.f * Unit, 1216.f * Unit, 76.f * Unit);
+	Script(FString::Printf(TEXT("Level %d"), Record.Level), Left + 92.f * Unit, Top + 52.f * Unit, 26.f * Unit, Owned);
+	Script(FString::Printf(TEXT("Perk points %d"), Record.PerkPoints), Right - 92.f * Unit, Top + 52.f * Unit, 26.f * Unit, Owned, EHold::Right);
 
 	const TArray<FAOECharacterMenu::FRow> Rows = Menu.BuildRows(Progression);
-	const float RowHeight = FMath::Min(52.f, Canvas->ClipY * 0.74f / static_cast<float>(FMath::Max(Rows.Num(), 1)));
+	const float Start = Top + 172.f * Unit;
+	const float RowHeight = FMath::Min(96.f * Unit, (Foot - 74.f * Unit - Start) / static_cast<float>(FMath::Max(Rows.Num(), 1)));
+	const float Type = FMath::Clamp(RowHeight * 0.36f, 15.f * Unit, 30.f * Unit);
+	const float Inner = Left + 74.f * Unit;
+	const float Outer = Right - 74.f * Unit;
+	float Y = Start;
 	for (int32 Index = 0; Index < Rows.Num(); ++Index)
 	{
 		const FAOECharacterMenu::FRow& Row = Rows[Index];
-		if (Index == Menu.GetSelectedRow())
+		const bool bChosen = Index == Menu.GetSelectedRow();
+		if (bChosen)
 		{
-			DrawRect(FLinearColor(0.20f, 0.018f, 0.018f, 0.85f), Left - 14.f, Y - 4.f, Right - Left + 28.f, RowHeight - 4.f);
+			// Dried blood, strongest at the left.
+			for (int32 Band = 0; Band < 40; ++Band)
+			{
+				DrawRect(FLinearColor(0.12f, 0.007f, 0.006f, 0.032f), Inner - 20.f * Unit, Y - 5.f * Unit, (Outer - Inner + 40.f * Unit) * (1.f - 0.0235f * static_cast<float>(Band)), RowHeight - 6.f * Unit);
+			}
+			DrawRect(OldGold, Inner - 20.f * Unit, Y - 5.f * Unit, 2.5f * Unit, RowHeight - 6.f * Unit);
 		}
-		const FLinearColor Colour = Row.bOwned ? Owned : (Row.bAvailable ? Bright : Dim);
-		DrawText(Row.Title.ToString(), Colour, Left, Y, Body);
-		DrawText(Row.Value.ToString(), Colour, Left + (Right - Left) * 0.30f, Y, Body);
-		DrawText(Row.Status.ToString(), Dim, Left + (Right - Left) * 0.72f, Y, Body);
-		DrawText(Row.Detail.ToString(), Dim, Left, Y + 20.f, GEngine->GetSmallFont());
+		else if (Index > 0)
+		{
+			DrawRect(FLinearColor(0.10f, 0.085f, 0.07f, 0.35f), Inner, Y - 5.f * Unit, Outer - Inner, FMath::Max(1.f, Unit));
+		}
+		const FLinearColor Colour = Row.bOwned ? Owned : (Row.bAvailable || bChosen ? Pale : Dim);
+		const float Wide = Outer - Inner;
+		Script(Row.Title.ToString(), Inner, Y, Type, Colour);
+		Script(Row.Value.ToString(), Inner + Wide * 0.34f, Y, Type * 0.86f, Colour);
+		Script(Row.Status.ToString(), Outer, Y, Type * 0.80f, bChosen && Row.bAvailable ? OldGold : Dim, EHold::Right);
+		Script(Row.Detail.ToString(), Inner, Y + Type * 1.22f, Type * 0.72f, bChosen ? FLinearColor(0.50f, 0.45f, 0.38f) : Dim);
 		Y += RowHeight;
 	}
 
-	DrawCentredText(TEXT("Arrow keys to move     Enter to choose     K to close"), Canvas->ClipY * 0.94f, Dim);
+	DrawCentredText(TEXT("Arrows to move   \u00B7   Enter to choose   \u00B7   K to close"), Foot - 54.f * Unit, Dim, 22.f);
 }
 
-void AAOEHUD::DrawCentredText(const FString& Text, float Y, const FLinearColor& Colour)
+void AAOEHUD::DrawCentredText(const FString& Text, float Y, const FLinearColor& Colour, float Size)
 {
-	UFont* Font = GEngine->GetMediumFont();
-	float Width = 0.f;
-	float Height = 0.f;
-	GetTextSize(Text, Width, Height, Font);
-	DrawText(Text, Colour, (Canvas->ClipX - Width) * 0.5f, Y, Font);
+	Script(Text, Canvas->ClipX * 0.5f, Y, Size * GetUnit(), Colour, EHold::Middle);
 }
