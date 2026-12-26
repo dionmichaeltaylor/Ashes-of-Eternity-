@@ -95,6 +95,26 @@ bool AAOEPlayerController::GetCursor(FVector2D& OutPixels) const
 	return true;
 }
 
+bool AAOEPlayerController::InputKey(const FInputKeyEventArgs& Params)
+{
+	// A stick at rest still sends tiny values, so it has to be pushed before it counts.
+	if (!Params.Key.IsAnalog() || FMath::Abs(Params.AmountDepressed) > 0.35f)
+	{
+		bUsingPad = Params.IsGamepad();
+	}
+	return Super::InputKey(Params);
+}
+
+void AAOEPlayerController::MenuDown()
+{
+	AAOEHUD* HUD = GetHUD<AAOEHUD>();
+	if (HUD && !HUD->GetMenu().IsOpen() && HUD->GetGuidance().Dismiss())
+	{
+		return;
+	}
+	MoveMenu(0, 1);
+}
+
 void AAOEPlayerController::DismissTitle()
 {
 	AAOEHUD* HUD = GetHUD<AAOEHUD>();

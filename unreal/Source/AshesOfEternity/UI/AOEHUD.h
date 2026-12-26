@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
 #include "UI/AOECharacterMenu.h"
+#include "UI/AOEGuidance.h"
 #include "AOEHUD.generated.h"
 
 class AAOECharacter;
@@ -26,6 +27,7 @@ public:
 	virtual void DrawHUD() override;
 
 	FAOECharacterMenu& GetMenu() { return Menu; }
+	FAOEGuidance& GetGuidance() { return Guidance; }
 
 	/** Covers the world with the title until a button is pressed. */
 	void SetTitleShown(bool bShown);
@@ -52,8 +54,12 @@ private:
 	void Living(UMaterialInterface* Look, float X, float Y, float Wide, float Tall);
 	float GetUnit() const;
 	void DrawPrompt(const FString& Text);
+	void DrawGuidance();
 
 	FAOECharacterMenu Menu;
+	FAOEGuidance Guidance;
+	/** A pad was touched last. */
+	bool bPad = false;
 	FString CurrentMessage;
 	double MessageEndTime = 0.0;
 	/** What was there a moment ago, so a blow can be seen draining away. */

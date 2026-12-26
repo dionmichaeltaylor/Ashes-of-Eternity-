@@ -34,18 +34,22 @@ public:
 
 	FText GetPageTitle(const UAOEProgressionComponent& Progression) const;
 	TArray<FRow> BuildRows(const UAOEProgressionComponent& Progression) const;
+	/** Which buttons to name. */
+	void SetPad(bool bInPad) { bPad = bInPad; }
 	int32 GetSelectedRow() const { return SelectedRow; }
 
 private:
-	/** Class and attributes, then one page per skill, then combined perks, then the player's own choices. */
+	/** Class and attributes, then one page per skill, then combined perks, then the controls, then the player's own choices. */
 	static constexpr int32 ClassPage = 0;
 	static constexpr int32 AttributePage = 1;
 	static constexpr int32 FirstSkillPage = 2;
 	static constexpr int32 CombinedPage = FirstSkillPage + static_cast<int32>(EAOESkill::Count);
-	static constexpr int32 OptionsPage = CombinedPage + 1;
+	static constexpr int32 ControlsPage = CombinedPage + 1;
+	static constexpr int32 OptionsPage = ControlsPage + 1;
 	static constexpr int32 PageCount = OptionsPage + 1;
 
 	bool bOpen = false;
+	bool bPad = false;
 	int32 Page = ClassPage;
 	int32 SelectedRow = 0;
 };

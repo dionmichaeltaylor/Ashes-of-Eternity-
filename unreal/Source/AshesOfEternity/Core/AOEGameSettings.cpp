@@ -28,3 +28,19 @@ void UAOEGameSettings::SetGoreLevel(EAOEGoreLevel Level)
 	GoreLevel = static_cast<int32>(Level);
 	SaveConfig();
 }
+
+void UAOEGameSettings::SetGuidanceShown(bool bShown)
+{
+	bGuidance = bShown;
+	if (bShown)
+	{
+		Learned = 0;
+	}
+	SaveConfig();
+}
+
+void UAOEGameSettings::SetLearned(int32 Lesson)
+{
+	Learned |= 1 << Lesson;
+	SaveConfig();
+}

@@ -191,6 +191,14 @@ void AAOEHUD::DrawHUD()
 	}
 
 	const AAOECharacter* Character = Cast<AAOECharacter>(GetOwningPawn());
+	const AAOEPlayerController* Player = Cast<AAOEPlayerController>(GetOwningPlayerController());
+	bPad = Player && Player->IsUsingPad();
+	Menu.SetPad(bPad);
+	// A film plays itself and needs telling nothing.
+	if (Character && Player && !bTitle && !Player->ScriptedCursor.IsSet())
+	{
+		Guidance.Tick(*Character, Menu.IsOpen(), RenderDelta);
+	}
 	if (Character && Menu.IsOpen())
 	{
 		DrawMenu(*Character->GetProgression());
@@ -203,7 +211,6 @@ void AAOEHUD::DrawHUD()
 		return;
 	}
 
-	const AAOEPlayerController* Player = Cast<AAOEPlayerController>(GetOwningPlayerController());
 	FVector2D Cursor;
 	if (Player && Player->GetCursor(Cursor))
 	{
@@ -217,6 +224,10 @@ void AAOEHUD::DrawHUD()
 		DrawLevel(*Character->GetProgression());
 		const FText Prompt = Character->GetInteraction()->GetFocusedPrompt();
 		DrawPrompt(Prompt.ToString());
+		if (Player && !Player->ScriptedCursor.IsSet())
+		{
+			DrawGuidance();
+		}
 	}
 
 	if (GetWorld()->GetRealTimeSeconds() < MessageEndTime)
@@ -272,8 +283,39 @@ void AAOEHUD::DrawPrompt(const FString& Text)
 	const float Left = (Canvas->ClipX - Wide) * 0.5f;
 	const float Y = Canvas->ClipY * 0.66f + (1.f - PromptShown) * 8.f * Unit;
 	Picture(Key, Left + Plate * 0.5f, Y, Plate * KeyRoom, Plate * KeyRoom, PromptShown);
-	Script(TEXT("E"), Left + Plate * 0.5f, Y - 15.f * Unit, 25.f * Unit, FLinearColor(0.84f, 0.66f, 0.36f, PromptShown), EHold::Middle);
+	Script(bPad ? TEXT("X") : TEXT("E"), Left + Plate * 0.5f, Y - 15.f * Unit, 25.f * Unit, FLinearColor(0.84f, 0.66f, 0.36f, PromptShown), EHold::Middle);
 	Script(Text, Left + Plate + 14.f * Unit, Y - 17.f * Unit, Size, FLinearColor(Pale.R, Pale.G, Pale.B, PromptShown));
+}
+
+void AAOEHUD::DrawGuidance()
+{
+	const FAOEGuidance::FLine Line = Guidance.GetLine(bPad);
+	if (Line.Alpha <= 0.f)
+	{
+		return;
+	}
+	// Bottom left, clear of him, of whatever he is fighting and of his own blood.
+	const float Unit = GetUnit();
+	const float Plate = 44.f * Unit;
+	const float Y = Canvas->ClipY - 118.f * Unit;
+	float X = 62.f * Unit;
+	const float Size = 27.f * Unit;
+	const float Wide = Plate * 1.08f * static_cast<float>(Line.Keys.Num()) + 12.f * Unit + ScriptWidth(Line.Text, Size);
+	// A shade behind it that thins out at its edges, so it reads on snow as well as on mud.
+	for (int32 Band = 0; Band < 24; ++Band)
+	{
+		const float Step = static_cast<float>(Band);
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.034f * Line.Alpha), 0.f, Y - (46.f - 1.1f * Step) * Unit, X + Wide * (1.45f - 0.034f * Step), (118.f - 2.2f * Step) * Unit);
+	}
+	for (const FString& One : Line.Keys)
+	{
+		Picture(Key, X + Plate * 0.5f, Y, Plate * KeyRoom, Plate * KeyRoom, Line.Alpha);
+		Script(One, X + Plate * 0.5f, Y - 13.f * Unit, 22.f * Unit, FLinearColor(0.84f, 0.66f, 0.36f, Line.Alpha), EHold::Middle);
+		X += Plate * 1.08f;
+	}
+	X += Line.Keys.Num() > 0 ? 12.f * Unit : 0.f;
+	Script(Line.Text, X, Y - 17.f * Unit, Size, FLinearColor(Pale.R, Pale.G, Pale.B, Line.Alpha));
+	Script(bPad ? TEXT("D-pad down to hide") : TEXT("Down arrow to hide"), 64.f * Unit, Y + 27.f * Unit, 19.f * Unit, FLinearColor(0.50f, 0.45f, 0.38f, Line.Alpha));
 }
 
 void AAOEHUD::DrawTitle()
@@ -322,7 +364,7 @@ void AAOEHUD::DrawVitals(const AAOECharacter& Character)
 		const UAOEAttributeSet* Now = Character.GetAttributes();
 		const float Left = Now->GetHealth() / FMath::Max(Now->GetMaxHealth(), 1.f);
 		const float Near = Character.IsAlive() ? FMath::Clamp((0.32f - Left) / 0.32f, 0.f, 1.f) : 0.f;
-		const float Shown = FMath::Max(Character.GetHurt(), Near * (0.42f + 0.10f * FMath::Sin(GetWorld()->GetRealTimeSeconds() * 4.2f)));
+		const float Shown = FMath::Max(Character.GetHurt(), Near * (0.66f + 0.10f * FMath::Sin(GetWorld()->GetRealTimeSeconds() * 4.2f)));
 		if (Shown > 0.01f)
 		{
 			Wound->SetScalarParameterValue(TEXT("Shown"), FMath::Min(Shown, 1.f));
@@ -557,7 +599,7 @@ void AAOEHUD::DrawMenu(const UAOEProgressionComponent& Progression)
 		Y += RowHeight;
 	}
 
-	DrawCentredText(TEXT("Arrows to move   \u00B7   Enter to choose   \u00B7   K to close"), Foot - 54.f * Unit, Dim, 22.f);
+	DrawCentredText(bPad ? TEXT("D-pad to move   \u00B7   B to choose   \u00B7   View to close") : TEXT("Arrows to move   \u00B7   Enter to choose   \u00B7   K to close"), Foot - 54.f * Unit, Dim, 22.f);
 }
 
 void AAOEHUD::DrawCentredText(const FString& Text, float Y, const FLinearColor& Colour, float Size)

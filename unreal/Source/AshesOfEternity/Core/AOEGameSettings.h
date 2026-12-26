@@ -30,7 +30,24 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Settings")
 	void SetGoreLevel(EAOEGoreLevel Level);
 
+	/** The short lines for a first-time player. Turning them on again starts them from the beginning. */
+	UFUNCTION(BlueprintPure, Category = "Settings")
+	bool IsGuidanceShown() const { return bGuidance; }
+
+	UFUNCTION(BlueprintCallable, Category = "Settings")
+	void SetGuidanceShown(bool bShown);
+
+	/** Kept with the settings, not with a saved game: it is the player who learned it, not the character. */
+	bool HasLearned(int32 Lesson) const { return (Learned & (1 << Lesson)) != 0; }
+	void SetLearned(int32 Lesson);
+
 private:
+	UPROPERTY(Config)
+	bool bGuidance = true;
+
+	UPROPERTY(Config)
+	int32 Learned = 0;
+
 	UPROPERTY(Config)
 	int32 GoreLevel = 2;
 };

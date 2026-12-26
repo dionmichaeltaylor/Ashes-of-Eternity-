@@ -69,11 +69,19 @@ bool FAOECharacterMenu::Confirm(UAOEProgressionComponent& Progression)
 	if (Page == OptionsPage)
 	{
 		UAOEGameSettings* Settings = UAOEGameSettings::Get();
-		if (Settings)
+		if (Settings && SelectedRow == 3)
+		{
+			Settings->SetGuidanceShown(!Settings->IsGuidanceShown());
+		}
+		else if (Settings)
 		{
 			Settings->SetGoreLevel(static_cast<EAOEGoreLevel>(2 - SelectedRow));
 		}
 		return Settings != nullptr;
+	}
+	if (Page == ControlsPage)
+	{
+		return false;
 	}
 	return Progression.BuyPerk(Rows[SelectedRow].Id);
 }
@@ -94,7 +102,11 @@ FText FAOECharacterMenu::GetPageTitle(const UAOEProgressionComponent& Progressio
 	}
 	if (Page == OptionsPage)
 	{
-		return LOCTEXT("OptionsTitle", "Options: blood and gore");
+		return LOCTEXT("OptionsTitle", "Options");
+	}
+	if (Page == ControlsPage)
+	{
+		return LOCTEXT("ControlsTitle", "Controls");
 	}
 	const EAOESkill Skill = static_cast<EAOESkill>(Page - FirstSkillPage);
 	return FText::Format(LOCTEXT("SkillTitle", "{0}: level {1}"), SkillName(Skill), Progression.GetSkillLevel(Skill));
@@ -141,7 +153,7 @@ TArray<FAOECharacterMenu::FRow> FAOECharacterMenu::BuildRows(const UAOEProgressi
 
 	if (Page == OptionsPage)
 	{
-		const FText Titles[] = { LOCTEXT("GoreFull", "Full"), LOCTEXT("GoreReduced", "Reduced"), LOCTEXT("GoreOff", "Off") };
+		const FText Titles[] = { LOCTEXT("GoreFull", "Blood: full"), LOCTEXT("GoreReduced", "Blood: reduced"), LOCTEXT("GoreOff", "Blood: off") };
 		const FText Details[] = {
 			LOCTEXT("GoreFullDetail", "Blood, wounds that stay, and limbs that can be cut off or destroyed."),
 			LOCTEXT("GoreReducedDetail", "Much less blood, and it fades sooner. Limbs can be cut off but are never destroyed."),
@@ -155,6 +167,37 @@ TArray<FAOECharacterMenu::FRow> FAOECharacterMenu::BuildRows(const UAOEProgressi
 			Row.bAvailable = true;
 			Row.Status = Row.bOwned ? LOCTEXT("InUse", "In use") : LOCTEXT("Use", "Enter to use");
 		}
+		const UAOEGameSettings* Settings = UAOEGameSettings::Get();
+		const bool bShown = Settings && Settings->IsGuidanceShown();
+		FRow& Guidance = Rows.AddDefaulted_GetRef();
+		Guidance.Title = bShown ? LOCTEXT("GuidanceOn", "Guidance: on") : LOCTEXT("GuidanceOff", "Guidance: off");
+		Guidance.Detail = LOCTEXT("GuidanceDetail", "Short lines for a first-time player. Turned off and on again, they start from the beginning.");
+		Guidance.bAvailable = true;
+		Guidance.Status = bShown ? LOCTEXT("TurnOff", "Enter to turn off") : LOCTEXT("TurnOn", "Enter to turn on");
+		return Rows;
+	}
+
+	if (Page == ControlsPage)
+	{
+		// As bound in UAOEInputConfig::CreateDefault.
+		const auto Add = [this, &Rows](const FText& Title, const FText& Keys, const FText& Pad, const FText& Detail)
+		{
+			FRow& Row = Rows.AddDefaulted_GetRef();
+			Row.Title = Title;
+			Row.Value = bPad ? Pad : Keys;
+			Row.Detail = Detail;
+			Row.bAvailable = true;
+		};
+		Add(LOCTEXT("Walk", "Walk"), LOCTEXT("WalkKeys", "W A S D"), LOCTEXT("WalkPad", "Left stick"), LOCTEXT("WalkDetail", "Hold left Alt to go slowly."));
+		Add(LOCTEXT("Sprint", "Sprint"), LOCTEXT("SprintKeys", "Left Shift"), LOCTEXT("SprintPad", "Hold left stick in"), LOCTEXT("SprintDetail", "Uses stamina. Running is heard."));
+		Add(LOCTEXT("Aim", "Aim"), LOCTEXT("AimKeys", "Mouse"), LOCTEXT("AimPad", "Right stick"), LOCTEXT("AimDetail", "He turns to where you point."));
+		Add(LOCTEXT("Attack", "Attack"), LOCTEXT("AttackKeys", "Left mouse button"), LOCTEXT("AttackPad", "Right trigger"), LOCTEXT("AttackDetail", "Uses mana."));
+		Add(LOCTEXT("Charge", "Charged attack"), LOCTEXT("ChargeKeys", "Hold right mouse button"), LOCTEXT("ChargePad", "Hold right shoulder"), LOCTEXT("ChargeDetail", "Let go to release it."));
+		Add(LOCTEXT("Dodge", "Dodge"), LOCTEXT("DodgeKeys", "Left Control"), LOCTEXT("DodgePad", "B"), LOCTEXT("DodgeDetail", "Uses stamina."));
+		Add(LOCTEXT("Jump", "Jump"), LOCTEXT("JumpKeys", "Space"), LOCTEXT("JumpPad", "A"), FText::GetEmpty());
+		Add(LOCTEXT("UseAct", "Use"), LOCTEXT("UseKeys", "E"), LOCTEXT("UsePad", "X"), LOCTEXT("UseDetail", "Whatever is within reach names itself."));
+		Add(LOCTEXT("Zoom", "Zoom"), LOCTEXT("ZoomKeys", "Mouse wheel, or Z"), LOCTEXT("ZoomPad", "Press right stick"), FText::GetEmpty());
+		Add(LOCTEXT("Save", "Save and load"), LOCTEXT("SaveKeys", "F6 and F7"), LOCTEXT("SavePad", "Keyboard only"), FText::GetEmpty());
 		return Rows;
 	}
 

@@ -23,6 +23,10 @@ public:
 	/** Does nothing, on purpose: no input may ever turn the camera. */
 	virtual void UpdateRotation(float DeltaTime) override {}
 
+	/** Notes whether a pad or the keyboard was touched last, so the screen names the right buttons. */
+	virtual bool InputKey(const FInputKeyEventArgs& Params) override;
+	bool IsUsingPad() const { return bUsingPad; }
+
 	/** Where the cursor is, in pixels. False when it is outside the window or there is none. */
 	bool GetCursor(FVector2D& OutPixels) const;
 	/** A film plays itself, so it brings its own cursor. */
@@ -39,6 +43,7 @@ protected:
 private:
 	void DismissTitle();
 	FName AfterTitle;
+	bool bUsingPad = false;
 
 	void QuickSave();
 	void QuickLoad();
@@ -47,7 +52,8 @@ private:
 	void MenuLeft() { MoveMenu(-1, 0); }
 	void MenuRight() { MoveMenu(1, 0); }
 	void MenuUp() { MoveMenu(0, -1); }
-	void MenuDown() { MoveMenu(0, 1); }
+	/** With the menu closed, it puts away the line for new players. */
+	void MenuDown();
 	void MenuConfirm();
 	void MoveMenu(int32 PageStep, int32 RowStep);
 	UAOEProgressionComponent* GetProgression() const;
