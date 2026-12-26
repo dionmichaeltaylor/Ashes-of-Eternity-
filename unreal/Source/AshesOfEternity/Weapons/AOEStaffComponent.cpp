@@ -321,7 +321,7 @@ void UAOEStaffComponent::Release()
 	{
 	case EAOESpellDelivery::Blade: Cut(); break;
 	case EAOESpellDelivery::Arrow: Shoot(Aim); break;
-	default: Cast(Tip, Direction); break;
+	default: CastSpell(Tip, Direction); break;
 	}
 	Loaded = 0.f;
 }
@@ -395,7 +395,7 @@ void UAOEStaffComponent::Cut()
 	}
 }
 
-void UAOEStaffComponent::Cast(const FVector& Tip, const FVector& Direction)
+void UAOEStaffComponent::CastSpell(const FVector& Tip, const FVector& Direction)
 {
 	const bool bBlood = Spell->Delivery == EAOESpellDelivery::Lance;
 	if (bBlood)

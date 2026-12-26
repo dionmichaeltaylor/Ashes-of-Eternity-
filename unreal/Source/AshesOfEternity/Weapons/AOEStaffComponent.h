@@ -86,7 +86,7 @@ private:
 	void LearnFirst();
 	void StartMove(FName Name, float InPace);
 	void Release();
-	void Cast(const FVector& Tip, const FVector& Direction);
+	void CastSpell(const FVector& Tip, const FVector& Direction);
 	/** Everyone in front of him, within reach of the blade. */
 	void Cut();
 	void Shoot(const FVector& Aim);

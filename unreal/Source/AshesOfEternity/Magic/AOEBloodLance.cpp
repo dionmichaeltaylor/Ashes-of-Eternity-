@@ -14,7 +14,7 @@ namespace
 	constexpr int32 MostRunThrough = 4;
 	constexpr float KeptThrough = 0.78f;
 	/** From the middle of the model to its point. */
-	constexpr double Point = 52.0;
+	constexpr double HalfPoint = 52.0;
 }
 
 AAOEBloodLance::AAOEBloodLance()
@@ -67,9 +67,9 @@ void AAOEBloodLance::Tick(float DeltaTime)
 
 	const FVector Here = GetActorLocation();
 	// The first look starts at his own chest, so someone standing against the staff is still run through.
-	const FVector From = bFirstTick && GetOwner() ? FVector(GetOwner()->GetActorLocation().X, GetOwner()->GetActorLocation().Y, Here.Z) : Here + Way * Point * Grown * 0.6;
+	const FVector From = bFirstTick && GetOwner() ? FVector(GetOwner()->GetActorLocation().X, GetOwner()->GetActorLocation().Y, Here.Z) : Here + Way * HalfPoint * Grown * 0.6;
 	bFirstTick = false;
-	const FVector To = Here + Way * (Speed * DeltaTime + Point * Grown);
+	const FVector To = Here + Way * (Speed * DeltaTime + HalfPoint * Grown);
 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(AOEBloodLance), true, this);
 	Params.AddIgnoredActor(GetOwner());
@@ -116,8 +116,8 @@ void AAOEBloodLance::Tick(float DeltaTime)
 	SetActorLocation(Next);
 
 	FAOESpellMoment Now;
-	Now.At = Next - Way * Point * Grown * 0.75;
-	Now.Before = Here - Way * Point * Grown * 0.75;
+	Now.At = Next - Way * HalfPoint * Grown * 0.75;
+	Now.Before = Here - Way * HalfPoint * Grown * 0.75;
 	Now.Direction = Way;
 	Now.Charge = Charge;
 	Now.Age = Age;

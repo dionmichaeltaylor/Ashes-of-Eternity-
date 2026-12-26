@@ -13,7 +13,7 @@
 namespace
 {
 	constexpr float Fall = 520.f;
-	constexpr double Length = 78.0;
+	constexpr double ShaftLength = 78.0;
 }
 
 AAOEArrow::AAOEArrow()
@@ -100,7 +100,7 @@ void AAOEArrow::Land(const FHitResult& Hit, bool bBody)
 	SetActorTickEnabled(false);
 	const FVector Way = Velocity.GetSafeNormal();
 	const FVector At = Hit.ImpactPoint;
-	SetActorLocationAndRotation(At - Way * (Length * (bBody ? 0.30 : 0.36)), FRotationMatrix::MakeFromZ(Way).Rotator());
+	SetActorLocationAndRotation(At - Way * (ShaftLength * (bBody ? 0.30 : 0.36)), FRotationMatrix::MakeFromZ(Way).Rotator());
 	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
 	{
 		Audio->PlayAt(this, bBody ? TEXT("hit") : TEXT("wood"), At, bBody ? 0.7f : 0.5f, 1.25f);
