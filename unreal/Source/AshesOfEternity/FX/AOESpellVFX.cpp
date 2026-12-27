@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 #include "FX/AOEFxSubsystem.h"
 #include "FX/AOEMarksSubsystem.h"
+#include "FX/AOESchoolLooks.h"
 #include "Magic/AOESpellDefinition.h"
 #include "World/AOESurface.h"
 
@@ -447,6 +448,26 @@ void FAOESpellVFX::Play(const UObject* World, const UAOESpellDefinition& Spell, 
 	if (!Fx)
 	{
 		return;
+	}
+	switch (Spell.School)
+	{
+	case EAOESkill::Earth:
+	case EAOESkill::Storm:
+	case EAOESkill::Celestial:
+	{
+		// Nothing in the game casts these yet. They are drawn for the owner to judge.
+		const bool bEarth = Spell.School == EAOESkill::Earth, bStorm = Spell.School == EAOESkill::Storm;
+		switch (Stage)
+		{
+		case EAOESpellStage::Gather: (bEarth ? AOEEarthLook::Gather : bStorm ? AOEStormLook::Gather : AOECelestialLook::Gather)(World, *Fx, Moment, Trace); break;
+		case EAOESpellStage::Release: (bEarth ? AOEEarthLook::Release : bStorm ? AOEStormLook::Release : AOECelestialLook::Release)(World, *Fx, Moment); break;
+		case EAOESpellStage::Travel: (bEarth ? AOEEarthLook::Travel : bStorm ? AOEStormLook::Travel : AOECelestialLook::Travel)(World, *Fx, Moment, Trace); break;
+		case EAOESpellStage::Impact: (bEarth ? AOEEarthLook::Impact : bStorm ? AOEStormLook::Impact : AOECelestialLook::Impact)(World, *Fx, Moment); break;
+		}
+		return;
+	}
+	default:
+		break;
 	}
 	const bool bBlood = Spell.School == EAOESkill::Blood;
 	switch (Stage)

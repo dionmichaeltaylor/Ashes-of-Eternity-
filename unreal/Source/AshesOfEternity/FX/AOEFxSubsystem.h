@@ -7,6 +7,16 @@
 class UInstancedStaticMeshComponent;
 class UPointLightComponent;
 
+/** What a ribbon is made of. */
+enum class EAOERibbon : uint8
+{
+	Blood,
+	/** Lightning. */
+	Storm,
+	/** The light of the heavens. */
+	Light
+};
+
 UENUM(BlueprintType)
 enum class EAOEFxKind : uint8
 {
@@ -21,6 +31,8 @@ enum class EAOEFxKind : uint8
 	Blood,
 	/** One loose drop. */
 	Drop,
+	/** Broken stone: a solid piece that tumbles, lands and lies where it fell. */
+	Chip,
 	Count UMETA(Hidden)
 };
 
@@ -86,12 +98,16 @@ struct FAOEFxBurst
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
 	float Bend = 0.f;
 
+	/** Chips only: the height of the ground they land on. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
+	float Floor = -1.0e6f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FX")
 	FLinearColor Colour = FLinearColor(1.f, 0.55f, 0.2f);
 };
 
 /**
- * All flame, embers and smoke in the world, and blood, in seven draw calls and with a fixed ceiling.
+ * All flame, embers and smoke in the world, and blood, in nine draw calls and with a fixed ceiling.
  *
  * This stands in for Niagara until there are Niagara systems to use: those are editor assets and
  * cannot be written as text. Callers only say what they want, so swapping the inside of this class
@@ -117,7 +133,16 @@ public:
 	 * A cord of blood through these points, for this frame only: whoever wants it asks again in the next. Widths are half the cord, in cm,
 	 * one for each point. It is one unbroken body, not a row of dots: every piece is rounded at both ends and sinks into the next.
 	 */
-	void Ribbon(const TArray<FVector>& Points, const TArray<float>& Widths, float Power, float Seed);
+	void Ribbon(const TArray<FVector>& Points, const TArray<float>& Widths, float Power, float Seed, EAOERibbon Made = EAOERibbon::Blood);
+
+	/** One piece of stone, here, for this frame only. */
+	void Stone(const FVector& Location, const FRotator& Turn, float Size, FLinearColor Colour);
+
+	/**
+	 * A stroke from one point to another that lives by itself for a moment. Jag is how far it strays, as a share of its length: none for a shaft
+	 * of light. Lightning finds a new way many times a second and throws out side branches.
+	 */
+	void Strike(const FVector& From, const FVector& To, float Width, float Jag, float Seconds, EAOERibbon Made, int32 Branches = 0);
 
 	/** Light that jumps up and dies away. Four at once; the weakest gives way. */
 	UFUNCTION(BlueprintCallable, Category = "FX")
@@ -140,6 +165,7 @@ private:
 		float Swirl = 0.f;
 		float Seed = 0.f;
 		float Roll = 0.f;
+		float Floor = -1.0e6f;
 		bool bTrailing = false;
 		bool bHoming = false;
 		FVector Start = FVector::ZeroVector;
@@ -156,6 +182,26 @@ private:
 		float Along = 0.f;
 		float Seed = 0.f;
 		float Power = 1.f;
+		EAOERibbon Made = EAOERibbon::Blood;
+	};
+
+	struct FStroke
+	{
+		FVector From;
+		FVector To;
+		float Width = 1.f;
+		float Jag = 0.f;
+		float Age = 0.f;
+		float Seconds = 0.1f;
+		int32 Branches = 0;
+		int32 Seed = 0;
+		EAOERibbon Made = EAOERibbon::Storm;
+	};
+
+	struct FStone
+	{
+		FTransform Place;
+		FLinearColor Colour;
 	};
 
 	struct FFlash
@@ -170,6 +216,9 @@ private:
 	void WarmUp(float DeltaTime);
 	void Draw(int32 Kind, const FVector& Eye, const FVector& EyeUp);
 	void DrawRibbons(const FVector& Eye);
+	void DrawCords(UInstancedStaticMeshComponent* Sheet, const FVector& Eye, bool bLit);
+	/** One way from here to there, never the same twice. */
+	void Bolt(const FStroke& Stroke, const FVector& From, const FVector& To, float Width, float Power, FRandomStream& Dice);
 	/** Room for as many as are wanted. Spare ones shrink to nothing instead of being removed, because removing rebuilds the buffers. False when there is nothing at all. */
 	bool Fit(UInstancedStaticMeshComponent& Sheet);
 
@@ -185,8 +234,13 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UInstancedStaticMeshComponent> Cords;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> Arcs;
+
 	TArray<FParticle> Particles[static_cast<int32>(EAOEFxKind::Count)];
 	TArray<FPiece> Pieces;
+	TArray<FStroke> Strokes;
+	TArray<FStone> Stones;
 	TArray<FFlash> Flashes;
 	TArray<FTransform> Transforms;
 	FRandomStream Random = FRandomStream(7151);

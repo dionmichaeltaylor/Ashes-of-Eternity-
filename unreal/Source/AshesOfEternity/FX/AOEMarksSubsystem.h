@@ -20,7 +20,11 @@ enum class EAOEMark : uint8
 	/** On a wall, with drips. */
 	Run,
 	/** Burnt ground, glowing for a while. */
-	Scorch
+	Scorch,
+	/** Broken ground: cracks that run out from the middle. */
+	Crack,
+	/** A figure of light laid on the ground, gone in a moment. */
+	Lattice
 };
 
 /**
@@ -86,6 +90,12 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInterface> Scorch;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInterface> Crack;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInterface> Lattice;
 
 	/** Oldest first. */
 	TArray<FMark> Marks;

@@ -81,10 +81,10 @@ if 'tools' in want and WHO in ('smith', 'keeper', 'labourer'): # his hammer and 
     for sd in ('rl' if WHO == 'smith' else 'r'):
         W0 = KJ['hand_'+sd][1]; pl = W0+np.array(g3['palm'][sd]); ax = norm(np.array(g3['axis'][sd])); al = norm(KJ['hand_'+sd][1]-KJ['lowerarm_'+sd][1]); al = norm(al-ax*(al@ax))
         if WHO == 'keeper': # a besom: a hazel stick, held thumb upwards, a bundle of birch bound to the end of it
-            tw = np.cross(ax, al); lump([pl+ax*.52, pl+ax*.20, pl, pl-ax*.40, pl-ax*.62], [.0125, .0135, .0140, .0145, .0145], sd, 0); g4 = np.random.default_rng(4)
-            lump([pl-ax*.555, pl-ax*.60, pl-ax*.70, pl-ax*.80, pl-ax*.90], [.020, .036, .050, .062, .060], sd, 1)
-            for i in range(46): a_ = g4.uniform(0, TAU); o_ = al*math.cos(a_)+tw*math.sin(a_); r_ = g4.uniform(.6, 1.); lump([pl-ax*.60+o_*.030, pl-ax*.76+o_*.056*r_, pl-ax*g4.uniform(.93, 1.0)+o_*.085*r_], [.0055, .0050, .0022], sd, 1)
-            for q_ in (.585, .625): lump([pl-ax*q_+(al*math.cos(a_)+tw*math.sin(a_))*.040 for a_ in np.linspace(0, TAU, 13)], [.0045]*13, sd, 0)
+            tw = np.cross(ax, al); lump([pl+ax*.38, pl+ax*.20, pl, pl-ax*.40, pl-ax*.725], [.0125, .0135, .0140, .0145, .0145], sd, 0); g4 = np.random.default_rng(4)
+            lump([pl-ax*.66, pl-ax*.705, pl-ax*.805, pl-ax*.905, pl-ax*1.005], [.020, .036, .050, .062, .060], sd, 1)
+            for i in range(46): a_ = g4.uniform(0, TAU); o_ = al*math.cos(a_)+tw*math.sin(a_); r_ = g4.uniform(.6, 1.); lump([pl-ax*.705+o_*.030, pl-ax*.865+o_*.056*r_, pl-ax*g4.uniform(1.035, 1.105)+o_*.085*r_], [.0055, .0050, .0022], sd, 1)
+            for q_ in (.690, .730): lump([pl-ax*q_+(al*math.cos(a_)+tw*math.sin(a_))*.040 for a_ in np.linspace(0, TAU, 13)], [.0045]*13, sd, 0)
         elif WHO == 'labourer': # a clay mug, the handle in his fist
             side_ = norm(al*.35+np.cross(ax, al)*-1.); c_ = pl+side_*.062-ax*.045; lump([c_-ax*.002, c_, c_+ax*.05, c_+ax*.095, c_+ax*.100, c_+ax*.094, c_+ax*.03], [.020, .040, .043, .041, .039, .035, .034], sd, 0, way=ax)
             lump([pl+side_*.030+ax*.035, pl+side_*.008+ax*.032, pl+ax*.0, pl+side_*.008-ax*.030, pl+side_*.030-ax*.030], [.008]*5, sd, 0); lump([c_+ax*.074, c_+ax*.0745], [.0355, .0355], sd, 1, way=ax)

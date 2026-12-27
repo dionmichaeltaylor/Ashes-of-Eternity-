@@ -498,6 +498,12 @@ bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 		Raise(Shots[Shown].From, Shots[Shown].Yaw, Shots[Shown].bAwake);
 		UE_LOG(LogAOE, Display, TEXT("Film: creature, %s"), Shots[Shown].Name);
 	}
+	if (Shots[Shown].Do == EDo::Stand && Shots[Shown].Zoom < 1000.f)
+	{
+		// Without a body he would fall through the world, and the camera with him.
+		Knight->GetCharacterMovement()->StopMovementImmediately();
+		Knight->SetActorLocation(Arena + FVector(0.0, 0.0, 94.0), false, nullptr, ETeleportType::TeleportPhysics);
+	}
 	AAOEEnemy* Enemy = Crowd.Num() > 0 ? Crowd.Last().Get() : nullptr;
 	const EDo Do = Shots[Shown].Do;
 	const FVector Here = Knight->GetActorLocation();
@@ -531,7 +537,7 @@ bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 			// Down the lane ahead of it, faster than it walks, so that it has to hurry; then he waits.
 			if (StepTime > 1.6f && StepTime < 5.2f)
 			{
-				Walk(FVector(-1.0, 0.0, 0.0));
+				Walk(FVector(-0.45, 0.0, 0.0));
 			}
 			break;
 		case EDo::StepAside:

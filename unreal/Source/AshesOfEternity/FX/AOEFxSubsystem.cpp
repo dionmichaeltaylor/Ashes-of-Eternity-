@@ -17,8 +17,9 @@
 
 namespace
 {
-	constexpr int32 MaxParticles[] = { 300, 700, 200, 40, 36, 320 };
-	constexpr int32 MaxPieces = 200;
+	constexpr int32 MaxParticles[] = { 300, 700, 200, 40, 36, 320, 150 };
+	constexpr int32 MaxPieces = 420;
+	constexpr int32 MaxStrokes = 28;
 	constexpr int32 MaxLights = 4;
 	/** Age, seed, red, green, blue, strength. The materials read these six numbers. */
 	constexpr int32 CustomFloats = 6;
@@ -28,8 +29,11 @@ namespace
 		TEXT("/Game/FX/M_FxSmoke.M_FxSmoke"),
 		TEXT("/Game/FX/M_FxBlast.M_FxBlast"),
 		TEXT("/Game/FX/M_FxBlood.M_FxBlood"),
-		TEXT("/Game/FX/M_FxDrop.M_FxDrop") };
+		TEXT("/Game/FX/M_FxDrop.M_FxDrop"),
+		TEXT("/Game/FX/M_FxChip.M_FxChip") };
 	const TCHAR* const CordPath = TEXT("/Game/FX/M_FxCord.M_FxCord");
+	const TCHAR* const ArcPath = TEXT("/Game/FX/M_FxArc.M_FxArc");
+	const TCHAR* const ShardPath = TEXT("/Game/FX/SM_FxShard.SM_FxShard");
 }
 
 UAOEFxSubsystem* UAOEFxSubsystem::Get(const UObject* WorldContext)
@@ -53,6 +57,7 @@ void UAOEFxSubsystem::Deinitialize()
 	Stage = nullptr;
 	Sheets.Reset();
 	Cords = nullptr;
+	Arcs = nullptr;
 	Lights.Reset();
 	Super::Deinitialize();
 }
@@ -75,16 +80,16 @@ bool UAOEFxSubsystem::EnsureStage()
 	Root->RegisterComponent();
 
 	UStaticMesh* Quad = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
-	const auto Lay = [this, Quad, Root](const TCHAR* Path)
+	const auto Lay = [this, Root](const TCHAR* Path, UStaticMesh* Shape)
 	{
 		UInstancedStaticMeshComponent* Sheet = NewObject<UInstancedStaticMeshComponent>(Stage);
-		Sheet->SetStaticMesh(Quad);
+		Sheet->SetStaticMesh(Shape);
 		Sheet->SetNumCustomDataFloats(CustomFloats);
 		Sheet->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Sheet->SetCastShadow(false);
 		Sheet->SetCanEverAffectNavigation(false);
 		Sheet->SetupAttachment(Root);
-		if (UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet))
+		if (UMaterialInterface* Material = Shape ? LoadObject<UMaterialInterface>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr)
 		{
 			Sheet->SetMaterial(0, Material);
 		}
@@ -97,11 +102,13 @@ bool UAOEFxSubsystem::EnsureStage()
 		Sheet->RegisterComponent();
 		return Sheet;
 	};
+	UStaticMesh* Shard = LoadObject<UStaticMesh>(nullptr, ShardPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	for (const TCHAR* Path : MaterialPaths)
 	{
-		Sheets.Add(Lay(Path));
+		Sheets.Add(Lay(Path, Sheets.Num() == static_cast<int32>(EAOEFxKind::Chip) ? Shard : Quad));
 	}
-	Cords = Lay(CordPath);
+	Cords = Lay(CordPath, Quad);
+	Arcs = Lay(ArcPath, Quad);
 	for (int32 Index = 0; Index < MaxLights; ++Index)
 	{
 		UPointLightComponent* Light = NewObject<UPointLightComponent>(Stage);
@@ -150,6 +157,7 @@ void UAOEFxSubsystem::Burst(const FVector& Location, const FAOEFxBurst& Burst)
 		Particle.Seed = Random.FRand();
 		Particle.Roll = Random.FRandRange(0.f, UE_TWO_PI);
 		Particle.bTrailing = Burst.bTrailing;
+		Particle.Floor = Burst.Floor;
 		if (Burst.bHoming)
 		{
 			Particle.bHoming = true;
@@ -163,7 +171,7 @@ void UAOEFxSubsystem::Burst(const FVector& Location, const FAOEFxBurst& Burst)
 	}
 }
 
-void UAOEFxSubsystem::Ribbon(const TArray<FVector>& Points, const TArray<float>& Widths, float Power, float Seed)
+void UAOEFxSubsystem::Ribbon(const TArray<FVector>& Points, const TArray<float>& Widths, float Power, float Seed, EAOERibbon Made)
 {
 	if (Points.Num() < 2 || Widths.Num() != Points.Num() || !EnsureStage())
 	{
@@ -179,7 +187,67 @@ void UAOEFxSubsystem::Ribbon(const TArray<FVector>& Points, const TArray<float>&
 		Piece.Along = static_cast<float>(Index) / static_cast<float>(Points.Num() - 1);
 		Piece.Seed = Seed;
 		Piece.Power = Power;
+		Piece.Made = Made;
 	}
+}
+
+void UAOEFxSubsystem::Stone(const FVector& Location, const FRotator& Turn, float Size, FLinearColor Colour)
+{
+	if (EnsureStage() && Stones.Num() < 40)
+	{
+		Stones.Add({ FTransform(Turn, Location, FVector(Size * 0.01)), Colour });
+	}
+}
+
+void UAOEFxSubsystem::Strike(const FVector& From, const FVector& To, float Width, float Jag, float Seconds, EAOERibbon Made, int32 Branches)
+{
+	if (!EnsureStage())
+	{
+		return;
+	}
+	if (Strokes.Num() >= MaxStrokes)
+	{
+		Strokes.RemoveAt(0, EAllowShrinking::No);
+	}
+	FStroke& Stroke = Strokes.AddDefaulted_GetRef();
+	Stroke.From = From;
+	Stroke.To = To;
+	Stroke.Width = Width;
+	Stroke.Jag = Jag;
+	Stroke.Seconds = FMath::Max(Seconds, 0.02f);
+	Stroke.Made = Made;
+	Stroke.Branches = Branches;
+	Stroke.Seed = Random.RandHelper(100000);
+}
+
+void UAOEFxSubsystem::Bolt(const FStroke& Stroke, const FVector& From, const FVector& To, float Width, float Power, FRandomStream& Dice)
+{
+	// Halved, and each middle pushed aside; then the halves halved again, and pushed half as far.
+	const FVector Way = To - From;
+	const FVector Side = FVector::CrossProduct(Way, FMath::Abs(Way.GetSafeNormal().Z) > 0.9 ? FVector::ForwardVector : FVector::UpVector).GetSafeNormal();
+	const FVector Over = FVector::CrossProduct(Side, Way).GetSafeNormal();
+	const int32 Halvings = Stroke.Jag <= 0.f ? 1 : FMath::Clamp(FMath::CeilToInt32(FMath::Log2(FMath::Max(Way.Length(), 1.0) / 16.0)), 2, 4);
+	const int32 Count = 1 << Halvings;
+	TArray<FVector> Points;
+	Points.SetNumZeroed(Count + 1);
+	Points[0] = From;
+	Points[Count] = To;
+	double Aside = Way.Length() * Stroke.Jag;
+	for (int32 Step = Count / 2; Step > 0; Step /= 2)
+	{
+		for (int32 Index = Step; Index < Count; Index += Step * 2)
+		{
+			Points[Index] = (Points[Index - Step] + Points[Index + Step]) * 0.5 + (Side * Dice.FRandRange(-1.f, 1.f) + Over * Dice.FRandRange(-0.7f, 0.7f)) * Aside;
+		}
+		Aside *= 0.52;
+	}
+	TArray<float> Widths;
+	for (int32 Index = 0; Index <= Count; ++Index)
+	{
+		const float Share = static_cast<float>(Index) / Count;
+		Widths.Add(Width * (Stroke.Jag > 0.f ? 1.f - 0.75f * Share : FMath::Max(0.04f, FMath::Sin(UE_PI * FMath::Min(Share + 0.25f, 1.f)))));
+	}
+	Ribbon(Points, Widths, Power, Dice.FRand(), Stroke.Made);
 }
 
 void UAOEFxSubsystem::Flash(const FVector& Location, FLinearColor Colour, float Candelas, float Radius, float Seconds)
@@ -214,7 +282,7 @@ void UAOEFxSubsystem::Flash(const FVector& Location, FLinearColor Colour, float 
 void UAOEFxSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	if (Warmed < static_cast<int32>(EAOEFxKind::Count) + 2)
+	if (Warmed < static_cast<int32>(EAOEFxKind::Count) + 4)
 	{
 		WarmUp(DeltaTime);
 	}
@@ -248,6 +316,7 @@ void UAOEFxSubsystem::Tick(float DeltaTime)
 	for (int32 Kind = 0; Kind < static_cast<int32>(EAOEFxKind::Count); ++Kind)
 	{
 		TArray<FParticle>& Pool = Particles[Kind];
+		const EAOEFxKind What = static_cast<EAOEFxKind>(Kind);
 		for (int32 Index = Pool.Num() - 1; Index >= 0; --Index)
 		{
 			FParticle& Particle = Pool[Index];
@@ -275,11 +344,42 @@ void UAOEFxSubsystem::Tick(float DeltaTime)
 			Particle.Velocity *= FMath::Exp(-Particle.Drag * DeltaTime);
 			Particle.Velocity.Z += Particle.Rise * DeltaTime;
 			Particle.Location += Particle.Velocity * DeltaTime;
+			if (What == EAOEFxKind::Chip)
+			{
+				Particle.Roll += DeltaTime * FMath::Min(static_cast<float>(Particle.Velocity.Length()) * 0.03f, 16.f);
+				if (Particle.Location.Z < Particle.Floor && Particle.Velocity.Z < 0.0)
+				{
+					Particle.Location.Z = Particle.Floor;
+					Particle.Velocity = FVector(Particle.Velocity.X * 0.45, Particle.Velocity.Y * 0.45, Particle.Velocity.Z < -90.0 ? Particle.Velocity.Z * -0.28 : 0.0);
+				}
+			}
 		}
 		Draw(Kind, Eye, EyeUp);
 	}
+	for (int32 Index = Strokes.Num() - 1; Index >= 0; --Index)
+	{
+		FStroke& Stroke = Strokes[Index];
+		if (Stroke.Age >= Stroke.Seconds)
+		{
+			Strokes.RemoveAt(Index, EAllowShrinking::No);
+			continue;
+		}
+		const float Left = 1.f - Stroke.Age / Stroke.Seconds;
+		// The same shape for a moment, then another: that is what makes it crackle.
+		FRandomStream Dice(Stroke.Seed + (Stroke.Jag > 0.f ? FMath::FloorToInt32(Stroke.Age * 26.f) : 0) * 7919);
+		const float Power = Stroke.Made == EAOERibbon::Storm ? Left * Dice.FRandRange(0.65f, 1.f) : FMath::Min(1.f, Left * 1.6f) * FMath::Min(1.f, Stroke.Age / Stroke.Seconds * 7.f);
+		Bolt(Stroke, Stroke.From, Stroke.To, Stroke.Width, Power, Dice);
+		for (int32 Branch = 0; Branch < Stroke.Branches; ++Branch)
+		{
+			const FVector Way = Stroke.To - Stroke.From;
+			const FVector Root = Stroke.From + Way * Dice.FRandRange(0.2f, 0.75f);
+			Bolt(Stroke, Root, Root + Dice.VRandCone(Way.GetSafeNormal(), 0.8f) * Way.Length() * Dice.FRandRange(0.2f, 0.42f), Stroke.Width * 0.45f, Power * 0.7f, Dice);
+		}
+		Stroke.Age += DeltaTime;
+	}
 	DrawRibbons(Eye);
 	Pieces.Reset();
+	Stones.Reset();
 }
 
 void UAOEFxSubsystem::WarmUp(float DeltaTime)
@@ -293,7 +393,7 @@ void UAOEFxSubsystem::WarmUp(float DeltaTime)
 	}
 	WarmWait = 0.4f;
 	const int32 Kinds = static_cast<int32>(EAOEFxKind::Count);
-	UE_LOG(LogAOE, Display, TEXT("Effects: preparing %d of %d"), Warmed + 1, Kinds + 2);
+	UE_LOG(LogAOE, Display, TEXT("Effects: preparing %d of %d"), Warmed + 1, Kinds + 4);
 	if (Warmed < Kinds)
 	{
 		FAOEFxBurst Speck;
@@ -304,10 +404,12 @@ void UAOEFxSubsystem::WarmUp(float DeltaTime)
 		Speck.Life = 9.f;
 		Burst(Player->GetActorLocation(), Speck);
 		Ribbon({ Player->GetActorLocation(), Player->GetActorLocation() + FVector(0.4, 0.0, 0.0) }, { 0.1f, 0.1f }, 1.f, 0.f);
+		Ribbon({ Player->GetActorLocation(), Player->GetActorLocation() + FVector(0.4, 0.0, 0.0) }, { 0.1f, 0.1f }, 1.f, 0.f, EAOERibbon::Storm);
 	}
 	else if (UAOEMarksSubsystem* Marks = UAOEMarksSubsystem::Get(this))
 	{
-		Marks->Add(Warmed == Kinds ? EAOEMark::Spatter : EAOEMark::Scorch, Player->GetActorLocation() - FVector(0.0, 0.0, 92.0), FVector::UpVector, FVector::ForwardVector, 1.5f, EAOESurface::Earth, 0.1f, 9.f);
+		static constexpr EAOEMark Each[] = { EAOEMark::Spatter, EAOEMark::Scorch, EAOEMark::Crack, EAOEMark::Lattice };
+		Marks->Add(Each[FMath::Clamp(Warmed - Kinds, 0, 3)], Player->GetActorLocation() - FVector(0.0, 0.0, 92.0), FVector::UpVector, FVector::ForwardVector, 1.5f, EAOESurface::Earth, 0.1f, 9.f);
 	}
 	++Warmed;
 }
@@ -319,6 +421,34 @@ void UAOEFxSubsystem::Draw(int32 Kind, const FVector& Eye, const FVector& EyeUp)
 	const EAOEFxKind What = static_cast<EAOEFxKind>(Kind);
 
 	Transforms.Reset(Pool.Num());
+	if (What == EAOEFxKind::Chip)
+	{
+		for (const FParticle& Particle : Pool)
+		{
+			// Whole until the very end, and then it is gone before anyone looks at it.
+			const float Left = FMath::Clamp((1.f - Particle.Age / Particle.Life) * 6.f, 0.f, 1.f);
+			const FQuat Turn = FQuat(Particle.Way.GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector), Particle.Roll) * FRotator(Particle.Seed * 360.f, Particle.Seed * 1370.f, Particle.Seed * 530.f).Quaternion();
+			const double Size = Particle.SizeStart * Left * 0.01;
+			Transforms.Emplace(Turn, Particle.Location, FVector(Size, Size * (0.65 + 0.35 * FMath::Frac(Particle.Seed * 9.f)), Size * (0.5 + 0.4 * FMath::Frac(Particle.Seed * 23.f))));
+		}
+		for (const FStone& Stone : Stones)
+		{
+			Transforms.Add(Stone.Place);
+		}
+		if (!Fit(*Sheet))
+		{
+			return;
+		}
+		for (int32 Index = 0; Index < Pool.Num() + Stones.Num(); ++Index)
+		{
+			const bool bLoose = Index < Pool.Num();
+			const FLinearColor& Colour = bLoose ? Pool[Index].Colour : Stones[Index - Pool.Num()].Colour;
+			const float Custom[CustomFloats] = { 0.f, bLoose ? Pool[Index].Seed : 0.37f, Colour.R, Colour.G, Colour.B, 1.f };
+			Sheet->SetCustomData(Index, MakeArrayView(Custom, CustomFloats), false);
+		}
+		Sheet->BatchUpdateInstancesTransforms(0, Transforms, true, true, true);
+		return;
+	}
 	for (const FParticle& Particle : Pool)
 	{
 		const float Age = Particle.Age / Particle.Life;
@@ -396,9 +526,19 @@ bool UAOEFxSubsystem::Fit(UInstancedStaticMeshComponent& Sheet)
 
 void UAOEFxSubsystem::DrawRibbons(const FVector& Eye)
 {
+	DrawCords(Cords, Eye, false);
+	DrawCords(Arcs, Eye, true);
+}
+
+void UAOEFxSubsystem::DrawCords(UInstancedStaticMeshComponent* Sheet, const FVector& Eye, bool bLit)
+{
 	Transforms.Reset(Pieces.Num());
 	for (const FPiece& Piece : Pieces)
 	{
+		if ((Piece.Made != EAOERibbon::Blood) != bLit)
+		{
+			continue;
+		}
 		const double Wide = FMath::Max(Piece.Wide[0], Piece.Wide[1]);
 		const FVector Way = Piece.To - Piece.From;
 		const FVector Middle = (Piece.From + Piece.To) * 0.5;
@@ -406,17 +546,21 @@ void UAOEFxSubsystem::DrawRibbons(const FVector& Eye)
 		const FMatrix Facing = FRotationMatrix::MakeFromXZ(Way.IsNearlyZero() ? FVector::ForwardVector : Way, Eye - Middle);
 		Transforms.Emplace(Facing.Rotator(), Middle, FVector((Way.Length() + Wide * 2.0) * 0.01, Wide * 0.02, 1.0));
 	}
-	if (!Cords || !Fit(*Cords))
+	if (!Sheet || !Fit(*Sheet))
 	{
 		return;
 	}
-	for (int32 Index = 0; Index < Pieces.Num(); ++Index)
+	int32 Index = 0;
+	for (const FPiece& Piece : Pieces)
 	{
-		const FPiece& Piece = Pieces[Index];
+		if ((Piece.Made != EAOERibbon::Blood) != bLit)
+		{
+			continue;
+		}
 		const float Wide = FMath::Max(Piece.Wide[0], Piece.Wide[1]);
 		// How far along, seed, both widths as shares of the greater, the length in half widths, strength.
-		const float Custom[CustomFloats] = { Piece.Along, Piece.Seed, Piece.Wide[0] / Wide, Piece.Wide[1] / Wide, static_cast<float>(FVector::Dist(Piece.From, Piece.To)) / Wide, Piece.Power };
-		Cords->SetCustomData(Index, MakeArrayView(Custom, CustomFloats), false);
+		const float Custom[CustomFloats] = { Piece.Along, Piece.Seed, Piece.Wide[0] / Wide, Piece.Wide[1] / Wide, static_cast<float>(FVector::Dist(Piece.From, Piece.To)) / Wide, Piece.Made == EAOERibbon::Light ? Piece.Power + 2.f : Piece.Power };
+		Sheet->SetCustomData(Index++, MakeArrayView(Custom, CustomFloats), false);
 	}
-	Cords->BatchUpdateInstancesTransforms(0, Transforms, true, true, true);
+	Sheet->BatchUpdateInstancesTransforms(0, Transforms, true, true, true);
 }

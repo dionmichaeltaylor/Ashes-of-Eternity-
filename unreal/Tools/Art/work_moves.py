@@ -1,5 +1,5 @@
 """Work done by hand, keyed here and not recorded: hammering at an anvil, tending a stall. On the knight's skeleton, 30 pictures a second, looping.
-   python3 work_moves.py [Hammer|Tend|Warm]     Everything is said in metres, as he stands: x to his left, -y in front of him, z up."""
+   python3 work_moves.py [Hammer|Tend|Warm|Sweep|Drink]   (SMITH=/home/claude/keeper for Sweep, labourer for Drink: each grips by his own hand)     Everything is said in metres, as he stands: x to his left, -y in front of him, z up."""
 from convert import *; from motion import body, between
 A = lambda *v: np.array(v, float); GRIP = json.load(open(os.environ.get('SMITH', '/home/claude/smith')+'/grip.json')); norm1 = lambda v: v/np.linalg.norm(v)
 def rx(d): c, s = math.cos(math.radians(d)), math.sin(math.radians(d)); return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
@@ -34,7 +34,7 @@ class Man:
             if b in R: G[b] = R[b]
         return G, X
     def limb(s, G, X, R, a, b, c, W, el):
-        P = s.p0; l1, l2 = np.linalg.norm(P[b]-P[a]), np.linalg.norm(P[c]-P[b]); d = W-X[a]; D = np.linalg.norm(d); s.reach = max(getattr(s, 'reach', 0), D/(l1+l2)); D = min(D, (l1+l2)*.995); u = norm1(d); e = norm1(el-u*(u@el)); x = (l1*l1-l2*l2+D*D)/(2*D); y = math.sqrt(max(l1*l1-x*x, 0)); m = X[a]+u*x+e*y; w = X[a]+u*D
+        P = s.p0; l1, l2 = np.linalg.norm(P[b]-P[a]), np.linalg.norm(P[c]-P[b]); d = W-X[a]; D = np.linalg.norm(d); s.reach = max(getattr(s, 'reach', 0), D/(l1+l2)); s.each = getattr(s, 'each', {}); s.each[a] = max(s.each.get(a, 0), round(float(D/(l1+l2)), 2)); D = min(D, (l1+l2)*.995); u = norm1(d); e = norm1(el-u*(u@el)); x = (l1*l1-l2*l2+D*D)/(2*D); y = math.sqrt(max(l1*l1-x*x, 0)); m = X[a]+u*x+e*y; w = X[a]+u*D
         R[a] = between(P[b]-P[a], m-X[a]); R[b] = between(P[c]-P[b], w-m); 
         # the forearm carries half of the wrist's turn: left out, a small thing at this distance
 def write(name, n, at, SM):
@@ -46,7 +46,7 @@ def write(name, n, at, SM):
         for b in m.order:
             r0 = m.rest[b][:3, :3]; p = m.B[b].parent; Gp = G[p.name]@m.rest[p.name][:3, :3] if p else np.eye(3); L = m.rest[p.name][:3, :3].T@r0 if p else r0; q = mathutils.Matrix(((Gp@L).T@(G[b]@r0)).tolist()).to_quaternion(); q = -q if b in prev and prev[b].dot(q) < 0 else q; prev[b] = q; pb = arm.pose.bones[b]; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=f)
         pb = arm.pose.bones['pelvis']; pb.location = mathutils.Vector((m.rest['pelvis'][:3, :3].T@(k['hip']*100)).tolist()); pb.keyframe_insert('location', frame=f)
-    O = SA+'Characters/Residents/Anims/'; os.makedirs(O, exist_ok=True); os.environ.get('SEE') and bpy.ops.wm.save_as_mainfile(filepath=f'/tmp/en/A_Res_{name}.blend'); fbx([arm], O+f'A_Res_{name}.fbx', True); print(name, n, 'frames; arms and legs reach up to %.2f of their length' % m.reach); return m, trace
+    O = SA+'Characters/Residents/Anims/'; os.makedirs(O, exist_ok=True); os.environ.get('SEE') and bpy.ops.wm.save_as_mainfile(filepath=f'/tmp/en/A_Res_{name}.blend'); fbx([arm], O+f'A_Res_{name}.fbx', True); print(name, n, 'frames; arms and legs reach up to %.2f of their length' % m.reach, m.each); return m, trace
 breath = lambda f, n, k=2: math.sin(f/n*k*2*math.pi)
 def hammer():
     n = 126; HITS = (24, 58, 72); SM = None # two full blows and a tap; then he turns the iron and looks at it
@@ -71,11 +71,11 @@ def warm():
     return n, at
 def sweep(): # three strokes to her left, the besom lifted back between them, and a look at what is left
     n = 156; S_ = ((0, 26, 44), (44, 70, 88), (88, 114, 132)); K = []
-    for j, (a, b, c) in enumerate(S_): fwd = -.62-.05*j; K += [(a, (-.40, fwd+.06, .10)), (a+6, (-.36, fwd-.02, .005)), (b-6, (.26, fwd-.10, .005)), (b, (.36, fwd-.06, .09)), ((b+c)//2+3, (.0, fwd+.02, .15))]
-    K += [(134, (-.30, -.60, .02)), (150, (-.36, -.57, .03))]; br = curve(K, n); tw = curve([(0, -13), (26, 12), (44, -13), (70, 13), (88, -12), (114, 12), (134, -8)], n)[:, 0]; look = curve([(0, (24, -10)), (26, (25, 12)), (44, (24, -10)), (70, (25, 12)), (88, (24, -10)), (114, (22, 12)), (138, (6, 22))], n)
+    for j, (a, b, c) in enumerate(S_): fwd = -.46-.04*j; K += [(a, (-.30, fwd+.05, .09)), (a+6, (-.27, fwd-.01, .005)), (b-6, (.20, fwd-.08, .005)), (b, (.27, fwd-.05, .08)), ((b+c)//2+3, (.0, fwd+.02, .15))]
+    K += [(134, (-.22, -.45, .02)), (150, (-.27, -.43, .03))]; br = curve(K, n); tw = curve([(0, -13), (26, 12), (44, -13), (70, 13), (88, -12), (114, 12), (134, -8)], n)[:, 0]; look = curve([(0, (24, -10)), (26, (25, 12)), (44, (24, -10)), (70, (25, 12)), (88, (24, -10)), (114, (22, 12)), (138, (6, 22))], n)
     def at(f):
-        B_ = br[f]; top = A(.115+.05*math.sin(math.radians(tw[f]*4)), -.250, 1.215-.02*abs(tw[f])/13); d = norm1(B_-top); lo = B_-d*.955; hi = lo-d*.40 # the besom is held .955 from its tip in the right hand, and .40 above that in the left
-        return dict(hip=A(-.02+.0025*tw[f], .02, -.030), bend=15+.5*breath(f, n, 3), twist=tw[f], look=tuple(look[f]), hand=dict(r=(lo, -d, (.28, -.80, -.50), (-1., .35, -.55)), l=(hi, -d, (-.55, -.80, -.05), (1., .30, -.60))), foot=dict(l=((.125, .06, m0['foot_l'][2]), 14), r=((-.150, -.12, m0['foot_r'][2]), -10)))
+        B_ = br[f]; top = A(.115+.05*math.sin(math.radians(tw[f]*4)), -.250, 1.215-.02*abs(tw[f])/13); d = norm1(B_-top); lo = B_-d*1.06; hi = lo-d*.28 # the besom is held 1.06 from its tip in the right hand, and .28 above that in the left
+        return dict(hip=A(-.02+.0025*tw[f], .02, -.030), bend=19+.5*breath(f, n, 3), twist=tw[f], look=tuple(look[f]), hand=dict(r=(lo, -d, (.28, -.80, -.50), (-1., .35, -.55)), l=(hi, -d, (-.55, -.80, -.05), (1., .30, -.60))), foot=dict(l=((.115, .035, m0['foot_l'][2]), 12), r=((-.125, -.025, m0['foot_r'][2]), -10))) # close together: a long skirt hides no lunge
     return n, at
 def drink(): # on the bench, elbows on the boards: he talks to nobody, looks up the lane, takes a mouthful and puts it down again
     n = 330; sit = .555-m0['pelvis'][2]; board = .768; top = m0['head']+A(0, 0, sit); rest_, mouth = A(-.17, -.42, board+.055), top+A(-.035, -.215, .012)

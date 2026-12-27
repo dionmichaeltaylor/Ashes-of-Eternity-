@@ -17,6 +17,11 @@ namespace
 	constexpr float EarlyFadeSeconds = 1.2f;
 	/** More layers than this in one place add nothing to see and cost a great deal. */
 	constexpr int32 MostLayers = 3;
+
+	bool IsBlood(EAOEMark Kind)
+	{
+		return Kind < EAOEMark::Scorch;
+	}
 }
 
 UAOEMarksSubsystem* UAOEMarksSubsystem::Get(const UObject* WorldContext)
@@ -87,7 +92,7 @@ void UAOEMarksSubsystem::ClearBlood()
 {
 	for (int32 Index = Marks.Num() - 1; Index >= 0; --Index)
 	{
-		if (Marks[Index].Kind != EAOEMark::Scorch)
+		if (IsBlood(Marks[Index].Kind))
 		{
 			Release(Index);
 		}
@@ -101,12 +106,14 @@ void UAOEMarksSubsystem::Add(EAOEMark Kind, const FVector& Location, const FVect
 		bLooked = true;
 		Blood = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/FX/M_MarkBlood.M_MarkBlood"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 		Scorch = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/FX/M_MarkScorch.M_MarkScorch"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		Crack = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/FX/M_MarkCrack.M_MarkCrack"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		Lattice = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/FX/M_MarkLattice.M_MarkLattice"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 		if (!Blood || !Scorch)
 		{
 			UE_LOG(LogAOE, Warning, TEXT("Mark materials are missing, so blood and burns leave nothing behind. Run Tools/setup_project.py effects."));
 		}
 	}
-	UMaterialInterface* Material = Kind == EAOEMark::Scorch ? Scorch : Blood;
+	UMaterialInterface* Material = IsBlood(Kind) ? Blood : Kind == EAOEMark::Scorch ? Scorch : Kind == EAOEMark::Crack ? Crack : Lattice;
 	if (!Material || (Kind == EAOEMark::Scorch && Surface == EAOESurface::Water))
 	{
 		return;
@@ -117,10 +124,10 @@ void UAOEMarksSubsystem::Add(EAOEMark Kind, const FVector& Location, const FVect
 	for (int32 Index = Marks.Num() - 1; Index >= 0; --Index)
 	{
 		FMark& Old = Marks[Index];
-		const bool bSameKind = (Old.Kind == EAOEMark::Scorch) == (Kind == EAOEMark::Scorch);
-		if (bSameKind && Kind != EAOEMark::Pool && FVector::DistSquared(Old.Location, Location) < FMath::Square(0.45f * FMath::Max(Old.Size, Size)))
+		const bool bSameKind = IsBlood(Kind) ? IsBlood(Old.Kind) : Old.Kind == Kind;
+		if (bSameKind && Kind != EAOEMark::Pool && Kind != EAOEMark::Lattice && FVector::DistSquared(Old.Location, Location) < FMath::Square(0.45f * FMath::Max(Old.Size, Size)))
 		{
-			if (++Layers >= (Kind == EAOEMark::Scorch ? 1 : MostLayers))
+			if (++Layers >= (IsBlood(Kind) ? MostLayers : 1))
 			{
 				Old.Dry = 0.f;
 				Old.Life = FMath::Max(Old.Life, FMath::Min(Old.Age, Old.Spread) + Seconds);
@@ -136,7 +143,7 @@ void UAOEMarksSubsystem::Add(EAOEMark Kind, const FVector& Location, const FVect
 	{
 		return;
 	}
-	const int32 Row = Kind == EAOEMark::Scorch ? 0 : static_cast<int32>(Kind);
+	const int32 Row = IsBlood(Kind) ? static_cast<int32>(Kind) : 0;
 	Mark.Code = static_cast<int32>(Surface) * 16 + Row * 4 + Random.RandHelper(4);
 	Mark.Kind = Kind;
 	Mark.Spread = FMath::Max(Spread, 0.02f);
@@ -167,7 +174,7 @@ void UAOEMarksSubsystem::Add(EAOEMark Kind, const FVector& Location, const FVect
 	Decal->SetDecalMaterial(Material);
 	Decal->DecalSize = FVector(Kind == EAOEMark::Run ? 26.0 : 20.0, Size, Size);
 	Decal->SetFadeScreenSize(0.004f);
-	Decal->SetSortOrder(Kind == EAOEMark::Scorch ? 0 : 1);
+	Decal->SetSortOrder(IsBlood(Kind) ? 1 : 0);
 	Decal->SetWorldTransform(FTransform(Turn.Rotator(), Middle));
 	Decal->SetVisibility(true);
 	Decal->MarkRenderStateDirty();
@@ -207,7 +214,7 @@ void UAOEMarksSubsystem::Tick(float DeltaTime)
 		}
 		// Every frame while it moves; now and then while it only dries.
 		Mark.NextLook -= DeltaTime;
-		const bool bMoving = Mark.Age < Mark.Spread + 0.05f || Mark.Life - Mark.Age < FadeSeconds || (Mark.Kind == EAOEMark::Scorch && Mark.Dry < 1.f);
+		const bool bMoving = Mark.Age < Mark.Spread + 0.05f || Mark.Life - Mark.Age < FadeSeconds || (Mark.Kind == EAOEMark::Scorch && Mark.Dry < 1.f) || Mark.Kind == EAOEMark::Lattice;
 		if (bMoving || Mark.NextLook <= 0.f)
 		{
 			Mark.NextLook = 0.4f;

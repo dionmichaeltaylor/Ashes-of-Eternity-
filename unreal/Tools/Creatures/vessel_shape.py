@@ -128,7 +128,7 @@ if __name__ == '__main__':
             c = A(sg*.165, .030, .128); an = np.linspace(0, TAU, 26); ring = np.stack([np.cos(an), np.sin(an), .10*np.sin(an+.5)], 1); pp = []
             for r_ in ring: dd = norm(r_*A(1, 1, 0)); o = c+dd*.25; j = np.argmax(((h.V-c)@dd)*(np.abs(h.V[:, 2]-c[2]-r_[2]*.1) < .012)*(np.sign(h.V[:, 0]) == sg)*(np.linalg.norm((h.V-c)-np.outer((h.V-c)@dd, dd), axis=1) < .03)); pp.append(c+dd*((h.V[j]-c)@dd+.012)+A(0, 0, r_[2]*.1))
             for a_, b_ in zip(pp[:-1], pp[1:]): st.append(cone(a_, b_, .0065, .0065, .003, .45, norm(np.cross(b_-a_, Z)*0+Z)))
-            for lace, z1 in enumerate(np.linspace(.165, bt-.045, 6)): # laced up the shin
+            for lace, z1 in enumerate(np.linspace(.165, bt-.045, 6) if bt > .28 else []): # laced up the shin
                 for way in (1, -1):
                     pp = []; c = A(sg*.125, .015, 0)
                     for u_ in np.linspace(-1, 1, 7): dd = A(math.sin(u_*.62*way), -math.cos(u_*.62), 0); zz = z1+.014*(u_+1); q3 = h.V[(np.abs(h.V[:, 2]-zz) < .010) & (np.sign(h.V[:, 0]) == sg)]; m_ = np.median(q3, 0)*A(1, 1, 0) if len(q3) else c; off_ = q3*A(1, 1, 0)-m_; t_ = off_@dd; near_ = np.linalg.norm(off_-np.outer(t_, dd), axis=1) < .02; pp.append(m_+dd*((t_[near_].max() if near_.any() else .05)+.0175)+A(0, 0, zz))
