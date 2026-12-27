@@ -7,6 +7,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from quality import read_job
 from stage import active, duplicate, require, topology, seam_points, match_seams
 
 
@@ -105,4 +106,4 @@ def prepare(spec, out):
 
 if __name__ == '__main__':
     job, output = sys.argv[sys.argv.index('--')+1:]
-    prepare(json.loads(Path(job).read_text(encoding='utf-8')), Path(output).resolve())
+    prepare(read_job(job), Path(output).resolve())

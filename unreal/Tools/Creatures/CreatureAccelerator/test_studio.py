@@ -61,3 +61,15 @@ class Studio(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compare(paths[:3], root/'absent.png')
             self.assertFalse((root/'absent.png').exists())
+
+    def test_invalid_capture_job(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            spec = root/'input.json'
+            for tag, value in [('duplicate','"samples":1,"samples":2'),
+                               ('nan','"unused":NaN'), ('overflow','"unused":1e10000'), ('empty','"samples":1')]:
+                spec.write_text('{"objects":["Cube"],"views":[],'+value+'}')
+                reason = {'duplicate':'duplicate job key', 'empty':'empty capture schedule'}
+                with self.subTest(tag), self.assertRaisesRegex(AssertionError, reason.get(tag,'nonfinite job number')):
+                    blender('--python', ROOT/'capture.py', '--', spec, root/tag)
+                self.assertFalse((root/tag/'capture.json').exists())

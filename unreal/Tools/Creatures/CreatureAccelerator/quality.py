@@ -1,6 +1,29 @@
 """Checks on authored UV and bind data. Independent of bpy for unit testing."""
 from collections import defaultdict
-from math import sqrt
+import json
+from math import isfinite, sqrt
+from pathlib import Path
+
+
+def read_job(path):
+    """Reject ambiguous keys and values that would bypass comparisons."""
+    def fields(pairs):
+        mapping = dict(pairs)
+        if len(mapping) != len(pairs):
+            raise ValueError('duplicate job key')
+        return mapping
+
+    def finite(token):
+        value = float(token)
+        if not isfinite(value):
+            raise ValueError('nonfinite job number')
+        return value
+
+    data = json.loads(Path(path).read_text(encoding='utf-8'), object_pairs_hook=fields,
+                      parse_constant=finite, parse_float=finite)
+    if not isinstance(data, dict):
+        raise ValueError('expected job object')
+    return data
 
 
 def overlap(a, b):

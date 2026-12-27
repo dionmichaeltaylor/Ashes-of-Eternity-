@@ -1,7 +1,9 @@
 """Preview a mapped FK action on a custom export skeleton in a private scene copy."""
-import json
 from pathlib import Path
 import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from quality import read_job
+
 import bpy
 from mathutils import Quaternion
 
@@ -92,5 +94,5 @@ if __name__ == '__main__':
     job, output = sys.argv[sys.argv.index('--')+1:]
     dest = Path(output).resolve()
     check(not dest.exists() and dest.suffix == '.blend', 'new .blend path required')
-    preview(json.loads(Path(job).read_text(encoding='utf-8')))
+    preview(read_job(job))
     bpy.ops.wm.save_as_mainfile(filepath=str(dest), copy=True, relative_remap=True)

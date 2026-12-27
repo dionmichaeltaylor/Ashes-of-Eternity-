@@ -4,6 +4,9 @@ from math import isfinite, pi
 from pathlib import Path
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from quality import read_job
+
 import bpy
 from mathutils import Matrix, Vector
 
@@ -20,7 +23,7 @@ def collection(name):
 
 
 def build(path, directory):
-    data = json.loads(path.read_text(encoding='utf-8'))
+    data = read_job(path)
     if not data['approvalRecord'].strip() or not data['rightsRecord'].strip():
         raise ValueError('supply private reference approval and rights records')
     height = float(data['heightCm'])

@@ -11,7 +11,7 @@ import bpy
 import bmesh
 from mathutils.kdtree import KDTree
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from quality import bind_contract, check_uv
+from quality import bind_contract, check_uv, read_job
 
 
 def require(ok, reason):
@@ -452,4 +452,4 @@ def build(config, out):
 
 if __name__ == '__main__':
     manifest, output = sys.argv[sys.argv.index('--')+1:]
-    stage(json.loads(Path(manifest).read_text(encoding='utf-8')), Path(output).resolve())
+    stage(read_job(manifest), Path(output).resolve())

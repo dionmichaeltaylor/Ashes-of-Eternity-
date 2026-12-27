@@ -4,12 +4,17 @@ from math import radians
 from pathlib import Path
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from quality import read_job
+
 import bpy
 from mathutils import Vector
 
 
 def capture(spec, out):
     scene = bpy.context.scene
+    if not spec['views'] or any(not view['frames'] for view in spec['views']):
+        raise ValueError('empty capture schedule')
     out.mkdir(parents=True, exist_ok=False)
     subject = [bpy.data.objects[n] for n in spec['objects']]
     if not subject or not all(o.type == 'MESH' for o in subject):
@@ -83,4 +88,4 @@ def capture(spec, out):
 
 if __name__ == '__main__':
     job, output = sys.argv[sys.argv.index('--')+1:]
-    capture(json.loads(Path(job).read_text()), Path(output).resolve())
+    capture(read_job(job), Path(output).resolve())
