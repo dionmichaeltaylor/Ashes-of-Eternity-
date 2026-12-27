@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "engine": "UE5.9",
+  "benchmark": "existing Greyhaven section",
+  "source_units": "meters",
+  "target_units": "centimeters; verify import",
+  "provisional_grid_cm": 50,
+  "prototype_modules": [
+    "2m x 3m wall",
+    "arch",
+    "pillar"
+  ],
+  "surface_sets": [
+    "WeatheredAshlar",
+    "IrregularCobble",
+    "CompactedEarth",
+    "AgedWood"
+  ],
+  "texture_default": 1024,
+  "visual_gates": [
+    "composition",
+    "silhouette",
+    "material response",
+    "modular seams",
+    "scale",
+    "lighting",
+    "foliage",
+    "navigation",
+    "occlusion",
+    "performance",
+    "provenance"
+  ],
+  "runtime_target": {
+    "resolution": "1080p",
+    "fps": 60,
+    "gpu": "GTX 1660 Ti 6GB",
+    "ram_gb": 16,
+    "status": "unmeasured"
+  },
+  "status": "source prototypes; not tested in Blender or Unreal"
+}
