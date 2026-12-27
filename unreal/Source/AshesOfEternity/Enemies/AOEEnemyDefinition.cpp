@@ -69,6 +69,7 @@ UAOEEnemyDefinition* UAOEEnemyDefinition::CreateAshenHollow(UObject* Outer)
 	}
 	// Modelled 2.30 m to the top of the crown. The design says 2.10.
 	Hollow->BodyScale = 0.913f;
+	Hollow->bWhole = Hollow->MotionFolder.Contains(TEXT("AshenHollow4"));
 	Hollow->HeadLift = Hollow->MotionFolder.Contains(TEXT("AshenHollow4")) ? 0.20f : 0.34f;
 
 	Hollow->Health = 100.f;

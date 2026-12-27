@@ -29,7 +29,7 @@ def tie(P,part):
         if part_[:3]=='arm': d=chain(P,[p('upperarm_'+s),p('lowerarm_'+s),p('hand_'+s)],['clavicle_'+s,'upperarm_'+s,'lowerarm_'+s,'hand_'+s],[24,20,13])
         else: d=chain(P,[p('thigh_'+s),p('calf_'+s),p('foot_'+s)],['pelvis','thigh_'+s,'calf_'+s,'foot_'+s],[30,24,16])
         put(d,m)
-    cape=np.char.startswith(part.astype('U12'),'cape'); m=((part=='trunk')|(part=='antler')|cape)*1.; js=[p(n) for n in ('spine_01','spine_02','spine_03')]; d=chain(P,js,['pelvis','spine_01','spine_02','spine_03'],[20,18,24]); side=np.clip((np.abs(x-512)-68)/50,0,1)*sm((300-z)/45); hd=np.array([.12,-.68,-.72]); near=np.clip((92-np.abs(x-532))/26,0,1); tn=sm(((P-np.array([516,528,214.]))@hd)/26)*near; th=sm(((P-np.array([524,500,184.]))@hd)/17)*near
+    cape=np.char.startswith(part.astype('U12'),'cape'); m=((part=='trunk')|(part=='antler')|(part=='cords')|(part=='strings')|cape)*1.; js=[p(n) for n in ('spine_01','spine_02','spine_03')]; d=chain(P,js,['pelvis','spine_01','spine_02','spine_03'],[20,18,24]); side=np.clip((np.abs(x-512)-68)/50,0,1)*sm((300-z)/45); hd=np.array([.12,-.68,-.72]); near=np.clip((92-np.abs(x-532))/26,0,1); tn=sm(((P-np.array([516,528,214.]))@hd)/26)*near; th=sm(((P-np.array([524,500,184.]))@hd)/17)*near
     top=d.pop('spine_03'); put(d,m); put({'spine_03':top*(1-tn)*(1-.62*side),'neck_01':top*tn*(1-th),'head':top*tn*th},m); L=x>512
     put({'clavicle_l':top*(1-tn)*.62*side*L,'clavicle_r':top*(1-tn)*.62*side*~L},m)
     for n,d in dict(toesR={'foot_r':1.},toesL={'foot_l':1.},crown={'head':1.},helm={'head':1.},face={'head':1.},shoulderL={'clavicle_l':.6,'spine_03':.4},shoulderR={'clavicle_r':.6,'spine_03':.4}).items(): put({k:np.full(len(P),v) for k,v in d.items()},(part==n)*1.)
@@ -40,8 +40,8 @@ def tie(P,part):
     t=np.clip((z-275)/70,0,1); put({'spine_03':(1-t)*.5,'cape_1':(1-t)*.5+t*.4,'cape_2':t*.6},((part=='tatterL')|(part=='tatterR'))*1.)
     # Cloth leaves the hips and hangs from the four robe bones; before a thigh it goes a little with the thigh.
     r=sm((z-488)/44); u=np.clip((x-505)/(100+.26*np.clip(z-440,0,300)),-1.2,1.2); l=sm((u-.62)/.34); rr=sm((-u-.62)/.34); mid=1-l-rr
-    for n,b in (('skirtF','robe_f'),('skirtB','robe_b')):
-        m=(part==n)*1.; k=(.30 if n=='skirtF' else .10)*r*np.clip((700-z)/160,0,1)*np.clip(np.abs(u)*2.2,0,1); put({'pelvis':1-r,b:r*mid-k*mid,'robe_l':(r-k)*l,'robe_r':(r-k)*rr,'thigh_l':k*(u>0),'thigh_r':k*(u<=0)},m)
+    for n,b in (('skirtF','robe_f'),('skirtB','robe_b'),('stripsF','robe_f'),('stripsB','robe_b')):
+        m=(part==n)*1.; k=(.30 if n[-1]=='F' else .10)*r*np.clip((700-z)/160,0,1)*np.clip(np.abs(u)*2.2,0,1); put({'pelvis':1-r,b:r*mid-k*mid,'robe_l':(r-k)*l,'robe_r':(r-k)*rr,'thigh_l':k*(u>0),'thigh_r':k*(u<=0)},m)
     q=sm((y-566)/30)*.4
     for n,s in (('hipL','l'),('hipR','r')): put({'pelvis':1-r,'robe_'+s:r*(1-q)*.88,'robe_b':r*q,'thigh_'+s:r*(1-q)*.12},(part==n)*1.)
     A=np.stack([np.maximum(W[n],0) for n in ORDER],1); i=np.argsort(-A,1)[:,:4]; w=np.take_along_axis(A,i,1); w/=np.maximum(w.sum(1,keepdims=True),1e-9); return i,w

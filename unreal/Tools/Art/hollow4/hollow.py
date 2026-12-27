@@ -48,7 +48,7 @@ h=inflate(mT); yc=T(YC,.5); e=edt(mT|(yy>470)); s=ell(e,30); lim=h*(1.2+.9*np.cl
 w=np.clip((yy-372)/40,0,1); belt=3-11*np.clip((yy-446)/26,0,1); f=yc-soft(DF)*(1-w)-w*(yc-coneF+belt*s)-relief(dF,mT,30); b=yc+soft(DB)*(1-w)+w*(coneB+belt*s-yc)+relief(dBw,bT,30); f=np.minimum(f,yc-.3*np.minimum(h,8)); b=np.maximum(b,yc+.3*np.minimum(h,8)); solid('trunk',mT,f,b,yc)
 # What the front shows only from its end: the crown swept back, the spikes on the shoulders, the horn on his back. Out of the side view.
 import head
-head.all_(b,mT); head.cowl(f,b,mT)
+head.all_(b,mT,f); head.cowl(f,b,mT); head.strips(coneF,coneB)
 sg=np.load('seg_side.npz')['skirt']; mc=(sg&(yy>600)&(xx>500))|poly([(524,440),(560,440),(578,452),(590,480),(599,520),(604,560),(602,625),(506,625),(508,560),(514,480)]); mc&=(xx>500); n,l,st,_=cv2.connectedComponentsWithStats(mc.astype('u1')); mc=l==1+np.argmax(st[1:,4])
 sidepiece('hipL',None,602,most=3.5,mask=mc,cloth=(446,.235,26)); sidepiece('hipR',None,412,most=3.5,mask=mc,cloth=(446,-.165,26))
 np.savez_compressed('parts.npz',names=[p['name'] for p in PARTS],**{p['name']+'_'+q:p[q] for p in PARTS for q in ('V','Q','src','F','B','M','uv2') if q in p},own=[p['name'] for p in PARTS if 'own' in p],mapx=mapx,mapy=mapy,pieces=[p['name'] for p in PARTS if 'par' in p],piecepar=[p['par'] for p in PARTS if 'par' in p]); print([(p['name'],len(p['V']),[round(float(v)) for v in (p['V'][:,1].min(),p['V'][:,1].max())]) for p in PARTS])

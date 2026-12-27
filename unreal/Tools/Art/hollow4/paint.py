@@ -61,7 +61,7 @@ for i,n in enumerate(names):
         Fq,Bq=D[n+'_F'],D[n+'_B']; yc=np.array([((Fq[q]+Bq[q])[M[q]]/2).mean() if M[q].any() else np.nan for q in range(H)]); hh=np.array([((Bq[q]-Fq[q])[M[q]]).max()/2 if M[q].any() else np.nan for q in range(H)]); yc,hh=[cv2.GaussianBlur(np.interp(g,g[ok],q[ok]).astype('f4')[:,None],(0,0),3)[:,0] for q in (yc,hh)]
         ms=seg['arm' if n[:3]=='arm' else 'leg']; r=[np.nonzero(ms[q])[0] for q in range(H)]; o2=np.array([len(q)>3 for q in r]); a2=np.interp(g,g[o2],[q.min() for q,w in zip(r,o2) if w]); b2=np.interp(g,g[o2],[q.max() for q,w in zip(r,o2) if w]); a2,b2=[cv2.GaussianBlur(q.astype('f4')[:,None],(0,0),4)[:,0] for q in (a2,b2)]
         w=np.clip((y[j]-np.interp(zi,g,yc))/np.maximum(np.interp(zi,g,hh),2),-1,1); zs=zi if n[:3]=='leg' else np.interp(zi,[230,262,600,660],[205,250,592,598]); zs=np.where((n[:3]=='leg')&(zi<590),590+.35*(590-zi),zs); foot=(n[:3]=='leg')&(zi>900); sx[j]=np.where(foot,y[j],np.interp(zs,g,(a2+b2)/2)+w*.93*np.interp(zs,g,(b2-a2)/2)); sz[j]=zs; kind[j]=n[:3]
-    elif n[:5]=='skirt': kind[j]='skirt'
+    elif n[:5] in('skirt','strip'): kind[j]='skirt'
     elif n in('crown','shoulderL','shoulderR','antler'):
         kind[j]='bone'; q_=n[:3]=='cro'; sz[j]=z[j]+(np.interp(z[j],[48,130],[0,20]) if q_ else -35)
     elif n[:3]=='tat':
@@ -74,7 +74,7 @@ for i,n in enumerate(names):
     if n in pie: # back to where it was cut out
         x0,cy,cz,yaw,lift,back_,k_=pie[n];  a=np.radians(yaw); u=x[j]-x0; w=y[j]-cy-back_; sx[j]=(u*np.sin(a)+w*np.cos(a))/k_+cy; tt=u*np.cos(a)-w*np.sin(a); sz[j]=(z[j]+lift-cz)/k_+cz; sx[j]-=np.sign(ny[j])*np.abs(tt)*.7*(np.abs(ny[j])>.4)*(n[:3]!='hip')
 wf=np.maximum(-ny,0)**6; wb=np.maximum(ny,0)**6; ws=(np.abs(nx)*1.02)**6; up=np.abs(nz)**6*.25; wf+=up*(ny<=0); wb+=up*(ny>0); isp=(kind=='piece')|(kind=='hip'); wf[isp]=wb[isp]=0; ws[isp]=1
-isk=kind=='skirt'; fr=np.array([n=='skirtF' for n in names])[part]; 
+isk=kind=='skirt'; fr=np.array([n in('skirtF','stripsF') for n in names])[part]; 
 # The inside of the back cloth is what the front shows between his legs; the inside of the front cloth is seen by nobody.
 wb[fr]=0; wf[isk&fr]=np.maximum(wf[isk&fr],.02)
 mk=(kind=='trunk')&~np.isin(part,[names.index('helm'),names.index('face')])&(z>98)&(z<200)&(x>512)&(x<578)&(y<440); ws[mk]*=.03 # MASKFRONT

@@ -20,6 +20,7 @@ class ALight;
  *   cam EX EY EZ  LX LY LZ  EX EY EZ  LX LY LZ      the eye and what it looks at, first and at the end
  *   lens DEGREES FSTOP FOCUS [FOCUS AT THE END]     focus in cm; 0 is on what it looks at
  *   grade EXPOSURE SATURATION CONTRAST TEMPERATURE
+ *   focuson WHO                                     the lens stays on the eyes of one of the Hollows, counted from 0
  *   fog DENSITY FALLOFF R G B GLOW                  how thick the air is and how far light carries in it
  *   sky SHARE                                       of the daylight that is left
  *   lamp X Y Z R G B CANDELAS RADIUS FLICKER        spot X Y Z  TX TY TZ  R G B CANDELAS RADIUS CONE SOFT
@@ -92,6 +93,8 @@ private:
 	int32 Added = 0;
 	/** Steps of the clock since the shot began, seen or not. */
 	int32 Passed = 0;
+	/** Whose eyes the lens follows, or nobody's. */
+	int32 FocusOn = INDEX_NONE;
 	int32 Samples = 16;
 	int32 Exposed = 8;
 	int32 Settle = 0;

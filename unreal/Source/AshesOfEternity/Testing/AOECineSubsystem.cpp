@@ -42,6 +42,10 @@
 #include "World/AOEAmbience.h"
 #include "World/AOEStory.h"
 #include "World/AOEWeatherSubsystem.h"
+#if WITH_EDITOR
+#include "AssetCompilingManager.h"
+#include "ShaderCompiler.h"
+#endif
 
 namespace
 {
@@ -181,6 +185,7 @@ void UAOECineSubsystem::Open(const FShot& Shot)
 	How.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	Fade[0] = Fade[1] = 0.f;
 	Focus[0] = Focus[1] = 0.f;
+	FocusOn = INDEX_NONE;
 	if (!Camera)
 	{
 		Camera = World->SpawnActor<ACameraActor>(FVector::ZeroVector, FRotator::ZeroRotator, How);
@@ -263,6 +268,10 @@ void UAOECineSubsystem::Open(const FShot& Shot)
 				Air[Index] = Number(Words, Index + 1, Air[Index]);
 			}
 		}
+		else if (Verb == TEXT("focuson"))
+		{
+			FocusOn = static_cast<int32>(Number(Words, 1));
+		}
 		else if (Verb == TEXT("sky"))
 		{
 			Sky = Number(Words, 1, 1.f);
@@ -338,6 +347,7 @@ void UAOECineSubsystem::Open(const FShot& Shot)
 			One->SetActorTickEnabled(false); // It plays a part here and has no mind of its own.
 			One->GetMesh()->SetForcedLOD(1);
 			One->GetMesh()->SetScalarParameterValueOnMaterials(TEXT("EyeGlow"), 9.f);
+			One->GetMesh()->SetScalarParameterValueOnMaterials(TEXT("Rim"), 0.f); // That edge is a help to the player from far above. Here every edge has a lamp of its own.
 			if (Words.IsValidIndex(5) && Words[5] != TEXT("Idle") && Words[5] != TEXT("Walk"))
 			{
 				if (UAOEAnimInstance* Motion = Cast<UAOEAnimInstance>(One->GetMesh()->GetAnimInstance()))
@@ -503,6 +513,12 @@ void UAOECineSubsystem::Move(float DeltaTime)
 	Look1.DepthOfFieldBladeCount = 7;
 	const float Sharp = Sharps.IsEmpty() ? FMath::Lerp(Focus[0], Focus[1], Soft) : At1(Sharps, Now, 0.f);
 	Look1.DepthOfFieldFocalDistance = Sharp > 0.f ? Sharp : static_cast<float>(FVector::Dist(From, To));
+	if (const AAOEEnemy* Star = Walkers.IsValidIndex(FocusOn) ? Walkers[FocusOn].Who.Get() : nullptr; Star && Star->GetMesh()->GetBoneIndex(TEXT("head")) != INDEX_NONE)
+	{
+		// His eyes lie a hand's breadth before the joint of his head.
+		const FVector Eyes1 = Star->GetMesh()->GetBoneLocation(TEXT("head")) + Star->GetActorForwardVector() * 20.0 + FVector(0.0, 0.0, 6.0);
+		Look1.DepthOfFieldFocalDistance = FMath::Max(20.f, static_cast<float>(FVector::DotProduct(Eyes1 - From, (To - From).GetSafeNormal())));
+	}
 	const float In = Fade[0] > 0.f ? FMath::Clamp(Now / Fade[0], 0.f, 1.f) : 1.f, Out = Fade[1] > 0.f ? FMath::Clamp((Shot.Seconds - Now) / Fade[1], 0.f, 1.f) : 1.f;
 	Look1.bOverride_ColorGain = true;
 	Look1.ColorGain = FVector4(1.0, 1.0, 1.0, FMath::Square(FMath::Min(In, Out)));
@@ -608,6 +624,18 @@ void UAOECineSubsystem::Tick(float DeltaTime)
 	Move(DeltaTime);
 	if (Settle > 0)
 	{
+#if WITH_EDITOR
+		// Whatever comes into sight for the first time may still wear the engine's grey squares. The film waits until everything is dressed.
+		if (Settle % 10 == 0)
+		{
+			FAssetCompilingManager::Get().FinishAllCompilation();
+			if (GShaderCompilingManager && GShaderCompilingManager->IsCompiling())
+			{
+				UE_LOG(LogAOE, Display, TEXT("Cine: waiting for materials"));
+				GShaderCompilingManager->FinishAllCompilation();
+			}
+		}
+#endif
 		--Settle;
 		return;
 	}

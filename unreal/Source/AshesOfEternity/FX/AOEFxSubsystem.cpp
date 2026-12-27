@@ -17,7 +17,7 @@
 
 namespace
 {
-	constexpr int32 MaxParticles[] = { 260, 700, 200, 24, 36, 320, 150, 24, 40, 6, 24, 90, 16, 40, 24, 12 };
+	constexpr int32 MaxParticles[] = { 260, 700, 200, 24, 72, 320, 150, 24, 40, 6, 24, 90, 16, 40, 24, 12 };
 	constexpr int32 MaxPieces = 420;
 	constexpr int32 MaxStrokes = 28;
 	constexpr int32 MaxLights = 4;

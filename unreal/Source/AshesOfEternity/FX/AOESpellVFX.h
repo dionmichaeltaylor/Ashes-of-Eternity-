@@ -48,6 +48,8 @@ struct FAOESpellTrace
 {
 	float Debt = 0.f;
 	FVector Strand[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	/** How far it has flown since the last length of a stream behind it. */
+	float Way = 0.f;
 	/** Where it has been, newest first. */
 	TArray<FVector> Path;
 };

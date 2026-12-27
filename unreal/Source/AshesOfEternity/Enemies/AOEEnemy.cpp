@@ -76,6 +76,7 @@ void AAOEEnemy::BeginPlay()
 	if (USkeletalMesh* Model = Definition->Mesh.LoadSynchronous())
 	{
 		GetMesh()->SetSkeletalMeshAsset(Model);
+		GetMesh()->SetForcedLOD(Definition->bWhole ? 1 : 0);
 	}
 	else
 	{

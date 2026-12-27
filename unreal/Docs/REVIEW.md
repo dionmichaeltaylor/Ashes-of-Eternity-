@@ -1,6 +1,6 @@
 # Review notes
 
-For anyone reviewing this branch, human or AI. Updated at every push. Last updated 27 December 2026, 13:00. **The owner's quality directive of 27 December (`ProductionStandard.md`) now stands above everything here: nothing below is finished, and nothing in it is approved unless it says so with a date.** What came before is further down and is kept as it was written.
+For anyone reviewing this branch, human or AI. Updated at every push. Last updated 27 December 2026, 16:50. **The owner's quality directive of 27 December (`ProductionStandard.md`) now stands above everything here: nothing below is finished, and nothing in it is approved unless it says so with a date.** What came before is further down and is kept as it was written.
 
 Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules and expected asset paths are in `Handoff.md`.
 
@@ -22,10 +22,23 @@ Two different things are both called blood. **Wounds** are what happens when any
 
 ## 27 December, afternoon: work on the four benchmarks
 
-State of each: `ProductionStandard.md`. **The code of this commit compiles and has not been run.** The version just before it was built, run and filmed at 12:39. What changed since then: colours of thin fire, the size of the charged blast, a film of its own for fire on the ground, darker blood with more mirrored light, smaller wound splashes, larger waves in the siege, the cinematic renderer. The known-good build below is still the one to go back to.
+One page per benchmark, with what was wrong, why, and what is left: **`Benchmarks.md`**. The rules: `ProductionStandard.md` and the Art Academy, whose `art-director` skill and `art-reviewer` are in use. **Nothing below is approved, and nothing below is finished.**
 
-- **Siege:** `World/AOESiege.*`, `World/AOEHomecoming.*`, `Enemies/AOEEnemy.*` (tasks, playing dead), `Residents/AOEResident.*` (running for the tavern). Design and five open questions for the owner: `SiegeMission.md`.
-- **Fire and blood:** `Tools/Art/fx/fire4.c`, `blood4.c`, `films4.py`; materials in `Tools/setup_project.py`; `FX/AOESpellVFX.cpp`.
+| | Run in Unreal today | Written, not run yet in this commit |
+|---|---|---|
+| **1. Ashen Hollow** | Fourth sculpt with fibre horns, in the game with `-AOEHollow=4`. Not the default | Strips of cloth over the skirt; horns that take the helm's colour at their roots; an outline by his shape and not by every pore, which glittered |
+| **2. Fire** | CC0 Houdini films in the game. The strongest of the effects | |
+| **2. Blood** | A real liquid solver's films in the game. Dark and wet, but the throw and the wound read as two stains with nothing between them | A torn stream behind the lance, a wider wound, clearer red where it is thin, less haze |
+| **3. Cinematic** | Three shots at 1920x1080 with 24 pictures added up for each one. The third shows his horns and eyes and too little of his face | Light on his face; more room above his horns |
+| **4. Siege** | The version with second beats was finished by a test hero as Warrior: 53 Hollows, four places, three waves (the door struck, 0.92 left), the leader goes for the door, the merchant trades. No deaths | |
+
+**Speed with the fourth Hollow drawn whole at every distance,** 1920x1080, i7-4770, GTX 1660 Ti, before the fibre horns: 73.4 at the stall, 74.5 in the square, 71.6 with 3 spells at once, 68.2 with 8, 66.2 with 15. In the editor's build. To be measured again with the last sculpt, which has a fifth more triangles.
+
+**One fault to watch.** At 15:47 the graphics card stopped answering near the end of the film of all spells ("DXGI_ERROR_DEVICE_HUNG", breadcrumb at `VirtualTextureUpdate`, 1.2 of 5.2 GB in use, driver 621.14). It was the first time. The same film has run twice since without it. The cause is not known.
+
+- **Siege:** `World/AOESiege.*`, `World/AOEHomecoming.*`, `Enemies/AOEEnemy.*`, `Residents/AOEResident.*`. Design and six open questions for the owner: `SiegeMission.md`. A plan of the village with everything on it: `python3 Tools/Art/siege_plan.py OUT.jpg`.
+- **Fire and blood:** `Tools/Art/fx/films5.py`, `blood5.py`; materials in `Tools/setup_project.py`; `FX/AOESpellVFX.cpp`.
+- **Hollow:** `Tools/Art/hollow4/`; history in `AshenHollow.md`.
 - **Cinematic:** `Testing/AOECineSubsystem.*`. `-AOECineFilm` reads shots from `Saved/Cine/film.txt`. No shot of the owner's film is in this repository.
 - **There is no approved picture for either spell.** They are judged against the overnight directive's words only. A picture for each would settle more than another round.
 

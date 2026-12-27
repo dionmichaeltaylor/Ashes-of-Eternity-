@@ -562,6 +562,8 @@ def hollow(version=""):
     src, to = os.path.join(ART, "Characters", "AshenHollow" + version), "/Game/Characters/AshenHollow" + version
     # The third sculpt has its light and dark in its colours already (material_review.json of R2, "game_readability"), so nothing is lifted here to make it seen.
     lift, rim, ashen = (dict(Skin=1.12, Bone=1.05, Cloth=1.08), 0.05, dict(Skin="0.12)", Bone="0.05)", Cloth="0.15)")) if version else (dict(Skin=1.70, Bone=1.55, Cloth=1.35), 0.12, dict(Skin="0.55)", Bone="0.15)", Cloth="0.30)"))
+    if version == "4":  # seen in the game on 27 December: a dark blot from above, lost beside the hero. Skin and cloth lighter, and an edge of night sky round him
+        lift, rim = dict(Skin=1.40, Bone=1.10, Cloth=1.40), 0.13
     eyes_at = [[-4.7, 51.3, 188.9], [0.3, 51.1, 188.8]]
     if os.path.exists(os.path.join(src, "eyes.json")):
         eyes_at = json.load(open(os.path.join(src, "eyes.json")))
@@ -588,10 +590,11 @@ Emit = float3(0.32, 0.10, 1.0) * EyeGlow * (exp(-eye / 4.0) * 0.10 + exp(-eye / 
 float wet_ = saturate(Wet) * SOAKS * saturate(normalize(N).z * 0.6 + 0.55); a *= lerp(1.0, 0.58, wet_); rough = lerp(rough, rough * 0.45, wet_); Rough = rough; Shade = orm.r; Solid = orm.b; return a;"""
         soak, open_, wet, eyes = dict(Skin=("0.92", "1.0", "0.9", "0"), Bone=("0.80", "0.5", "0.6", "float3(0.30, 0.10, 1.0) * orm.b * EyeGlow"), Cloth=("0.75", "0.6", "0.35", "0"))[part]
         if version == "4":
-            text = text.replace("(exp(-eye / 4.0) * 0.10 + exp(-eye / 11.0) * 0.0035)", "(exp(-eye / 1.1) * 0.16 + exp(-eye / 7.0) * 0.0020)")  # small and deep-set, as on the sheet
+            text = text.replace("float3(0.50, 0.49, 0.47) * edge", "float3(0.44, 0.49, 0.56) * edge").replace("dot(normalize(Eye), normalize(N))", "dot(normalize(Eye), normalize(lerp(Round, N, 0.25)))")  # by his shape, not by every pore: that was a glitter
+            text = text.replace("(exp(-eye / 4.0) * 0.10 + exp(-eye / 11.0) * 0.0035)", "(exp(-eye / 1.5) * 0.24 + exp(-eye / 8.0) * 0.0040)")  # small and deep-set, as on the sheet
             eyes = "0"  # its blue channel says where cloth is, not where bone glows: at every edge between them there was a violet line (seen in the game, 27 December). The two eyes are lit by where they are
         text = text.replace("ASH)", ashen[part]).replace("EYE1", "%.2f, %.2f, %.2f" % tuple(eyes_at[0])).replace("EYE2", "%.2f, %.2f, %.2f" % tuple(eyes_at[1])).replace("SOAKS", dict(Skin="0.75", Bone="0.6", Cloth="1.0")[part]).replace("SOAK", soak).replace("OPEN", open_).replace("WET", wet).replace("EYES", eyes)
-        c = g.code(text, 3, [("Uv", uv), ("Base", g.tex(t["BaseColor"])), ("Orm", g.tex(t["ORM"], "data")), ("Place", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)),
+        c = g.code(text, 3, [("Uv", uv), ("Base", g.tex(t["BaseColor"])), ("Orm", g.tex(t["ORM"], "data")), ("Place", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)), ("Round", g.node(unreal.MaterialExpressionVertexNormalWS)),
                              ("T", g.node(unreal.MaterialExpressionTime)), ("Burn", g.number("Burn", 0.0)), ("HitFlash", g.number("HitFlash", 0.0)), ("Lift", g.number("Lift", 1.0)), ("Rim", g.number("Rim", 0.05)), ("EyeGlow", g.number("EyeGlow", 9.0)), ("Wet", told(g, "Wet"))] + cuts, [("Emit", 3), ("Rough", 1), ("Shade", 1), ("Solid", 1)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Emit"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Shade")
         if part == "Cloth":
@@ -870,7 +873,7 @@ def effects():
         g = Graph("/Game/FX/" + name, blend=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True, usage=INSTANCED)
         g.m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
         g.m.set_editor_property("enable_responsive_aa", True)
-        c = g.code(START + strip + "float mirror = s.g * s.g * 3.0; col = lerp(Tint * 0.26, Tint * float3(2.5, 1.5, 1.3), s.r * s.r) * (0.45 + 0.85 * s.b); Cut = saturate(s.a * min(power, 1.0)); Seen = col * 0.10 + float3(0.80, 0.76, 0.78) * mirror * 0.115; return col;", 3, basics(g) + [("Pic", g.tex(film, "film"))], [("Cut", 1), ("Seen", 3)])
+        c = g.code(START + strip + "float mirror = s.g * s.g * 3.0; col = lerp(Tint * float3(0.46, 0.30, 0.30), Tint * float3(3.5, 1.9, 1.6), s.r * s.r) * (0.50 + 0.85 * s.b); Cut = saturate(s.a * 1.25 * min(power, 1.0)); Seen = col * 0.12 + float3(0.80, 0.68, 0.64) * mirror * 0.058; return col;", 3, basics(g) + [("Pic", g.tex(film, "film"))], [("Cut", 1), ("Seen", 3)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_OPACITY, "Cut"); g.out(c, P.MP_EMISSIVE_COLOR, "Seen"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.35), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.10), P.MP_SPECULAR)
         g.done()
     wet("M_FxBlood", pic["Splash"], STRIP.replace("FILMS", "4.0").replace("LONG", "16.0") + "float4 s = lerp(Texture2DSample(Pic, PicSampler, g0), Texture2DSample(Pic, PicSampler, g1), smoothstep(0.3, 0.7, frac(at)));\n")

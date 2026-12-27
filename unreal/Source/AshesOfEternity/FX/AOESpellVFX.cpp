@@ -244,7 +244,7 @@ namespace AOEFireLook
 namespace AOEBloodLook
 {
 	const FLinearColor Drop(0.105f, 0.006f, 0.006f);
-	const FLinearColor Mist(0.026f, 0.0030f, 0.0038f, 0.40f);
+	const FLinearColor Mist(0.034f, 0.0030f, 0.0036f, 0.24f);
 
 	/** With blood turned off the spell keeps its shape, but nothing is splashed about. */
 	bool IsBloodShown()
@@ -307,6 +307,24 @@ namespace AOEBloodLook
 		Fx.Burst(At, Sheet);
 	}
 
+	/** A length of the stream that follows the lance: it still flies a little, and gravity has it at once. */
+	void Stream(UAOEFxSubsystem& Fx, const FVector& At, const FVector& Way, float Size)
+	{
+		FAOEFxBurst Sheet;
+		Sheet.Kind = EAOEFxKind::Blood;
+		Sheet.Count = 1;
+		Sheet.Direction = Way;
+		Sheet.ConeDegrees = 5.f;
+		Sheet.Speed = 240.f;
+		Sheet.Drag = 3.4f;
+		Sheet.Rise = -260.f;
+		Sheet.Radius = 3.f;
+		Sheet.SizeStart = Sheet.SizeEnd = Size;
+		Sheet.Life = FMath::FRandRange(0.42f, 0.60f);
+		Sheet.Colour = Drop;
+		Fx.Burst(At, Sheet);
+	}
+
 	void Gather(UAOEFxSubsystem& Fx, const FAOESpellMoment& M, FAOESpellTrace& Trace)
 	{
 		// Liquid, not a glow: a mass of it turns slowly about the crystal at rest. A second joins when a spell comes together, and both swell and draw tight.
@@ -356,7 +374,7 @@ namespace AOEBloodLook
 		// What does not go with the lance is flung after it.
 		if (IsBloodShown())
 		{
-			Splash(Fx, M.At, M.Direction, 125.f + 65.f * M.Charge, 10.f);
+			Splash(Fx, M.At, M.Direction, 105.f + 50.f * M.Charge, 10.f);
 		}
 		Drops(Fx, M.At, M.Direction + FVector(0.0, 0.0, 0.12), 9 + FMath::RoundToInt(12.f * M.Charge), 26.f, 420.f, 3.6f, 0.7f);
 		Fog(Fx, M.At, M.Direction, 2 + FMath::RoundToInt(3.f * M.Charge), 110.f, 14.f, 52.f, 0.8f, 1.f);
@@ -368,12 +386,23 @@ namespace AOEBloodLook
 		// One body: a long point with ropes wound round it. It is drawn out of the staff, so it is short at first and reaches its length in a tenth of a second.
 		const float Out = FMath::Min(1.f, 0.40f + M.Age * 6.f);
 		Fx.Show(EAOEFxKind::Gout, M.At + M.Direction * 34.0, M.Direction, 250.f * Big * Out, 0.31f, 1.f);
+		// The lance leaves a torn stream behind it that hangs together for a moment and falls. Without it the throw and the wound were two stains with nothing between them (seen 27 December).
+		if (IsBloodShown())
+		{
+			const double Pace = 62.0 * Big;
+			const double Went = FVector::Dist(M.Before, M.At);
+			for (double Step = Pace - FMath::Fmod(static_cast<double>(Trace.Way), Pace); Step <= Went; Step += Pace)
+			{
+				Stream(Fx, FMath::Lerp(M.Before, M.At, Step / FMath::Max(Went, 0.01)) - M.Direction * 40.0, M.Direction, FMath::FRandRange(92.f, 128.f) * Big);
+			}
+			Trace.Way = FMath::Fmod(Trace.Way + static_cast<float>(Went), static_cast<float>(Pace));
+		}
 		Trace.Debt += M.Step * (26.f + 24.f * M.Charge);
 		while (Trace.Debt >= 1.f)
 		{
 			Trace.Debt -= 1.f;
 			const FVector From = FMath::Lerp(M.Before, M.At, FMath::FRand());
-			Drops(Fx, From, -M.Direction * 0.4 - FVector(0.0, 0.0, 0.5), 1, 48.f, 95.f, 3.6f + 1.3f * M.Charge, 0.65f);
+			Drops(Fx, From, -M.Direction * 0.4 - FVector(0.0, 0.0, 0.5), 1, 48.f, 95.f, 4.4f + 1.4f * M.Charge, 0.65f);
 			if (FMath::FRand() < 0.20f)
 			{
 				Fog(Fx, From, M.Direction, 1, 60.f, 17.f, 52.f * Big, 0.6f, 1.2f);
@@ -390,10 +419,16 @@ namespace AOEBloodLook
 			// In at one side and out at the other. The body bleeds by its own rules; this is only what the lance drags with it.
 			if (IsBloodShown())
 			{
-				Splash(Fx, M.At + M.Direction * 14.0, M.Direction, 255.f * Big, 6.f);
-				Splash(Fx, M.At - M.Direction * 12.0, M.Direction * -0.7 + FVector(0.0, 0.0, 0.6), 120.f * Big, 18.f);
+				Splash(Fx, M.At + M.Direction * 14.0, M.Direction, 205.f * Big, 6.f);
+				Splash(Fx, M.At - M.Direction * 12.0, M.Direction * -0.7 + FVector(0.0, 0.0, 0.6), 100.f * Big, 18.f);
+				// Two more to either side of the way out, each with a throw of its own, so that it opens and is not one flat shape.
+				const FVector Side = FVector::CrossProduct(M.Direction, FVector::UpVector).GetSafeNormal();
+				for (const double Hand : { -1.0, 1.0 })
+				{
+					Splash(Fx, M.At + M.Direction * 10.0, M.Direction + Side * Hand * FMath::FRandRange(0.5, 0.9) + FVector(0.0, 0.0, FMath::FRandRange(0.05, 0.45)), FMath::FRandRange(110.f, 150.f) * Big, 6.f);
+				}
 			}
-			Drops(Fx, M.At + M.Direction * 26.0, M.Direction + FVector(0.0, 0.0, 0.1), 7 + FMath::RoundToInt(8.f * M.Charge), 20.f, 520.f, 3.4f, 0.6f);
+			Drops(Fx, M.At + M.Direction * 26.0, M.Direction + FVector(0.0, 0.0, 0.25), 14 + FMath::RoundToInt(14.f * M.Charge), 26.f, 480.f, 4.2f, 0.8f);
 			Fog(Fx, M.At + M.Direction * 20.0, M.Direction, 2, 120.f, 12.f, 46.f * Big, 0.7f, 0.9f);
 			return;
 		}
@@ -403,15 +438,15 @@ namespace AOEBloodLook
 		{
 			// It opens like a crown: a tongue straight back, and others round it, each a different throw.
 			const FVector Side = FVector::CrossProduct(Back, FMath::Abs(Back.Z) > 0.8 ? FVector::ForwardVector : FVector::UpVector).GetSafeNormal();
-			Splash(Fx, M.At + Away * 4.0, Back, 240.f * Big, 10.f);
+			Splash(Fx, M.At + Away * 4.0, Back, 200.f * Big, 10.f);
 			const int32 Round = 3;
 			for (int32 Index = 0; Index < Round; ++Index)
 			{
 				const FVector Lean = Side.RotateAngleAxis(360.0 * (Index + FMath::FRandRange(-0.25f, 0.25f)) / Round, Back);
-				Splash(Fx, M.At + Away * 4.0, (Back * 0.55 + Lean).GetSafeNormal(), FMath::FRandRange(135.f, 195.f) * Big, 8.f);
+				Splash(Fx, M.At + Away * 4.0, (Back * 0.55 + Lean).GetSafeNormal(), FMath::FRandRange(115.f, 165.f) * Big, 8.f);
 			}
 		}
-		Drops(Fx, M.At + Away * 5.0, Back, 16 + FMath::RoundToInt(18.f * M.Charge), 62.f, 360.f * Big, 3.8f, 0.9f);
+		Drops(Fx, M.At + Away * 5.0, Back, 20 + FMath::RoundToInt(20.f * M.Charge), 62.f, 360.f * Big, 4.4f, 0.9f);
 		Fog(Fx, M.At + Away * 8.0, Back, 4 + FMath::RoundToInt(4.f * M.Charge), 95.f, 17.f, 68.f * Big, 1.1f, 1.f);
 		if (UAOEMarksSubsystem* Marks = IsBloodShown() && !M.bFlesh ? UAOEMarksSubsystem::Get(World) : nullptr)
 		{

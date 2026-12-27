@@ -114,6 +114,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
 	float HeadLift = 0.f;
 
+	/** Always drawn whole. The camera is never far away, and the lighter copies the engine makes of him turn his horns into splinters. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Body")
+	bool bWhole = false;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
 	TObjectPtr<UAOEGoreProfile> Gore;
 
