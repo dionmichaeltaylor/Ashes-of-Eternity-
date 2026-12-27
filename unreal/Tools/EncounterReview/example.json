@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "attacks": [
+    {
+      "id": "Test01",
+      "Motion": "Fixture",
+      "MotionHit": 0.6,
+      "WindUp": 0.5,
+      "Active": 0,
+      "Recovery": 0.4,
+      "Range": 150,
+      "MinRange": 0,
+      "Arc": 45,
+      "Damage": 0,
+      "warningStart": 0,
+      "warningEnd": 0.5,
+      "minimumLead": 0.5,
+      "effect": "Cue01"
+    }
+  ],
+  "effects": [
+    {
+      "id": "Cue01",
+      "instances": 3,
+      "particlesPerInstance": 100,
+      "emittersPerInstance": 2
+    }
+  ],
+  "budget": {
+    "instances": 3,
+    "particles": 300,
+    "emitters": 6
+  },
+  "quests": [
+    {
+      "id": "TestGraph",
+      "start": "A",
+      "states": [
+        {
+          "id": "A",
+          "terminal": false,
+          "next": [
+            "B"
+          ]
+        },
+        {
+          "id": "B",
+          "terminal": true,
+          "next": []
+        }
+      ]
+    }
+  ]
+}
