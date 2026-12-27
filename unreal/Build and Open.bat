@@ -12,7 +12,7 @@ if not exist "%UE%\Engine\Build\BatchFiles\Build.bat" goto noengine
 for %%Z in ("%~dp0_unpack\*.zip") do (
   echo Unpacking %%~nxZ
   tar -xf "%%Z" -C "%~dp0." || goto nounpack
-  ren "%%Z" "%%~nxZ.done"
+  move /y "%%Z" "%%Z.done" >nul
 )
 rem Close a test game left over from last time. Only the game window has this title, not the editor.
 taskkill /fi "IMAGENAME eq UnrealEditor.exe" /fi "WINDOWTITLE eq AshesOfEternity (64-bit*" >nul 2>nul && timeout /t 6 /nobreak >nul

@@ -1079,8 +1079,15 @@ n.z = sqrt(saturate(1.0 - dot(n.xy, n.xy))) + 0.1; Bump = normalize(n); Rough = 
     mats = {"M_L_Stone": surface("Stone", "Stone", .52, .52, (.42, .40, .37), (1.0, .95, .86), .86, -1.0, usage=many), "M_L_Timber": surface("Timber", "Timber", .8, .4, (.34, .25, .18), (.75, .62, .50), .82, -1.0),
             "M_L_Shake": surface("Shake", "Timber", 1.1, .55, (.95, .84, .76), (2.3, 2.15, 1.98), .84, -1.0), "M_L_Plaster": surface("Plaster", "Stone", .45, .45, (1.5, 1.32, 1.05), (1.7, 1.52, 1.25), .92, -1.0),
             "M_L_Bark": surface("Bark", "Bark", 1.0, .5, (.6, .55, .5), (1.0, .95, .9), .92, usage=many),
+            "M_L_Board": surface("Board", "Board", 1.0, 1.0, (.42, .37, .32), (1.02, .93, .80), .80, -1.0, .85), "M_L_EndGrain": surface("EndGrain", "EndGrain", 1.0, 1.0, (.55, .50, .44), (1.05, .96, .84), .88, -1.0, .8),
             "M_L_Slate": surface("Slate", "Stone", 1.0, 1.0, (.165, .175, .195), (.47, .49, .53), .64, -1.0, .8, moss=(.050, .058, .022))}
-    for name, rgb, rough, metal in (("Iron", (.035, .032, .030), .55, .6), ("Wax", (.6, .5, .35), .5, 0)):
+    for name, dark, pale, smooth_, dull, metal in (("Iron", (.020, .018, .017), (.070, .048, .034), .46, .82, .55), ("Steel", (.055, .052, .050), (.20, .19, .18), .28, .60, .90), ("Willow", (.055, .036, .019), (.235, .160, .085), .72, .88, 0.0)):  # forged and handled: scale, rust and wear, never one flat colour
+        g = Graph(to + "/M_L_" + name)
+        c = g.code("float3 p = World * %f; float n = Texture2DSample(Noise, NoiseSampler, p.xy + p.z * 0.37).r * 0.6 + Texture2DSample(Noise, NoiseSampler, p.xz * 3.7 + p.y).g * 0.4; float t = saturate((n - 0.36) * 3.4); float wet_ = saturate(Wet) * saturate(Up.z) * saturate(Shade.r * 1.6 - 0.4); Rough = lerp(lerp(%f, %f, n), 0.22, wet_ * 0.8); return lerp(%s, %s, t) * lerp(0.72, 1.25, Shade.g) * saturate(Shade.r) * lerp(1.0, 0.6, wet_);" % (.10 if name == "Willow" else .045, smooth_, dull, tint(dark), tint(pale)), 3,
+                   [("World", g.node(unreal.MaterialExpressionWorldPosition)), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS)), ("Shade", g.node(unreal.MaterialExpressionVertexColor)), ("Wet", outdoors(g)), ("Noise", g.tex(tex["Noise"], "data"))], [("Rough", 1)])
+        g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(g.node(unreal.MaterialExpressionConstant, r=metal), P.MP_METALLIC)
+        mats["M_L_" + name] = g.done()
+    for name, rgb, rough, metal in (("Wax", (.6, .5, .35), .5, 0),):
         g = Graph(to + "/M_L_" + name)
         g.out(g.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*rgb, 1)), P.MP_BASE_COLOR); g.out(g.node(unreal.MaterialExpressionConstant, r=rough), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=metal), P.MP_METALLIC)
         mats["M_L_" + name] = g.done()
@@ -1397,7 +1404,7 @@ def lane_map(layout, meshes, sky):
                  pane=(2.8, 520.0, 18.0), porch=(4.8, 700.0, 5.0), door=(10.0, 800.0, 22.0), great=(6.4, 900.0, 30.0), home=(4.6, 640.0, 18.0), table=(1.6, 380.0, 6.0))  # the tavern and the homes round the square
     for i, (x, y, z, kind, *home) in enumerate(layout["lights"]):
         cd, reach, size = power[kind]
-        lamp = light(unreal.PointLight, (x, y, z), (0, 0), "%s %d" % (kind, i), intensity_units=unreal.LightUnits.CANDELAS, intensity=cd, light_color=colour(1.0, .46, .16) if kind in ("forge", "iron", "hearth") else colour(1.0, .62, .30), attenuation_radius=reach, cast_shadows=kind not in ("candle", "stall", "iron", "pane", "porch", "home", "table"), source_radius=size, volumetric_scattering_intensity=dict(window=1.6, lantern=3.0, candle=2.0, stall=2.0, forge=2.4, iron=1.0, hearth=1.2, pane=1.2, porch=2.6, door=1.8, great=1.6, home=1.4, table=1.6)[kind])
+        lamp = light(unreal.PointLight, (x, y, z), (0, 0), "%s %d" % (kind, i), intensity_units=unreal.LightUnits.CANDELAS, intensity=cd, light_color=colour(1.0, .46, .16) if kind in ("forge", "iron", "hearth") else colour(1.0, .62, .30), attenuation_radius=reach, cast_shadows=kind not in ("candle", "stall", "iron", "pane", "porch", "home", "table", "great"), source_radius=size, volumetric_scattering_intensity=dict(window=1.6, lantern=3.0, candle=2.0, stall=2.0, forge=2.4, iron=1.0, hearth=1.2, pane=1.2, porch=2.6, door=1.8, great=1.6, home=1.4, table=1.6)[kind])
         lamp.get_owner().set_editor_property("tags", ["Homely"] if home else [])
         if kind == "forge":
             lamp.get_owner().set_editor_property("tags", ["Forge", "Homely"])  # the bellows find it by this

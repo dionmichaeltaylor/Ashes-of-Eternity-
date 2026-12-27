@@ -35,7 +35,12 @@ def ground(x, y):
 class Pile:
     def __init__(s, name): s.name, s.b, s.n = name, {}, 0
     def add(s, mat, V, F, U, moss=0., rnd=None, shade=1.):
-        q = s.b.setdefault(mat, [[], [], [], [], 0]); V = np.asarray(V, float); n = len(V); rnd = R.random() if rnd is None else rnd; q[0].append(V); q[1] += [tuple(i+q[4] for i in f) for f in F]; q[2] += [np.asarray(U, float)[k] for k in range(len(U))]; q[3].append(np.c_[np.broadcast_to(shade, n), np.full(n, rnd), np.broadcast_to(moss, n), np.ones(n)]); q[4] += n
+        q = s.b.setdefault(mat, [[], [], [], [], 0]); V = np.asarray(V, float); n = len(V); rnd = R.random() if rnd is None else rnd; q[0].append(V); q[1] += [tuple(i+q[4] for i in f) for f in F]; q[2] += list(np.asarray(U, float)); q[3].append(np.c_[np.broadcast_to(shade, n), np.full(n, rnd), np.broadcast_to(moss, n), np.ones(n)]); q[4] += n
+    def mark(s): return {m: (len(q[0]), len(q[1]), len(q[2]), len(q[3]), q[4]) for m, q in s.b.items()}
+    def back(s, k): # undo what was added since: the dice have rolled as they always did, so nothing else in the village moves
+        for m, q in list(s.b.items()):
+            a = k.get(m, (0, 0, 0, 0, 0)); [q[i].__delitem__(slice(a[i], None)) for i in range(4)]; q[4] = a[4]
+            if not q[4]: del s.b[m]
     def done(s, smooth_=()):
         obs = []
         for m, (V, F, U, C, _) in s.b.items():
@@ -85,7 +90,7 @@ def tube(P, mat, pts, rad, n=7, moss=0., rnd=None, scale=1.):
     f = tuple((len(pts)-1)*n+j for j in range(n)); F.append(f[::-1]); U += [(math.cos(a)*.1, math.sin(a)*.1) for a in ang]; P.add(mat, V, F, U, moss, rnd)
 # ---- how it looks here, close to how it will look there
 MATS = {}
-LOOK = dict(Stone=(.52, .9), Timber=(.8, .9), Shake=(1.1, .95), Plaster=(.45, .93), Bark=(1., .95), Iron=(1., .55), Straw=(1., .95))
+LOOK = dict(Stone=(.52, .9), Timber=(.8, .9), Shake=(1.1, .95), Plaster=(.45, .93), Bark=(1., .95), Iron=(1., .55), Straw=(1., .95), Board=(1., .82), EndGrain=(1., .9))
 def material(name):
     if name in MATS: return MATS[name]
     m = bpy.data.materials.new('M_L_'+name); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; b = N['Principled BSDF']; MATS[name] = m; b.inputs['Roughness'].default_value = .9
@@ -112,9 +117,11 @@ def material(name):
     if name in ('Fern', 'Herb'): a_, b_ = {'Fern': ((.13, .05, .018, 1), (.26, .13, .045, 1)), 'Herb': ((.035, .055, .018, 1), (.12, .14, .045, 1))}[name]; L.new(mix('MIX', sp.outputs[0], (.02, .017, .009, 1), mix('MIX', sp.outputs[1], a_, b_)), b.inputs['Base Color']); return m
     if name == 'Grass': rmp = mix('MIX', sp.outputs[1], (.10, .085, .035, 1), (.30, .23, .11, 1)); L.new(mix('MULTIPLY', 1., rmp, vc.outputs[0]) if 0 else mix('MIX', sp.outputs[0], (.035, .028, .015, 1), rmp), b.inputs['Base Color']); return m
     if name == 'Leaf': t = img('Leaf', uv.outputs[0]); h = N.new('ShaderNodeHueSaturation'); h.inputs[1].default_value = .1; L.new(t.outputs[0], h.inputs['Color']); L.new(mix('MULTIPLY', 1., h.outputs[0], mix('MIX', sp.outputs[1], (2.4, .75, .22, 1), (2.6, 1.6, .7, 1))), b.inputs['Base Color']); L.new(t.outputs[1], b.inputs['Alpha']); return m
-    if name in ('Cloth', 'Iron', 'Wax'): b.inputs['Base Color'].default_value = {'Cloth': (.055, .012, .012, 1), 'Iron': (.035, .032, .030, 1), 'Wax': (.6, .5, .35, 1)}[name]; b.inputs['Roughness'].default_value = .6; return m
+    if name in ('Iron', 'Steel', 'Willow'): # forged and handled, never one flat colour
+        tc = N.new('ShaderNodeNewGeometry'); q = N.new('ShaderNodeTexNoise'); q.inputs['Scale'].default_value = dict(Iron=26, Steel=34, Willow=60)[name]; q.inputs['Detail'].default_value = 6; L.new(tc.outputs['Position'], q.inputs['Vector']); a_, b_, r0, r1, me = dict(Iron=((.020, .018, .017, 1), (.070, .048, .034, 1), .48, .80, .55), Steel=((.055, .052, .050, 1), (.20, .19, .18, 1), .28, .60, .9), Willow=((.055, .036, .019, 1), (.235, .160, .085, 1), .72, .85, 0.))[name]; c = mix('MIX', math_('MINIMUM', math_('MAXIMUM', math_('MULTIPLY', math_('SUBTRACT', q.outputs[0], .36), 3.4), 0.), 1.), a_, b_); c = mix('MULTIPLY', 1., c, mix('MIX', sp.outputs[1], (.72, .72, .72, 1), (1.25, 1.25, 1.25, 1))); sh = N.new('ShaderNodeCombineColor'); [L.new(sp.outputs[0], sh.inputs[i]) for i in range(3)]; L.new(mix('MULTIPLY', 1., c, sh.outputs[0]), b.inputs['Base Color']); L.new(math_('ADD', r0, math_('MULTIPLY', q.outputs[0], r1-r0)), b.inputs['Roughness']); b.inputs['Metallic'].default_value = me; return m
+    if name in ('Cloth', 'Wax'): b.inputs['Base Color'].default_value = {'Cloth': (.055, .012, .012, 1), 'Iron': (.035, .032, .030, 1), 'Wax': (.6, .5, .35, 1)}[name]; b.inputs['Roughness'].default_value = .6; return m
     s, r = LOOK[name]; mp.inputs['Scale'].default_value = (s, s*(.5 if name in ('Timber', 'Shake', 'Bark') else 1), 1); f = {'Shake': 'Timber', 'Plaster': 'Stone', 'Straw': 'Timber'}.get(name, name); t, n = img(f+'_BaseColor', mp.outputs[0]), img(f+'_Normal', mp.outputs[0], True)
-    lo, hi = dict(Stone=((.42, .40, .37, 1), (1.0, .95, .86, 1)), Timber=((.34, .25, .18, 1), (.75, .62, .50, 1)), Shake=((.55, .48, .42, 1), (1.45, 1.36, 1.24, 1)), Plaster=((1.5, 1.32, 1.05, 1), (1.7, 1.52, 1.25, 1)), Bark=((.6, .55, .5, 1), (1, .95, .9, 1)), Straw=((.9, .7, .4, 1), (1.3, 1.0, .6, 1)))[name]
+    lo, hi = dict(Stone=((.42, .40, .37, 1), (1.0, .95, .86, 1)), Timber=((.34, .25, .18, 1), (.75, .62, .50, 1)), Shake=((.55, .48, .42, 1), (1.45, 1.36, 1.24, 1)), Plaster=((1.5, 1.32, 1.05, 1), (1.7, 1.52, 1.25, 1)), Bark=((.6, .55, .5, 1), (1, .95, .9, 1)), Straw=((.9, .7, .4, 1), (1.3, 1.0, .6, 1)), Board=((.42, .37, .32, 1), (1.02, .93, .80, 1)), EndGrain=((.55, .50, .44, 1), (1.05, .96, .84, 1)))[name]
     c = mix('MULTIPLY', 1., t.outputs[0], mix('MIX', sp.outputs[1], lo, hi)); c = mix('MIX', math_('MINIMUM', math_('MULTIPLY', sp.outputs[2], .85), 1.), c, (.055, .062, .020, 1)); sh = N.new('ShaderNodeCombineColor'); [L.new(sp.outputs[0], sh.inputs[i]) for i in range(3)]; c = mix('MULTIPLY', 1., c, sh.outputs[0]); L.new(c, b.inputs['Base Color']); nm = N.new('ShaderNodeNormalMap'); L.new(n.outputs[0], nm.inputs[1]); nm.inputs[0].default_value = .9; L.new(nm.outputs[0], b.inputs['Normal']); b.inputs['Roughness'].default_value = r; return m
 # ---- pieces of the place
 PLACE, LIGHTS, SCATTER, SOLID = {}, [], {}, []
@@ -259,20 +266,22 @@ def props():
     wheel(c+M@np.array([-.3, .98, -.05]), M); q = c+np.array([-1.6, .55, 0]); q[2] = G(q[0], q[1])+.09; wheel(q, rot(.4, 0, 1.45)); SOLID.append((*c, 2.6, 1.7, 1.3, .5))
     # barrels, crates, sacks, chopping block by the house
     def barrel(x, y, lying=False, s=1.):
-        z = G(x, y); t = np.linspace(-1, 1, 7); rr = .29*(1-.22*t*t)*s; Q = rot(R.uniform(0, 6), 0, PI/2 if lying else R.normal()*.03); c = np.array([x, y, z+(.27*s if lying else .42*s)])
+        import props3; k_ = P.mark(); z = G(x, y); t = np.linspace(-1, 1, 7); rr = .29*(1-.22*t*t)*s; Q = rot(R.uniform(0, 6), 0, PI/2 if lying else R.normal()*.03); c = np.array([x, y, z+(.27*s if lying else .42*s)])
         for i in range(14): a0, a1 = i*2*PI/14+.012, (i+1)*2*PI/14-.012; V = [c+Q@np.array([math.cos(a)*r*k, math.sin(a)*r*k, h*.43*s]) for h, r in zip(t, rr) for a, k in ((a0, 1), ((a0+a1)/2, 1.02), (a1, 1))]; F = [(j*3+q, j*3+q+1, j*3+q+4, j*3+q+3) for j in range(6) for q in (0, 1)]; u0 = R.uniform(0, 5, 2); U = [(u0[0]+(k % 3)*.06, u0[1]+(k//3)*.14) for f in F for k in f]; g, I = fix(np.array(V), F, c); P.add('Timber', V, g, [U[k] for k in I], .1, .2+R.random()*.4)
         for h in (-.62, .62, -.93, .93): r = .29*(1-.22*h*h)*s+.008; a = np.linspace(0, 2*PI, 17); tube(P, 'Iron', [c+Q@np.array([math.cos(q)*r, math.sin(q)*r, h*.43*s]) for q in a], [.014]*17, 4)
-        a = np.linspace(0, 2*PI, 14, endpoint=False); V = [c+Q@np.array([math.cos(q)*.23*s, math.sin(q)*.23*s, .38*s]) for q in a]; P.add('Timber', V, [tuple(range(14))], [(math.cos(q)*.3, math.sin(q)*.3) for q in a], 0, .1, .5); SOLID.append((x, y, z+.4, .6, .6, 1.2, 0))
+        a = np.linspace(0, 2*PI, 14, endpoint=False); V = [c+Q@np.array([math.cos(q)*.23*s, math.sin(q)*.23*s, .38*s]) for q in a]; P.add('Timber', V, [tuple(range(14))], [(math.cos(q)*.3, math.sin(q)*.3) for q in a], 0, .1, .5); P.back(k_); props3.barrel(P, (x, y, z), s, lying=lying); SOLID.append((x, y, z+.4, .6, .6, 1.2, 0))
     def crate(x, y, s, yaw, z0=0.):
-        z = G(x, y)+z0+s*.42; M = rot(yaw, R.normal()*.02, R.normal()*.02); c = np.array([x, y, z])
+        import props3; k_ = P.mark(); z = G(x, y)+z0+s*.42; M = rot(yaw, R.normal()*.02, R.normal()*.02); c = np.array([x, y, z])
         for ax in range(2):
             for sg in (-1, 1): 
                 for i in range(3): box(P, 'Timber', c+M@(rot(ax*PI/2)@np.array([sg*s*.47, 0, (i-1)*s*.27])), (.03, s*.97, s*.25), M@rot(ax*PI/2), 2, .003, along=1)
                 [box(P, 'Timber', c+M@(rot(ax*PI/2)@np.array([sg*s*.50, q*s*.42, 0])), (.03, .09, s*.86), M@rot(ax*PI/2), 1, along=2) for q in (-1, 1)]
-        [box(P, 'Timber', c+M@np.array([0, (i-1.5)*s*.25, s*.42]), (s*.98, s*.235, .03), M, 2, .003, along=0) for i in range(4)]; SOLID.append((x, y, z, s, s, s, yaw))
+        [box(P, 'Timber', c+M@np.array([0, (i-1.5)*s*.25, s*.42]), (s*.98, s*.235, .03), M, 2, .003, along=0) for i in range(4)]; P.back(k_); props3.crate(P, (x, y, z-s*.42), s, yaw); SOLID.append((x, y, z, s, s, s, yaw))
     hx, hy = HOUSE['at'][:2]; barrel(hx+2.6, hy-3.25); barrel(hx+3.25, hy-3.0, s=.9); barrel(hx+3.0, hy-3.95, True, .85); crate(hx+1.55, hy-3.15, .62, .1); crate(hx+1.50, hy-3.12, .45, .5, .54); crate(hx-3.3, hy-3.1, .55, -.3)
-    c = np.array([5.2, 3.6]); z = G(*c); tube(P, 'Bark', [(*c, z-.1), (*c, z+.42)], [.30, .27], 12, scale=1); box(P, 'Timber', (c[0]+.28, c[1]-.10, z+.72), (.75, .045, .045), rot(.4, .75), 3, .004); box(P, 'Iron', (c[0]+.04, c[1]-.20, z+.47), (.20, .025, .13), rot(.4, .75)); SOLID.append((*c, z+.3, .6, .6, .8, 0))
+    import props3; k_ = P.mark(); c = np.array([5.2, 3.6]); z = G(*c); tube(P, 'Bark', [(*c, z-.1), (*c, z+.42)], [.30, .27], 12, scale=1); box(P, 'Timber', (c[0]+.28, c[1]-.10, z+.72), (.75, .045, .045), rot(.4, .75), 3, .004); box(P, 'Iron', (c[0]+.04, c[1]-.20, z+.47), (.20, .025, .13), rot(.4, .75)); SOLID.append((*c, z+.3, .6, .6, .8, 0))
     for i in range(16): a, r = R.uniform(0, 6.28), R.uniform(.45, 1.3); p = np.array([c[0]+math.cos(a)*r, c[1]+math.sin(a)*r]); d = rot(R.uniform(0, 6))@np.array([.19, 0, 0]); q = np.array([*p, G(*p)+.07]); tube(P, 'Bark', [q-d, q+d], [.075, .07], 5)
+    P.back(k_); props3.stump(P, (*c, z), .42, .28); props3.axe(P, (c[0]+.05, c[1]-.04, z+.42), .5); d_ = props3.dice(c, 20) # wood being split, and where it fell
+    for i in range(15): a, r = d_.uniform(0, 6.28), d_.uniform(.46, 1.25); p = c+np.array([math.cos(a), math.sin(a)])*r; props3.split_log(P, (*p, G(*p)+.05), d_.uniform(.36, .44), d_.uniform(.07, .10), rot(d_.uniform(0, 6))@np.array([1., 0, d_.normal()*.08]), d_)
     for i in range(5): x, y = hx-1.9+i*.0+R.uniform(-.5, .5), hy-3.3+R.uniform(-.5, .1); rock(P, (x, y, G(x, y)+.17), (.62, .42, .36), .25, sub=3, mat='Cloth', rough=.6) if 0 else None
     # the old graves, moved together into the walled yard between the wayside cross and the tavern: the cottage stands where they were
     for i, (x, y) in enumerate([(1.30, 8.95), (2.22, 8.7), (1.36, 10.75), (2.26, 10.6), (1.28, 12.3), (2.2, 12.2)]): SOLID.append((x, y, G(x, y)+.4, .6, .3, 1.2, 0)); z = G(x, y); Q = rot(-1.5+R.normal()*.15, 0, 0)@rot(0, R.normal()*.13, R.normal()*.10); rock(P, np.array([x, y, z+.38]), (.17, .56, 1.15), .72, Q, 3, moss=.7, rough=.8); rock(P, (x-.1, y-.9, z+.02), (.9, 1.7, .3), .35, rot(.1), 2, mat='Stone', moss=1., shade=.6)

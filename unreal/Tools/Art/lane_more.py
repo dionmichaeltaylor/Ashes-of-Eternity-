@@ -13,6 +13,7 @@ def canvas_tile(N=1024): # old sacking: a plain weave with uneven threads, rain 
     lum = (.50+.50*hgt)*(1+.10*thread)*np.clip(1+.16*grime+.10*streak+.05*noise(20, 200), .35, 1.6)*(1-.22*ring); c = np.stack([lum*k*(1+t*np.clip(grime, -1.5, 1.5)) for k, t in ((.098, -.02), (.150, 0), (.205, .02))], -1); cv2.imwrite(TEX+'T_L_Canvas_BaseColor.png', (np.clip(c, 0, 1)**(1/2.2)*255).astype(np.uint8))
     h = hgt*1.1+noise(2, 14)*.9; gx, gy = np.roll(h, -1, 1)-np.roll(h, 1, 1), np.roll(h, -1, 0)-np.roll(h, 1, 0); n = np.stack([-gx, gy, np.ones_like(gx)*1.2], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); cv2.imwrite(TEX+'T_L_Canvas_Normal.png', ((n[..., ::-1]*.5+.5)*255).astype(np.uint8))
 canvas_tile()
+import props3
 def line(a, b, s=.1, **k): return beam(P, a, b, s, **k)
 def cord(pts, r=.012, mat='Bark'): tube(P, mat, pts, [r]*len(pts), 5, rnd=.8)
 def cloth(corner, nu=16, nv=12, sag=.10, drop=.18, seed=0, sway=1., shade=1.): # four corners; hangs between them, with a torn valance along the front
@@ -24,18 +25,18 @@ def cloth(corner, nu=16, nv=12, sag=.10, drop=.18, seed=0, sway=1., shade=1.): #
             for j in range(nv2-1): f = [i*nv2+j, (i+1)*nv2+j, (i+1)*nv2+j+1, i*nv2+j+1]; f = f if side == 0 else f[::-1]; F.append(tuple(f)); U += [uv.reshape(-1, 2)[k] for k in f]
         P.add('Canvas', V, F, U, np.clip(w.ravel(), 0, 1), q.random(), shade if side == 0 else shade*.5)
 def barrel_(x, y, s=1., full=False, z0=0.):
-    z = g(x, y)+z0; n = 14
+    k_ = P.mark(); z = g(x, y)+z0; n = 14
     for i in range(n): a = i/n*2*PI; pts = [np.array([x+math.cos(a)*r*s, y+math.sin(a)*r*s, z+h*s]) for r, h in ((.235, 0), (.285, .22), (.300, .42), (.285, .62), (.240, .84))]; [box(P, 'Timber', (p+q)/2, (.128*s, .026*s, np.linalg.norm(q-p)+.004), rot(a+PI/2)@rot(0, 0, 0), 1, 0, .2, rnd=.25+.4*R.random(), along=2) for p, q in zip(pts[:-1], pts[1:])]
     for h, r in ((.10, .262), (.27, .300), (.57, .300), (.74, .268)): an = np.linspace(0, 2*PI, 17); tube(P, 'Iron', [(x+math.cos(a)*r*s, y+math.sin(a)*r*s, z+h*s) for a in an], [.016*s]*17, 4)
-    rock(P, (x, y, z+(.76 if full else .70)*s), (.47*s, .47*s, .05), 0, sub=2, mat='Water' if full else 'Timber', rough=0); SOL.append((x, y, z+.4*s, .6*s, .6*s, .9*s, 0))
+    rock(P, (x, y, z+(.76 if full else .70)*s), (.47*s, .47*s, .05), 0, sub=2, mat='Water' if full else 'Timber', rough=0); P.back(k_); props3.barrel(P, (x, y, z), s*1.02, full=full); SOL.append((x, y, z+.4*s, .6*s, .6*s, .9*s, 0))
 def crate_(x, y, s, yaw, z0=0., open_=False):
-    z = g(x, y)+z0; M = rot(yaw)
+    k_ = P.mark(); z = g(x, y)+z0; M = rot(yaw)
     for sx, sy, lx in ((0, -1, 1), (0, 1, 1), (-1, 0, 0), (1, 0, 0)):
         for k in range(4): box(P, 'Timber', np.array([x, y, z])+M@np.array([sx*s/2, sy*s/2, s*(.13+.245*k)]), (s*1.02, .024, s*.225) if lx else (.024, s*1.02, s*.225), M, 1, 0, .1, rnd=.3+.4*R.random(), along=0 if lx else 1)
     for a in (-1, 1):
         for b in (-1, 1): box(P, 'Timber', np.array([x, y, z])+M@np.array([a*s*.47, b*s*.47, s*.5]), (.05, .05, s), M, 1, 0, .1, along=2)
     if not open_: [box(P, 'Timber', np.array([x, y, z+s*1.01])+M@np.array([0, (k-1.5)*s*.25, 0]), (s*1.04, s*.235, .024), M, 1, 0, .1, rnd=.3+.4*R.random()) for k in range(4)]
-    return np.array([x, y, z+s*.9])
+    P.back(k_); props3.crate(P, (x, y, z), s, yaw, open_, h=.98); return np.array([x, y, z+s*.9])
 def pot(c, r, h, neck=.55, mat='Clay'):
     n = 14; pr = [(.55, 0), (.92, .22), (1., .45), (.86, .70), (neck, .86), (neck*1.15, 1.)]; an = np.linspace(0, 2*PI, n, endpoint=False); V = np.array([[c[0]+math.cos(a)*r*k, c[1]+math.sin(a)*r*k, c[2]+h*z] for k, z in pr for a in an]); F = [(i*n+j, i*n+(j+1) % n, (i+1)*n+(j+1) % n, (i+1)*n+j) for i in range(len(pr)-1) for j in range(n)]; U = []
     for f in F: U += [(V[k][0]+V[k][1], V[k][2]) for k in f]
@@ -77,7 +78,9 @@ for k in range(4): box(P, 'Timber', (sx+R.normal()*.02, sy-.62+k*.17-.12, z+.90)
 for px in (tl+.22, tr-.22): line((px, sy-.68, z-.05), (px, sy-.68, z+.88), .085); line((px, sy-.16, z-.05), (px, sy-.16, z+.88), .085); line((px, sy-.68, z+.30), (px, sy-.16, z+.30), .06)
 [box(P, 'Timber', (sx, sy-.71, z+.16+k*.22), (2.36, .028, .20), np.eye(3), 3, .004, rnd=.2+.5*R.random()) for k in range(3)]
 def basket(c, r, h_): 
+    k_ = P.mark()
     for k in range(6): an = np.linspace(0, 2*PI, 21); q = .80+.20*k/5; tube(P, 'Bark', [(c[0]+math.cos(a)*r*q, c[1]+math.sin(a)*r*q, c[2]+h_*k/5+.012*math.sin(a*10+k*PI)) for a in an], [.017]*21, 4, rnd=.9)
+    P.back(k_); props3.basket(P, c, r, h_)
 tz = z+.925; basket((sx-1.02, sy-.42, tz), .19, .16); [rock(P, (sx-1.02+R.uniform(-.10, .10), sy-.42+R.uniform(-.10, .10), tz+.13+R.uniform(0, .06)), (.085, .085, .08), 0, sub=2, mat='Apple', rough=.3) for _ in range(13)]
 basket((sx-.55, sy-.50, tz), .15, .12); [rock(P, (sx-.55+R.uniform(-.07, .07), sy-.50+R.uniform(-.07, .07), tz+.11+R.uniform(0, .04)), (.16, .10, .075), 0, R_=rot(R.uniform(0, 3)), sub=2, mat='Bread', rough=.5) for _ in range(5)]
 [pot((sx+px, sy+py, tz), r_, h_) for px, py, r_, h_ in ((-.18, -.30, .075, .20), (-.02, -.42, .060, .15), (.10, -.26, .085, .24), (.26, -.44, .050, .12))]
@@ -116,9 +119,9 @@ ring = [np.array([bl+[math.cos(a)*(.44 if math.cos(a) < .2 else .35)*k_, math.si
 for s in (-1, 1): line(bl+[s*.28, -.20, -.95], bl+[s*.28, -.20, -.20], .06); line(bl+[s*.28, .20, -.95], bl+[s*.28, .20, -.20], .06)
 line(bl+[-.42, 0, .24], bl+[-.95, -.05, .42], .045); SPOTS['bellows'] = tuple(bl+[-.75, -.35, -.92]); SOL.append((*bl[:2], z+.5, 1.0, .6, 1., 0))
 # anvil on its block, in the open where he can be seen at work
-ax, ay = fx-.55, fy-1.10; az = g(ax, ay); tube(P, 'Bark', [(ax, ay, az-.1), (ax+.01, ay, az+.24), (ax, ay, az+.50)], [.31, .27, .28], 14); [tube(P, 'Iron', [(ax+math.cos(a)*.292, ay+math.sin(a)*.292, az+hh) for a in np.linspace(0, 2*PI, 17)], [.014]*17, 4) for hh in (.13, .40)]
+ax, ay = fx-.55, fy-1.10; az = g(ax, ay); k_ = P.mark(); tube(P, 'Bark', [(ax, ay, az-.1), (ax+.01, ay, az+.24), (ax, ay, az+.50)], [.31, .27, .28], 14); [tube(P, 'Iron', [(ax+math.cos(a)*.292, ay+math.sin(a)*.292, az+hh) for a in np.linspace(0, 2*PI, 17)], [.014]*17, 4) for hh in (.13, .40)]
 for c, s_ in (((0, 0, .54), (.34, .24, .08)), ((0, 0, .635), (.19, .13, .12)), ((-.02, 0, .745), (.46, .155, .115))): box(P, 'Iron', (ax+c[0], ay+c[1], az+c[2]), s_, rot(.12), 1, 0, .22)
-tube(P, 'Iron', [(ax+.20, ay+.025, az+.755), (ax+.33, ay+.04, az+.765), (ax+.47, ay+.055, az+.785)], [.072, .050, .010], 9); SOL.append((ax, ay, az+.4, .6, .6, .9, 0)); SPOTS['strike'] = (ax, ay, az+.86); SPOTS['work'] = (ax, ay+.525, az)
+tube(P, 'Iron', [(ax+.20, ay+.025, az+.755), (ax+.33, ay+.04, az+.765), (ax+.47, ay+.055, az+.785)], [.072, .050, .010], 9); P.back(k_); props3.stump(P, (ax, ay, az), .5175, .275); props3.anvil(P, (ax, ay, az+.5175), .12); props3.hammer(P, (ax-.20, ay-.17, az+.541), (.5, -.8, 0), .30); props3.tongs(P, (ax-.42, ay-.36, az+.012), (.9, .45, 0)); props3.tongs(P, (ax+.44, ay+.30, az+.012), (.3, .95, 0), .52); [props3.horseshoe(P, (ax+.36+.05*k, ay-.30-.03*k, az+.006+.007*k), k*1.1) for k in range(3)]; props3.bench(P, (lx+.64, bk-.34, z), 0., .74, .44); SOL.append((lx+.64, bk-.34, z+.45, .74, .44, .9, 0)); SOL.append((ax, ay, az+.4, .6, .6, .9, 0)); SPOTS['strike'] = (ax, ay, az+.86); SPOTS['work'] = (ax, ay+.525, az)
 box(P, 'Timber', (ax-.76, ay+.16, g(ax-.76, ay+.16)+.24), (.95, .44, .44), rot(1.62), 3, .006, rnd=.2, moss=.2); rock(P, (ax-.76, ay+.16, g(ax-.76, ay+.16)+.455), (.84, .34, .03), .75, rot(1.62), 2, mat='Water', rough=0); SOL.append((ax-.76, ay+.16, az+.25, .5, 1., .6, 3)) # quenching trough, turned end-on so the side lane comes out beside it
 rz = z+1.35; line((lx+.10, bk-.03, rz), (fx-.55, bk-.03, rz+.02), .07) # tools on the back wall
 for i in range(7): q = lx+.28+i*.20; L__ = R.uniform(.42, .62); cord([(q, bk-.10, rz+.03), (q+.01, bk-.11, rz-L__*.5), (q+R.normal()*.02, bk-.10, rz-L__)], .011, 'Iron'); box(P, 'Iron', (q, bk-.11, rz-L__), (R.uniform(.04, .13), .04, R.uniform(.05, .09)), rot(0, R.normal()*.2), 1, 0, .2)
@@ -135,8 +138,10 @@ for i, (x_, d_) in enumerate(((1.4, .95), (5.0, .55), (9.0, .80), (12.6, .55), (
 SPOTS['shelter'] = (bx+.35, by-.28, g(bx+.35, by-.28))
 # ================= the way in and the way on; wood stacked; a hurdle
 c = lamp_post(28.3, curve(28.3)+2.35, 2.75, .75, -PI/2+.15, 1.25); [line((-6.6, curve(-6.6)+s*2.35, g(-6.6, curve(-6.6)+s*2.35)-.3), (-6.6+R.normal()*.05, curve(-6.6)+s*2.30, g(-6.6, curve(-6.6)+s*2.35)+(1.9 if s < 0 else 2.5)), .20, seg=6, moss=.4) for s in (-1, 1)]; [SOL.append((-6.6, curve(-6.6)+s*2.35, g(-6.6, 0)+1., .3, .3, 2.2, 0)) for s in (-1, 1)]
+k_ = P.mark()
 for row in range(5): # firewood under the smithy's end wall
     for i in range(11-row % 2): r = R.uniform(.055, .085); q = np.array([rx+.30, fr+.75+i*.15+(row % 2)*.07, z+.08+row*.135]); tube(P, 'Bark', [q, q+[.22, 0, 0], q+[.45, R.normal()*.01, 0]], [r]*3, 7, moss=.2*R.random())
+P.back(k_); props3.woodpile(P, (rx+.52, fr+1.5, z), 1.70, .74, PI/2)
 SOL.append((rx+.52, fr+1.5, z+.35, .5, 1.8, .7, 0))
 def looks(): # what the preview needs that lane.py has no picture of
     for n, c_, rough in (('Clay', (.20, .095, .055), .8), ('Apple', (.13, .022, .016), .5), ('Bread', (.26, .145, .065), .9), ('Leather', (.060, .034, .021), .7), ('Soot', (.012, .011, .011), .95), ('Water', (.010, .013, .014), .06)):
@@ -166,4 +171,5 @@ if __name__ == '__main__':
         cm = lambda p: [round(float(v)*100, 1) for v in p]
         # Trees that stood between the camera and the lane, cut off at the bottom of the picture: they move out behind the camera.
         moved = [((5.2, -6.2), (5.6, -11.6)), ((13.5, -6.), (14.2, -11.7)), ((20.5, -5.2), (23., -10.8)), ((-3.5, -6.5), (-4.8, -11.6)), ((28., -3.8), (27.5, -10.5)), ((-10., -3.8), (-10.2, 3.6))]
-        json.dump(dict(trees=[[cm(a), cm((*b, G(*b)-.05))] for a, b in moved], solid=[cm(q[:6])+[q[6]] for q in SOL], lights=[cm(l[:3])+[l[3]] for l in LI], eaves=[cm(e[:4]) for e in EAVES], spots={n: cm(v) for n, v in SPOTS.items()}, smoke=cm(SMOKE)), open(OUT+'more.json', 'w'), indent=1); print('written', os.path.getsize(OUT+'SM_L_More.fbx')//1000, 'KB')
+        was = json.load(open(OUT+'more.json')) if os.path.exists(OUT+'more.json') else {} # the lights lane_inside.py put there stay
+        json.dump(dict({k: v for k, v in was.items() if k == 'inside'}, trees=[[cm(a), cm((*b, G(*b)-.05))] for a, b in moved], solid=[cm(q[:6])+[q[6]] for q in SOL], lights=[cm(l[:3])+[l[3]] for l in LI], eaves=[cm(e[:4]) for e in EAVES], spots={n: cm(v) for n, v in SPOTS.items()}, smoke=cm(SMOKE)), open(OUT+'more.json', 'w'), indent=1); print('written', os.path.getsize(OUT+'SM_L_More.fbx')//1000, 'KB')

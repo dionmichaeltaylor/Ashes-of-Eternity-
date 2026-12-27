@@ -4,7 +4,7 @@ The tavern (tavern.py), five homes, the walls that close what the camera could n
    python3 village.py export                                  writes the meshes and village.json
 Where things stand comes from village_plan.py. Metres: x along the road, y to the south. The camera looks from the north-west, so of every house it sees the roof, the north side and the west gable."""
 import sys, os, json, math; JOB = sys.argv[1:] or ['none']; sys.argv = ['lane_more.py', 'none']; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import lane, village_plan as VP; import numpy as np
+import props3, lane, village_plan as VP; import numpy as np
 smooth, fbm = lane.smooth, lane.fbm
 def inside(poly, x, y): # how far inside the outline, in metres; outside it is negative
     x, y = np.asarray(x, float), np.asarray(y, float); q = np.array(poly, float); d = np.full(x.shape, 1e9); into = np.zeros(x.shape, bool)
@@ -59,7 +59,9 @@ def build(): # after lane.py and lane_more.py have had their turn
         if lean: # a pent roof on posts, and what is kept under it
             for yy in (-D+.2, D-.5): B((-L-1.35, yy, -.2), (-L-1.35, yy, 1.62), .14, seg=3)
             B((-L-1.35, -D+.05, 1.66), (-L-1.35, D-.35, 1.66), .14, seg=4); [box(P, 'Shake', T((-L-.72, -D+.1+i*.30, 1.98)), (1.75, .31, .032), t.M@rot(R.normal()*.02, .30, R.normal()*.05), 4, .012, along=0, moss=.5*R.random(), rnd=R.random()*.6) for i in range(int((2*D-.4)/.30))]
+            k_ = P.mark()
             for j in range(5): [tube(P, 'Bark', [T((-L-.85+R.normal()*.02, -D+.45+i*.23+(j % 2)*.11, .02+j*.15)), T((-L-.30, -D+.45+i*.23+(j % 2)*.11, .02+j*.15))], [R.uniform(.075, .10)]*2, 7, moss=.2*R.random()) for i in range(int((2*D-1.2)/.23)) if R.random() > .07*j]
+            P.back(k_); w_ = int((2*D-1.2)/.23)*.23; props3.woodpile(P, T((-L-.58, -D+.45+w_/2-.1, .0)), w_, .86, math.radians(yaw)+PI_/2, L=.52)
             SOLIDS.append((*T((-L-.7, -.1, .8)), 1.5, 2*D-.4, 1.8, math.radians(yaw)))
         SOLIDS.append((*T((0, 0, 1.4)), 2*L+.45, 2*D+.45, 3.6, math.radians(yaw))); LIGHTS.extend(t.LAMPS); SMOKE.extend(t.SMOKES[:1]); made['SM_L_Home'+k] = lane.join(P.done(), 'SM_L_Home'+k)
     H = [q for q in VP.HOUSES if q[0] == 'Home']; SL, SH = ['Slate', .20, .38], ['Shake', .13, .28]
@@ -80,7 +82,9 @@ def build(): # after lane.py and lane_more.py have had their turn
         for v in (-.64, .64): box(P, 'Timber', q(R.normal()*.06, v, .43), (1.7, .25, .055), Q@rot(R.normal()*.06), 2, .006, rnd=.3); [beam(P, q(u, v, 0), q(u, v, .42), .09, 1) for u in (-.65, .65)]
         [t.pot(np.array(q(u, v, .77)), .05, .11, .9) for u, v in ((-.5, .1), (.3, -.12))]; BACK.append((x, y, G(x, y)+.4, 1.8, .85, .9, a))
     for x, y, n, a in ((13.05, -4.35, 7, 0.), (24.6, -4.15, 6, .05)): # split wood against the house walls on the square's edge
+        k_ = P.mark()
         for j in range(4): [tube(P, 'Bark', [np.array([x+i*.19+(j % 2)*.09, y-.22, G(x, y)+.08+j*.15]), np.array([x+i*.19+(j % 2)*.09, y+.22, G(x, y)+.08+j*.15])], [R.uniform(.07, .095)]*2, 7, moss=.2*R.random()) for i in range(n-j)]
+        P.back(k_); props3.woodpile(P, (x+n*.095-.05, y, G(x, y)), n*.19+.05, .60)
     lane.G and [t.barrel_(x, y, s) for x, y, s in ((5.1, -3.45, 1.), (5.55, -3.2, .85), (21.6, -3.5, .95))]; t.crate_(4.45, -3.35, .55, .3); SOLIDS.extend([(5.3, -3.35, G(5.3, -3.3)+.4, 1., .8, 1.1, 0), (4.45, -3.35, G(4.45, -3.35)+.25, .55, .55, .6, .3), (21.6, -3.5, G(21.6, -3.5)+.4, .6, .6, 1.1, 0)])
     made['SM_L_Yard'] = lane.join(P.done(), 'SM_L_Yard')
 
@@ -103,10 +107,10 @@ def build(): # after lane.py and lane_more.py have had their turn
     x, y = 11.3, -3.75; [box(P, 'Timber', (x+R.normal()*.25, y+R.normal()*.30, G(x, y)+.05+i*.035), (R.uniform(.8, 1.7), .20, .05), rot(R.uniform(-.9, .9), R.normal()*.05), 2, .006, rnd=.3+.3*R.random()) for i in range(6)]; [beam(P, (x+R.normal()*.5, y+R.normal()*.35, G(x, y)+.06), (x+R.normal()*.6, y+R.normal()*.4, G(x, y)+R.uniform(.05, .35)), .085, 1) for _ in range(4)]; TAKEN.append((x, y, G(x, y)+.2, 1.4, .7, .5, 0)) # one of them broken up
     x, y = 10.0, -2.35; Q = rot(.9, 0, 1.45); c = np.array([x, y, G(x, y)+.17]); box(P, 'Timber', c, (1.5, .26, .05), Q, 2, .006, rnd=.4); [beam(P, c+Q@np.array([u, 0, 0]), c+Q@np.array([u*1.05, 0, .40]), .08, 1) for u in (-.55, .55)]
     def stakes(a, b, lean): # sharpened poles lashed to a rail, points towards the road
-        a, b = np.array(a, float), np.array(b, float); ln = np.linalg.norm(b-a); d = (b-a)/ln; n = np.array([-d[1], d[0]])*lean; k = int(ln/.27)
+        a, b = np.array(a, float), np.array(b, float); ln = np.linalg.norm(b-a); d = (b-a)/ln; n = np.array([-d[1], d[0]])*lean; k = int(ln/.27); kk = P.mark()
         for i in range(k+1):
-            c = a+d*(i*.27+R.normal()*.03); z = G(*c); up = R.uniform(1.15, 1.5); foot, tip = np.array([*(c-n*.55), z-.1]), np.array([*(c+n*.45+d*R.normal()*.08), z+up]); r = R.uniform(.045, .062); tube(P, 'Bark', [foot, foot*.45+tip*.55, foot*.12+tip*.88], [r*1.1, r, r*.92], 7, moss=.1); tube(P, 'Plaster', [foot*.12+tip*.88, tip], [r*.90, .008], 7)
-        for f in (.42,): z = [G(*(q-n*.02))+.62 for q in (a, b)]; beam(P, (*(a-d*.2-n*.02), z[0]), (*(b+d*.2-n*.02), z[1]), .10, 4)
+            c = a+d*(i*.27+R.normal()*.03); z = G(*c); up = R.uniform(1.15, 1.5); foot, tip = np.array([*(c-n*.55), z-.1]), np.array([*(c+n*.45+d*R.normal()*.08), z+up]); r = R.uniform(.045, .062); tube(P, 'Bark', [foot, foot*.45+tip*.55, foot*.12+tip*.88], [r*1.1, r, r*.92], 7, moss=.1); tube(P, 'Plaster', [foot*.12+tip*.88, tip], [r*.90, .008], 7); P.back(kk); props3.stake(P, foot, tip, r*1.12, props3.dice(foot, 21)); kk = P.mark()
+        for f in (.42,): z = [G(*(q-n*.02))+.62 for q in (a, b)]; beam(P, (*(a-d*.2-n*.02), z[0]), (*(b+d*.2-n*.02), z[1]), .10, 4); P.back(kk); r3 = props3.dice(a, 22); e0, e1 = np.array([*(a-d*.2-n*.02), z[0]]), np.array([*(b+d*.2-n*.02), z[1]]); props3.tube(P, 'Bark', [e0, (e0+e1)/2+[0, 0, .015], e1], [.060, .056, .050], 10, .4, r3); [props3.lashing(P, e0*(1-t_)+e1*t_, e1-e0, np.array([*(n*1.), 1.25]), .048, r3) for t_ in (.12, .5, .88)]
         m = (a+b)/2; TAKEN.append((*m, G(*m)+.5, ln+.3, .8, 1.3, math.atan2(d[1], d[0])))
     stakes((2.2, -2.75), (4.1, -3.05), 1); stakes((16.35, -2.55), (18.0, -2.75), 1)
     x, y = 6.65, -3.15; [beam(P, (x+math.cos(a)*R.uniform(.2, .6), y+math.sin(a)*R.uniform(.2, .5), G(x, y)+.04), (x-math.cos(a)*R.uniform(.1, .6), y-math.sin(a)*R.uniform(.1, .5), G(x, y)+R.uniform(.12, .75)), R.uniform(.07, .13), 3, mat='Soot') for a in R.uniform(0, 6.28, 11)]; [rock(P, (x+R.normal()*.35, y+R.normal()*.35, G(x, y)+.03), R.uniform(.12, .3, 3)*[1, 1, .4], .3, sub=1, mat='Soot') for _ in range(16)]; TAKEN.append((x, y, G(x, y)+.3, .9, .9, .8, 0)) # burnt out
@@ -123,7 +127,7 @@ def build(): # after lane.py and lane_more.py have had their turn
     for x in (-4.3, 4.3): t.rag((x-1.45, -D-.30), (x+1.45, -D-.30), 1.05, 2.42, N_, 7+int(x), out=.86, torn=.25)
     for i in range(7): x = -3.28+i*.085; B((x, -D-.75+.03*i, .02), (x-.05+R.normal()*.03, -D-.30, 1.55+R.uniform(-.2, .3)), .05, seg=2); box(P, 'Timber', T((x+.02, -D-.52, .80)), (.20, .035, 1.5), t.M@rot(0, R.normal()*.03, -.24), 2, .004, along=2, rnd=.2+.5*R.random()) # the boards, stacked by the wall in case
     q = T((1.62, -BF-.42, 0)); B((1.62, -BF-.75, .30), (1.70, -BF-.32, 1.55), .035, seg=2); tube(P, 'Bark', [T((1.62, -BF-.75, .34)), T((1.60, -BF-.80, .18)), T((1.58, -BF-.86, .0))], [.03, .07, .11], 8) # a broom
-    for x, y, s in ((-1.75, -BF-.62, 1.), (-2.12, -BF-.95, .86)): rock(P, T((x, y, .24*s)), (.50*s, .40*s, .56*s), .30, t.M@rot(R.normal()*.3), 3, mat='Canvas', rough=.7); tube(P, 'Bark', [T((x, y, .49*s)), T((x+.02, y, .58*s))], [.055, .085], 8) # flour
+    for x, y, s in ((-1.75, -BF-.62, 1.), (-2.12, -BF-.95, .86)): kk = P.mark(); rock(P, T((x, y, .24*s)), (.50*s, .40*s, .56*s), .30, t.M@rot(R.normal()*.3), 3, mat='Canvas', rough=.7); tube(P, 'Bark', [T((x, y, .49*s)), T((x+.02, y, .58*s))], [.055, .085], 8); P.back(kk); props3.sack(P, T((x, y, 0)), 1.08*s) # flour
     BACK.append((*T((-1.95, -BF-.78, .3)), .9, .75, .8, t.YAW)); at_world(); table(8.6, -3.35, .12); table(11.3, -3.75, -.22)
     for x, y in ((8.75, -3.33), (11.15, -3.72)): z = G(x, y)+.77; tube(P, 'Wax', [(x, y, z), (x, y, z+.10)], [.028, .024], 7); rock(P, (x, y, z+.128), (.02, .02, .05), 0, sub=1, mat='Glow', rough=0)
     LIGHTS.append((8.75, -3.33, G(8.75, -3.33)+1.05, 'table'))
