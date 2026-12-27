@@ -9,3 +9,7 @@
 *.wav filter=lfs diff=lfs merge=lfs -text
 *.ogg filter=lfs diff=lfs merge=lfs -text
 *.mp4 filter=lfs diff=lfs merge=lfs -text
+
+# Small source pictures committed as they are, not through large-file storage.
+Tools/Art/fx/v3/SourceTextures/*.png -filter -diff -merge -text
+Tools/Art/GreyhavenOpeningKit/**/*.png -filter -diff -merge -text

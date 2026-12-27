@@ -19,6 +19,9 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/HitResult.h"
 #include "Engine/LocalPlayer.h"
+#include "Components/LightComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/PointLight.h"
 #include "Engine/TargetPoint.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -45,6 +48,7 @@
 #include "Weapons/AOEPickup.h"
 #include "Weapons/AOEStaffComponent.h"
 #include "World/AOESiege.h"
+#include "World/AOEScatter.h"
 #include "World/AOEStory.h"
 #include "AbilitySystemComponent.h"
 #include "UnrealClient.h"
@@ -1261,18 +1265,27 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 	case EStep::Speed:
 		if (FPlatformTime::Seconds() - Began > 14.0)
 		{
-			// One view, one thing changed at a time.
-			struct FTry { const TCHAR* Name; bool bVillagers; int32 Shadows; bool bHim; bool bMist; };
+			// One view, one thing taken away at a time, so that what it cost can be read off.
+			struct FTry { const TCHAR* Name; bool bVillagers; bool bPlants; bool bLampShadows; bool bMoonShadow; const TCHAR* Setting; float Value; };
 			static const FTry Tries[] = {
-				{ TEXT("speed, settling in"), true, 2, true, true },
-				{ TEXT("speed, as it is"), true, 2, true, true },
-				{ TEXT("speed, villagers hidden"), false, 2, true, true },
-				{ TEXT("speed, villagers cast no shadow"), true, 0, true, true },
-				{ TEXT("speed, only their clothes cast shadows"), true, 1, true, true },
-				{ TEXT("speed, villagers and he hidden"), false, 2, false, true },
-				{ TEXT("speed, no lit mist"), true, 2, true, false },
-				{ TEXT("speed, as it is, again"), true, 2, true, true },
+				{ TEXT("speed, settling in"), true, true, true, true, nullptr, 0.f },
+				{ TEXT("speed, as it is"), true, true, true, true, nullptr, 0.f },
+				{ TEXT("speed, no villagers"), false, true, true, true, nullptr, 0.f },
+				{ TEXT("speed, no plants"), true, false, true, true, nullptr, 0.f },
+				{ TEXT("speed, lamps cast no shadows"), true, true, false, true, nullptr, 0.f },
+				{ TEXT("speed, moon casts no shadows"), true, true, true, false, nullptr, 0.f },
+				{ TEXT("speed, no lit mist"), true, true, true, true, TEXT("r.VolumetricFog"), 0.f },
+				{ TEXT("speed, no bounced light"), true, true, true, true, TEXT("r.SSGI.Enable"), 0.f },
+				{ TEXT("speed, no reflections"), true, true, true, true, TEXT("r.SSR.Quality"), 0.f },
+				{ TEXT("speed, no corner darkening"), true, true, true, true, TEXT("r.AmbientOcclusionLevels"), 0.f },
+				{ TEXT("speed, drawn at 80 percent"), true, true, true, true, TEXT("r.ScreenPercentage"), 80.f },
+				{ TEXT("speed, as it is, again"), true, true, true, true, nullptr, 0.f },
 			};
+			if (IConsoleVariable* Setting = Changed.IsEmpty() ? nullptr : IConsoleManager::Get().FindConsoleVariable(*Changed))
+			{
+				Setting->Set(WasSetTo, ECVF_SetByConsole);
+			}
+			Changed.Reset();
 			if (++Shown >= static_cast<int32>(UE_ARRAY_COUNT(Tries)))
 			{
 				Go(EStep::Done);
@@ -1283,21 +1296,42 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 			const FTry& Try = Tries[Shown];
 			Knight->TeleportTo(Marked(TEXT("counter"), Arena) + FVector(-120.0, -90.0, 110.0), FRotator::ZeroRotator, false, true);
 			Knight->GetCamera()->SetZoom(1850.f);
-			Knight->SetActorHiddenInGame(!Try.bHim);
-			for (TActorIterator<AAOEResident> It(GetWorld()); It; ++It)
+			for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 			{
-				It->SetActorHiddenInGame(!Try.bVillagers);
-				TArray<USkeletalMeshComponent*> Parts;
-				It->GetComponents(Parts);
-				for (USkeletalMeshComponent* Part : Parts)
+				if (It->IsA<AAOEResident>())
 				{
-					const FString Wears = GetNameSafe(Part->GetSkeletalMeshAsset());
-					Part->SetCastShadow(Try.Shadows == 2 || (Try.Shadows == 1 && (Wears.EndsWith(TEXT("_Tunic")) || Wears.EndsWith(TEXT("_Trousers")))));
+					It->SetActorHiddenInGame(!Try.bVillagers);
+				}
+				else if (It->IsA<AAOEScatter>())
+				{
+					It->SetActorHiddenInGame(!Try.bPlants);
+				}
+				else if (const APointLight* Lamp = Cast<APointLight>(*It))
+				{
+					ULightComponent* Light = Lamp->GetLightComponent();
+					if (Shown == 0 && Light->CastShadows)
+					{
+						Casters.Add(Light);
+					}
+				}
+				else if (const ADirectionalLight* Moon = Cast<ADirectionalLight>(*It))
+				{
+					Moon->GetLightComponent()->SetCastShadows(Try.bMoonShadow);
 				}
 			}
-			if (IConsoleVariable* Mist = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog")))
+			for (const TWeakObjectPtr<ULightComponent>& Light : Casters)
 			{
-				Mist->Set(Try.bMist ? 1 : 0, ECVF_SetByConsole);
+				if (Light.IsValid())
+				{
+					Light->SetCastShadows(Try.bLampShadows);
+				}
+			}
+			UE_LOG(LogAOE, Display, TEXT("Film: %s, %d lamps that cast shadows"), Try.Name, Casters.Num());
+			if (IConsoleVariable* Setting = Try.Setting ? IConsoleManager::Get().FindConsoleVariable(Try.Setting) : nullptr)
+			{
+				Changed = Try.Setting;
+				WasSetTo = Setting->GetFloat();
+				Setting->Set(Try.Value, ECVF_SetByConsole);
 			}
 			GetWorld()->GetSubsystem<UAOEBenchmarkSubsystem>()->Start(10.f, Try.Name);
 			Began = FPlatformTime::Seconds();

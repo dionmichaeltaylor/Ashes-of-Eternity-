@@ -111,4 +111,9 @@ private:
 	bool bHollows = false;
 	float StepTime = 0.f;
 	double Began = 0.0;
+
+	/** The speed test: what it has switched off, and what it was before. */
+	TArray<TWeakObjectPtr<class ULightComponent>> Casters;
+	FString Changed;
+	float WasSetTo = 0.f;
 };
