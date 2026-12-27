@@ -831,7 +831,8 @@ void AAOEEnemy::ReceiveHit(const FAOEHit& Hit)
 		// Most of it goes on the way the blow was going. From the front, some comes back.
 		const FVector At = Hit.Point.IsNearlyZero() ? GetAimPoint() - Hit.Direction.GetSafeNormal2D() * 14.0 : Hit.Point;
 		const float Force = Hit.bStagger ? 1.f : FMath::Clamp(0.18f + 2.4f * Share, 0.f, 1.f);
-		Gore->Wound(Dismemberment->GetProfile(), At + Hit.Direction.GetSafeNormal() * 12.0, Hit.Direction + FVector(0.0, 0.0, 0.22), Force);
+		const float BloodForce = Left <= 0.f ? 1.f : Force;
+		Gore->Wound(Dismemberment->GetProfile(), At + Hit.Direction.GetSafeNormal() * 12.0, Hit.Direction + FVector(0.0, 0.0, 0.22), BloodForce);
 		OpenWound(At, Hit.Bone, Force);
 		if (Hit.BleedSeconds > 0.f)
 		{
@@ -847,9 +848,14 @@ void AAOEEnemy::ReceiveHit(const FAOEHit& Hit)
 	}
 	Dismemberment->DamageLimb(Hit.Bone.IsNone() ? FName(TEXT("spine_03")) : Hit.Bone, Hit.Damage, Hit.Direction, Hit.BurstBonus);
 
+	// A fatal limb callback can already have entered Dead synchronously.
+	if (!IsAlive())
+	{
+		return;
+	}
 	if (Left <= 0.f)
 	{
-		Die(Hit);
+		Die(Hit, true);
 		return;
 	}
 	// Once a committed blow is on its way, nothing short of death stops it.
@@ -929,13 +935,30 @@ void AAOEEnemy::HandleLimbLost(FName Limb, EAOELimbFate Fate, bool bFatal)
 		Last.Direction = -GetActorForwardVector();
 		Last.Source = Target.Get();
 		AbilitySystem->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), 0.f);
-		Die(Last);
+		// DamageLimb is reached after the ordinary hit's wound effect.
+		Die(Last, true);
 	}
 }
 
-void AAOEEnemy::Die(const FAOEHit& Hit)
+void AAOEEnemy::Die(const FAOEHit& Hit, bool bContactBloodAlreadyShown)
 {
+	// Death is a single state transition, including reentrant limb-loss callbacks.
+	if (!IsAlive())
+	{
+		return;
+	}
 	Enter(EAOEEnemyState::Dead);
+	// Damage-over-time kills skip ReceiveHit. Reuse the existing bounded wound
+	// effect once, only in blood-enabled modes; do not duplicate direct impacts.
+	if (!bContactBloodAlreadyShown && UAOEGoreSubsystem::GetGoreLevel() != EAOEGoreLevel::Off)
+	{
+		if (UAOEGoreSubsystem* Gore = GetWorld()->GetSubsystem<UAOEGoreSubsystem>())
+		{
+			const FVector At = Hit.Point.IsNearlyZero() ? GetAimPoint() : Hit.Point;
+			const FVector Out = Hit.Direction.GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
+			Gore->Wound(Dismemberment->GetProfile(), At, Out, 0.45f);
+		}
+	}
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);

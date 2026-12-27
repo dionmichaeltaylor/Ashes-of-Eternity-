@@ -17,3 +17,6 @@ See Tools/Development/OvernightShowcase/queue.json. First capture a matched base
 Copy Tools/Development/OvernightShowcase/evidence_manifest.example.json into a NEW local evidence folder and fill only actual outcomes. Store evidence files relative to it, with no restricted source assets or private saves. Run:
     py Tools/Development/OvernightShowcase/review_evidence.py path/to/manifest.json --out path/to/new_report.json
 The checker verifies evidence existence/hashes and reports missing dependencies; it does not establish quality. Report what was generated, staged, compiled, actually played and visually reviewed separately. Explicitly list failures, missing tests and unapproved creative decisions. Owner decides approval. Do not claim work was done merely because it was queued.
+
+## Owner addendum: combat fluidity and visible blood on kills
+Mandatory for tonight's showcase. See CombatFluidityAndBlood.md for implementation and test requirements. A targeted C++ candidate strengthens fatal direct-hit blood, adds an existing wound effect for damage-over-time deaths, and guards against duplicate death state transitions. Verify in UE before relying on it. Preserve gore accessibility, combat rules and performance.

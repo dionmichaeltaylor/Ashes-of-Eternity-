@@ -33,6 +33,16 @@
       "fallback": "Focus one spell to quality; preserve working visuals if replacement worse."
     },
     {
+      "id": "combat_fluidity_blood",
+      "priority": 1,
+      "requires": [
+        "baseline"
+      ],
+      "deliverable": "Responsive movement, clean attacks and recovery, synchronized impacts, visible fatal blood and ground pools",
+      "gate": "All three classes; direct, charged, burn, bleed, fatal limb deaths; one death transition; Full/Reduced/Off gore, stress and matched frame timings",
+      "fallback": "Retain functioning combat; log failed tests, revert only candidate patch if needed."
+    },
+    {
       "id": "other_schools",
       "priority": 2,
       "requires": [
@@ -69,7 +79,8 @@
         "hollow",
         "fire_blood",
         "vessel_residents",
-        "greyhaven"
+        "greyhaven",
+        "combat_fluidity_blood"
       ],
       "deliverable": "Waking to first trade, normal gameplay, all three classes and isolated reload checks",
       "gate": "Nine enemies/four groups, leader and two reinforcements, Freed, no civilians/services during attack",

@@ -116,7 +116,7 @@ private:
 	void Watch(const FVector& Point);
 	void TurnTowards(const FVector& Point, float DegreesPerSecond, float DeltaTime);
 	void Walk(const FVector& Direction, float Speed);
-	void Die(const FAOEHit& Hit);
+	void Die(const FAOEHit& Hit, bool bContactBloodAlreadyShown = false);
 	void TickDead(float DeltaTime);
 	/** Time stops for the one that is struck, for a few hundredths of a second. It is what gives a blow weight. */
 	void Hold(float Seconds);
