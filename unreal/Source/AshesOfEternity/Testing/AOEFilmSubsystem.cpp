@@ -1326,7 +1326,11 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 			Notes = TEXT("time,step,x,y,health,left,coins,what\n");
 			FApp::SetFixedDeltaTime(1.0 / 30.0);
 			FApp::SetUseFixedTimeStep(true);
-			OpenFilm(TEXT("story"));
+			// One film for each class, so that two can be made in a row.
+			FString Class;
+			FParse::Value(FCommandLine::Get(), TEXT("AOEClass="), Class);
+			StoryName = Class.IsEmpty() ? FString(TEXT("story")) : TEXT("story_") + Class.ToLower();
+			OpenFilm(*StoryName);
 			Deeds = 0;
 			AOEStory::IsHeld() = false;
 			Go(EStep::Story);
@@ -1503,7 +1507,7 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 			break;
 		}
 		Film.Reset();
-		FFileHelper::SaveStringToFile(Notes, *(Folder() / TEXT("story.csv")));
+		FFileHelper::SaveStringToFile(Notes, *(Folder() / (StoryName + TEXT(".csv"))));
 		FApp::SetUseFixedTimeStep(false);
 		Go(EStep::Done);
 		UE_LOG(LogAOE, Display, TEXT("Film: finished"));

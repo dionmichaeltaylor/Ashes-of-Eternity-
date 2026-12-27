@@ -24,9 +24,11 @@ if exist "%~dp0Tools\run_watch.txt" (
   for /f "usebackq" %%S in ("%~dp0Tools\run_watch.txt") do start "" /b typeperf -cf "%~dp0Tools\Speed\counters.txt" -si 1 -sc %%S -f CSV -o "%~dp0Saved\DevelopmentBenchmarks\machine.csv" -y >nul
   del "%~dp0Tools\run_watch.txt"
 )
-rem Tools\run_dev.txt: one mode of Tools\Development\accelerate.ps1, for example Baseline. It measures and changes nothing.
+rem Tools\run_dev.txt: how many builds to time with nothing changed. It only measures. (Tools\Development\accelerate.ps1 does the same, but this computer
+rem does not let PowerShell run scripts, and that is for its owner to change.)
 if exist "%~dp0Tools\run_dev.txt" (
-  for /f "usebackq" %%M in ("%~dp0Tools\run_dev.txt") do powershell -NoProfile -File "%~dp0Tools\Development\accelerate.ps1" -Mode %%M -EngineRoot "%UE%" > "%~dp0DevLog.txt" 2>&1
+  call "%~dp0Tools\Speed\look.cmd" > "%~dp0Saved\DevelopmentBenchmarks\tools.txt" 2>&1
+  for /f "usebackq" %%N in ("%~dp0Tools\run_dev.txt") do for /l %%I in (1,1,%%N) do call :unchanged %%I
   del "%~dp0Tools\run_dev.txt"
 )
 set "HERE=%~dp0"
@@ -53,14 +55,37 @@ del "%~dp0Tools\run_setup.txt"
 echo.
 echo Step 3 of 3: starting the game.
 set "MAP="
+if exist "%~dp0Content\Maps\Greyhaven.umap" set "MAP=/Game/Maps/Greyhaven"
+if exist "%~dp0Content\Maps\Greyhaven_Lane.umap" set "MAP=/Game/Maps/Greyhaven_Lane"
+rem Tools\run_queue.txt: one line for each film or test, done one after another without anybody at the keyboard. The log of each is kept as Logs\Run1.txt and so on.
+if exist "%~dp0Tools\run_queue.txt" (
+  move /y "%~dp0Tools\run_queue.txt" "%~dp0Tools\run_queue.now" >nul
+  set "RUN=0"
+  for /f "usebackq delims=" %%L in ("%~dp0Tools\run_queue.now") do call :play "%%L"
+  del "%~dp0Tools\run_queue.now"
+  echo %DATE% %TIME%,queue ends>>"%STEPS%"
+  exit /b 0
+)
 set "EXTRA="
 if exist "%~dp0Tools\run_compare.txt" set /p EXTRA=<"%~dp0Tools\run_compare.txt"
 del "%~dp0Tools\run_compare.txt" 2>nul
-if exist "%~dp0Content\Maps\Greyhaven.umap" set "MAP=/Game/Maps/Greyhaven"
-if exist "%~dp0Content\Maps\Greyhaven_Lane.umap" set "MAP=/Game/Maps/Greyhaven_Lane"
 echo %DATE% %TIME%,game is started>>"%STEPS%"
 start "" "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0AshesOfEternity.uproject" %MAP% %EXTRA% -game -windowed -ResX=1920 -ResY=1080 -EnableHighDPI -abslog="%~dp0GameLog.txt"
 exit /b 0
+
+:play
+set /a RUN+=1
+echo Run %RUN%: %~1
+echo %DATE% %TIME%,run %RUN% begins %~1>>"%STEPS%"
+start "" /wait "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0AshesOfEternity.uproject" %MAP% %~1 -game -windowed -ResX=1920 -ResY=1080 -EnableHighDPI -abslog="%~dp0Saved\Logs\Run%RUN%.txt"
+echo %DATE% %TIME%,run %RUN% ends>>"%STEPS%"
+goto :eof
+
+:unchanged
+echo %DATE% %TIME%,unchanged build %1 begins>>"%STEPS%"
+call "%UE%\Engine\Build\BatchFiles\Build.bat" AshesOfEternityEditor Win64 Development -Project="%~dp0AshesOfEternity.uproject" -WaitMutex -NoHotReloadFromIDE -Log="%~dp0Saved\DevelopmentBenchmarks\unchanged%1.log"
+echo %DATE% %TIME%,unchanged build %1 ends>>"%STEPS%"
+goto :eof
 
 :failed
 echo BUILD FAILED > "%~dp0BuildResult.txt"

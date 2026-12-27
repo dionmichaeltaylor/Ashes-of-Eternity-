@@ -98,6 +98,7 @@ private:
 	FVector Arena = FVector::ZeroVector;
 	FVector Patch = FVector::ZeroVector;
 	FString Notes;
+	FString StoryName = TEXT("story");
 	EStep Step = EStep::WarmUp;
 	int32 NextStop = 0;
 	int32 Shown = INDEX_NONE;
