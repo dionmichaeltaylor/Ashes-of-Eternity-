@@ -247,4 +247,17 @@ The owner's order was quality before quantity, no invented designs, the known-go
 - **The test player finds his way round corners and is no longer rescued.** With a save and a load in the middle, or without, all three classes get from waking to the first trade.
 - **Every way to die is tested** with each blood setting (`-AOEDeathTest`).
 
-Mistakes worth remembering: a speed test read 17.6 ms instead of 12.8 because large films were being copied off the PC while it ran; copy nothing during a measurement. And a list of shots had been written into public code for an hour before the commit, and was moved out in time.
+**After two in the morning:**
+
+- **A Hollow stood behind the notice board for a whole fight** and neither of the two could reach the other. Creatures look for a way round now (`World/AOEWays`), and the test player sees the board as the blade does.
+- **The dead all lay in one pose, a hand in the air, eyes alight.** The recordings end with an actor holding still. Now arms, legs and head sink to the ground, each time differently, and the light goes out of the eyes. The same makes the sleeper in the field lie like a sleeper, and his tunic lies with him instead of standing up like a lampshade.
+- **Blood on the ground was lilac** for the same reason as blood in the air: it mirrored the dusk. It is dark red now and shines only where it stands deep.
+- **A full charge of fire was one picture blown up,** and a blur. It breaks out in six places.
+- **Nobody comes home to a street full of the dead.** They are gone when the dark lifts.
+- **Loading brought back creatures that were already dead,** if the rest of their group still stood. Each one is remembered now.
+- **There was no way to leave the game** and none to change its loudness. Escape opens the options, and both are there. On a screen finer than 1080 lines the game fills it without drawing more.
+- **Packaging works.** Two people would have been missing from it, and an Unreal editor left open for another project stopped it; both fixed. It takes ten minutes.
+- **A test presses the keys a person presses** (`-AOEKeysTest`), from the title to leaving the game, where Windows hands them to the engine.
+- **The sound of the films is the game's own.** The game writes down every sound it plays with its moment, and `Tools/Audio/film_sound.py` puts them together. What it showed: he was heard from the camera, eighteen metres up. He is heard from where he stands now.
+
+Mistakes worth remembering: the disk of the PC filled up with test films, Unreal could no longer keep what it had worked out, and every start took minutes; the script clears them away now and writes down how much room is left. A speed test read 17.6 ms instead of 12.8 because large films were being copied off the PC while it ran; copy nothing during a measurement. And a list of shots had been written into public code for an hour before the commit, and was moved out in time.
