@@ -1,0 +1,51 @@
+{
+  "rig": "Rig",
+  "parents": {
+    "Root": null,
+    "Tip": "Root"
+  },
+  "chains": [
+    [
+      "Root",
+      "Tip"
+    ]
+  ],
+  "max_influences": 4,
+  "clips": [
+    {
+      "action": "Bend",
+      "events": {
+        "Contact": 8
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "Swatch",
+      "low": "Low",
+      "high": "High",
+      "allow_open": true,
+      "materials": [
+        "Swatch"
+      ],
+      "collision": [
+        "Root",
+        "Tip"
+      ],
+      "atlas": 64,
+      "samples": 1,
+      "cage": 0.08,
+      "levels": [
+        {
+          "ratio": 1
+        },
+        {
+          "ratio": 0.45,
+          "fold": {
+            "Tip": "Root"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,236 @@
+"""Blender background worker. Run only in a disposable process on a local copy."""
+import json
+import math
+from pathlib import Path
+import re
+import sys
+
+import bpy
+import bmesh
+from mathutils import Vector
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def active(obj, *others):
+    bpy.ops.object.select_all(action='DESELECT')
+    for item in (obj, *others):
+        item.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+
+
+def duplicate(obj, name):
+    copy = obj.copy()
+    copy.data = obj.data.copy()
+    copy.name = name
+    bpy.context.scene.collection.objects.link(copy)
+    return copy
+
+
+def topology(obj, rig, limit, allow_open):
+    mesh = obj.data
+    mesh.calc_loop_triangles()
+    require(len(mesh.loop_triangles) > 0, 'empty mesh')
+    require(all(math.isfinite(x) for v in mesh.vertices for x in v.co), 'invalid coordinates')
+    require(all(t.area > 1e-12 for t in mesh.loop_triangles), 'degenerate triangles')
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    boundary = sum(e.is_boundary for e in bm.edges)
+    invalid = sum(not e.is_boundary and (not e.is_manifold or not e.is_contiguous)
+                  for e in bm.edges)
+    loose = sum(not v.link_faces for v in bm.verts)
+    bm.free()
+    require(not invalid and not loose, 'nonmanifold, flipped adjacency or loose geometry')
+    require(allow_open or not boundary, 'unexpected open seams')
+    require(len(mesh.uv_layers) == 1, 'expected one authored atlas UV set')
+    uv = mesh.uv_layers.active.data
+    require(all(0 <= c <= 1 for loop in uv for c in loop.uv), 'UV outside [0,1]')
+    for tri in mesh.loop_triangles:
+        a, b, c = [uv[i].uv for i in tri.loops]
+        require(abs((b-a).cross(c-a)) > 1e-12, 'collapsed UV triangle')
+    require(obj.find_armature() == rig, 'wrong rig binding')
+    deform = {bone.name for bone in rig.data.bones if bone.use_deform}
+    groups = {group.index: group.name for group in obj.vertex_groups if group.name in deform}
+    used = set()
+    max_count = 0
+    for vertex in mesh.vertices:
+        weights = [g for g in vertex.groups if g.group in groups and g.weight > 0]
+        require(abs(sum(g.weight for g in weights) - 1) < .001,
+                f'unnormalized or missing deform weights at vertex {vertex.index}')
+        require(len(weights) <= limit, f'influence limit at vertex {vertex.index}')
+        used.update(groups[g.group] for g in weights)
+        max_count = max(max_count, len(weights))
+    return dict(triangles=len(mesh.loop_triangles), vertices=len(mesh.vertices),
+                boundary_edges=boundary, weighted_bones=sorted(used),
+                sections=len(set(p.material_index for p in mesh.polygons)),
+                max_influences=max_count)
+
+
+def prepare_lod(base, rig, level):
+    obj = duplicate(base, 'CandidateLOD')
+    active(obj)
+    if level['ratio'] < 1:
+        modifier = obj.modifiers.new('Reduce', 'DECIMATE')
+        modifier.ratio = level['ratio']
+        modifier.use_collapse_triangulate = True
+        if level.get('protect'):
+            require(level['protect'] in obj.vertex_groups, 'missing protection group')
+            modifier.vertex_group = level['protect']
+            modifier.invert_vertex_group = True
+        bpy.ops.object.modifier_move_to_index(modifier=modifier.name, index=0)
+        bpy.ops.object.modifier_apply(modifier=modifier.name)
+    # Collapse only explicitly approved leaf influences. Keep the shared skeleton.
+    for old, new in level.get('fold', {}).items():
+        bone = rig.data.bones[old]
+        require(not bone.children and bone.parent and bone.parent.name == new
+                and bone.parent.use_deform, 'only leaf to deform parent allowed')
+        src = obj.vertex_groups[old]
+        dst = obj.vertex_groups.get(new) or obj.vertex_groups.new(name=new)
+        for v in obj.data.vertices:
+            for g in v.groups:
+                if g.group == src.index:
+                    dst.add([v.index], g.weight, 'ADD')
+                    break
+        obj.vertex_groups.remove(src)
+    # Normalize only deform groups after collapse. Do not silently prune influences.
+    if level['ratio'] < 1:
+        bpy.ops.object.vertex_group_normalize_all(group_select_mode='BONE_DEFORM',
+                                                  lock_active=False)
+    return obj
+
+
+def collision(obj, rig, names):
+    # Coarse bone-local bounds from the rest mesh, never gameplay hitboxes.
+    bounds = {}
+    for name in names:
+        bone = rig.data.bones[name]
+        transform = bone.matrix_local.inverted() @ rig.matrix_world.inverted() @ obj.matrix_world
+        index = obj.vertex_groups[name].index
+        points = [transform @ v.co for v in obj.data.vertices
+                  if any(g.group == index and g.weight >= .5 for g in v.groups)]
+        require(points, f'no dominant vertices for {name}')
+        bounds[name] = {'min': list(map(min, zip(*points))),
+                        'max': list(map(max, zip(*points)))}
+    return bounds
+
+
+def bake(high, low, part, out):
+    scene = bpy.context.scene
+    scene.render.engine = 'CYCLES'
+    scene.cycles.device = 'CPU'
+    scene.cycles.samples = part['samples']
+    size = part['atlas']
+    require(type(size) is int and 32 <= size <= 4096, 'unsupported atlas size')
+    require(0 < part['cage'] and 0 < part['samples'] <= 256, 'invalid bake settings')
+    require(all(s.material and s.material.use_nodes for s in high.material_slots)
+            and len(high.material_slots), 'author high materials first')
+    target = duplicate(low, 'BakeTarget')
+    target.data.materials.clear()
+    material = bpy.data.materials.new('BakeReceiver')
+    material.use_nodes = True
+    target.data.materials.append(material)
+    nodes = material.node_tree.nodes
+    node = nodes.new('ShaderNodeTexImage')
+    nodes.active = node
+    active(target, high)
+    result = []
+    for mode, suffix, space in [('NORMAL', 'Normal', 'Non-Color'),
+                                ('DIFFUSE', 'Diffuse', 'sRGB'),
+                                ('ROUGHNESS', 'Roughness', 'Non-Color')]:
+        name = part['id'] + '_' + suffix
+        image = bpy.data.images.new(name, width=size, height=size, alpha=False)
+        image.colorspace_settings.name = space
+        node.image = image
+        kwargs = dict(type=mode, use_selected_to_active=True, use_clear=True,
+                      cage_extrusion=part['cage'], max_ray_distance=2*part['cage'],
+                      margin=min(16, size//16), normal_space='TANGENT')
+        if mode == 'DIFFUSE':
+            kwargs['pass_filter'] = {'COLOR'}
+        require('FINISHED' in bpy.ops.object.bake(**kwargs), 'bake failed')
+        image.file_format = 'PNG'
+        image.filepath_raw = str(out / (name + '.png'))
+        image.save()
+        result.append(name + '.png')
+        node.image = None
+        bpy.data.images.remove(image)
+    bpy.data.objects.remove(target, do_unlink=True)
+    return result
+
+
+def stage(config, out):
+    require(not out.exists(), 'output already exists')
+    rig = bpy.data.objects[config['rig']]
+    require(rig.type == 'ARMATURE', 'missing armature')
+    rig.data.pose_position = 'REST'
+    bpy.context.view_layer.update()
+    bones = rig.data.bones
+    require(len([b for b in bones if not b.parent]) == 1, 'single root required')
+    for child, parent in config['parents'].items():
+        bone = bones[child]
+        require((bone.parent.name if bone.parent else None) == parent,
+                f'parent mismatch on {child}')
+    for chain in config['chains']:
+        require(chain and all(n in bones for n in chain), 'missing chain member')
+        for a, b in zip(chain, chain[1:]):
+            require(bones[b].parent == bones[a], f'broken chain {a} -> {b}')
+    for image in bpy.data.images:
+        if image.source == 'FILE' and not image.packed_file:
+            require(Path(bpy.path.abspath(image.filepath, library=image.library)).is_file(),
+                    f'missing image {image.name}')
+    for lib in bpy.data.libraries:
+        require(Path(bpy.path.abspath(lib.filepath)).is_file(), 'missing linked library')
+    for clip in config['clips']:
+        action = bpy.data.actions[clip['action']]
+        start, end = action.frame_range
+        require(end > start, 'empty action')
+        for marker, frame in clip['events'].items():
+            require(start <= frame <= end and action.pose_markers[marker].frame == frame,
+                    f'event drift {marker}')
+    out.mkdir(parents=True)
+    report = dict(rig=rig.name, skeleton={b.name: b.parent.name if b.parent else None
+                                        for b in bones}, clips=config['clips'], parts={})
+    for part in config['parts']:
+        name = part['id']
+        require(re.fullmatch('[A-Za-z][A-Za-z0-9_]{0,39}', name)
+                and name.lower() not in {k.lower() for k in report['parts']}, 'bad part id')
+        low = bpy.data.objects[part['low']]
+        high = bpy.data.objects[part['high']]
+        require(low != high and low.type == high.type == 'MESH', 'expected high/low pair')
+        require(not low.data.shape_keys and all(m.type == 'ARMATURE' for m in low.modifiers),
+                'supply applied export copy without shape keys or live modeling modifiers')
+        require([s.material.name for s in low.material_slots] == part['materials']
+                and part['materials'], 'material order mismatch')
+        require(all(p.material_index < len(part['materials']) for p in low.data.polygons),
+                'unbound material')
+        source = topology(low, rig, config['max_influences'], part['allow_open'])
+        row = dict(source=source, lods=[], collision=collision(low, rig, part['collision']),
+                   materials=part['materials'])
+        report['parts'][name] = row
+        row['maps'] = bake(high, low, part, out)
+        previous = source['triangles'] + 1
+        require(part['levels'] and part['levels'][0] == {'ratio': 1}, 'preserve LOD0')
+        for i, level in enumerate(part['levels']):
+            require(0 < level['ratio'] <= 1, 'bad LOD ratio')
+            obj = prepare_lod(low, rig, level)
+            stats = topology(obj, rig, config['max_influences'], part['allow_open'])
+            require(stats['triangles'] < previous, 'LOD failed to reduce')
+            previous = stats['triangles']
+            active(obj, rig)
+            path = out / f'{name}_LOD{i}.fbx'
+            require('FINISHED' in bpy.ops.export_scene.fbx(
+                filepath=str(path), use_selection=True, object_types={'ARMATURE', 'MESH'},
+                add_leaf_bones=False, bake_anim=False, use_mesh_modifiers=False,
+                path_mode='STRIP', mesh_smooth_type='FACE', use_triangles=True),
+                'FBX export failed')
+            row['lods'].append(dict(stats, file=path.name))
+            bpy.data.objects.remove(obj, do_unlink=True)
+    require(report['parts'], 'empty build')
+    (out / 'stage.json').write_text(json.dumps(report, indent=2, sort_keys=True))
+
+
+if __name__ == '__main__':
+    manifest, output = sys.argv[sys.argv.index('--')+1:]
+    stage(json.loads(Path(manifest).read_text(encoding='utf-8')), Path(output).resolve())
