@@ -323,7 +323,7 @@ namespace AOECelestialLook
 	const FLinearColor Lamp(1.f, 0.84f, 0.58f);
 
 	const FLinearColor Silk(1.f, 0.78f, 0.47f);
-	const FLinearColor Beam(1.25f, 0.98f, 0.62f);
+	const FLinearColor Beam(1.30f, 0.90f, 0.47f);
 
 	void Drift(UAOEFxSubsystem& Fx, const FVector& At, const FVector& Way, int32 Count, float Cone, float Speed, float Size, float Life, float Power)
 	{

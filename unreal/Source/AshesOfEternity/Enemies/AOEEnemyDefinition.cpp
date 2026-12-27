@@ -44,9 +44,10 @@ UAOEEnemyDefinition* UAOEEnemyDefinition::CreateAshenHollow(UObject* Outer)
 	UAOEEnemyDefinition* Hollow = NewObject<UAOEEnemyDefinition>(Outer);
 	Hollow->DisplayName = NSLOCTEXT("AOE", "AshenHollow", "Ashen Hollow");
 	Hollow->Mesh = TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Characters/AshenHollow/SK_AshenHollow.SK_AshenHollow")));
-	// A new sculpt waiting for the owner's yes is looked at with -AOEHollow=3. It has the same bones, so it moves and fights as the present one does.
-	FString Sculpt;
-	if (FParse::Value(FCommandLine::Get(), TEXT("AOEHollow="), Sculpt))
+	// The third sculpt has the same bones, so it moves and fights as the second did. The owner has not said yes to it yet: -AOEHollow=2 shows the second for comparison, and so does a project the third was never imported into.
+	FString Sculpt = TEXT("3");
+	FParse::Value(FCommandLine::Get(), TEXT("AOEHollow="), Sculpt);
+	if (Sculpt != TEXT("2"))
 	{
 		const FString Path = FString::Printf(TEXT("/Game/Characters/AshenHollow%s/SK_AshenHollow.SK_AshenHollow"), *Sculpt);
 		if (LoadObject<USkeletalMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet))

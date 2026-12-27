@@ -134,7 +134,7 @@ void AAOECharacter::BeginPlay()
 	{
 		Wardrobe->Initialise(GetMesh());
 		// Set for black steel at first, and then too low: in a crowd of ash-grey creatures at dusk he could not be found (filmed on 26 December).
-		HeroLight->SetIntensity(4.6f);
+		HeroLight->SetIntensity(5.4f);
 		EdgeLight->SetIntensity(7.5f);
 	}
 	Staff->Initialise(GetMesh(), VoidCore);

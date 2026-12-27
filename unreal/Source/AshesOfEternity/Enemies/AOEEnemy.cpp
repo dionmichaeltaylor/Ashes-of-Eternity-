@@ -108,6 +108,8 @@ void AAOEEnemy::BeginPlay()
 	}
 	// Marks belong on the ground. On a moving body they would slide.
 	GetMesh()->SetReceivesDecals(false);
+	// The lamps that follow the hero find it as well when it is close to him: what he fights must be seen, however dark the corner.
+	GetMesh()->SetLightingChannels(true, true, false);
 	Dismemberment->OnLimbLost.AddUniqueDynamic(this, &AAOEEnemy::HandleLimbLost);
 
 	if (UAOEAnimInstance* Animation = GetAnimation())

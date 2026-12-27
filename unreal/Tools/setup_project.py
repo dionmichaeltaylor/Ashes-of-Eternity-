@@ -832,7 +832,7 @@ def effects():
     bend("M_FxShock", "float ring = 0.12 + 0.86 * sqrt(max(age, 0.0)); float w = (r - ring) / 0.10; push = u / max(r, 0.01) * w * exp(-w * w * 2.0) * (1.0 - age) * (1.0 - age) * power * smoothstep(1.0, 0.94, r) * 0.055;")
 
     # Liquid is solid, not a glow: it is lit by the lanterns and the moon like everything else, and shines where it is wet.
-    def liquid(name, code, film=None, films=(1, 1), ring=None):
+    def liquid(name, code, film=None, films=(1, 1), ring=None, shine=0.08, rough=0.38):
         g = Graph("/Game/FX/" + name, blend=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True, usage=INSTANCED)
         g.m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
         g.m.set_editor_property("enable_responsive_aa", True)
@@ -841,11 +841,12 @@ def effects():
         # Where it is thin the light goes through it and it is red; where it is deep it is nearly black. A little of its own red is always there, or it is lost against wet ground at dusk: far too little to glow.
         c = g.code(START + strip + "float3 n = float3(0, 0, 1); float thick = 1;\n" + code + "\nBump = normalize(n); Cut = saturate(alpha) * lerp(0.80, 1.0, saturate(thick * 1.6)); float3 deep = Tint * lerp(1.9, 0.42, saturate(thick * 1.25)); Seen = deep * 0.10 * Cut; return deep;", 3, basics(g) + ([("Pic", g.tex(film, "film"))] if film else []), [("Bump", 3), ("Cut", 1), ("Seen", 3)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_OPACITY, "Cut"); g.out(c, P.MP_EMISSIVE_COLOR, "Seen")
-        g.out(g.node(unreal.MaterialExpressionConstant, r=0.24), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.34), P.MP_SPECULAR)
+        g.out(g.node(unreal.MaterialExpressionConstant, r=rough), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=shine), P.MP_SPECULAR)
         g.done()
-    liquid("M_FxBlood", "float4 s = Texture2DSample(Pic, PicSampler, frac(at) < 0.5 ? g0 : g1); float2 tilt = s.rg * 2.0 - 1.0; n = float3(tilt, sqrt(saturate(1.0 - dot(tilt, tilt))) + 0.05); thick = s.b * s.b * 3.0; alpha = s.a;", pic["Splash"], (4, 16))
-    liquid("M_FxGout", "float2 tilt = s.rg * 2.0 - 1.0; n = float3(tilt, sqrt(saturate(1.0 - dot(tilt, tilt))) + 0.05); thick = s.b * s.b * 3.0; alpha = s.a * power;", pic["BloodFly"],
-           ring="float many = 32.0; float p0 = floor(frac(seed * 7.31 + T * 46.0 / many) * many); float4 s = Texture2DSample(Pic, PicSampler, (float2(fmod(p0, 8.0), floor(p0 / 8.0)) + Uv) / float2(8.0, 4.0));\n")
+    liquid("M_FxBlood", "float4 s = Texture2DSample(Pic, PicSampler, frac(at) < 0.5 ? g0 : g1); float2 tilt = (s.rg * 2.0 - 1.0) * 0.6; n = float3(tilt, sqrt(saturate(1.0 - dot(tilt, tilt))) + 0.05); thick = s.b * s.b * 3.0; alpha = s.a;", pic["Splash"], (4, 16))
+    # So broken up a surface mirrors the whole sky at once and turned lilac in the game (27 December): flatter, and far less of a mirror.
+    liquid("M_FxGout", "float2 tilt = (s.rg * 2.0 - 1.0) * 0.40; n = float3(tilt, sqrt(saturate(1.0 - dot(tilt, tilt))) + 0.05); thick = s.b * s.b * 3.0; alpha = s.a * power;", pic["BloodFly"],
+           ring="float many = 32.0; float p0 = floor(frac(seed * 7.31 + T * 46.0 / many) * many); float4 s = Texture2DSample(Pic, PicSampler, (float2(fmod(p0, 8.0), floor(p0 / 8.0)) + Uv) / float2(8.0, 4.0));\n", shine=0.05, rough=0.42)
     liquid("M_FxDrop", "float2 q = u + float2(0.12 * sin(u.y * 5.0 + seed * 40.0), 0.15 * sin(u.x * 4.0 + seed * 90.0)); r = length(q); n = float3(q * 0.9, sqrt(saturate(1.0 - r * r)) + 0.1); alpha = r < 0.55 + 0.4 * frac(seed * 31.0) ? 1.0 : 0.0; thick = 0.7;")
 
     # A stroke of lightning: a leader feels its way across, then the whole channel lights at once and flickers out, the side channels first.
@@ -900,7 +901,7 @@ float h = max(lerp(WideA, WideB, t) * (0.76 + 0.48 * rough_), 0.03); float2 q = 
 Cut = smoothstep(1.0, 0.78, d) * saturate(Power); float vein = smoothstep(0.55, 0.85, fine) * up; float3 col = lerp(float3(0.460, 0.0200, 0.0180), float3(0.085, 0.0040, 0.0040), up) + float3(0.160, 0.007, 0.007) * vein; Seen = col * 0.30 * Cut; return col;""", 3,
                [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("World", g.node(unreal.MaterialExpressionWorldPosition)), ("T", g.node(unreal.MaterialExpressionTime)), ("Seed", data(1)), ("WideA", data(2)), ("WideB", data(3)), ("Length", data(4)), ("Power", data(5))], [("Bump", 3), ("Cut", 1), ("Seen", 3)])
     g.out(c, P.MP_EMISSIVE_COLOR, "Seen"); g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_OPACITY, "Cut")
-    g.out(g.node(unreal.MaterialExpressionConstant, r=0.27), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.32), P.MP_SPECULAR)
+    g.out(g.node(unreal.MaterialExpressionConstant, r=0.36), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.09), P.MP_SPECULAR)
     g.done()
 
     # The lance: clotted black at the heart, red only where it is thin enough for light, with wet running over it.

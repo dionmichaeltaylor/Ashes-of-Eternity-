@@ -3,6 +3,7 @@
 #include "Audio/AOEAudioSubsystem.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Characters/AOECharacter.h"
 #include "Components/AudioComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -219,6 +220,17 @@ bool AAOEPrologue::FindPlace(FName At, FTransform& Out) const
 		Out = FTransform((*Piece)->GetActorLocation());
 		return true;
 	}
+	if (At == TEXT("Hero"))
+	{
+		// Along the axes of the world, from the ground he lies on.
+		const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+		const ACharacter* Hero = Player ? Cast<ACharacter>(Player->GetPawn()) : nullptr;
+		if (Hero)
+		{
+			Out = FTransform(Hero->GetActorLocation() - FVector(0.0, 0.0, Hero->GetSimpleCollisionHalfHeight()));
+		}
+		return Hero != nullptr;
+	}
 	if (At == TEXT("Hand") || At == TEXT("Head"))
 	{
 		const APlayerController* Player = GetWorld()->GetFirstPlayerController();
@@ -293,6 +305,11 @@ void AAOEPrologue::Cut(int32 To)
 	bPlaced = false;
 	if (Shots.IsValidIndex(To))
 	{
+		// Otherwise the first picture is smeared all the way from the last place to this one.
+		if (const APlayerController* Player = GetWorld()->GetFirstPlayerController(); Player && Player->PlayerCameraManager)
+		{
+			Player->PlayerCameraManager->SetGameCameraCutThisFrame();
+		}
 		Dress(Shots[To].Stage);
 		bPlaced = Shots[To].Stage == EStage::Plate || FindPlace(Shots[To].At, Place);
 		if (!bPlaced)
@@ -376,6 +393,11 @@ void AAOEPrologue::Tick(float DeltaTime)
 		}
 		else
 		{
+			// Whoever has only just been called to his work still has to find the ground under his feet.
+			if (Time - Shot.From < 0.75f && Shot.FadeIn > 0.7f)
+			{
+				FindPlace(Shot.At, Place);
+			}
 			const float Way = Ease(Share);
 			const FVector Eye = Place.TransformPositionNoScale(FMath::Lerp(Shot.Marks[0], Shot.Marks[1], static_cast<double>(Way)));
 			const FVector Look = Place.TransformPositionNoScale(FMath::Lerp(Shot.Marks[2], Shot.Marks[3], static_cast<double>(Way)));
