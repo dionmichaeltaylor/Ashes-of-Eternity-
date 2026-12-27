@@ -1,0 +1,96 @@
+{
+ "commit": "58984e117a04bf976a53c7880d1792b1f0dd7987",
+ "hardware": "i7-4770 / GTX 1660 Ti 6GB / 16GB",
+ "engine": "5.9",
+ "resolution": "1920x1080",
+ "screen_percentage": 100,
+ "notes": "Status is not owner approval. Dependencies marked in_progress wait only for the owner's yes.",
+ "tasks": [
+  {
+   "id": "design_reference_audit",
+   "status": "in_progress",
+   "summary": "Design records exist for the Hollow and the five schools. The other parts follow Docs/AssetAudit.md and Docs/VillagePlan.md and have no record of their own.",
+   "evidence": [],
+   "blocker": ""
+  },
+  {
+   "id": "baseline",
+   "status": "local_verified",
+   "summary": "Known-good build named in Docs/REVIEW.md with its commit",
+   "evidence": [],
+   "blocker": ""
+  },
+  {
+   "id": "universal_asset_quality",
+   "status": "in_progress",
+   "summary": "asset_quality.json; sound, bars, tavern door and the film are open",
+   "evidence": [
+    "asset_quality.json"
+   ],
+   "blocker": ""
+  },
+  {
+   "id": "hollow",
+   "status": "in_progress",
+   "summary": "Third sculpt in the game, filmed near and in fights, measured with 12 and 24. Not finished until the owner says so",
+   "evidence": [],
+   "blocker": ""
+  },
+  {
+   "id": "fire_blood",
+   "status": "local_verified",
+   "summary": "Both run as spells, filmed with 3, 8 and 15 at once",
+   "evidence": [],
+   "blocker": ""
+  },
+  {
+   "id": "combat_fluidity_blood",
+   "status": "local_verified",
+   "summary": "18 of 18 kinds of death right; feet measured; no pose dips",
+   "evidence": [],
+   "blocker": ""
+  },
+  {
+   "id": "other_schools",
+   "status": "in_progress",
+   "summary": "Looks for Earth, Storm and Celestial, no rules",
+   "evidence": [],
+   "blocker": ""
+  },
+  {
+   "id": "vessel_residents",
+   "status": "local_verified",
+   "summary": "Clothes the right way out, six people at work",
+   "evidence": [],
+   "blocker": ""
+  },
+  {
+   "id": "greyhaven",
+   "status": "local_verified",
+   "summary": "Taken and freed, same spot, same camera",
+   "evidence": [],
+   "blocker": ""
+  },
+  {
+   "id": "opening",
+   "status": "local_verified",
+   "summary": "Three classes from waking to the first trade without help, with a save and a load",
+   "evidence": [],
+   "blocker": ""
+  },
+  {
+   "id": "morning_review",
+   "status": "in_progress",
+   "summary": "Sent to the owner as one private page",
+   "evidence": [],
+   "blocker": ""
+  },
+  {
+   "id": "cinematic_opening_stretch",
+   "status": "in_progress",
+   "summary": "Plays before the game, skips, hands over. One passage without a voice; waits for the owner. Pictures only in his private report",
+   "evidence": [],
+   "blocker": ""
+  }
+ ]
+}

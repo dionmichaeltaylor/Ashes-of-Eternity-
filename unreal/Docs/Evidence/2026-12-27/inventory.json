@@ -1,0 +1,3530 @@
+{
+"source": "files under Content on the owner's PC, not the editor's registry",
+"assets": [
+{
+"package": "/Game/Audio/armour0"
+},
+{
+"package": "/Game/Audio/armour1"
+},
+{
+"package": "/Game/Audio/bellows"
+},
+{
+"package": "/Game/Audio/blast"
+},
+{
+"package": "/Game/Audio/bucket"
+},
+{
+"package": "/Game/Audio/cloth"
+},
+{
+"package": "/Game/Audio/coin"
+},
+{
+"package": "/Game/Audio/drips"
+},
+{
+"package": "/Game/Audio/dusk"
+},
+{
+"package": "/Game/Audio/fire"
+},
+{
+"package": "/Game/Audio/forge"
+},
+{
+"package": "/Game/Audio/gore"
+},
+{
+"package": "/Game/Audio/greyhaven"
+},
+{
+"package": "/Game/Audio/gusts"
+},
+{
+"package": "/Game/Audio/hammer0"
+},
+{
+"package": "/Game/Audio/hammer1"
+},
+{
+"package": "/Game/Audio/hammer2"
+},
+{
+"package": "/Game/Audio/hit"
+},
+{
+"package": "/Game/Audio/hurt"
+},
+{
+"package": "/Game/Audio/menu"
+},
+{
+"package": "/Game/Audio/moan0"
+},
+{
+"package": "/Game/Audio/moan1"
+},
+{
+"package": "/Game/Audio/moan2"
+},
+{
+"package": "/Game/Audio/mud0"
+},
+{
+"package": "/Game/Audio/mud1"
+},
+{
+"package": "/Game/Audio/mud2"
+},
+{
+"package": "/Game/Audio/mug"
+},
+{
+"package": "/Game/Audio/prologue"
+},
+{
+"package": "/Game/Audio/quench"
+},
+{
+"package": "/Game/Audio/rain_heavy"
+},
+{
+"package": "/Game/Audio/rain_light"
+},
+{
+"package": "/Game/Audio/staff"
+},
+{
+"package": "/Game/Audio/sweep0"
+},
+{
+"package": "/Game/Audio/sweep1"
+},
+{
+"package": "/Game/Audio/wind"
+},
+{
+"package": "/Game/Audio/wood"
+},
+{
+"package": "/Game/Cinematic/M_CineBroken"
+},
+{
+"package": "/Game/Cinematic/M_CineDark"
+},
+{
+"package": "/Game/Cinematic/M_CineSeven"
+},
+{
+"package": "/Game/Cinematic/N01"
+},
+{
+"package": "/Game/Cinematic/N02"
+},
+{
+"package": "/Game/Cinematic/N04"
+},
+{
+"package": "/Game/Cinematic/N05"
+},
+{
+"package": "/Game/Cinematic/SM_CineBroken"
+},
+{
+"package": "/Game/Cinematic/SM_CineDark"
+},
+{
+"package": "/Game/Cinematic/SM_CineSeven"
+},
+{
+"package": "/Game/Cinematic/T_Cine_Plate0"
+},
+{
+"package": "/Game/Cinematic/T_Cine_Plate1"
+},
+{
+"package": "/Game/Cinematic/T_Cine_Plate2"
+},
+{
+"package": "/Game/Cinematic/T_Cine_Plate3"
+},
+{
+"package": "/Game/Cinematic/T_CineBroken_BaseColor"
+},
+{
+"package": "/Game/Cinematic/T_CineBroken_Normal"
+},
+{
+"package": "/Game/Cinematic/T_CineBroken_ORM"
+},
+{
+"package": "/Game/Cinematic/T_CineDark_BaseColor"
+},
+{
+"package": "/Game/Cinematic/T_CineDark_Normal"
+},
+{
+"package": "/Game/Cinematic/T_CineDark_ORM"
+},
+{
+"package": "/Game/Cinematic/T_CineSeven_BaseColor"
+},
+{
+"package": "/Game/Cinematic/T_CineSeven_Normal"
+},
+{
+"package": "/Game/Cinematic/T_CineSeven_ORM"
+},
+{
+"package": "/Game/FX/M_Flesh"
+},
+{
+"package": "/Game/FX/M_FxArc"
+},
+{
+"package": "/Game/FX/M_FxBlast"
+},
+{
+"package": "/Game/FX/M_FxBlood"
+},
+{
+"package": "/Game/FX/M_FxChip"
+},
+{
+"package": "/Game/FX/M_FxComet"
+},
+{
+"package": "/Game/FX/M_FxCord"
+},
+{
+"package": "/Game/FX/M_FxDrop"
+},
+{
+"package": "/Game/FX/M_FxDust"
+},
+{
+"package": "/Game/FX/M_FxEmber"
+},
+{
+"package": "/Game/FX/M_FxFlame"
+},
+{
+"package": "/Game/FX/M_FxGout"
+},
+{
+"package": "/Game/FX/M_FxHaze"
+},
+{
+"package": "/Game/FX/M_FxLightning"
+},
+{
+"package": "/Game/FX/M_FxShaft"
+},
+{
+"package": "/Game/FX/M_FxShock"
+},
+{
+"package": "/Game/FX/M_FxSmoke"
+},
+{
+"package": "/Game/FX/M_FxSweep"
+},
+{
+"package": "/Game/FX/M_FxVeil"
+},
+{
+"package": "/Game/FX/M_MarkBlood"
+},
+{
+"package": "/Game/FX/M_MarkCrack"
+},
+{
+"package": "/Game/FX/M_MarkLattice"
+},
+{
+"package": "/Game/FX/M_MarkScorch"
+},
+{
+"package": "/Game/FX/SM_FxShard"
+},
+{
+"package": "/Game/Magic/M_BloodLance"
+},
+{
+"package": "/Game/Magic/SM_BloodLance"
+},
+{
+"package": "/Game/Maps/Greyhaven_Lane"
+},
+{
+"package": "/Game/Maps/Greyhaven"
+},
+{
+"package": "/Game/Testing/M_Shade"
+},
+{
+"package": "/Game/Testing/SK_Shade"
+},
+{
+"package": "/Game/UI/M_HUD_Stone"
+},
+{
+"package": "/Game/UI/M_HUD_Title"
+},
+{
+"package": "/Game/UI/M_HUD_Vial"
+},
+{
+"package": "/Game/UI/M_HUD_Wound"
+},
+{
+"package": "/Game/UI/T_HUD_Corner"
+},
+{
+"package": "/Game/UI/T_HUD_Enemy"
+},
+{
+"package": "/Game/UI/T_HUD_Frame"
+},
+{
+"package": "/Game/UI/T_HUD_Gem"
+},
+{
+"package": "/Game/UI/T_HUD_Key"
+},
+{
+"package": "/Game/UI/T_HUD_Letters"
+},
+{
+"package": "/Game/UI/T_HUD_Noise"
+},
+{
+"package": "/Game/UI/T_HUD_Rule"
+},
+{
+"package": "/Game/UI/T_HUD_Title"
+},
+{
+"package": "/Game/World/M_Rain"
+},
+{
+"package": "/Game/World/MPC_View"
+},
+{
+"package": "/Game/AOE_Staging/R3Review01/SM_ShardTest"
+},
+{
+"package": "/Game/AOE_Staging/R3Review01/T_Timber_BaseColor"
+},
+{
+"package": "/Game/AOE_Staging/R3Review01/T_Timber_Normal"
+},
+{
+"package": "/Game/AOE_Staging/R3Review01/T_Timber_ORM"
+},
+{
+"package": "/Game/BloodDecals/Maps/Demo_BloodDecals"
+},
+{
+"package": "/Game/BloodDecals/Materials/M_BloodDecal_Master"
+},
+{
+"package": "/Game/BloodDecals/Materials/MI_Blood_PoolFootprints"
+},
+{
+"package": "/Game/BloodDecals/Materials/MI_Blood_Splatter"
+},
+{
+"package": "/Game/BloodDecals/Materials/MI_Blood_Trail"
+},
+{
+"package": "/Game/Characters/AshenHollow/M_AshenHollow_Bone"
+},
+{
+"package": "/Game/Characters/AshenHollow/M_AshenHollow_Cloth"
+},
+{
+"package": "/Game/Characters/AshenHollow/M_AshenHollow_Skin"
+},
+{
+"package": "/Game/Characters/AshenHollow/MI_AshenHollow_Bone"
+},
+{
+"package": "/Game/Characters/AshenHollow/MI_AshenHollow_Cloth"
+},
+{
+"package": "/Game/Characters/AshenHollow/MI_AshenHollow_Skin"
+},
+{
+"package": "/Game/Characters/AshenHollow/SK_AshenHollow_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/AshenHollow/SK_AshenHollow_Skeleton"
+},
+{
+"package": "/Game/Characters/AshenHollow/SK_AshenHollow"
+},
+{
+"package": "/Game/Characters/AshenHollow/T_AshenHollow_Bone_BaseColor"
+},
+{
+"package": "/Game/Characters/AshenHollow/T_AshenHollow_Bone_Normal"
+},
+{
+"package": "/Game/Characters/AshenHollow/T_AshenHollow_Bone_ORM"
+},
+{
+"package": "/Game/Characters/AshenHollow/T_AshenHollow_Cloth_BaseColor"
+},
+{
+"package": "/Game/Characters/AshenHollow/T_AshenHollow_Cloth_Normal"
+},
+{
+"package": "/Game/Characters/AshenHollow/T_AshenHollow_Cloth_ORM"
+},
+{
+"package": "/Game/Characters/AshenHollow/T_AshenHollow_Skin_BaseColor"
+},
+{
+"package": "/Game/Characters/AshenHollow/T_AshenHollow_Skin_Normal"
+},
+{
+"package": "/Game/Characters/AshenHollow/T_AshenHollow_Skin_ORM"
+},
+{
+"package": "/Game/Characters/AshenHollow3/M_AshenHollow_Bone"
+},
+{
+"package": "/Game/Characters/AshenHollow3/M_AshenHollow_Cloth"
+},
+{
+"package": "/Game/Characters/AshenHollow3/M_AshenHollow_Skin"
+},
+{
+"package": "/Game/Characters/AshenHollow3/MI_AshenHollow_Bone"
+},
+{
+"package": "/Game/Characters/AshenHollow3/MI_AshenHollow_Cloth"
+},
+{
+"package": "/Game/Characters/AshenHollow3/MI_AshenHollow_Skin"
+},
+{
+"package": "/Game/Characters/AshenHollow3/SK_AshenHollow_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/AshenHollow3/SK_AshenHollow"
+},
+{
+"package": "/Game/Characters/AshenHollow3/T_AshenHollow_Bone_BaseColor"
+},
+{
+"package": "/Game/Characters/AshenHollow3/T_AshenHollow_Bone_Normal"
+},
+{
+"package": "/Game/Characters/AshenHollow3/T_AshenHollow_Bone_ORM"
+},
+{
+"package": "/Game/Characters/AshenHollow3/T_AshenHollow_Cloth_BaseColor"
+},
+{
+"package": "/Game/Characters/AshenHollow3/T_AshenHollow_Cloth_Normal"
+},
+{
+"package": "/Game/Characters/AshenHollow3/T_AshenHollow_Cloth_ORM"
+},
+{
+"package": "/Game/Characters/AshenHollow3/T_AshenHollow_Skin_BaseColor"
+},
+{
+"package": "/Game/Characters/AshenHollow3/T_AshenHollow_Skin_Normal"
+},
+{
+"package": "/Game/Characters/AshenHollow3/T_AshenHollow_Skin_ORM"
+},
+{
+"package": "/Game/Characters/Keeper/M_Keeper_Apron"
+},
+{
+"package": "/Game/Characters/Keeper/M_Keeper_Body"
+},
+{
+"package": "/Game/Characters/Keeper/M_Keeper_Boots"
+},
+{
+"package": "/Game/Characters/Keeper/M_Keeper_Hood"
+},
+{
+"package": "/Game/Characters/Keeper/M_Keeper_Rope"
+},
+{
+"package": "/Game/Characters/Keeper/M_Keeper_Straw"
+},
+{
+"package": "/Game/Characters/Keeper/M_Keeper_Tunic"
+},
+{
+"package": "/Game/Characters/Keeper/M_Keeper_Wood"
+},
+{
+"package": "/Game/Characters/Keeper/SK_Keeper_Apron_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Keeper/SK_Keeper_Apron"
+},
+{
+"package": "/Game/Characters/Keeper/SK_Keeper_Body_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Keeper/SK_Keeper_Body"
+},
+{
+"package": "/Game/Characters/Keeper/SK_Keeper_Boots_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Keeper/SK_Keeper_Boots"
+},
+{
+"package": "/Game/Characters/Keeper/SK_Keeper_Hood_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Keeper/SK_Keeper_Hood"
+},
+{
+"package": "/Game/Characters/Keeper/SK_Keeper_Tools_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Keeper/SK_Keeper_Tools"
+},
+{
+"package": "/Game/Characters/Keeper/SK_Keeper_Tunic_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Keeper/SK_Keeper_Tunic"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Apron_BaseColor"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Apron_Normal"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Apron_ORM"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Body_BaseColor"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Body_Normal"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Body_ORM"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Boots_BaseColor"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Boots_Normal"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Boots_ORM"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Hood_BaseColor"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Hood_Normal"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Hood_ORM"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Rope_BaseColor"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Rope_Normal"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Rope_ORM"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Tunic_BaseColor"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Tunic_Normal"
+},
+{
+"package": "/Game/Characters/Keeper/T_Keeper_Tunic_ORM"
+},
+{
+"package": "/Game/Characters/Labourer/M_Labourer_Ale"
+},
+{
+"package": "/Game/Characters/Labourer/M_Labourer_Body"
+},
+{
+"package": "/Game/Characters/Labourer/M_Labourer_Boots"
+},
+{
+"package": "/Game/Characters/Labourer/M_Labourer_Clay"
+},
+{
+"package": "/Game/Characters/Labourer/M_Labourer_Hair"
+},
+{
+"package": "/Game/Characters/Labourer/M_Labourer_Rope"
+},
+{
+"package": "/Game/Characters/Labourer/M_Labourer_Trousers"
+},
+{
+"package": "/Game/Characters/Labourer/M_Labourer_Tunic"
+},
+{
+"package": "/Game/Characters/Labourer/SK_Labourer_Body_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Labourer/SK_Labourer_Body"
+},
+{
+"package": "/Game/Characters/Labourer/SK_Labourer_Boots_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Labourer/SK_Labourer_Boots"
+},
+{
+"package": "/Game/Characters/Labourer/SK_Labourer_Hair_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Labourer/SK_Labourer_Hair"
+},
+{
+"package": "/Game/Characters/Labourer/SK_Labourer_Tools_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Labourer/SK_Labourer_Tools"
+},
+{
+"package": "/Game/Characters/Labourer/SK_Labourer_Trousers_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Labourer/SK_Labourer_Trousers"
+},
+{
+"package": "/Game/Characters/Labourer/SK_Labourer_Tunic_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Labourer/SK_Labourer_Tunic"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Body_BaseColor"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Body_Normal"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Body_ORM"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Boots_BaseColor"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Boots_Normal"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Boots_ORM"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Hair_BaseColor"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Hair_Normal"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Hair_ORM"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Rope_BaseColor"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Rope_Normal"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Rope_ORM"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Trousers_BaseColor"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Trousers_Normal"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Trousers_ORM"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Tunic_BaseColor"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Tunic_Normal"
+},
+{
+"package": "/Game/Characters/Labourer/T_Labourer_Tunic_ORM"
+},
+{
+"package": "/Game/Characters/Merchant/M_Merchant_Body"
+},
+{
+"package": "/Game/Characters/Merchant/M_Merchant_Boots"
+},
+{
+"package": "/Game/Characters/Merchant/M_Merchant_Hair"
+},
+{
+"package": "/Game/Characters/Merchant/M_Merchant_Hood"
+},
+{
+"package": "/Game/Characters/Merchant/M_Merchant_Rope"
+},
+{
+"package": "/Game/Characters/Merchant/M_Merchant_Trousers"
+},
+{
+"package": "/Game/Characters/Merchant/M_Merchant_Tunic"
+},
+{
+"package": "/Game/Characters/Merchant/SK_Merchant_Body_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Merchant/SK_Merchant_Body"
+},
+{
+"package": "/Game/Characters/Merchant/SK_Merchant_Boots_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Merchant/SK_Merchant_Boots"
+},
+{
+"package": "/Game/Characters/Merchant/SK_Merchant_Hair_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Merchant/SK_Merchant_Hair"
+},
+{
+"package": "/Game/Characters/Merchant/SK_Merchant_Hood_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Merchant/SK_Merchant_Hood"
+},
+{
+"package": "/Game/Characters/Merchant/SK_Merchant_Trousers_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Merchant/SK_Merchant_Trousers"
+},
+{
+"package": "/Game/Characters/Merchant/SK_Merchant_Tunic_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Merchant/SK_Merchant_Tunic"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Body_BaseColor"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Body_Normal"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Body_ORM"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Boots_BaseColor"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Boots_Normal"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Boots_ORM"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Hair_BaseColor"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Hair_Normal"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Hair_ORM"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Hood_BaseColor"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Hood_Normal"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Hood_ORM"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Rope_BaseColor"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Rope_Normal"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Rope_ORM"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Trousers_BaseColor"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Trousers_Normal"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Trousers_ORM"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Tunic_BaseColor"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Tunic_Normal"
+},
+{
+"package": "/Game/Characters/Merchant/T_Merchant_Tunic_ORM"
+},
+{
+"package": "/Game/Characters/Smith/M_Smith_Apron"
+},
+{
+"package": "/Game/Characters/Smith/M_Smith_Body"
+},
+{
+"package": "/Game/Characters/Smith/M_Smith_Boots"
+},
+{
+"package": "/Game/Characters/Smith/M_Smith_Hair"
+},
+{
+"package": "/Game/Characters/Smith/M_Smith_Hot"
+},
+{
+"package": "/Game/Characters/Smith/M_Smith_Rope"
+},
+{
+"package": "/Game/Characters/Smith/M_Smith_Steel"
+},
+{
+"package": "/Game/Characters/Smith/M_Smith_Trousers"
+},
+{
+"package": "/Game/Characters/Smith/M_Smith_Tunic"
+},
+{
+"package": "/Game/Characters/Smith/M_Smith_Wood"
+},
+{
+"package": "/Game/Characters/Smith/M_Smith_Wraps"
+},
+{
+"package": "/Game/Characters/Smith/SK_Smith_Apron_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Smith/SK_Smith_Apron"
+},
+{
+"package": "/Game/Characters/Smith/SK_Smith_Body_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Smith/SK_Smith_Body"
+},
+{
+"package": "/Game/Characters/Smith/SK_Smith_Boots_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Smith/SK_Smith_Boots"
+},
+{
+"package": "/Game/Characters/Smith/SK_Smith_Hair_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Smith/SK_Smith_Hair"
+},
+{
+"package": "/Game/Characters/Smith/SK_Smith_Tools_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Smith/SK_Smith_Tools"
+},
+{
+"package": "/Game/Characters/Smith/SK_Smith_Trousers_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Smith/SK_Smith_Trousers"
+},
+{
+"package": "/Game/Characters/Smith/SK_Smith_Tunic_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Smith/SK_Smith_Tunic"
+},
+{
+"package": "/Game/Characters/Smith/SK_Smith_Wraps_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Smith/SK_Smith_Wraps"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Apron_BaseColor"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Apron_Normal"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Apron_ORM"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Body_BaseColor"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Body_Normal"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Body_ORM"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Boots_BaseColor"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Boots_Normal"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Boots_ORM"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Hair_BaseColor"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Hair_Normal"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Hair_ORM"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Rope_BaseColor"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Rope_Normal"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Rope_ORM"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Trousers_BaseColor"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Trousers_Normal"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Trousers_ORM"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Tunic_BaseColor"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Tunic_Normal"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Tunic_ORM"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Wraps_BaseColor"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Wraps_Normal"
+},
+{
+"package": "/Game/Characters/Smith/T_Smith_Wraps_ORM"
+},
+{
+"package": "/Game/Characters/Traveller/M_Traveller_Boots"
+},
+{
+"package": "/Game/Characters/Traveller/M_Traveller_Hood"
+},
+{
+"package": "/Game/Characters/Traveller/M_Traveller_Rope"
+},
+{
+"package": "/Game/Characters/Traveller/M_Traveller_Trousers"
+},
+{
+"package": "/Game/Characters/Traveller/M_Traveller_Tunic"
+},
+{
+"package": "/Game/Characters/Traveller/SK_Traveller_Boots_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Traveller/SK_Traveller_Boots"
+},
+{
+"package": "/Game/Characters/Traveller/SK_Traveller_Hood_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Traveller/SK_Traveller_Hood"
+},
+{
+"package": "/Game/Characters/Traveller/SK_Traveller_Trousers_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Traveller/SK_Traveller_Trousers"
+},
+{
+"package": "/Game/Characters/Traveller/SK_Traveller_Tunic_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Traveller/SK_Traveller_Tunic"
+},
+{
+"package": "/Game/Characters/Traveller/T_Traveller_Boots_BaseColor"
+},
+{
+"package": "/Game/Characters/Traveller/T_Traveller_Boots_Normal"
+},
+{
+"package": "/Game/Characters/Traveller/T_Traveller_Boots_ORM"
+},
+{
+"package": "/Game/Characters/Traveller/T_Traveller_Hood_BaseColor"
+},
+{
+"package": "/Game/Characters/Traveller/T_Traveller_Hood_Normal"
+},
+{
+"package": "/Game/Characters/Traveller/T_Traveller_Hood_ORM"
+},
+{
+"package": "/Game/Characters/Traveller/T_Traveller_Rope_BaseColor"
+},
+{
+"package": "/Game/Characters/Traveller/T_Traveller_Rope_Normal"
+},
+{
+"package": "/Game/Characters/Traveller/T_Traveller_Rope_ORM"
+},
+{
+"package": "/Game/Characters/Traveller/T_Traveller_Trousers_BaseColor"
+},
+{
+"package": "/Game/Characters/Traveller/T_Traveller_Trousers_Normal"
+},
+{
+"package": "/Game/Characters/Traveller/T_Traveller_Trousers_ORM"
+},
+{
+"package": "/Game/Characters/Traveller/T_Traveller_Tunic_BaseColor"
+},
+{
+"package": "/Game/Characters/Traveller/T_Traveller_Tunic_Normal"
+},
+{
+"package": "/Game/Characters/Traveller/T_Traveller_Tunic_ORM"
+},
+{
+"package": "/Game/Characters/Vessel/M_Vessel_Body"
+},
+{
+"package": "/Game/Characters/Vessel/M_Vessel_Boots"
+},
+{
+"package": "/Game/Characters/Vessel/M_Vessel_Hair"
+},
+{
+"package": "/Game/Characters/Vessel/M_Vessel_Hood"
+},
+{
+"package": "/Game/Characters/Vessel/M_Vessel_Rope"
+},
+{
+"package": "/Game/Characters/Vessel/M_Vessel_Trousers"
+},
+{
+"package": "/Game/Characters/Vessel/M_Vessel_Tunic"
+},
+{
+"package": "/Game/Characters/Vessel/M_Vessel_Wraps"
+},
+{
+"package": "/Game/Characters/Vessel/SK_Vessel_Body_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Vessel/SK_Vessel_Body"
+},
+{
+"package": "/Game/Characters/Vessel/SK_Vessel_Boots_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Vessel/SK_Vessel_Boots"
+},
+{
+"package": "/Game/Characters/Vessel/SK_Vessel_Hair_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Vessel/SK_Vessel_Hair"
+},
+{
+"package": "/Game/Characters/Vessel/SK_Vessel_Hood_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Vessel/SK_Vessel_Hood"
+},
+{
+"package": "/Game/Characters/Vessel/SK_Vessel_Trousers_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Vessel/SK_Vessel_Trousers"
+},
+{
+"package": "/Game/Characters/Vessel/SK_Vessel_Tunic_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Vessel/SK_Vessel_Tunic"
+},
+{
+"package": "/Game/Characters/Vessel/SK_Vessel_Wraps_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Vessel/SK_Vessel_Wraps"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Body_BaseColor"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Body_Normal"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Body_ORM"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Boots_BaseColor"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Boots_Normal"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Boots_ORM"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Hair_BaseColor"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Hair_Normal"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Hair_ORM"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Hood_BaseColor"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Hood_Normal"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Hood_ORM"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Rope_BaseColor"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Rope_Normal"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Rope_ORM"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Trousers_BaseColor"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Trousers_Normal"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Trousers_ORM"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Tunic_BaseColor"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Tunic_Normal"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Tunic_ORM"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Wraps_BaseColor"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Wraps_Normal"
+},
+{
+"package": "/Game/Characters/Vessel/T_Vessel_Wraps_ORM"
+},
+{
+"package": "/Game/Characters/Villager/M_Villager_Apron"
+},
+{
+"package": "/Game/Characters/Villager/M_Villager_Body"
+},
+{
+"package": "/Game/Characters/Villager/M_Villager_Boots"
+},
+{
+"package": "/Game/Characters/Villager/M_Villager_Hood"
+},
+{
+"package": "/Game/Characters/Villager/M_Villager_Rope"
+},
+{
+"package": "/Game/Characters/Villager/M_Villager_Tunic"
+},
+{
+"package": "/Game/Characters/Villager/SK_Villager_Apron_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Villager/SK_Villager_Apron"
+},
+{
+"package": "/Game/Characters/Villager/SK_Villager_Body_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Villager/SK_Villager_Body"
+},
+{
+"package": "/Game/Characters/Villager/SK_Villager_Boots_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Villager/SK_Villager_Boots"
+},
+{
+"package": "/Game/Characters/Villager/SK_Villager_Hood_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Villager/SK_Villager_Hood"
+},
+{
+"package": "/Game/Characters/Villager/SK_Villager_Tunic_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/Villager/SK_Villager_Tunic"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Apron_BaseColor"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Apron_Normal"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Apron_ORM"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Body_BaseColor"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Body_Normal"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Body_ORM"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Boots_BaseColor"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Boots_Normal"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Boots_ORM"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Hood_BaseColor"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Hood_Normal"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Hood_ORM"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Rope_BaseColor"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Rope_Normal"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Rope_ORM"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Tunic_BaseColor"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Tunic_Normal"
+},
+{
+"package": "/Game/Characters/Villager/T_Villager_Tunic_ORM"
+},
+{
+"package": "/Game/Characters/VoidKnight/M_Obsidian"
+},
+{
+"package": "/Game/Characters/VoidKnight/M_VoidCore"
+},
+{
+"package": "/Game/Characters/VoidKnight/M_VoidKnight"
+},
+{
+"package": "/Game/Characters/VoidKnight/SK_VoidKnight_PhysicsAsset"
+},
+{
+"package": "/Game/Characters/VoidKnight/SK_VoidKnight_Skeleton"
+},
+{
+"package": "/Game/Characters/VoidKnight/SK_VoidKnight"
+},
+{
+"package": "/Game/Characters/VoidKnight/T_VoidKnight_BaseColor"
+},
+{
+"package": "/Game/Characters/VoidKnight/T_VoidKnight_Glow"
+},
+{
+"package": "/Game/Characters/VoidKnight/T_VoidKnight_Normal"
+},
+{
+"package": "/Game/Characters/VoidKnight/T_VoidKnight_ORM"
+},
+{
+"package": "/Game/FX/Gore/SM_Remains0"
+},
+{
+"package": "/Game/FX/Gore/SM_Remains1"
+},
+{
+"package": "/Game/FX/Gore/SM_Remains2"
+},
+{
+"package": "/Game/FX/Gore/SM_Remains3"
+},
+{
+"package": "/Game/FX/Gore/SM_Remains4"
+},
+{
+"package": "/Game/FX/Gore/SM_Stump"
+},
+{
+"package": "/Game/FX/Textures/T_Fx_BloodFly"
+},
+{
+"package": "/Game/FX/Textures/T_Fx_Bolt"
+},
+{
+"package": "/Game/FX/Textures/T_Fx_Burst"
+},
+{
+"package": "/Game/FX/Textures/T_Fx_Dust"
+},
+{
+"package": "/Game/FX/Textures/T_Fx_FireBlast"
+},
+{
+"package": "/Game/FX/Textures/T_Fx_FireComet"
+},
+{
+"package": "/Game/FX/Textures/T_Fx_FireFlame"
+},
+{
+"package": "/Game/FX/Textures/T_Fx_FireShade"
+},
+{
+"package": "/Game/FX/Textures/T_Fx_Lick"
+},
+{
+"package": "/Game/FX/Textures/T_Fx_Marks"
+},
+{
+"package": "/Game/FX/Textures/T_Fx_Smoke"
+},
+{
+"package": "/Game/FX/Textures/T_Fx_Splash"
+},
+{
+"package": "/Game/FX/Textures/T_Fx_Veil"
+},
+{
+"package": "/Game/Weapons/Staff/M_Staff"
+},
+{
+"package": "/Game/Weapons/Staff/SM_Staff"
+},
+{
+"package": "/Game/Weapons/Staff/T_Staff_BaseColor"
+},
+{
+"package": "/Game/Weapons/Staff/T_Staff_Glow"
+},
+{
+"package": "/Game/Weapons/Staff/T_Staff_Normal"
+},
+{
+"package": "/Game/Weapons/Staff/T_Staff_ORM"
+},
+{
+"package": "/Game/Weapons/Starter/M_Arms_String"
+},
+{
+"package": "/Game/Weapons/Starter/M_Arrow"
+},
+{
+"package": "/Game/Weapons/Starter/M_Bow"
+},
+{
+"package": "/Game/Weapons/Starter/M_Sword"
+},
+{
+"package": "/Game/Weapons/Starter/SM_Arrow"
+},
+{
+"package": "/Game/Weapons/Starter/SM_Bow"
+},
+{
+"package": "/Game/Weapons/Starter/SM_Sword"
+},
+{
+"package": "/Game/Weapons/Starter/T_Arrow_BaseColor"
+},
+{
+"package": "/Game/Weapons/Starter/T_Arrow_Normal"
+},
+{
+"package": "/Game/Weapons/Starter/T_Arrow_ORM"
+},
+{
+"package": "/Game/Weapons/Starter/T_Bow_BaseColor"
+},
+{
+"package": "/Game/Weapons/Starter/T_Bow_Normal"
+},
+{
+"package": "/Game/Weapons/Starter/T_Bow_ORM"
+},
+{
+"package": "/Game/Weapons/Starter/T_Sword_BaseColor"
+},
+{
+"package": "/Game/Weapons/Starter/T_Sword_Normal"
+},
+{
+"package": "/Game/Weapons/Starter/T_Sword_ORM"
+},
+{
+"package": "/Game/World/Greyhaven/M_GH_Bark"
+},
+{
+"package": "/Game/World/Greyhaven/M_GH_Cloth"
+},
+{
+"package": "/Game/World/Greyhaven/M_GH_Glass"
+},
+{
+"package": "/Game/World/Greyhaven/M_GH_Ground"
+},
+{
+"package": "/Game/World/Greyhaven/M_GH_Leaf"
+},
+{
+"package": "/Game/World/Greyhaven/M_GH_Metal"
+},
+{
+"package": "/Game/World/Greyhaven/M_GH_Plaster"
+},
+{
+"package": "/Game/World/Greyhaven/M_GH_Sky"
+},
+{
+"package": "/Game/World/Greyhaven/M_GH_Thatch"
+},
+{
+"package": "/Game/World/Greyhaven/M_GH_Tuft"
+},
+{
+"package": "/Game/World/Greyhaven/M_GH_Wall"
+},
+{
+"package": "/Game/World/Greyhaven/M_GH_Wood"
+},
+{
+"package": "/Game/World/Lane/M_L_Apple"
+},
+{
+"package": "/Game/World/Lane/M_L_Bark"
+},
+{
+"package": "/Game/World/Lane/M_L_Board"
+},
+{
+"package": "/Game/World/Lane/M_L_Bread"
+},
+{
+"package": "/Game/World/Lane/M_L_Canvas"
+},
+{
+"package": "/Game/World/Lane/M_L_Clay"
+},
+{
+"package": "/Game/World/Lane/M_L_Cloth"
+},
+{
+"package": "/Game/World/Lane/M_L_Coal"
+},
+{
+"package": "/Game/World/Lane/M_L_EndGrain"
+},
+{
+"package": "/Game/World/Lane/M_L_Fern"
+},
+{
+"package": "/Game/World/Lane/M_L_Flame"
+},
+{
+"package": "/Game/World/Lane/M_L_Glow"
+},
+{
+"package": "/Game/World/Lane/M_L_Grass"
+},
+{
+"package": "/Game/World/Lane/M_L_Ground"
+},
+{
+"package": "/Game/World/Lane/M_L_Herb"
+},
+{
+"package": "/Game/World/Lane/M_L_Iron"
+},
+{
+"package": "/Game/World/Lane/M_L_Kept"
+},
+{
+"package": "/Game/World/Lane/M_L_Leaf"
+},
+{
+"package": "/Game/World/Lane/M_L_Leather"
+},
+{
+"package": "/Game/World/Lane/M_L_Night"
+},
+{
+"package": "/Game/World/Lane/M_L_Pane"
+},
+{
+"package": "/Game/World/Lane/M_L_Plaster"
+},
+{
+"package": "/Game/World/Lane/M_L_Red"
+},
+{
+"package": "/Game/World/Lane/M_L_Shake"
+},
+{
+"package": "/Game/World/Lane/M_L_Slate"
+},
+{
+"package": "/Game/World/Lane/M_L_Soot"
+},
+{
+"package": "/Game/World/Lane/M_L_Steel"
+},
+{
+"package": "/Game/World/Lane/M_L_Stone"
+},
+{
+"package": "/Game/World/Lane/M_L_Straw"
+},
+{
+"package": "/Game/World/Lane/M_L_Timber"
+},
+{
+"package": "/Game/World/Lane/M_L_Water"
+},
+{
+"package": "/Game/World/Lane/M_L_Wax"
+},
+{
+"package": "/Game/World/Lane/M_L_Willow"
+},
+{
+"package": "/Game/BloodDecals/Textures/PoolFootprints/T_Blood_PoolFootprints_BaseColor"
+},
+{
+"package": "/Game/BloodDecals/Textures/PoolFootprints/T_Blood_PoolFootprints_Normal"
+},
+{
+"package": "/Game/BloodDecals/Textures/PoolFootprints/T_Blood_PoolFootprints_Roughness"
+},
+{
+"package": "/Game/BloodDecals/Textures/Splatter/T_Blood_Splatter_BaseColor"
+},
+{
+"package": "/Game/BloodDecals/Textures/Splatter/T_Blood_Splatter_Normal"
+},
+{
+"package": "/Game/BloodDecals/Textures/Splatter/T_Blood_Splatter_Roughness"
+},
+{
+"package": "/Game/BloodDecals/Textures/Trail/T_Blood_Trail_BaseColor"
+},
+{
+"package": "/Game/BloodDecals/Textures/Trail/T_Blood_Trail_Normal"
+},
+{
+"package": "/Game/BloodDecals/Textures/Trail/T_Blood_Trail_Roughness"
+},
+{
+"package": "/Game/Characters/AshenHollow/Anims/A_Hollow_AttackClaw"
+},
+{
+"package": "/Game/Characters/AshenHollow/Anims/A_Hollow_AttackHack"
+},
+{
+"package": "/Game/Characters/AshenHollow/Anims/A_Hollow_AttackLunge"
+},
+{
+"package": "/Game/Characters/AshenHollow/Anims/A_Hollow_FallBack"
+},
+{
+"package": "/Game/Characters/AshenHollow/Anims/A_Hollow_FallForward"
+},
+{
+"package": "/Game/Characters/AshenHollow/Anims/A_Hollow_GetUp"
+},
+{
+"package": "/Game/Characters/AshenHollow/Anims/A_Hollow_Idle"
+},
+{
+"package": "/Game/Characters/AshenHollow/Anims/A_Hollow_Run"
+},
+{
+"package": "/Game/Characters/AshenHollow/Anims/A_Hollow_Shuffle"
+},
+{
+"package": "/Game/Characters/AshenHollow/Anims/A_Hollow_Stagger"
+},
+{
+"package": "/Game/Characters/AshenHollow/Anims/A_Hollow_Walk"
+},
+{
+"package": "/Game/Characters/Residents/Anims/A_Res_Drink"
+},
+{
+"package": "/Game/Characters/Residents/Anims/A_Res_Hammer"
+},
+{
+"package": "/Game/Characters/Residents/Anims/A_Res_Sweep"
+},
+{
+"package": "/Game/Characters/Residents/Anims/A_Res_Tend"
+},
+{
+"package": "/Game/Characters/Residents/Anims/A_Res_Warm"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Meshes/SK_UEFN_Mannequin"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Meshes/SKM_UEFN_Mannequin"
+},
+{
+"package": "/Game/Characters/VoidKnight/Anims/A_VK_CastJab"
+},
+{
+"package": "/Game/Characters/VoidKnight/Anims/A_VK_CastSweep"
+},
+{
+"package": "/Game/Characters/VoidKnight/Anims/A_VK_CastThrust"
+},
+{
+"package": "/Game/Characters/VoidKnight/Anims/A_VK_CastWheel"
+},
+{
+"package": "/Game/Characters/VoidKnight/Anims/A_VK_FallBack"
+},
+{
+"package": "/Game/Characters/VoidKnight/Anims/A_VK_FallForward"
+},
+{
+"package": "/Game/Characters/VoidKnight/Anims/A_VK_GetUp"
+},
+{
+"package": "/Game/Characters/VoidKnight/Anims/A_VK_Idle"
+},
+{
+"package": "/Game/Characters/VoidKnight/Anims/A_VK_Jog"
+},
+{
+"package": "/Game/Characters/VoidKnight/Anims/A_VK_Run"
+},
+{
+"package": "/Game/Characters/VoidKnight/Anims/A_VK_Sprint"
+},
+{
+"package": "/Game/Characters/VoidKnight/Anims/A_VK_Walk"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Arc_Small_L"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Arc_Small_R"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Arc_Tight_L"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Arc_Tight_R"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Arc_Wide_L"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Arc_Wide_R"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Loop_B"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Loop_BL"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Loop_BR"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Loop_F_L_20"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Loop_F_R_20"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Loop_F"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Loop_FL"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Loop_FR"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Loop_LL"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Loop_LR"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Loop_RL"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Loop_RR"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Reface_Start_F_L_090"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Reface_Start_F_L_180"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Reface_Start_F_R_090"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Reface_Start_F_R_180"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Start_B_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Start_B_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Start_F_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Start_F_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Start_FL_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Start_FL_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Start_FR_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Start_FR_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Start_LL_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Start_LL_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Start_RR_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Start_RR_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Stop_B_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Stop_B_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Stop_F_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Stop_F_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Stop_FL_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Stop_FL_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Stop_FR_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Stop_FR_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Stop_LL_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Stop_LL_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Stop_RR_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Stop_RR_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Turn_L_045_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Turn_L_045_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Turn_L_090_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Turn_L_090_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Turn_L_135_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Turn_L_135_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Turn_L_180_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Turn_L_180_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Turn_R_045_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Turn_R_045_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Turn_R_090_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Turn_R_090_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Turn_R_135_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Turn_R_135_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Turn_R_180_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Run_Turn_R_180_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Loop_F_L_20"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Loop_F_R_20"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Loop_F"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Reface_Start_F_L_090"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Reface_Start_F_L_180"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Reface_Start_F_R_090"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Reface_Start_F_R_180"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Start_F_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Start_F_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Stop_F_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Stop_F_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Turn_L_090_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Turn_L_090_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Turn_L_180_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Turn_L_180_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Turn_R_090_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Turn_R_090_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Turn_R_180_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Sprint_Turn_R_180_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Stand_Idle_Loop"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Stand_Turn_045_L"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Stand_Turn_045_R"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Stand_Turn_090_L"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Stand_Turn_090_R"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Stand_Turn_135_L"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Stand_Turn_135_R"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Stand_Turn_180_L"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Stand_Turn_180_R"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Transition_Run_to_Sprint_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Transition_Run_to_Sprint_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Transition_Run_to_Walk_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Transition_Run_to_Walk_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Transition_Sprint_to_Run_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Transition_Sprint_to_Run_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Transition_Sprint_to_Walk_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Transition_Sprint_to_Walk_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Transition_Walk_to_Run_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Transition_Walk_to_Run_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Transition_Walk_to_Sprint_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Transition_Walk_to_Sprint_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Arc_F_Small_L"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Arc_F_Small_R"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Arc_F_Tight_L"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Arc_F_Tight_R"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Loop_B"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Loop_BL"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Loop_BR"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Loop_F_L_20"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Loop_F_R_20"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Loop_F"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Loop_FL"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Loop_FR"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Loop_LL"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Loop_LR"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Loop_RL"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Loop_RR"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Reface_Start_F_L_090"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Reface_Start_F_L_180"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Reface_Start_F_R_090"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Reface_Start_F_R_180"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Start_B_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Start_B_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Start_F_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Start_F_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Start_FL_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Start_FL_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Start_FR_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Start_FR_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Start_LL_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Start_LL_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Start_RR_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Start_RR_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Stop_B_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Stop_B_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Stop_F_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Stop_F_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Stop_FL_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Stop_FL_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Stop_FR_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Stop_FR_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Stop_LL_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Stop_LL_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Stop_RR_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Stop_RR_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Turn_L_045_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Turn_L_045_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Turn_L_090_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Turn_L_090_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Turn_L_135_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Turn_L_135_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Turn_L_180_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Turn_L_180_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Turn_R_045_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Turn_R_045_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Turn_R_090_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Turn_R_090_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Turn_R_135_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Turn_R_135_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Turn_R_180_Lfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/A_MV_Walk_Turn_R_180_Rfoot"
+},
+{
+"package": "/Game/Characters/VoidKnight/Moves/DA_Moves"
+},
+{
+"package": "/Game/Megascans/3D_Assets/BrokenTreeStump/M_Scan_BrokenTreeStump"
+},
+{
+"package": "/Game/Megascans/3D_Assets/BrokenTreeStump/SM_BrokenTreeStump"
+},
+{
+"package": "/Game/Megascans/3D_Assets/BrokenTreeStump/T_BrokenTreeStump_A"
+},
+{
+"package": "/Game/Megascans/3D_Assets/BrokenTreeStump/T_BrokenTreeStump_N"
+},
+{
+"package": "/Game/Megascans/3D_Assets/FallenFirTree/M_Scan_FallenFirTree"
+},
+{
+"package": "/Game/Megascans/3D_Assets/FallenFirTree/SM_FallenFirTree"
+},
+{
+"package": "/Game/Megascans/3D_Assets/FallenFirTree/T_FallenFirTree_A"
+},
+{
+"package": "/Game/Megascans/3D_Assets/FallenFirTree/T_FallenFirTree_N"
+},
+{
+"package": "/Game/Megascans/3D_Assets/FallenFirTree/T_FallenFirTree_R"
+},
+{
+"package": "/Game/Megascans/3D_Assets/ForestRootsA/M_Scan_ForestRootsA"
+},
+{
+"package": "/Game/Megascans/3D_Assets/ForestRootsA/SM_ForestRootsA"
+},
+{
+"package": "/Game/Megascans/3D_Assets/ForestRootsA/T_ForestRootsA_A"
+},
+{
+"package": "/Game/Megascans/3D_Assets/ForestRootsA/T_ForestRootsA_N"
+},
+{
+"package": "/Game/Megascans/3D_Assets/ForestRootsA/T_ForestRootsA_RMF"
+},
+{
+"package": "/Game/Megascans/3D_Assets/ForestRootsB/M_Scan_ForestRootsB"
+},
+{
+"package": "/Game/Megascans/3D_Assets/ForestRootsB/SM_ForestRootsB"
+},
+{
+"package": "/Game/Megascans/3D_Assets/ForestRootsB/T_ForestRootsB_A"
+},
+{
+"package": "/Game/Megascans/3D_Assets/ForestRootsB/T_ForestRootsB_N"
+},
+{
+"package": "/Game/Megascans/3D_Assets/LichenStump/M_Scan_LichenStump"
+},
+{
+"package": "/Game/Megascans/3D_Assets/LichenStump/SM_LichenStump"
+},
+{
+"package": "/Game/Megascans/3D_Assets/LichenStump/T_LichenStump_A"
+},
+{
+"package": "/Game/Megascans/3D_Assets/LichenStump/T_LichenStump_N"
+},
+{
+"package": "/Game/Megascans/3D_Assets/LichenStump/T_LichenStump_RMF"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyLog/M_Scan_MossyLog"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyLog/SM_MossyLog"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyLog/T_MossyLog_A"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyLog/T_MossyLog_N"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyLog/T_MossyLog_RMF"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyRock/M_Scan_MossyRock"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyRock/SM_MossyRock"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyRock/T_MossyRock_A"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyRock/T_MossyRock_N"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyRocksB/M_Scan_MossyRocksB"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyRocksB/SM_MossyRocksB"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyRocksB/T_MossyRocksB_A"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyRocksB/T_MossyRocksB_N"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyStonesPack/M_Scan_MossyStonesPack"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyStonesPack/SM_MossyStonesPack_00"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyStonesPack/SM_MossyStonesPack_01"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyStonesPack/SM_MossyStonesPack_02"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyStonesPack/SM_MossyStonesPack_03"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyStonesPack/T_MossyStonesPack_A"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyStonesPack/T_MossyStonesPack_N"
+},
+{
+"package": "/Game/Megascans/3D_Assets/MossyStonesPack/T_MossyStonesPack_R"
+},
+{
+"package": "/Game/Megascans/3D_Assets/OldStump/M_Scan_OldStump"
+},
+{
+"package": "/Game/Megascans/3D_Assets/OldStump/SM_OldStump"
+},
+{
+"package": "/Game/Megascans/3D_Assets/OldStump/T_OldStump_A"
+},
+{
+"package": "/Game/Megascans/3D_Assets/OldStump/T_OldStump_N"
+},
+{
+"package": "/Game/Megascans/3D_Plants/DeadBranches/M_Scan_DeadBranches"
+},
+{
+"package": "/Game/Megascans/3D_Plants/DeadBranches/SM_DeadBranches_00"
+},
+{
+"package": "/Game/Megascans/3D_Plants/DeadBranches/SM_DeadBranches_01"
+},
+{
+"package": "/Game/Megascans/3D_Plants/DeadBranches/SM_DeadBranches_02"
+},
+{
+"package": "/Game/Megascans/3D_Plants/DeadBranches/SM_DeadBranches_03"
+},
+{
+"package": "/Game/Megascans/3D_Plants/DeadBranches/SM_DeadBranches_04"
+},
+{
+"package": "/Game/Megascans/3D_Plants/DeadBranches/SM_DeadBranches_05"
+},
+{
+"package": "/Game/Megascans/3D_Plants/DeadBranches/T_DeadBranches_A"
+},
+{
+"package": "/Game/Megascans/3D_Plants/DeadBranches/T_DeadBranches_N"
+},
+{
+"package": "/Game/Megascans/3D_Plants/DeadBranches/T_DeadBranches_RMF"
+},
+{
+"package": "/Game/Megascans/3D_Plants/FernB/M_Scan_FernB"
+},
+{
+"package": "/Game/Megascans/3D_Plants/FernB/SM_FernB_00"
+},
+{
+"package": "/Game/Megascans/3D_Plants/FernB/SM_FernB_01"
+},
+{
+"package": "/Game/Megascans/3D_Plants/FernB/SM_FernB_02"
+},
+{
+"package": "/Game/Megascans/3D_Plants/FernB/SM_FernB_03"
+},
+{
+"package": "/Game/Megascans/3D_Plants/FernB/SM_FernB_04"
+},
+{
+"package": "/Game/Megascans/3D_Plants/FernB/T_FernB_A"
+},
+{
+"package": "/Game/Megascans/3D_Plants/FernB/T_FernB_N"
+},
+{
+"package": "/Game/Megascans/3D_Plants/FernB/T_FernB_O"
+},
+{
+"package": "/Game/Megascans/3D_Plants/FernB/T_FernB_RMF"
+},
+{
+"package": "/Game/Megascans/3D_Plants/FernB/T_FernB_T"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block00"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block01"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block02"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block03"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block04"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block05"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block06"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block07"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block08"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block09"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block10"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block11"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block12"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block13"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block14"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block15"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block16"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block17"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block18"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block19"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block20"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block21"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block22"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block23"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Block24"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Leaf00"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Leaf01"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Leaf02"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Leaf03"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Leaf04"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Leaf05"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Leaf06"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Leaf07"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Leaf08"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Leaf09"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Leaf10"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Leaf11"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft00"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft01"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft02"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft03"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft04"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft05"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft06"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft07"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft08"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft09"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft10"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft11"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft12"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft13"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft14"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft15"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft16"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft17"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft18"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft19"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft20"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft21"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft22"
+},
+{
+"package": "/Game/World/Greyhaven/Meshes/SM_GH_Tuft23"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block00"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block01"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block02"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block03"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block04"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block05"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block06"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block07"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block08"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block09"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block10"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block11"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block12"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block13"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block14"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block15"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block16"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block17"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block18"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block19"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block20"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block21"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block22"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block23"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Block24"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Leaf00"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Leaf01"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Leaf02"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Leaf03"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Leaf04"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Leaf05"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Leaf06"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Leaf07"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Leaf08"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Leaf09"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Leaf10"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Leaf11"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft00"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft01"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft02"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft03"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft04"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft05"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft06"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft07"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft08"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft09"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft10"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft11"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft12"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft13"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft14"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft15"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft16"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft17"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft18"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft19"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft20"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft21"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft22"
+},
+{
+"package": "/Game/World/Greyhaven/Pieces/SM_GH_Tuft23"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Bark_BaseColor"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Bark_Normal"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Branch"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Cloth_BaseColor"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Cloth_Normal"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Dirt_BaseColor"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Dirt_Normal"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Grass_BaseColor"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Grass_Normal"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Mask"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Moss_BaseColor"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Moss_Normal"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Noise"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Plaster_BaseColor"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Plaster_Normal"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Rock_BaseColor"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Rock_Normal"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_SkyDusk"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Smoke"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Thatch_BaseColor"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Thatch_Normal"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Tufts"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Wood_BaseColor"
+},
+{
+"package": "/Game/World/Greyhaven/Textures/T_GH_Wood_Normal"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Apple_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Bark_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Board_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Bread_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Canvas_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Clay_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Cloth_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_EndGrain_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Iron_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Leather_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Plaster_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Red_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Shake_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Slate_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Soot_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Steel_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Stone_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Straw_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Timber_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Water_Dry"
+},
+{
+"package": "/Game/World/Lane/Indoors/MI_L_Willow_Dry"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_Back"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_Bramble"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_Bucket"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_Cottage"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_Fern"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_GrassA"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_GrassB"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_GrassC"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_Ground"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_Herb"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_HomeA"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_HomeB"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_HomeC"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_HomeD"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_HomeE"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_Inside"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_LeafDrift"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_Log"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_More"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_Props"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_StoneA"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_StoneB"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_StoneC"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_Taken"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_Tavern"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_TreeA"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_TreeB"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_TreeC"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_Twigs"
+},
+{
+"package": "/Game/World/Lane/Pieces/SM_L_Yard"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_Bark_BaseColor"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_Bark_Normal"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_Board_BaseColor"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_Board_Normal"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_Canvas_BaseColor"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_Canvas_Normal"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_cobble_AOH"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_cobble_BaseColor"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_cobble_Normal"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_EndGrain_BaseColor"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_EndGrain_Normal"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_Leaf"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_litter_AOH"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_litter_BaseColor"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_litter_Normal"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_moss_AOH"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_moss_BaseColor"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_moss_Normal"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_mud_AOH"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_mud_BaseColor"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_mud_Normal"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_Noise"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_Stone_BaseColor"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_Stone_Normal"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_Timber_BaseColor"
+},
+{
+"package": "/Game/World/Lane/Textures/T_L_Timber_Normal"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Idle/M_Neutral_Stand_Idle_Loop"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Idle/M_Neutral_Stand_Turn_045_L"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Idle/M_Neutral_Stand_Turn_045_R"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Idle/M_Neutral_Stand_Turn_090_L"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Idle/M_Neutral_Stand_Turn_090_R"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Idle/M_Neutral_Stand_Turn_135_L"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Idle/M_Neutral_Stand_Turn_135_R"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Idle/M_Neutral_Stand_Turn_180_L"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Idle/M_Neutral_Stand_Turn_180_R"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Arc_Small_L"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Arc_Small_R"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Arc_Tight_L"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Arc_Tight_R"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Arc_Wide_L"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Arc_Wide_R"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Loop_B"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Loop_BL"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Loop_BR"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Loop_F_L_20"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Loop_F_R_20"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Loop_F"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Loop_FL"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Loop_FR"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Loop_LL"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Loop_LR"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Loop_RL"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Loop_RR"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Reface_Start_F_L_090"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Reface_Start_F_L_180"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Reface_Start_F_R_090"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Reface_Start_F_R_180"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Start_B_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Start_B_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Start_F_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Start_F_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Start_FL_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Start_FL_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Start_FR_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Start_FR_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Start_LL_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Start_LL_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Start_RR_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Start_RR_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Stop_B_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Stop_B_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Stop_F_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Stop_F_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Stop_FL_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Stop_FL_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Stop_FR_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Stop_FR_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Stop_LL_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Stop_LL_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Stop_RR_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Stop_RR_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Turn_L_045_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Turn_L_045_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Turn_L_090_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Turn_L_090_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Turn_L_135_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Turn_L_135_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Turn_L_180_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Turn_L_180_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Turn_R_045_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Turn_R_045_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Turn_R_090_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Turn_R_090_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Turn_R_135_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Turn_R_135_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Turn_R_180_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Run_Turn_R_180_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Transition_Sprint_to_Run_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Transition_Sprint_to_Run_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Transition_Walk_to_Run_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Run/M_Neutral_Transition_Walk_to_Run_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Loop_F_L_20"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Loop_F_R_20"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Loop_F"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Reface_Start_F_L_090"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Reface_Start_F_L_180"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Reface_Start_F_R_090"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Reface_Start_F_R_180"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Start_F_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Start_F_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Stop_F_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Stop_F_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Turn_L_090_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Turn_L_090_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Turn_L_180_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Turn_L_180_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Turn_R_090_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Turn_R_090_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Turn_R_180_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Sprint_Turn_R_180_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Transition_Run_to_Sprint_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Transition_Run_to_Sprint_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Transition_Walk_to_Sprint_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Sprint/M_Neutral_Transition_Walk_to_Sprint_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Transition_Run_to_Walk_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Transition_Run_to_Walk_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Transition_Sprint_to_Walk_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Transition_Sprint_to_Walk_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Arc_F_Small_L"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Arc_F_Small_R"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Arc_F_Tight_L"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Arc_F_Tight_R"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Loop_B"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Loop_BL"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Loop_BR"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Loop_F_L_20"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Loop_F_R_20"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Loop_F"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Loop_FL"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Loop_FR"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Loop_LL"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Loop_LR"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Loop_RL"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Loop_RR"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Reface_Start_F_L_090"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Reface_Start_F_L_180"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Reface_Start_F_R_090"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Reface_Start_F_R_180"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Start_B_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Start_B_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Start_F_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Start_F_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Start_FL_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Start_FL_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Start_FR_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Start_FR_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Start_LL_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Start_LL_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Start_RR_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Start_RR_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Stop_B_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Stop_B_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Stop_F_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Stop_F_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Stop_FL_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Stop_FL_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Stop_FR_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Stop_FR_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Stop_LL_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Stop_LL_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Stop_RR_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Stop_RR_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Turn_L_045_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Turn_L_045_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Turn_L_090_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Turn_L_090_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Turn_L_135_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Turn_L_135_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Turn_L_180_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Turn_L_180_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Turn_R_045_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Turn_R_045_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Turn_R_090_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Turn_R_090_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Turn_R_135_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Turn_R_135_Rfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Turn_R_180_Lfoot"
+},
+{
+"package": "/Game/Characters/UEFN_Mannequin/Animations/Walk/M_Neutral_Walk_Turn_R_180_Rfoot"
+}
+]
+}
