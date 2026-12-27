@@ -883,7 +883,9 @@ void UAOEAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 			Each->bLeaving = true;
 		}
 		Each->Time = FMath::Min(Each->Time, Length - 0.001f);
-		const float Target = Each->bLeaving ? 0.f : 1.f;
+		// What goes stays until what comes has covered it. If both changed places at once, the standing man underneath would show through in the middle of a fall or between two blows.
+		const bool bCovered = Each == &Fading && Action.Sequence && !Action.bLeaving && Action.Mask == Fading.Mask && Action.Weight < 1.f;
+		const float Target = bCovered ? Each->Weight : Each->bLeaving ? 0.f : 1.f;
 		Each->Weight = FMath::FInterpConstantTo(Each->Weight, Target, Step, 1.f / FMath::Max(Each->bLeaving ? Each->BlendOut : Each->BlendIn, 0.01f));
 		if (Each->bLeaving && Each->Weight <= 0.f)
 		{

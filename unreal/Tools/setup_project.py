@@ -839,7 +839,7 @@ def effects():
         strip = STRIP.replace("FILMS", "%.1f" % films[0]).replace("LONG", "%.1f" % films[1]) if film else ""
         strip = ring or strip
         # Where it is thin the light goes through it and it is red; where it is deep it is nearly black. A little of its own red is always there, or it is lost against wet ground at dusk: far too little to glow.
-        c = g.code(START + strip + "float3 n = float3(0, 0, 1); float thick = 1;\n" + code + "\nBump = normalize(n); Cut = saturate(alpha) * lerp(0.80, 1.0, saturate(thick * 1.6)); float3 deep = Tint * lerp(1.9, 0.42, saturate(thick * 1.25)); Seen = deep * 0.10 * Cut; return deep;", 3, basics(g) + ([("Pic", g.tex(film, "film"))] if film else []), [("Bump", 3), ("Cut", 1), ("Seen", 3)])
+        c = g.code(START + strip + "float3 n = float3(0, 0, 1); float thick = 1;\n" + code + "\nBump = normalize(n); Cut = saturate(alpha) * lerp(0.80, 1.0, saturate(thick * 1.6)); float3 deep = Tint * lerp(1.9, 0.42, saturate(thick * 1.25)); float wet = pow(saturate(dot(normalize(float3(n.xy * 2.0, n.z)), float3(-0.451, -0.551, 0.702))), 42.0); /* a small wet point where it bulges; far too little to light anything */ Seen = (deep * 0.10 + float3(0.62, 0.56, 0.56) * wet * 0.11) * Cut; return deep;", 3, basics(g) + ([("Pic", g.tex(film, "film"))] if film else []), [("Bump", 3), ("Cut", 1), ("Seen", 3)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_OPACITY, "Cut"); g.out(c, P.MP_EMISSIVE_COLOR, "Seen")
         g.out(g.node(unreal.MaterialExpressionConstant, r=rough), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=shine), P.MP_SPECULAR)
         g.done()

@@ -439,8 +439,8 @@ void AAOECharacter::LieDown()
 	if (!bLying && Animation)
 	{
 		bLying = true;
-		// The first moment of getting up, held.
-		Animation->PlayAction(TEXT("GetUp"), 0.0001f, 0.f, 0.6f, EAOEBodyMask::Full, 1.f, 0.02f);
+		// Flat on his back, as somebody lies who fell and stayed where he was: the end of a fall, held.
+		Animation->PlayAction(TEXT("FallBack"), 1.f, 0.f, 0.6f, EAOEBodyMask::Full, 1.f, 30.f, true);
 	}
 }
 
@@ -448,7 +448,8 @@ void AAOECharacter::ComeTo()
 {
 	if (UAOEAnimInstance* Animation = bLying ? Cast<UAOEAnimInstance>(GetMesh()->GetAnimInstance()) : nullptr)
 	{
-		Animation->SetActionRate(0.62f);
+		// He draws his legs in first; that is what the long joining is for.
+		Animation->PlayAction(TEXT("GetUp"), 0.62f, 0.85f, 0.6f, EAOEBodyMask::Full, 1.f, 0.02f);
 	}
 	bLying = false;
 }
