@@ -1,0 +1,78 @@
+# Private artist handoff
+
+**Input request.** Supply the director-approved second Ashen Hollow sheet and
+aligned front, side, rear and three-quarter crops, usage evidence, original rig
+and CC0 base copy, current and R2 posed meshes or comparable captures, action
+library with approved event frames and a calibrated gameplay camera. The
+earlier sheet differs. Do not fill missing views by guessing. Keep all of
+these files outside Git. No specific body proportions are assumed.
+
+## Set up the studio
+
+From this directory with Blender 4.3.2 and host Python 3.12 + Pillow 13:
+
+    python -m unittest -v test_studio
+    blender -b --factory-startup --disable-autoexec /private/base.blend --python-exit-code 1 --python reference.py -- /private/guides.json /private/work
+    blender -b --factory-startup --disable-autoexec /private/work/artist.blend --python-exit-code 1 --python capture.py -- /private/views.json /private/run1
+    python compare.py concept.png current.png r2.png candidate.png board.png
+
+Set BLENDER to the executable path for the test if absent from PATH.
+Copy guides.template.json locally. Pixel coordinates start top left. Mark
+top of crown, foot ground line, central vertical axis and each landmark [x,y].
+Leave obscured points null. Check whether the director's 210 cm includes the
+crown before calibrating. Record the height convention consistently across
+views. The tool aligns vertical spans and places the central axis on the
+origin. Review landmarks.json for divergent heights, then resolve conflicts
+with the artist. Select named landmarks via Outliner to reveal hidden guides.
+Three-quarter is a projected tracing reference, unsuitable for inferring depth.
+Custom rigs can override landmarks and collections with lists of names.
+Images stay linked. Preserve originals and keep the work file private.
+
+Populate views.template.json with actual visible mesh names, world-space centers,
+view directions from subject toward camera position, orthographic spans in scene
+units and frames. Defaults assume metres, Z up, facing -Y. Use the same spec,
+pose and screen occupancy for every comparable variant. Capture adds a key
+light, disables denoising and renders transparent clay and surface PNGs. Restrict
+input to one visible view layer without camera cuts, instancers or hidden parents.
+The studio is for form checks. Add close-ups for open and closed hands and face.
+Use the actual project camera and lighting for final isometric captures. Supply
+four real matched inputs in the shown order. The contact sheet preserves aspect
+within panels but does not register images. Never infer fidelity from a resized
+panel. The test renders Blender's stock cube only to exercise file handling.
+
+## Sculpt review passes
+
+1. Keep the original mesh and skeleton untouched. Duplicate into named Sculpt
+   collections. At low subdivision use Grab and Elastic Deform on large planes.
+   Check the silhouette at gameplay size from three orthographic angles. Relate
+   rib cage and pelvis first, then scapula, clavicle, elbow, wrist and knee.
+   Move joint centers with segment lengths. Check opposing forearm planes and
+   tendon paths before adding surface detail.
+2. Mask joints. Build secondary volumes along fascia with Clay Strips, then
+   flatten selectively. Vary rib pitch, exposure and thickness. Connect broad
+   chest bands at credible attachment points. Place crown roots against the
+   skull mass, taper into bone plates, distinguish broken porous interior from
+   smooth cortical edges. Check asymmetric transitions in profile.
+3. Establish orbit, cheek, brow, nose bridge, jaw and lips before eyelids and
+   teeth. Preserve violet eyes. Form palm and knuckle arcs, opposing thumb and
+   articulated fingers with claws rooted at distal digits. Check a closed grip.
+   Give hood, wrappings and bindings real thickness, tension points, overlapping
+   panels and gravity folds. Separate leather, cloth, bone, skin and exposed tissue
+   by roughness and response under moving light before adding fine grain.
+4. After silhouette review use Multires on stable topology. Hand-route facial,
+   shoulder, elbow, knuckle and knee loops. Verify joint folds under deformation.
+   Pack non-overlapping, padded, consistent-density UV islands with extra space
+   for focal areas. Split casting groups to keep fingers, crown and wraps from
+   projecting into adjacent shells. Review normals, seams and cage misses.
+5. Test idle, weighted gait, crouch, anticipation, execution, follow-through,
+   recovery, hit, stagger, secondary motion and death. Compare original contact
+   frames and timing at 60 fps. Require artist review of anatomy, silhouette,
+   material separation, motion, concept likeness and combat readability plus
+   local profiling before any promotion. Leave existing assets in use.
+
+For modular mutations match seam loops and weights on both sides. Use explicit
+per-variant parent contracts, asymmetric attachment groups and additional deform
+chains. Inspect shoulder and elbow extremes separately. For fused quadrupeds
+provide a custom single root with independent head, jaw, leg and tendril chains.
+Preserve antler clearance, gait phasing, mouth deformation and fused weight
+transitions. Never assume a humanoid retarget is valid for those chains.

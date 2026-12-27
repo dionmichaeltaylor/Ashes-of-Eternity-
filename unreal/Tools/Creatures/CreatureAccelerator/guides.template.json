@@ -1,0 +1,67 @@
+{
+  "heightCm": 210,
+  "approvalRecord": "",
+  "rightsRecord": "",
+  "views": {
+    "front": {
+      "file": "front.png",
+      "topY": null,
+      "floorY": null,
+      "axisX": null,
+      "points": {
+        "head": null,
+        "shoulder": null,
+        "elbow": null,
+        "wrist": null,
+        "hip": null,
+        "knee": null,
+        "ankle": null
+      }
+    },
+    "side": {
+      "file": "side.png",
+      "topY": null,
+      "floorY": null,
+      "axisX": null,
+      "points": {
+        "head": null,
+        "shoulder": null,
+        "elbow": null,
+        "wrist": null,
+        "hip": null,
+        "knee": null,
+        "ankle": null
+      }
+    },
+    "rear": {
+      "file": "rear.png",
+      "topY": null,
+      "floorY": null,
+      "axisX": null,
+      "points": {
+        "head": null,
+        "shoulder": null,
+        "elbow": null,
+        "wrist": null,
+        "hip": null,
+        "knee": null,
+        "ankle": null
+      }
+    },
+    "threeQuarter": {
+      "file": "threeQuarter.png",
+      "topY": null,
+      "floorY": null,
+      "axisX": null,
+      "points": {
+        "head": null,
+        "shoulder": null,
+        "elbow": null,
+        "wrist": null,
+        "hip": null,
+        "knee": null,
+        "ankle": null
+      }
+    }
+  }
+}
