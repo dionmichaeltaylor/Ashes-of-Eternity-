@@ -6,6 +6,7 @@
 **Design branch:** `chatgpt/ashen-hollow-design-review`
 
 ## Priority reconciliation (26 December 2026)
+- [Approved Ashen Archive UI direction](DesignSpecification_2.7_AshenArchive.md): live character view, gear preview, future transmog boundary, HUD and runtime acceptance; supersedes visual trials.
 - [Aether ledger candidate](AetherLedgerIntegration.md): standalone C++ accounting prototype; 33 assertions passed, UE integration pending.
 - [UI art direction trials](UIArtDirectionTrials.md): three visual concepts, no implementation before owner approval.
 - [Corrective patch 01 handoff](CorrectiveImplementationHandoff01.md): guarded source edits, 21 reference-model cases, Aether/shop integration blockers; not yet applied or UE-tested.
