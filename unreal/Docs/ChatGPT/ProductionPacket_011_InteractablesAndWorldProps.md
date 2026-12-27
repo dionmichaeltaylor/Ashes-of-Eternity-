@@ -9,7 +9,10 @@
 Use the existing AOEInteractionComponent and interactable interface. Add a restrained set of tactile interactions: inspect/draw water at well (no buffs), inspect a blank notice board, activate smith's bellows, inspect crates/barrels unless loot already exists, optional practice post only if clearly separated from enemies, and doors only where interior/occlusion is visually supported. No random loot, quests or progression rewards. Prompts must be readable at approved zoom, prioritise nearest valid target, be cancellable and restore input reliably. Test in-range/out-of-range, blocked sight, repeated input, cancellation, keyboard and controller.
 
 ## Requirements
-undefined
+- Reuse existing interactable interface and selection component; nearest valid target, clear prompt and reliable cancellation.
+- Implement only supported well/board/bellows/inspection interactions; no buffs, loot or progression added.
+- Practice target optional only if safe; doors require supported interiors/occlusion.
+- Test range, obstruction, repeat input, cancellation and both input devices.
 
 ## Shared constraints
 - Preserve the permanent isometric camera and current map bounds.
