@@ -73,7 +73,7 @@ class Volume:
     def write(s): s.D.ravel()[s.idx] = s.d; return s
     def empty(s, v=.05): return np.full(s.n, v, np.float32)
     def cones(s, D, P, pad=.03): P = f32(P); C.cones(fp(P), ctypes.c_long(len(P)), fp(D), *[int(v) for v in s.n], fp(f32(s.lo)), ctypes.c_float(s.res), ctypes.c_float(pad)); return D
-    def mesh(s, D): V, T, _, _ = marching_cubes(D, 0., spacing=(s.res,)*3); T = T[:, ::-1]; return (V+s.lo).astype(np.float32), T.astype(np.int32)
+    def mesh(s, D): V, T, _, _ = marching_cubes(D, 0., spacing=(s.res,)*3); return (V+s.lo).astype(np.float32), T.astype(np.int32) # facing outward: below nought is inside, and that is how this skimage winds them
 def cone(a, b, ra, rb, k=.004, flat=1., f=(0, 0, 1)): return [*a, *b, ra, rb, k, flat, *norm(f)]
 def horn(p, d, L, r, curl=(0, 0, 0), n=14, k=.003, flat=.8, rough=.10, seed=0, tip=.0012, root=1.5, f=None):
     """Bone that grew too far: a flared root, uneven thickness, bent as it went, broken or sharp at the end."""

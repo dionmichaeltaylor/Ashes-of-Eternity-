@@ -3,6 +3,12 @@
 from gamekit import *; from vessel_shape import man, joints, OUTD, KN; from people import WHO, SPEC; NM = SPEC['name']
 import subprocess; O = cv_.SA+'Characters/'+NM+'/'; os.makedirs(O, exist_ok=True); want = sys.argv[1:] or ['body', 'hair', 'tunic', 'trousers', 'boots', 'wraps', 'hood', 'apron']; h = man(); KJ = joints(); [bpy.data.objects.remove(o) for o in list(bpy.data.objects)]; t00 = time.time(); say = lambda *a: print(*a, round(time.time()-t00), 's', flush=True)
 Z = {k: dict(np.load(OUTD+k+'.npz')) for k in ('body', 'eyes', 'hair', 'tunic', 'trousers', 'boots', 'rope', 'wraps', 'hood', 'apron') if os.path.exists(OUTD+k+'.npz')}
+def outward(z): # the surface must face away from him: Unreal draws only the side that a surface faces, and shade is reckoned from it
+    V, T = z['V'], z['T']; c = V[T].mean(1); n = np.cross(V[T[:, 1]]-V[T[:, 0]], V[T[:, 2]]-V[T[:, 0]]); d, i = cKDTree(h.V).query(c, workers=-1); s_ = (n*(c-V.mean(0))).sum() if len(np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0))*2 == len(T)*3 else (n*(c-h.V[i])).sum()
+    if s_ < 0: z['T'] = T[:, ::-1].copy()
+    return s_ < 0
+for k in ('tunic', 'trousers', 'boots', 'rope', 'wraps', 'hood', 'apron'):
+    if k in Z: say(k, 'was facing inward, turned' if outward(Z[k]) else 'faces outward')
 names = list(KJ); bi = {n: i for i, n in enumerate(names)}; E = np.eye(len(names), dtype=np.float32); src = np.zeros((len(h.V), len(names)), np.float32)
 for i, n in enumerate(h.names): t = n if n in bi else 'hand_'+n[-1]; src[:, bi[t]] += h.W[:, i]
 kd0 = cKDTree(h.V); pv = KJ['pelvis'][1]
