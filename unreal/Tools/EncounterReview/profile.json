@@ -1,0 +1,59 @@
+{
+  "id": "Trial",
+  "revision": "R1",
+  "intro": "TestIntro",
+  "completion": "BossDone",
+  "arenaRadiusCm": 800,
+  "actor": {
+    "id": "Dummy",
+    "roles": [
+      "Melee",
+      "Elite"
+    ],
+    "movement": "Walk",
+    "reaction": "Hit",
+    "stagger": "Stagger",
+    "death": "Fall",
+    "mutations": [
+      "Attachment"
+    ]
+  },
+  "cues": {
+    "Test01": [
+      {
+        "channel": "Posture",
+        "asset": "Pose",
+        "at": 0,
+        "flashes": false,
+        "gore": false
+      },
+      {
+        "channel": "Impact",
+        "asset": "Accent",
+        "at": 0.5,
+        "flashes": true,
+        "gore": false
+      }
+    ]
+  },
+  "phases": [
+    {
+      "id": "P1",
+      "enterAt": 10000,
+      "sequence": [
+        "Test01"
+      ],
+      "reinforcements": "",
+      "environment": ""
+    },
+    {
+      "id": "P2",
+      "enterAt": 5000,
+      "sequence": [
+        "Test01"
+      ],
+      "reinforcements": "TestWave",
+      "environment": "TestChange"
+    }
+  ]
+}
