@@ -1,0 +1,54 @@
+{
+  "source": "Original generated static geometry, meter Z-up; inspect in Blender; OBJ projection UVs are tiled, not unique bake/lightmap UVs",
+  "status": "Generated and basic topology checks passed; no Blender/Unreal render or import validation",
+  "models": [
+    {
+      "name": "SM_AOE_StavedBarrel_R2",
+      "vertices": 2320,
+      "triangles": 4424,
+      "edgeAudit": "every indexed edge used twice; no first-three-vertex degenerate faces"
+    },
+    {
+      "name": "SM_AOE_SlattedCrate_R2",
+      "vertices": 2656,
+      "triangles": 4980,
+      "edgeAudit": "every indexed edge used twice; no first-three-vertex degenerate faces"
+    },
+    {
+      "name": "SM_AOE_FirewoodStack_R2",
+      "vertices": 588,
+      "triangles": 1064,
+      "edgeAudit": "every indexed edge used twice; no first-three-vertex degenerate faces"
+    },
+    {
+      "name": "SM_AOE_WovenBasket_R2",
+      "vertices": 3904,
+      "triangles": 7692,
+      "edgeAudit": "every indexed edge used twice; no first-three-vertex degenerate faces"
+    },
+    {
+      "name": "SM_AOE_GrainSacks_R2",
+      "vertices": 568,
+      "triangles": 1128,
+      "edgeAudit": "every indexed edge used twice; no first-three-vertex degenerate faces"
+    },
+    {
+      "name": "SM_AOE_SmithWorkstation_R2",
+      "vertices": 520,
+      "triangles": 972,
+      "edgeAudit": "every indexed edge used twice; no first-three-vertex degenerate faces"
+    },
+    {
+      "name": "SM_AOE_SiegeBarricade_R2",
+      "vertices": 736,
+      "triangles": 1360,
+      "edgeAudit": "every indexed edge used twice; no first-three-vertex degenerate faces"
+    },
+    {
+      "name": "SM_AOE_FlatPaverSet_R2",
+      "vertices": 480,
+      "triangles": 880,
+      "edgeAudit": "every indexed edge used twice; no first-three-vertex degenerate faces"
+    }
+  ]
+}

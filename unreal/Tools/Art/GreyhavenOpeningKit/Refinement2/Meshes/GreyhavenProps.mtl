@@ -1,0 +1,53 @@
+newmtl Wood
+Kd 0.3 0.19 0.105
+Ks .12 .12 .12
+Ns 12
+illum 2
+
+newmtl WoodDark
+Kd 0.17 0.1 0.06
+Ks .12 .12 .12
+Ns 12
+illum 2
+
+newmtl EndGrain
+Kd 0.47 0.31 0.17
+Ks .12 .12 .12
+Ns 12
+illum 2
+
+newmtl Bark
+Kd 0.16 0.12 0.085
+Ks .12 .12 .12
+Ns 12
+illum 2
+
+newmtl Iron
+Kd 0.16 0.17 0.18
+Ks .45 .45 .45
+Ns 64
+illum 2
+
+newmtl Cloth
+Kd 0.47 0.4 0.29
+Ks .12 .12 .12
+Ns 12
+illum 2
+
+newmtl Rope
+Kd 0.37 0.29 0.16
+Ks .12 .12 .12
+Ns 12
+illum 2
+
+newmtl Wicker
+Kd 0.48 0.32 0.15
+Ks .12 .12 .12
+Ns 12
+illum 2
+
+newmtl Stone
+Kd 0.3 0.29 0.26
+Ks .12 .12 .12
+Ns 12
+illum 2
