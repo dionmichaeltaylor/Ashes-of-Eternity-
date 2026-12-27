@@ -4,6 +4,8 @@ import math
 from pathlib import Path
 import re
 import sys
+import shutil
+import tempfile
 
 import bpy
 import bmesh
@@ -197,10 +199,12 @@ def bake(high, low, part, out):
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
     scene.cycles.device = 'CPU'
-    scene.cycles.samples = part['samples']
     size = part['atlas']
     require(type(size) is int and 32 <= size <= 4096, 'unsupported atlas size')
-    require(0 < part['cage'] and 0 < part['samples'] <= 256, 'invalid bake settings')
+    require(type(part['cage']) in (int,float) and math.isfinite(part['cage'])
+            and part['cage'] > 0 and type(part['samples']) is int
+            and 0 < part['samples'] <= 256, 'invalid bake settings')
+    scene.cycles.samples = part['samples']
     require(all(s.material and s.material.use_nodes for s in high.material_slots)
             and len(high.material_slots), 'author high materials first')
     target = duplicate(low, 'BakeTarget')
@@ -350,7 +354,19 @@ def measure_motion(obj, rig, clips):
 
 
 def stage(config, out):
-    require(not out.exists(), 'output already exists')
+    require(not out.exists() and not out.is_symlink(), 'output already exists')
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent) as work:
+        draft = Path(work) / 'draft'
+        build(config, draft)
+        # Reserve only after the complete stage passes. Publish evidence last.
+        out.mkdir()
+        for path in sorted(draft.iterdir(), key=lambda p: p.name == 'stage.json'):
+            with path.open('rb') as src, (out / path.name).open('xb') as dst:
+                shutil.copyfileobj(src, dst)
+
+
+def build(config, out):
     rig = bpy.data.objects[config['rig']]
     require(rig.type == 'ARMATURE', 'missing armature')
     rig.data.pose_position = 'REST'
@@ -431,7 +447,7 @@ def stage(config, out):
             bpy.data.objects.remove(obj, do_unlink=True)
     require(report['parts'], 'empty build')
     report['joins'] = verify_joins(snapshots, joins)
-    (out / 'stage.json').write_text(json.dumps(report, indent=2, sort_keys=True))
+    (out / 'stage.json').write_text(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
 
 
 if __name__ == '__main__':

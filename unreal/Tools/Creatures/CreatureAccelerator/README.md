@@ -7,8 +7,8 @@ From this directory, run the independent CPU test first.
     blender -b --factory-startup --disable-autoexec -t 2 --python-exit-code 1 --python smoke.py
     blender -b --factory-startup --disable-autoexec /private/artist.blend --python-exit-code 1 --python stage.py -- /private/job.json /private/new-build
 
-Require exit 0 and stage.json. Use a fresh output directory every time. A failed
-run may leave partial diagnostics. Never import partial files. example.json
+Require exit 0 and stage.json. Use a fresh output directory every time. Validation and bake failures discard temporary files. An I/O interruption
+during final copying can still leave an incomplete directory. Never import partial files. example.json
 describes a test swatch, which smoke.py builds in memory. Replace all names,
 dimensions and thresholds with those of the approved asset.
 
@@ -161,8 +161,7 @@ backup name before export.
 To enforce matching seams in the bake/export worker too, add joins to the
 stage config. Use the same fields as prep.json but set left and right to
 **part IDs** instead of Blender object names. Every joined level must have
-both groups, coincident boundaries and compatible weights. A failed check
-leaves no stage.json. Discard the partial export. This assumes synchronized
+both groups, coincident boundaries and compatible weights. A failed check discards the draft before publication. This assumes synchronized
 LOD switching. If modules switch independently, review mixed levels as well.
 
 Where an automatic reduction breaks a seam replace its entry with

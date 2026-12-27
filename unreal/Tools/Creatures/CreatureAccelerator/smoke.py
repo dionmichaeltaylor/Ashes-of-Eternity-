@@ -101,6 +101,25 @@ with tempfile.TemporaryDirectory() as folder:
     assert abs(target.pose.bones['Mapped'].rotation_quaternion.angle-.2) < .0001
     bpy.data.objects.remove(target, do_unlink=True)
     stage(config, output)
+    original = (output/'stage.json').read_bytes()
+    try:
+        stage(config, output)
+    except ValueError as e:
+        assert 'already exists' in str(e)
+    else:
+        raise AssertionError('accepted existing output')
+    assert (output/'stage.json').read_bytes() == original
+    # Simulate a late seam contract error after the exporter has emitted FBX files.
+    partial = Path(folder)/'rejected'
+    bad_join = dict(left='Swatch', right='Absent', leftGroup='Root', rightGroup='Root',
+                    gapCm=.01, weightDelta=.001)
+    try:
+        stage(dict(config, joins=[bad_join]), partial)
+    except ValueError as e:
+        assert 'matching LOD' in str(e)
+    else:
+        raise AssertionError('accepted invalid seam')
+    assert not partial.exists(), 'failed build left a partial destination'
     assert backup.name == 'Armature'
     row = json.loads((output / 'stage.json').read_text())['parts']['Swatch']
     assert row['lods'][0]['motion'][0]['maxRatio'] > 1.001
