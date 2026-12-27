@@ -36,6 +36,7 @@
 #include "Misc/Paths.h"
 #include "Characters/AOEAttributeSet.h"
 #include "Progression/AOEProgressionComponent.h"
+#include "Residents/AOEResident.h"
 #include "Testing/AOEBenchmarkSubsystem.h"
 #include "UI/AOEHUD.h"
 #include "Weapons/AOEPickup.h"
@@ -107,7 +108,7 @@ namespace
 
 bool UAOEFilmSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
-	return Super::ShouldCreateSubsystem(Outer) && (FParse::Param(FCommandLine::Get(), TEXT("AOEFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEMoveFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOECreatureFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPlaceFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEStoryFilm")));
+	return Super::ShouldCreateSubsystem(Outer) && (FParse::Param(FCommandLine::Get(), TEXT("AOEFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEMoveFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOECreatureFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPlaceFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEStoryFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOESpeedTest")));
 }
 
 TStatId UAOEFilmSubsystem::GetStatId() const
@@ -141,7 +142,7 @@ void UAOEFilmSubsystem::Deinitialize()
 void UAOEFilmSubsystem::OnPicture(int32 Width, int32 Height, const TArray<FColor>& Pixels)
 {
 	TArray64<uint8> Packed;
-	if ((bMoves || bCreature) && Film && Width > MiddleWidth && Height > MiddleHeight)
+	if ((bMoves || bCreature) && !bWhole && Film && Width > MiddleWidth && Height > MiddleHeight)
 	{
 		// He is always near the middle. The rest of the picture says nothing about how he moves.
 		TArray<FColor> Middle;
@@ -434,19 +435,22 @@ AAOEEnemy* UAOEFilmSubsystem::Raise(const FVector& From, float Yaw, bool bAwake)
 
 bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 {
-	struct FShot { const TCHAR* Name; float Seconds; FVector From; float Yaw; bool bAwake; };
+	enum class EDo : uint8 { Stand, WalkAway, TakeIt, StepAside, Light, Interrupt, Kill, Fight };
+	struct FShot { const TCHAR* Name; float Seconds; FVector From; float Yaw; bool bAwake; EDo Do; float Zoom; };
 	// The camera looks along 42 degrees. Yaw is the creature's, with 222 looking straight into it.
 	static const FShot Shots[] = {
-		{ TEXT("Front"), 3.f, { 60, -60, 0 }, 222.f, false },
-		{ TEXT("Three quarters"), 3.f, { 60, -60, 0 }, 182.f, false },
-		{ TEXT("Side"), 3.f, { 60, -60, 0 }, 132.f, false },
-		{ TEXT("Back"), 3.f, { 60, -60, 0 }, 42.f, false },
-		{ TEXT("Notices and comes"), 11.f, { 560, 40, 0 }, 250.f, true },
-		{ TEXT("Lunge, stepped aside"), 6.f, { 330, 0, 0 }, 180.f, true },
-		{ TEXT("Struck"), 6.f, { 420, 0, 0 }, 180.f, true },
-		{ TEXT("Heavy blow"), 5.f, { 330, 0, 0 }, 180.f, true },
-		{ TEXT("Loses him, looks, goes home"), 14.f, { 480, 0, 0 }, 180.f, true },
-		{ TEXT("Death"), 9.f, { 330, 0, 0 }, 180.f, true } };
+		{ TEXT("Front"), 4.f, { 60, -60, 0 }, 222.f, false, EDo::Stand, 1100.f },
+		{ TEXT("Side"), 3.5f, { 60, -60, 0 }, 132.f, false, EDo::Stand, 1100.f },
+		{ TEXT("Rear"), 3.5f, { 60, -60, 0 }, 42.f, false, EDo::Stand, 1100.f },
+		{ TEXT("Idle"), 6.f, { 60, -60, 0 }, 182.f, false, EDo::Stand, 1100.f },
+		{ TEXT("Notices, walks, speeds up"), 9.f, { 330, 20, 0 }, 180.f, true, EDo::WalkAway, 1500.f },
+		{ TEXT("Basic attack"), 7.f, { 165, 0, 0 }, 180.f, true, EDo::TakeIt, 1100.f },
+		{ TEXT("Heavy attack, it lands"), 3.6f, { 300, 0, 0 }, 180.f, true, EDo::TakeIt, 1100.f },
+		{ TEXT("Heavy attack, stepped aside"), 5.f, { 300, 0, 0 }, 180.f, true, EDo::StepAside, 1100.f },
+		{ TEXT("Light hits, a flinch"), 5.f, { 420, 0, 0 }, 180.f, true, EDo::Light, 1100.f },
+		{ TEXT("Stagger, its blow is broken off"), 5.f, { 330, 0, 0 }, 180.f, true, EDo::Interrupt, 1100.f },
+		{ TEXT("Death"), 10.f, { 330, 0, 0 }, 180.f, true, EDo::Kill, 1100.f },
+		{ TEXT("Encounter"), 22.f, { 620, 40, 0 }, 250.f, true, EDo::Fight, 1500.f } };
 	const UAOEInputConfig* Keys = Player->GetInputConfig();
 	if (Shown == INDEX_NONE || StepTime >= Shots[Shown].Seconds)
 	{
@@ -459,66 +463,87 @@ bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 		Blows = 0;
 		ClearCrowd();
 		GetWorld()->GetSubsystem<UAOEMarksSubsystem>()->ClearBlood();
+		const bool bPortrait = Shots[Shown].Do == EDo::Stand;
+		if (Shots[Shown].Do == EDo::Fight)
+		{
+			// The whole picture this time, with everything the player sees.
+			OpenFilm(TEXT("creature_fight"));
+			bWhole = true;
+		}
 		// Beside it for the portraits, so its size can be judged against his.
-		const bool bPortrait = Shown < 4;
 		Knight->TeleportTo(Arena + (bPortrait ? FVector(-70.0, 60.0, 94.0) : FVector(0.0, 0.0, 94.0)), FRotator(0.0, bPortrait ? 222.0 : 0.0, 0.0), false, true);
 		Knight->GetCharacterMovement()->StopMovementImmediately();
-		Knight->GetCamera()->SetZoom(1300.f);
+		Knight->GetAbilitySystemComponent()->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), Knight->GetAttributes()->GetMaxHealth());
+		Knight->GetCamera()->SetZoom(Shots[Shown].Zoom);
 		Raise(Shots[Shown].From, Shots[Shown].Yaw, Shots[Shown].bAwake);
 		UE_LOG(LogAOE, Display, TEXT("Film: creature, %s"), Shots[Shown].Name);
 	}
 	AAOEEnemy* Enemy = Crowd.Num() > 0 ? Crowd.Last().Get() : nullptr;
+	const EDo Do = Shots[Shown].Do;
 	const FVector Here = Knight->GetActorLocation();
-	PointAt(Shown < 4 ? Here + FVector(-300.0, -270.0, 0.0) : (Enemy ? Enemy->GetAimPoint() : Here + FVector(300.0, 0.0, 0.0)), DeltaTime);
-	const FString Name = Shots[Shown].Name;
+	const EAOEEnemyState Doing = Enemy ? Enemy->GetState() : EAOEEnemyState::Dead;
+	const UAOEAnimInstance* Animation = Enemy ? Cast<UAOEAnimInstance>(Enemy->GetMesh()->GetAnimInstance()) : nullptr;
+	const bool bHeavy = Animation && Animation->GetActionName() == TEXT("AttackLunge");
+	PointAt(Do == EDo::Stand ? Here + FVector(-300.0, -270.0, 0.0) : (Enemy ? Enemy->GetAimPoint() : Here + FVector(300.0, 0.0, 0.0)), DeltaTime);
+	if (Doing != EAOEEnemyState::WindUp && Blows > 0 && Do != EDo::Light)
+	{
+		Blows = Doing == EAOEEnemyState::Chase ? 0 : Blows;
+	}
 	if (Enemy && Enemy->IsAlive())
 	{
-		if (Shown == 4)
+		const auto StepOff = [&]()
 		{
-			// Seen from the side of its eye; then he stands and lets it come.
-			if (StepTime > 0.8f && StepTime < 1.3f) { Walk(FVector(0.0, -1.0, 0.0)); }
-		}
-		else if (Shown == 5 && Enemy->GetState() == EAOEEnemyState::WindUp && Blows == 0)
-		{
-			Blows = 1;
-		}
-		else if (Shown == 6)
-		{
-			Press(Keys->Attack, StepTime > 1.2f && StepTime < 3.4f);
-		}
-		else if (Shown == 7 || Shown == 9)
-		{
-			// Held long enough to be charged, and let go. In the last shot, until it is dead.
-			const float Beat = FMath::Fmod(StepTime, 2.4f);
-			Press(Keys->ChargedAttack, Beat > 0.5f && Beat < 1.7f && (Shown == 9 || StepTime < 2.4f));
-			Press(Keys->Attack, Shown == 9 && Beat > 1.9f);
-		}
-		else if (Shown == 8)
-		{
-			// Away down the lane behind him, and round the corner.
-			if (StepTime > 0.9f && Stops.Num() > 0 && FVector::Dist2D(Here, Stops[0]) > 90.0)
+			// He goes when it has already chosen its way.
+			SinceWarned = Doing == EAOEEnemyState::WindUp ? SinceWarned + DeltaTime : 0.f;
+			if (Doing == EAOEEnemyState::WindUp && SinceWarned > 0.34f)
 			{
-				Walk((Stops[0] - Here).GetSafeNormal2D());
+				Walk(FVector(0.0, Here.Y > Arena.Y + 60.0 ? -1.0 : 1.0, 0.0));
+				if (Blows == 0)
+				{
+					Press(Keys->Dodge, true);
+					Blows = 1;
+				}
 			}
+		};
+		switch (Do)
+		{
+		case EDo::WalkAway:
+			// Down the lane ahead of it, faster than it walks, so that it has to hurry; then he waits.
+			if (StepTime > 1.6f && StepTime < 5.2f)
+			{
+				Walk(FVector(-1.0, 0.0, 0.0));
+			}
+			break;
+		case EDo::StepAside:
+			if (bHeavy) { StepOff(); }
+			break;
+		case EDo::Light:
+			Press(Keys->Attack, (StepTime > 1.3f && StepTime < 1.4f) || (StepTime > 3.0f && StepTime < 3.1f));
+			break;
+		case EDo::Interrupt:
+			// Drawn beforehand, and let go when it has begun its blow.
+			Press(Keys->ChargedAttack, StepTime > 0.1f && StepTime < 3.f && !(Doing == EAOEEnemyState::WindUp || Doing == EAOEEnemyState::Stagger));
+			break;
+		case EDo::Kill:
+		{
+			const float Beat = FMath::Fmod(StepTime, 2.4f);
+			Press(Keys->ChargedAttack, Beat > 0.5f && Beat < 1.7f);
+			break;
+		}
+		case EDo::Fight:
+			StepOff();
+			Press(Keys->Attack, Doing != EAOEEnemyState::WindUp && Doing != EAOEEnemyState::Strike && StepTime > 3.4f && FMath::Fmod(StepTime, 1.8f) < 0.25f);
+			break;
+		default:
+			break;
 		}
 	}
-	if (Shown == 5 && Blows == 1)
-	{
-		// He goes when it has already chosen its way.
-		Walk(FVector(0.0, 1.0, 0.0));
-		Press(Keys->Dodge, true);
-		Blows = 2;
-	}
-	else if (Shown == 5 && Blows == 2 && StepTime < 5.f)
-	{
-		Walk(FVector(0.0, 0.6, 0.0));
-		Blows = Enemy && Enemy->GetState() == EAOEEnemyState::Chase ? 3 : 2;
-	}
-	const UAOEAnimInstance* Animation = Enemy ? Cast<UAOEAnimInstance>(Enemy->GetMesh()->GetAnimInstance()) : nullptr;
+	const FString Name = FString(Shots[Shown].Name).Replace(TEXT(","), TEXT(";"));
 	const FVector It = Enemy ? Enemy->GetActorLocation() : FVector::ZeroVector;
-	Notes += FString::Printf(TEXT("%s,%.3f,%d,%.1f,%.1f,%.1f,%.1f,%.1f,%.3f,%s,%.1f,%.1f,%.1f,%.1f,%.1f\n"), *Name, StepTime, Enemy ? static_cast<int32>(Enemy->GetState()) : -1, It.X, It.Y, Enemy ? Enemy->GetActorRotation().Yaw : 0.0,
+	const auto Joint = [Enemy](const TCHAR* Bone) { return Enemy ? Enemy->GetMesh()->GetBoneLocation(Bone) : FVector::ZeroVector; };
+	Notes += FString::Printf(TEXT("%s,%.3f,%d,%.1f,%.1f,%.1f,%.1f,%.1f,%.3f,%s,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\n"), *Name, StepTime, static_cast<int32>(Doing), It.X, It.Y, Enemy ? Enemy->GetActorRotation().Yaw : 0.0,
 		Enemy ? Enemy->GetVelocity().Size2D() : 0.0, FVector::Dist2D(It, Here), Enemy ? Enemy->GetHealthShare() : 0.f, Animation ? *Animation->GetActionName().ToString() : TEXT(""),
-		Enemy ? Enemy->GetMesh()->GetBoneLocation(TEXT("foot_l")).X : 0.0, Enemy ? Enemy->GetMesh()->GetBoneLocation(TEXT("foot_l")).Y : 0.0, Enemy ? Enemy->GetMesh()->GetBoneLocation(TEXT("foot_r")).X : 0.0, Enemy ? Enemy->GetMesh()->GetBoneLocation(TEXT("foot_r")).Y : 0.0, Enemy ? Enemy->GetMesh()->GetBoneLocation(TEXT("head")).Z - It.Z : 0.0);
+		Joint(TEXT("foot_l")).X, Joint(TEXT("foot_l")).Y, Joint(TEXT("foot_r")).X, Joint(TEXT("foot_r")).Y, Joint(TEXT("head")).Z - It.Z, Joint(TEXT("foot_l")).Z - It.Z, Joint(TEXT("foot_r")).Z - It.Z, Knight->GetAttributes()->GetHealth());
 	return true;
 }
 
@@ -921,7 +946,7 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 			bCreature = true;
 			bHollows = true;
 			Shown = INDEX_NONE;
-			Notes = TEXT("shot,time,state,x,y,yaw,speed,away,health,action,foot_l_x,foot_l_y,foot_r_x,foot_r_y,head\n");
+			Notes = TEXT("shot,time,state,x,y,yaw,speed,away,health,action,foot_l_x,foot_l_y,foot_r_x,foot_r_y,head,foot_l_z,foot_r_z,his_health\n");
 			FApp::SetFixedDeltaTime(1.0 / 30.0);
 			FApp::SetUseFixedTimeStep(true);
 			OpenFilm(TEXT("creature"));
@@ -946,6 +971,13 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 			FApp::SetUseFixedTimeStep(true);
 			OpenFilm(TEXT("place"));
 			Go(EStep::Place);
+			return;
+		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("AOESpeedTest")))
+		{
+			Shown = INDEX_NONE;
+			Began = 0.0;
+			Go(EStep::Speed);
 			return;
 		}
 		Notes = TEXT("step,time,yaw,pitch,zoom,room,opening,player_x,player_y\n");
@@ -1078,6 +1110,51 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 		Go(EStep::Done);
 		UE_LOG(LogAOE, Display, TEXT("Film: finished"));
 		UKismetSystemLibrary::QuitGame(this, Player.Get(), EQuitPreference::Quit, false);
+		break;
+	case EStep::Speed:
+		if (FPlatformTime::Seconds() - Began > 14.0)
+		{
+			// One view, one thing changed at a time.
+			struct FTry { const TCHAR* Name; bool bVillagers; int32 Shadows; bool bHim; bool bMist; };
+			static const FTry Tries[] = {
+				{ TEXT("speed, settling in"), true, 2, true, true },
+				{ TEXT("speed, as it is"), true, 2, true, true },
+				{ TEXT("speed, villagers hidden"), false, 2, true, true },
+				{ TEXT("speed, villagers cast no shadow"), true, 0, true, true },
+				{ TEXT("speed, only their clothes cast shadows"), true, 1, true, true },
+				{ TEXT("speed, villagers and he hidden"), false, 2, false, true },
+				{ TEXT("speed, no lit mist"), true, 2, true, false },
+				{ TEXT("speed, as it is, again"), true, 2, true, true },
+			};
+			if (++Shown >= static_cast<int32>(UE_ARRAY_COUNT(Tries)))
+			{
+				Go(EStep::Done);
+				UE_LOG(LogAOE, Display, TEXT("Film: finished"));
+				UKismetSystemLibrary::QuitGame(this, Player.Get(), EQuitPreference::Quit, false);
+				break;
+			}
+			const FTry& Try = Tries[Shown];
+			Knight->TeleportTo(Marked(TEXT("counter"), Arena) + FVector(-120.0, -90.0, 110.0), FRotator::ZeroRotator, false, true);
+			Knight->GetCamera()->SetZoom(1850.f);
+			Knight->SetActorHiddenInGame(!Try.bHim);
+			for (TActorIterator<AAOEResident> It(GetWorld()); It; ++It)
+			{
+				It->SetActorHiddenInGame(!Try.bVillagers);
+				TArray<USkeletalMeshComponent*> Parts;
+				It->GetComponents(Parts);
+				for (USkeletalMeshComponent* Part : Parts)
+				{
+					const FString Wears = GetNameSafe(Part->GetSkeletalMeshAsset());
+					Part->SetCastShadow(Try.Shadows == 2 || (Try.Shadows == 1 && (Wears.EndsWith(TEXT("_Tunic")) || Wears.EndsWith(TEXT("_Trousers")))));
+				}
+			}
+			if (IConsoleVariable* Mist = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog")))
+			{
+				Mist->Set(Try.bMist ? 1 : 0, ECVF_SetByConsole);
+			}
+			GetWorld()->GetSubsystem<UAOEBenchmarkSubsystem>()->Start(10.f, Try.Name);
+			Began = FPlatformTime::Seconds();
+		}
 		break;
 	case EStep::PlaceRain:
 		if (FPlatformTime::Seconds() - Began > MeasureSeconds + 4.0)

@@ -251,7 +251,11 @@ bool FAOEAnimInstanceProxy::Evaluate(FPoseContext& Output)
 
 	if (bBody)
 	{
-		PlantFeet(Rig, Bones, Ankles, Soles, Knees);
+		PlantFeet(Rig, Bones, Ankles, Soles, Knees, Request.Body.bDown, Request.Body.bLock);
+	}
+	// Bodies that walk by the older recordings keep their feet where they land as well, as long as they are upright.
+	else if (Request.Body.bFeet && Request.FootWeight > 0.5f && HoldFeet(Rig, Bones))
+	{
 	}
 	// The hips come down so the lower foot can reach, then each foot goes to its own ground.
 	else if (Request.FootWeight > 0.001f)
@@ -438,7 +442,48 @@ void FAOEAnimInstanceProxy::EvaluateBase(FPoseContext& Output)
 	Was = MoveTemp(Now);
 }
 
-void FAOEAnimInstanceProxy::PlantFeet(FAOERig& Rig, const FBoneContainer& Bones, const FVector (&Ankles)[2], const FQuat (&Soles)[2], const FVector (&Knees)[2])
+bool FAOEAnimInstanceProxy::HoldFeet(FAOERig& Rig, const FBoneContainer& Bones)
+{
+	const int32 Pelvis = FindBone(Bones, TEXT("pelvis"));
+	const double Upright = Pelvis == INDEX_NONE ? 0.0 : Rig.World[Pelvis].GetLocation().Z / FMath::Max(1.0, RestOf(Bones, Pelvis).GetLocation().Z);
+	if (Upright < 0.55 || Rig.Parent[Pelvis] == INDEX_NONE)
+	{
+		// Down, or on the way there. The fall was recorded with its own feet.
+		Feet[0] = Feet[1] = FAOEFootMemory();
+		bFootLow[0] = bFootLow[1] = false;
+		Crouch = 0.f;
+		return false;
+	}
+	FVector Ankles[2], Knees[2];
+	FQuat Soles[2];
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		const int32 Foot = FindBone(Bones, FootNames[Side]);
+		const int32 Calf = FindBone(Bones, CalfNames[Side]);
+		const int32 Thigh = FindBone(Bones, ThighNames[Side]);
+		if (Foot == INDEX_NONE || Calf == INDEX_NONE || Thigh == INDEX_NONE)
+		{
+			return false;
+		}
+		Ankles[Side] = Rig.World[Foot].GetLocation();
+		Soles[Side] = Rig.World[Foot].GetRotation();
+		const FVector Hip = Rig.World[Thigh].GetLocation();
+		const FVector Line = (Ankles[Side] - Hip).GetSafeNormal();
+		const FVector Knee = Rig.World[Calf].GetLocation() - Hip;
+		Knees[Side] = Knee - Line * FVector::DotProduct(Knee, Line) + AxisForward * 4.0;
+		// Two heights, so a foot near the line does not chatter.
+		const double High = Ankles[Side].Z - RestOf(Bones, Foot).GetLocation().Z;
+		bFootLow[Side] = High < (bFootLow[Side] ? 6.0 : 3.0);
+	}
+	FTransform Hips = Rig.World[Pelvis];
+	Hips.AddToTranslation(FVector(0.0, 0.0, Request.HipDrop * Request.FootWeight));
+	Rig.Local[Pelvis] = Hips.GetRelativeTransform(Rig.World[Rig.Parent[Pelvis]]);
+	Rig.Refresh(Pelvis);
+	PlantFeet(Rig, Bones, Ankles, Soles, Knees, bFootLow, Upright > 0.80);
+	return true;
+}
+
+void FAOEAnimInstanceProxy::PlantFeet(FAOERig& Rig, const FBoneContainer& Bones, const FVector (&Ankles)[2], const FQuat (&Soles)[2], const FVector (&Knees)[2], const bool (&bDown)[2], bool bLock)
 {
 	const FAOEBodyRequest& Body = Request.Body;
 	constexpr float StepSeconds = 0.24f;
@@ -465,7 +510,7 @@ void FAOEAnimInstanceProxy::PlantFeet(FAOERig& Rig, const FBoneContainer& Bones,
 
 		FAOEFootMemory& Memory = Feet[Side];
 		const FAOEFootMemory& Other = Feet[1 - Side];
-		const bool bWant = Body.bLock && Body.bDown[Side];
+		const bool bWant = bLock && bDown[Side];
 		if (FVector2D::Distance(There, Memory.At) > 200.0 && Memory.bLocked)
 		{
 			Memory = FAOEFootMemory(); // Moved by something other than his feet.
@@ -985,6 +1030,7 @@ void UAOEAnimInstance::UpdateFeet(float DeltaSeconds)
 	if (!bGrounded)
 	{
 		bFootDown[0] = bFootDown[1] = false;
+		Pending.Body.bFeet = false;
 		return;
 	}
 
@@ -1022,6 +1068,9 @@ void UAOEAnimInstance::UpdateFeet(float DeltaSeconds)
 	}
 	HipDrop = FMath::FInterpTo(HipDrop, Lowest, DeltaSeconds, 11.f);
 	Pending.HipDrop = HipDrop;
+	Pending.Body.bFeet = bHoldsFeet;
+	Pending.Body.Delta = FMath::Min(DeltaSeconds, 0.05f);
+	Pending.Body.ToWorld = Mesh->GetComponentTransform();
 }
 
 float UAOEAnimInstance::GetIdleTime() const

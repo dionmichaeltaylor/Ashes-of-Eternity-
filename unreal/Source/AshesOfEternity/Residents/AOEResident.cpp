@@ -65,6 +65,8 @@ void AAOEResident::Wear(const TCHAR* Who, const TCHAR* Part)
 	Piece->SetSkeletalMeshAsset(Model);
 	Piece->RegisterComponent();
 	Piece->SetLeaderPoseComponent(GetMesh());
+	// Body, tunic and trousers carry the shadow. Hair and small pieces fall inside it, and cost three milliseconds a frame between the three of them (measured 26 December).
+	Piece->SetCastShadow(FCString::Strcmp(Part, TEXT("Tunic")) == 0 || FCString::Strcmp(Part, TEXT("Trousers")) == 0);
 	Pieces.Add(Piece);
 }
 

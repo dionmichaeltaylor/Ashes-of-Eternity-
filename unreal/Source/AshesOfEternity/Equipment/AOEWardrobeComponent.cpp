@@ -92,6 +92,7 @@ void UAOEWardrobeComponent::Initialise(USkeletalMeshComponent* InBody)
 		Pieces[Index] = Follow(*FString::Printf(TEXT("Worn%d"), Index));
 	}
 	Hair = Follow(TEXT("Hair"));
+	Hair->SetCastShadow(false); // His head casts the same one.
 	Hair->SetSkeletalMeshAsset(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Vessel/SK_Vessel_Hair.SK_Vessel_Hair"), nullptr, LOAD_NoWarn | LOAD_Quiet));
 
 	bool bBare = true;

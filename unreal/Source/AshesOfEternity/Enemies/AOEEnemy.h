@@ -104,6 +104,7 @@ private:
 	/** Only a few may strike at once. The rest go round, looking for an opening. */
 	bool IsMyTurn() const;
 	void ChooseAttack(float Distance);
+	void Throw(float Since);
 	void Land();
 	/** True once it has struck the player, or can no longer. */
 	bool TryStrike();

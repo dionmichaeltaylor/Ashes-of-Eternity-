@@ -28,6 +28,8 @@ namespace
 {
 	constexpr int32 WoundsOnSkin = 4;
 	constexpr float SinkSeconds = 2.4f;
+	/** How long before the blow the body starts to go with it. */
+	constexpr float LungeLead = 0.14f;
 	const FName MotionNames[] = { TEXT("Idle"), TEXT("Walk"), TEXT("Run"), TEXT("Stagger"), TEXT("FallBack"), TEXT("FallForward"), TEXT("GetUp") };
 }
 
@@ -87,6 +89,7 @@ void AAOEEnemy::BeginPlay()
 		StandIn->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		StandIn->RegisterComponent();
 	}
+	GetMesh()->SetRelativeScale3D(FVector(Definition->BodyScale));
 	if (Definition->Gore)
 	{
 		Dismemberment->SetProfile(Definition->Gore);
@@ -115,8 +118,8 @@ void AAOEEnemy::BeginPlay()
 			Names.AddUnique(Attack.Motion);
 		}
 		Animation->SetMotions(UAOEMotionSet::LoadFolder(this, Definition->MotionFolder, Definition->MotionPrefix, Names));
-		Animation->WalkStride = Definition->WalkStrideMetres;
-		Animation->RunStride = Definition->RunStrideMetres;
+		Animation->WalkStride = Definition->WalkStrideMetres * Definition->BodyScale;
+		Animation->RunStride = Definition->RunStrideMetres * Definition->BodyScale;
 		Animation->RunSpeed = Definition->ChaseSpeed * 0.85f;
 	}
 	Home = LastLocation = WanderPoint = GetActorLocation();
@@ -234,7 +237,7 @@ void AAOEEnemy::Watch(const FVector& Point)
 	{
 		const FVector To = GetActorTransform().InverseTransformVectorNoScale(Point - GetActorLocation());
 		const float Left = -static_cast<float>(FMath::Atan2(To.Y, To.X));
-		Animation->SetLook(FMath::Clamp(Left, -1.15f, 1.15f), 0.f);
+		Animation->SetLook(FMath::Clamp(Left, -1.15f, 1.15f), -Definition->HeadLift);
 	}
 }
 
@@ -597,16 +600,33 @@ void AAOEEnemy::TickWindUp(float DeltaTime)
 		// It follows you at first and then commits, which is the moment to step aside.
 		TurnTowards(Player->GetActorLocation(), StateTime < Attack.WindUp * 0.6f ? 200.f : 30.f, DeltaTime);
 	}
-	if (StateTime > Attack.WindUp - 0.14f && !bLanded)
+	if (StateTime > Attack.WindUp - LungeLead && !bLanded)
 	{
 		bLanded = true;
-		GetCharacterMovement()->Velocity += GetActorForwardVector() * Attack.Lunge;
+		if (!Attack.bCommits)
+		{
+			GetCharacterMovement()->Velocity += GetActorForwardVector() * Attack.Lunge;
+		}
+	}
+	if (bLanded && Attack.bCommits)
+	{
+		Throw(StateTime - Attack.WindUp + LungeLead);
 	}
 	if (StateTime >= Attack.WindUp)
 	{
 		Enter(EAOEEnemyState::Strike);
 		Land();
 	}
+}
+
+void AAOEEnemy::Throw(float Since)
+{
+	// One push would be eaten by the ground within a step. The whole of the blow carries it, out and in again, and never faster than its own legs could follow.
+	const FAOEEnemyAttack& Attack = Definition->Attacks[AttackIndex];
+	const float Along = FMath::Clamp(Since / FMath::Max(LungeLead + Attack.Active, 0.01f), 0.f, 1.f);
+	const float Speed = Attack.Lunge * FMath::Sin(UE_PI * FMath::Lerp(0.12f, 0.92f, Along));
+	Walk(GetActorForwardVector(), Speed);
+	GetCharacterMovement()->Velocity = GetActorForwardVector() * Speed;
 }
 
 void AAOEEnemy::Land()
@@ -651,6 +671,10 @@ void AAOEEnemy::TickStrike(float DeltaTime)
 	const FAOEEnemyAttack& Attack = Definition->Attacks[AttackIndex];
 	if (StateTime < Attack.Active)
 	{
+		if (Attack.bCommits)
+		{
+			Throw(LungeLead + StateTime);
+		}
 		if (!bStruck)
 		{
 			bStruck = TryStrike();

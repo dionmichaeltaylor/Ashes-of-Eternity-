@@ -47,9 +47,13 @@ UAOEEnemyDefinition* UAOEEnemyDefinition::CreateAshenHollow(UObject* Outer)
 	Hollow->Voices = { TEXT("moan0"), TEXT("moan1"), TEXT("moan2") };
 	Hollow->WalkStrideMetres = 1.49f;
 	Hollow->RunStrideMetres = 2.75f;
+	// Modelled 2.30 m to the top of the crown. The design says 2.10.
+	Hollow->BodyScale = 0.913f;
+	Hollow->HeadLift = 0.34f;
 
 	Hollow->Health = 100.f;
-	Hollow->Poise = 20.f;
+	// A plain bolt does 20, a cut 27: those make it flinch. A lance, or anything charged, throws it off its feet.
+	Hollow->Poise = 30.f;
 	Hollow->PushTaken = 0.7f;
 	Hollow->StaggerSeconds = 0.70f;
 	Hollow->CorpseSeconds = 8.f;
@@ -95,7 +99,7 @@ UAOEEnemyDefinition* UAOEEnemyDefinition::CreateAshenHollow(UObject* Outer)
 	Throw.Reach = 130.f;
 	Throw.Arc = 50.f;
 	Throw.Damage = 18.f;
-	Throw.Lunge = 640.f;
+	Throw.Lunge = 560.f;
 	Throw.bHeavy = true;
 	Throw.bCommits = true;
 	Throw.bScrapes = true;
@@ -109,6 +113,7 @@ UAOEEnemyDefinition* UAOEEnemyDefinition::CreateLeader(UObject* Outer)
 	UAOEEnemyDefinition* Leader = CreateAshenHollow(Outer);
 	Leader->DisplayName = NSLOCTEXT("AOE", "Leader", "Leader of the Hollows");
 	Leader->bBoss = true;
+	Leader->BodyScale = 1.f;
 	Leader->FramingMargin = 260.f;
 	Leader->Health = 620.f;
 	Leader->Poise = 130.f;

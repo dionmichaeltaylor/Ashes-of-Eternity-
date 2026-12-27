@@ -50,6 +50,8 @@ struct FAOEBodyRequest
 {
 	/** Only the loose cloth: for bodies that walk by the older recordings. Delta, ToWorld and Wind are enough for it. */
 	bool bCloth = false;
+	/** Feet that stay where they land, for the same bodies. */
+	bool bFeet = false;
 	bool bOn = false;
 	const UAnimSequence* Clip = nullptr;
 	float Time = 0.f;
@@ -131,7 +133,9 @@ private:
 	void SampleClip(const FPoseContext& Like, const UAnimSequence* Clip, float Time, bool bLoop, TArray<FTransform>& Out) const;
 	/** The recording, without the way it travels, carried over smoothly from whatever came before. */
 	void EvaluateBase(FPoseContext& Output);
-	void PlantFeet(FAOERig& Rig, const FBoneContainer& Bones, const FVector (&Ankles)[2], const FQuat (&Soles)[2], const FVector (&Knees)[2]);
+	void PlantFeet(FAOERig& Rig, const FBoneContainer& Bones, const FVector (&Ankles)[2], const FQuat (&Soles)[2], const FVector (&Knees)[2], const bool (&bDown)[2], bool bLock);
+	/** The same for a body that walks by a cycle. False when it is falling or down. */
+	bool HoldFeet(FAOERig& Rig, const FBoneContainer& Bones);
 	void MoveCloth(FAOERig& Rig, const FBoneContainer& Bones);
 
 	/** Last frame's pose and the one before it, and how far the present recording still is from them. */
@@ -145,6 +149,7 @@ private:
 	TArray<float> UpperMask;
 	FAOEFootMemory Feet[2];
 	float Crouch = 0.f;
+	bool bFootLow[2] = { false, false };
 	FAOEClothMemory Cloth[3];
 	double ClothYaw = 0.0;
 	FVector4f Robe = FVector4f(0.f, 0.f, 0.f, 0.f);
@@ -229,6 +234,9 @@ public:
 	/** Metres covered by one full cycle of each, so feet do not slide. */
 	float WalkStride = 1.38f;
 	float RunStride = 2.37f;
+
+	/** Feet stay where they land. Off only to compare. */
+	bool bHoldsFeet = true;
 	/** Ground speed, in cm/s, where walking has become running. */
 	float RunSpeed = 330.f;
 

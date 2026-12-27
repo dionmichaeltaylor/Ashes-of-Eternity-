@@ -429,16 +429,17 @@ def hollow():
             cuts += [("W%d" % i, cut), ("S%d" % i, cut, "A")]
         # Blood soaks into cloth and lies wet on skin. Fire eats at him from patches outwards and leaves coals.
         text = NOISE + """
-float3 a = Texture2DSample(Base, BaseSampler, Uv).rgb * Lift; float3 orm = Texture2DSample(Orm, OrmSampler, Uv).rgb; float n = fn.b(Place * 0.09), m = fn.b(Place * 0.42 + 3.0); float rough = orm.g; float blood = 0, deep = 0;
+float3 a = Texture2DSample(Base, BaseSampler, Uv).rgb * Lift; a = lerp(a, dot(a, float3(0.33, 0.40, 0.27)) * float3(1.0, 0.985, 0.95), ASH); float3 orm = Texture2DSample(Orm, OrmSampler, Uv).rgb; float n = fn.b(Place * 0.09), m = fn.b(Place * 0.42 + 3.0); float rough = orm.g; float blood = 0, deep = 0;
+float3 e1 = Place - float3(-4.7, 51.3, 188.9), e2 = Place - float3(0.3, 51.1, 188.8); float eye = min(dot(e1, e1), dot(e2, e2));  // the eyes are two centimetres wide: from the game's camera, what shows is the brow and the cheek they light
 float4 w[4] = { float4(W0, S0), float4(W1, S1), float4(W2, S2), float4(W3, S3) };
 for (int i = 0; i < 4; ++i) { float3 d = Place - w[i].xyz; d.z *= d.z < 0 ? 0.42 : 1.0; float r = length(d) / max(w[i].w, 1.0) + (m - 0.5) * 1.3; blood = max(blood, smoothstep(1.15, 0.65, r)); deep = max(deep, smoothstep(0.55, 0.25, r)); }
 a = lerp(a, float3(0.046, 0.0045, 0.0040), blood * SOAK); a = lerp(a, float3(0.012, 0.0016, 0.0016), deep * OPEN); rough = lerp(rough, 0.22 + 0.25 * m, blood * WET);
 float char_ = saturate(Burn) * smoothstep(0.75, 0.35, n); a *= lerp(1.0, 0.12, char_); float grit = fn.b(Place * 0.34 + 9.0), clump = fn.b(Place * 0.11 + 21.0), breath = fn.n(float3(Place.xy * 0.07, Place.z * 0.07 - T * 0.9)); float rim = smoothstep(0.02, 0.30, char_) * smoothstep(0.85, 0.35, char_); float coal = smoothstep(0.54, 0.80, grit * 0.62 + clump * 0.42) * (0.25 * char_ + 0.75 * rim) * (0.15 + 1.2 * breath * breath);
 float edge = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(N)))), 3.0);
-Emit = float3(0.42, 0.50, 0.72) * edge * saturate(normalize(N).z * 0.6 + 0.5) * orm.r * Rim + lerp(float3(0.8, 0.055, 0.004), float3(1.0, 0.26, 0.03), coal) * coal * saturate(Burn) * 1.7 + float3(0.42, 0.34, 0.30) * HitFlash * 0.022 + EYES;
+Emit = float3(0.32, 0.10, 1.0) * EyeGlow * (exp(-eye / 3.2) * 0.50 + exp(-eye / 60.0) * 0.020) * (1.0 - saturate(Burn)) + float3(0.50, 0.49, 0.47) * edge * saturate(normalize(N).z * 0.6 + 0.5) * orm.r * Rim + lerp(float3(0.8, 0.055, 0.004), float3(1.0, 0.26, 0.03), coal) * coal * saturate(Burn) * 1.7 + float3(0.42, 0.34, 0.30) * HitFlash * 0.022 + EYES;
 float wet_ = saturate(Wet) * SOAKS * saturate(normalize(N).z * 0.6 + 0.55); a *= lerp(1.0, 0.58, wet_); rough = lerp(rough, rough * 0.45, wet_); Rough = rough; Shade = orm.r; Solid = orm.b; return a;"""
         soak, open_, wet, eyes = dict(Skin=("0.92", "1.0", "0.9", "0"), Bone=("0.80", "0.5", "0.6", "float3(0.30, 0.10, 1.0) * orm.b * EyeGlow"), Cloth=("0.75", "0.6", "0.35", "0"))[part]
-        text = text.replace("SOAKS", dict(Skin="0.75", Bone="0.6", Cloth="1.0")[part]).replace("SOAK", soak).replace("OPEN", open_).replace("WET", wet).replace("EYES", eyes)
+        text = text.replace("ASH)", dict(Skin="0.55)", Bone="0.15)", Cloth="0.30)")[part]).replace("SOAKS", dict(Skin="0.75", Bone="0.6", Cloth="1.0")[part]).replace("SOAK", soak).replace("OPEN", open_).replace("WET", wet).replace("EYES", eyes)
         c = g.code(text, 3, [("Uv", uv), ("Base", g.tex(t["BaseColor"])), ("Orm", g.tex(t["ORM"], "data")), ("Place", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)),
                              ("T", g.node(unreal.MaterialExpressionTime)), ("Burn", g.number("Burn", 0.0)), ("HitFlash", g.number("HitFlash", 0.0)), ("Lift", g.number("Lift", 1.0)), ("Rim", g.number("Rim", 0.05)), ("EyeGlow", g.number("EyeGlow", 9.0)), ("Wet", told(g, "Wet"))] + cuts, [("Emit", 3), ("Rough", 1), ("Shade", 1), ("Solid", 1)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Emit"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Shade")
@@ -453,7 +454,7 @@ float wet_ = saturate(Wet) * SOAKS * saturate(normalize(N).z * 0.6 + 0.55); a *=
         path = to + "/MI_AshenHollow_" + part
         one = EAL.load_asset(path) if EAL.does_asset_exist(path) else TOOLS.create_asset("MI_AshenHollow_" + part, to, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(one, g.m)
-        MEL.set_material_instance_scalar_parameter_value(one, "Lift", 1.55); MEL.set_material_instance_scalar_parameter_value(one, "Rim", 0.13)  # dark on dark, he was lost at dusk
+        MEL.set_material_instance_scalar_parameter_value(one, "Lift", dict(Skin=1.70, Bone=1.55, Cloth=1.35)[part]); MEL.set_material_instance_scalar_parameter_value(one, "Rim", 0.08)  # dark on dark, he was lost at dusk
         EAL.save_loaded_asset(one)
         made["M_AshenHollow_" + part] = one
     mesh = fbx(os.path.join(src, "SK_AshenHollow.fbx"), to, "SK_AshenHollow", skeletal=True)
@@ -1092,7 +1093,7 @@ n.z = sqrt(saturate(1.0 - dot(n.xy, n.xy))) + 0.1; Bump = normalize(n); Rough = 
     for cloth, dye in (("Canvas", "(0.72 + 0.5 * Shade.g)"), ("Red", "lerp(float3(0.20, 0.050, 0.040), float3(0.62, 0.105, 0.075), Shade.g)")) if "Canvas_BaseColor" in tex else ():  # sacking on a frame: it lifts and slaps in the wind, and darkens in the rain
         g = Graph(to + "/M_L_" + cloth)
         world, vc = g.node(unreal.MaterialExpressionWorldPosition), g.node(unreal.MaterialExpressionVertexColor)
-        c = g.code("float3 t = Texture2DSample(Base, BaseSampler, Uv).rgb; float3 n = Texture2DSample(Relief, ReliefSampler, Uv).xyz * 2.0 - 1.0; float wet_ = saturate(Wet) * saturate(Up.z * 2.0 + 0.3); float3 a = t * DYE * saturate(Shade.r) * lerp(1.0, 0.42, wet_); Rough = lerp(0.95, 0.55, wet_); n = float3(n.x, -n.y, 0) * 0.9; n.z = 1; Bump = normalize(n); return a;".replace("DYE", dye), 3,
+        c = g.code("float3 t = Texture2DSample(Base, BaseSampler, Uv).rgb; float3 n = Texture2DSample(Relief, ReliefSampler, Uv).xyz * 2.0 - 1.0; float wet_ = saturate(Wet) * saturate(Up.z * 2.0 + 0.3); float3 a = t * DYE * SHADE * lerp(1.0, 0.42, wet_); Rough = lerp(0.95, 0.55, wet_); n = float3(n.x, -n.y, 0) * 0.9; n.z = 1; Bump = normalize(n); return a;".replace("DYE", dye).replace("SHADE", "lerp(0.55, 1.0, saturate(Shade.r * 5.0))" if cloth == "Red" else "saturate(Shade.r)"), 3,
                    [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("Shade", vc), ("Wet", outdoors(g)), ("Up", g.node(unreal.MaterialExpressionVertexNormalWS)), ("Base", g.tex(tex["Canvas_BaseColor"])), ("Relief", g.tex(tex["Canvas_Normal"], "normal"))], [("Bump", 3), ("Rough", 1)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_ROUGHNESS, "Rough")
         g.out(g.code("float f = min(Wind.z, 4.0), B = Wind.w; float s = sin(B * 2.1 + World.x * 0.021) * 0.6 + sin(B * 3.7 - World.y * 0.034 + World.x * 0.011) * 0.4 + sin(T * 13.0 + World.x * 0.09) * 0.12 * f; float2 way = Wind.xy / max(length(Wind.xy), 0.01); return float3(way * s * 1.1, s * 1.6 + 0.8) * f * Shade.b;", 3, [("Shade", vc), ("World", world), ("T", g.node(unreal.MaterialExpressionTime)), ("Wind", told(g, "Wind"))]), P.MP_WORLD_POSITION_OFFSET)

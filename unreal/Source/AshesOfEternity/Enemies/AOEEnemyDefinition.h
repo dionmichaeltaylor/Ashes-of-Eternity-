@@ -106,6 +106,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
 	float RunStrideMetres = 2.21f;
 
+	/** The body as it was modelled is 1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
+	float BodyScale = 1.f;
+
+	/** How far it raises its head towards whoever it is after, in radians. For those that stoop, or their eyes are never seen from above. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
+	float HeadLift = 0.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
 	TObjectPtr<UAOEGoreProfile> Gore;
 

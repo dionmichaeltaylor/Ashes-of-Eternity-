@@ -50,7 +50,7 @@ public:
 	virtual bool IsTickableWhenPaused() const override { return true; }
 
 private:
-	enum class EStep : uint8 { WarmUp, Walk, Fight, Surfaces, Settings, Measure, MeasureMore, Moves, Creature, CreatureCount, Place, PlaceDry, PlaceRain, Story, Done };
+	enum class EStep : uint8 { WarmUp, Walk, Fight, Surfaces, Settings, Measure, MeasureMore, Moves, Creature, CreatureCount, Place, PlaceDry, PlaceRain, Speed, Story, Done };
 
 	void Go(EStep NewStep);
 	void OpenFilm(const TCHAR* Name);
@@ -96,6 +96,8 @@ private:
 	int32 Pictures = 0;
 	FString FilmName;
 	int32 Reel = 1;
+	bool bWhole = false;
+	float SinceWarned = 0.f;
 	int32 Wave = 0;
 	bool bMoves = false;
 	bool bCreature = false;
