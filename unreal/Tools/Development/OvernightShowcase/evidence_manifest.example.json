@@ -1,0 +1,66 @@
+{
+  "commit": "REPLACE_WITH_ACTUAL_BUILD_SHA",
+  "hardware": "i7-4770 / GTX 1660 Ti 6GB / 16GB",
+  "engine": "5.9",
+  "resolution": "1920x1080",
+  "screen_percentage": null,
+  "notes": "Replace placeholders; evidence paths relative to evidence directory. Status is not owner approval.",
+  "tasks": [
+    {
+      "id": "baseline",
+      "status": "not_started",
+      "summary": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "hollow",
+      "status": "not_started",
+      "summary": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "fire_blood",
+      "status": "not_started",
+      "summary": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "other_schools",
+      "status": "not_started",
+      "summary": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "vessel_residents",
+      "status": "not_started",
+      "summary": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "greyhaven",
+      "status": "not_started",
+      "summary": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "opening",
+      "status": "not_started",
+      "summary": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "morning_review",
+      "status": "not_started",
+      "summary": "",
+      "evidence": [],
+      "blocker": ""
+    }
+  ]
+}
