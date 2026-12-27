@@ -1,0 +1,147 @@
+{
+  "layers": [
+    {
+      "family": "Fire",
+      "stage": "anticipation",
+      "startMs": 0,
+      "lifetimeMs": 500,
+      "copies": 1,
+      "flash": false,
+      "gore": false,
+      "warning": true,
+      "medium": "silhouette",
+      "cost": {
+        "Pieces": 1
+      }
+    },
+    {
+      "family": "Fire",
+      "stage": "impact",
+      "startMs": 500,
+      "lifetimeMs": 250,
+      "copies": 1,
+      "flash": false,
+      "gore": false,
+      "warning": false,
+      "medium": "surface",
+      "cost": {
+        "Flame": 3,
+        "Ember": 18
+      }
+    },
+    {
+      "family": "Blood",
+      "stage": "anticipation",
+      "startMs": 0,
+      "lifetimeMs": 500,
+      "copies": 1,
+      "flash": false,
+      "gore": false,
+      "warning": true,
+      "medium": "silhouette",
+      "cost": {
+        "Pieces": 1
+      }
+    },
+    {
+      "family": "Blood",
+      "stage": "impact",
+      "startMs": 500,
+      "lifetimeMs": 250,
+      "copies": 1,
+      "flash": false,
+      "gore": true,
+      "warning": false,
+      "medium": "liquid",
+      "cost": {
+        "Blood": 2,
+        "Drop": 9
+      }
+    },
+    {
+      "family": "Earth",
+      "stage": "anticipation",
+      "startMs": 0,
+      "lifetimeMs": 500,
+      "copies": 1,
+      "flash": false,
+      "gore": false,
+      "warning": true,
+      "medium": "silhouette",
+      "cost": {
+        "Pieces": 1
+      }
+    },
+    {
+      "family": "Earth",
+      "stage": "impact",
+      "startMs": 500,
+      "lifetimeMs": 250,
+      "copies": 1,
+      "flash": false,
+      "gore": false,
+      "warning": false,
+      "medium": "surface",
+      "cost": {
+        "Chip": 12
+      }
+    },
+    {
+      "family": "Lightning",
+      "stage": "anticipation",
+      "startMs": 0,
+      "lifetimeMs": 500,
+      "copies": 1,
+      "flash": false,
+      "gore": false,
+      "warning": true,
+      "medium": "silhouette",
+      "cost": {
+        "Pieces": 1
+      }
+    },
+    {
+      "family": "Lightning",
+      "stage": "impact",
+      "startMs": 500,
+      "lifetimeMs": 250,
+      "copies": 1,
+      "flash": true,
+      "gore": false,
+      "warning": false,
+      "medium": "surface",
+      "cost": {
+        "Pieces": 12,
+        "Strokes": 1
+      }
+    },
+    {
+      "family": "Celestial",
+      "stage": "anticipation",
+      "startMs": 0,
+      "lifetimeMs": 500,
+      "copies": 1,
+      "flash": false,
+      "gore": false,
+      "warning": true,
+      "medium": "silhouette",
+      "cost": {
+        "Pieces": 1
+      }
+    },
+    {
+      "family": "Celestial",
+      "stage": "impact",
+      "startMs": 500,
+      "lifetimeMs": 250,
+      "copies": 1,
+      "flash": false,
+      "gore": false,
+      "warning": false,
+      "medium": "surface",
+      "cost": {
+        "Haze": 2
+      }
+    }
+  ]
+}
