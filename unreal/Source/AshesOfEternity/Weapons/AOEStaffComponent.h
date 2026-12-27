@@ -61,6 +61,8 @@ public:
 	bool SelectSpell(FName Id);
 	/** The next one he knows. False when there is no other. */
 	bool NextSpell();
+	/** Puts a spell nobody has learnt on the staff, to look at it. For filming only: it is not saved, and choosing another takes it away. */
+	void Study(UAOESpellDefinition* Unlearnt);
 
 	/** For lighting it together with the body. */
 	UStaticMeshComponent* GetStaffMesh() const { return Staff; }

@@ -690,6 +690,62 @@ float3 c = lerp(float3(0.040, 0.0022, 0.0024), float3(0.320, 0.0150, 0.0140), sa
     EAL.save_directory("/Game/FX"); EAL.save_directory("/Game/Magic")
 
 
+def schools():
+    """What the three schools without spells are drawn with: broken stone, the thread that lightning and starlight are made of, cracks and a figure of light on the ground."""
+    def data(g, i):
+        return g.to_pixel(g.node(unreal.MaterialExpressionPerInstanceCustomData, data_index=i, const_default_value=0.5))
+
+    # Stone: solid, lit by the scene, pale where it has just broken and earth-dark in the hollows.
+    g = Graph("/Game/FX/M_FxChip", usage=INSTANCED)
+    rgb = g.to_pixel(g.node(unreal.MaterialExpressionPerInstanceCustomData3Vector, data_index=2))
+    c = g.code(NOISE + "float3 p = Local * 0.09 + Seed * 37.0; float a = fn.b(p), b = fn.n(p * 5.0); float3 col = Tint * lerp(0.42, 1.55, a) * (0.75 + 0.5 * b); col = lerp(col, Tint * 2.3, smoothstep(0.60, 0.74, a) * 0.6); Rough = 0.78 + 0.2 * b; return col;", 3,
+               [("Local", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("Seed", data(g, 1)), ("Tint", rgb)], [("Rough", 1)])
+    g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.3), P.MP_SPECULAR)
+    stone = g.done()
+    mesh = fbx(os.path.join(ART, "FX", "SM_FxShard.fbx"), "/Game/FX", "SM_FxShard")
+    assign(mesh, {"M_FxChip": stone})
+    EAL.save_loaded_asset(mesh)
+    size = mesh.get_bounding_box()
+    note("a splinter is %.0f cm across" % (size.max.x - size.min.x))
+
+    # A thread of light: a hard white heart with a glow round it. Power over 1.5 means starlight, which is gold, soft at the edge and steady; otherwise lightning.
+    g = Graph("/Game/FX/M_FxArc", blend=unreal.BlendMode.BLEND_ADDITIVE, unlit=True, two_sided=True, usage=INSTANCED)
+    c = g.code("""float gold = step(1.5, Power), power = Power - 2.0 * gold; float x = Uv.x * (Length + 2.0) - 1.0, y = Uv.y * 2.0 - 1.0; float t = saturate(x / max(Length, 0.001)); float h = max(lerp(WideA, WideB, t), 0.03); float d = length(float2(x - t * Length, y)) / h;
+float heart = smoothstep(0.34, 0.16, d), glow = pow(saturate(1.0 - d), 2.2); float3 storm = float3(0.16, 0.30, 1.00) * glow * 5.0 + float3(0.80, 0.90, 1.00) * heart * 24.0; float3 light = float3(1.00, 0.56, 0.20) * glow * 3.2 + float3(1.00, 0.88, 0.66) * heart * 7.5; return lerp(storm, light, gold) * saturate(power);""", 3,
+               [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("WideA", data(g, 2)), ("WideB", data(g, 3)), ("Length", data(g, 4)), ("Power", data(g, 5))])
+    g.out(c, P.MP_EMISSIVE_COLOR)
+    g.done()
+
+    def decal(name, code, glow):
+        g = Graph("/Game/FX/" + name, blend=unreal.BlendMode.BLEND_TRANSLUCENT)
+        g.m.set_editor_property("material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
+        paint = g.node(unreal.MaterialExpressionDecalColor)
+        c = g.code(NOISE + "float reach = State.r, dry = State.g, fade = Fade; float3 wp = World * 0.01; float2 u = Uv * 2.0 - 1.0; float r = length(u), an = atan2(u.y, u.x); float3 a = 0, e = 0; float alpha = 0;\n" + code + "\nOpacity = saturate(alpha * fade); Emit = e * fade; return a;", 3,
+                   [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("State", paint, "RGB"), ("Fade", paint, "A"), ("World", g.node(unreal.MaterialExpressionWorldPosition))], [("Opacity", 1), ("Emit", 3)])
+        g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_OPACITY, "Opacity"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.93), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.12), P.MP_SPECULAR)
+        if glow:
+            g.out(c, P.MP_EMISSIVE_COLOR, "Emit")
+        g.done()
+
+    # Nine cracks that wander outwards, each with a side crack or two, closing to a hair at the end. Rubble and grit in the middle, dust round it.
+    decal("M_MarkCrack", """
+float seed = fn.h(floor(World.xyz * 0.004) + 3.0) * 6.0; float dark = 0, lip = 0;
+for (int i = 0; i < 9; i++) { float s = i * 7.13 + 1.0; float far_ = lerp(0.52, 0.96, fn.h(float3(s, 2, 1))) * reach; float way = (i + (fn.h(float3(s, 5, 3)) - 0.5) * 0.7) * 0.698 + seed + (fn.n(float3(r * 5.0, s, 0)) - 0.5) * 0.70 + (fn.n(float3(r * 19.0, s, 4)) - 0.5) * 0.26;
+  float da = abs(frac((an - way) / 6.28318 + 0.5) - 0.5) * 6.28318 * r; float w = 0.030 * saturate(1.0 - r / max(far_, 0.01)) + 0.004 * step(r, far_); float in_ = smoothstep(w, w * 0.45, da) * step(r, far_); dark = max(dark, in_); lip = max(lip, smoothstep(w + 0.022, w, da) * step(r, far_ * 0.96) * (1.0 - in_));
+  float from_ = 0.26 + 0.22 * fn.h(float3(s, 9, 9)); float sd = fn.h(float3(s, 1, 7)) > 0.5 ? 1.0 : -1.0; float way2 = way + sd * (r - from_) * 1.6 + (fn.n(float3(r * 14.0, s, 8)) - 0.5) * 0.3 * saturate((r - from_) * 6.0); float db = abs(frac((an - way2) / 6.28318 + 0.5) - 0.5) * 6.28318 * r; float w2 = 0.016 * saturate(1.0 - (r - from_) / (0.36 * reach + 0.01)) ; dark = max(dark, smoothstep(w2 + 0.002, w2 * 0.4, db) * step(from_, r) * step(r, from_ + 0.36 * reach) * step(r, reach)); }
+float grain = fn.b(wp * 30.0), lump = fn.b(wp * 11.0); float pit = smoothstep(0.30, 0.05, r + (lump - 0.5) * 0.35) * reach; float dust = smoothstep(0.95, 0.10, r + (lump - 0.5) * 0.7) * reach * 0.42 * (0.5 + grain);
+a = lerp(float3(0.115, 0.098, 0.078), float3(0.175, 0.155, 0.130), lip); a = lerp(a, float3(0.050, 0.042, 0.034) * (0.6 + 0.8 * grain), pit * 0.8); a = lerp(a, float3(0.0055, 0.0048, 0.0042), dark); alpha = max(max(dark * 0.97, lip * 0.45), max(pit * 0.7, dust));""", False)
+
+    # A seven-pointed figure in two rings, thin as wire. It opens from the middle and holds, and goes out.
+    decal("M_MarkLattice", """
+float s = 0.78 * smoothstep(0.0, 1.0, reach); float2 q = u / max(s, 0.02); float R = length(q); float line_ = 0, w = 0.0065 / max(s, 0.25);
+#define THREAD(D) line_ = max(line_, exp(-pow((D) / w, 2.0)) + 0.18 * exp(-abs(D) / (w * 5.0)))
+THREAD(abs(R - 1.0)); THREAD(abs(R - 0.90) * 1.4); THREAD(abs(R - 0.445) * 1.3);
+for (int i = 0; i < 7; i++) { float a0 = i * 0.897598, a1 = (i + 3) * 0.897598; float2 p0 = float2(cos(a0), sin(a0)), p1 = float2(cos(a1), sin(a1)), pa = q - p0, ba = p1 - p0; float hh = saturate(dot(pa, ba) / dot(ba, ba)); THREAD(length(pa - ba * hh) * (0.8 + 0.7 * fn.n(float3(hh * 5.0, i, 2)))); }
+float shimmer = 0.75 + 0.5 * fn.n(wp * 6.0 + dry * 9.0); float bloom = exp(-R * R * 2.2) * 0.12; float3 gold = float3(1.0, 0.66, 0.28); e = (gold * line_ * 5.5 + float3(1.0, 0.92, 0.75) * pow(saturate(line_), 4.0) * 5.0) * shimmer + gold * bloom * 2.0; alpha = saturate(line_ * 0.8 + bloom);  a = gold * 0.2;""", True)
+    EAL.save_directory("/Game/FX")
+
+
 def marks(shapes):
     """What blood and fire leave on the scenery. The decal's colour carries: how far it has spread, how dry it is, 16 x surface + shape, how solid it is."""
     lane_ = "/Game/World/Lane/Textures/T_L_"
@@ -1565,7 +1621,7 @@ def gait():
         note(line)
 
 
-STAGES = [knight, rig, gait, hollow, vessel, arms, residents, screen, staff, effects, blood, sounds, greyhaven, scans, weather, lane, standins]
+STAGES = [knight, rig, gait, hollow, vessel, arms, residents, screen, staff, effects, blood, schools, sounds, greyhaven, scans, weather, lane, standins]
 HUSKS_READY = False
 
 

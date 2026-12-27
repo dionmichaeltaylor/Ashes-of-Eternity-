@@ -160,6 +160,17 @@ bool UAOEStaffComponent::NextSpell()
 	return Known.Num() > 1 && Now_ != INDEX_NONE && SelectSpell(Known[(Now_ + 1) % Known.Num()]->Id);
 }
 
+void UAOEStaffComponent::Study(UAOESpellDefinition* Unlearnt)
+{
+	if (Unlearnt && Kind == EAOEWeaponKind::Staff)
+	{
+		LearnFirst();
+		Interrupt();
+		Spell = Unlearnt;
+		Trace = FAOESpellTrace();
+	}
+}
+
 void UAOEStaffComponent::SetWeapon(EAOEWeaponKind InKind)
 {
 	Interrupt();
@@ -737,11 +748,11 @@ void UAOEStaffComponent::UpdateFire(float DeltaTime)
 		Glow->SetWorldLocation(Tip + FVector(0.0, 0.0, 60.0));
 		Glow->SetLightColor(Spell->Colour);
 		const float Flicker = 1.f + 0.16f * FMath::Sin(Life * 23.f) + 0.10f * FMath::Sin(Life * 41.f + 1.f);
-		// Blood is no lamp: just enough to see the staff by, and steady.
-		Glow->SetIntensity(Spell->School == EAOESkill::Blood ? 0.7f + 1.6f * Held : (2.4f + 20.f * Held) * Flicker);
+		// Blood is no lamp, and neither is stone: just enough to see the staff by, and steady.
+		Glow->SetIntensity(Spell->School == EAOESkill::Blood || Spell->School == EAOESkill::Earth ? 0.7f + 1.6f * Held : (2.4f + 20.f * Held) * Flicker);
 	}
 	if (Staff)
 	{
-		Staff->SetScalarParameterValueOnMaterials(TEXT("Heat"), Spell->School == EAOESkill::Blood ? 0.05f : 0.35f + 2.2f * Held);
+		Staff->SetScalarParameterValueOnMaterials(TEXT("Heat"), Spell->School == EAOESkill::Blood || Spell->School == EAOESkill::Earth ? 0.05f : 0.35f + 2.2f * Held);
 	}
 }

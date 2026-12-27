@@ -3,7 +3,7 @@ Finds misspelt names, missing files, broken joins and shader errors before they 
    python3 dry_setup.py [stage ...]          Needs glslangValidator (package glslang-tools)."""
 import sys, types, os, re, subprocess, tempfile, collections, runpy, json, shutil
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(HERE+'/../..'); SH = []; BAD = []; ASSETS = {}; WANT = sys.argv[1:]
-SIZE = dict(MaterialExpressionWorldPosition=3, MaterialExpressionPreSkinnedPosition=3, MaterialExpressionVertexColor=3, MaterialExpressionTextureCoordinate=2, MaterialExpressionTime=1, MaterialExpressionScalarParameter=1, MaterialExpressionConstant=1, MaterialExpressionConstant3Vector=3, MaterialExpressionVectorParameter=3, MaterialExpressionVertexNormalWS=3, MaterialExpressionPixelNormalWS=3, MaterialExpressionCameraVectorWS=3, MaterialExpressionCameraPositionWS=3, MaterialExpressionPerInstanceRandom=1, MaterialExpressionPerInstanceCustomData=1, MaterialExpressionDecalColor=4, MaterialExpressionDepthFade=1, MaterialExpressionTransform=3, MaterialExpressionShadowReplace=1, MaterialExpressionAppendVector=4)
+SIZE = dict(MaterialExpressionPerInstanceCustomData3Vector=3, MaterialExpressionWorldPosition=3, MaterialExpressionPreSkinnedPosition=3, MaterialExpressionVertexColor=3, MaterialExpressionTextureCoordinate=2, MaterialExpressionTime=1, MaterialExpressionScalarParameter=1, MaterialExpressionConstant=1, MaterialExpressionConstant3Vector=3, MaterialExpressionVectorParameter=3, MaterialExpressionVertexNormalWS=3, MaterialExpressionPixelNormalWS=3, MaterialExpressionCameraVectorWS=3, MaterialExpressionCameraPositionWS=3, MaterialExpressionPerInstanceRandom=1, MaterialExpressionPerInstanceCustomData=1, MaterialExpressionDecalColor=4, MaterialExpressionDepthFade=1, MaterialExpressionTransform=3, MaterialExpressionShadowReplace=1, MaterialExpressionAppendVector=4)
 class Thing: # answers to anything
     def __init__(s, kind='Thing', **k): s.__dict__['kind'], s.__dict__['p'] = kind, dict(k)
     def __getattr__(s, n):
@@ -50,7 +50,7 @@ def size_of(n, pin):
     if n.kind == 'MaterialExpressionVertexInterpolator': return n.p.get('size', 3)
     if n.kind == 'MaterialExpressionCollectionParameter': return 4 if n.p.get('parameter_name') in ('Cutaway', 'Wind') else 1
     if n.kind == 'MaterialExpressionTextureSample': return {'': 3, 'RGB': 3, 'RGBA': 4}.get(pin, 1)
-    if n.kind in ('MaterialExpressionVectorParameter', 'MaterialExpressionVertexColor', 'MaterialExpressionDecalColor') and pin in 'RGBA' and pin: return 1
+    if n.kind in ('MaterialExpressionVectorParameter', 'MaterialExpressionVertexColor', 'MaterialExpressionDecalColor') and len(pin) == 1 and pin in 'RGBA': return 1
     if n.kind == 'MaterialExpressionMultiply': return 3
     if n.kind not in SIZE: BAD.append('no size known for '+n.kind)
     return SIZE.get(n.kind, 3)

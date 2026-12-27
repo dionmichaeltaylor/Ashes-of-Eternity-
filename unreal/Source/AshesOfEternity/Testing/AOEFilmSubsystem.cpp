@@ -26,6 +26,7 @@
 #include "EngineUtils.h"
 #include "EnhancedInputSubsystems.h"
 #include "Equipment/AOEWardrobeComponent.h"
+#include "Magic/AOESpellDefinition.h"
 #include "FX/AOEMarksSubsystem.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
@@ -114,7 +115,7 @@ namespace
 
 bool UAOEFilmSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
-	return Super::ShouldCreateSubsystem(Outer) && (FParse::Param(FCommandLine::Get(), TEXT("AOEFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEMoveFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOECreatureFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPlaceFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEStoryFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOESpeedTest")) || FParse::Param(FCommandLine::Get(), TEXT("AOETownFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPeopleFilm")));
+	return Super::ShouldCreateSubsystem(Outer) && (FParse::Param(FCommandLine::Get(), TEXT("AOEFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEMoveFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOECreatureFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPlaceFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEStoryFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOESpeedTest")) || FParse::Param(FCommandLine::Get(), TEXT("AOETownFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPeopleFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOESchoolFilm")));
 }
 
 TStatId UAOEFilmSubsystem::GetStatId() const
@@ -578,6 +579,70 @@ bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 		Enemy ? Enemy->GetVelocity().Size2D() : 0.0, FVector::Dist2D(It, Here), Enemy ? Enemy->GetHealthShare() : 0.f, Animation ? *Animation->GetActionName().ToString() : TEXT(""),
 		Joint(TEXT("foot_l")).X, Joint(TEXT("foot_l")).Y, Joint(TEXT("foot_r")).X, Joint(TEXT("foot_r")).Y, Joint(TEXT("head")).Z - It.Z, Joint(TEXT("foot_l")).Z - It.Z, Joint(TEXT("foot_r")).Z - It.Z, Knight->GetAttributes()->GetHealth(),
 		Joint(TEXT("ball_l")).X, Joint(TEXT("ball_l")).Y, Joint(TEXT("ball_l")).Z - It.Z, Joint(TEXT("ball_r")).X, Joint(TEXT("ball_r")).Y, Joint(TEXT("ball_r")).Z - It.Z);
+	return true;
+}
+
+bool UAOEFilmSubsystem::PlaySchools(float DeltaTime)
+{
+	// Each school at rest on the staff, cast twice quickly, and once fully charged, at a creature that stands still for it.
+	struct FSchool { const TCHAR* Name; EAOESkill School; FLinearColor Colour; float Speed; };
+	static const FSchool Schools[] = {
+		{ TEXT("Fire"), EAOESkill::Pyromancy, FLinearColor(1.f, 0.40f, 0.11f), 1700.f },
+		{ TEXT("Blood"), EAOESkill::Blood, FLinearColor(0.60f, 0.10f, 0.08f), 2100.f },
+		{ TEXT("Earth"), EAOESkill::Earth, FLinearColor(0.55f, 0.42f, 0.28f), 1250.f },
+		{ TEXT("Storm"), EAOESkill::Storm, FLinearColor(0.52f, 0.66f, 1.f), 3400.f },
+		{ TEXT("Celestial"), EAOESkill::Celestial, FLinearColor(1.f, 0.84f, 0.58f), 1500.f } };
+	constexpr float Quick = 4.2f, Full = 5.0f;
+	UAOEStaffComponent* Staff = Knight->FindComponentByClass<UAOEStaffComponent>();
+	const bool bFull = Shown != INDEX_NONE && Shown % 2 == 1;
+	if (!Staff || Shown == INDEX_NONE || StepTime >= (bFull ? Full : Quick))
+	{
+		if (Shown == INDEX_NONE)
+		{
+			for (TActorIterator<AAOEResident> It(GetWorld()); It; ++It)
+			{
+				It->SetActorHiddenInGame(true);
+				It->SetActorEnableCollision(false);
+			}
+			const FVector Square = Marked(TEXT("square"), Arena);
+			Arena = Square.Equals(Arena) ? Arena : FVector(720.0, 0.0, Square.Z);
+		}
+		if (++Shown >= 2 * static_cast<int32>(UE_ARRAY_COUNT(Schools)) || !Staff)
+		{
+			return false;
+		}
+		StepTime = 0.f;
+		ClearCrowd();
+		GetWorld()->GetSubsystem<UAOEMarksSubsystem>()->ClearBlood();
+		const FSchool& Next = Schools[Shown / 2];
+		UE_LOG(LogAOE, Display, TEXT("Film: %s, %s, from picture %d"), Next.Name, Shown % 2 ? TEXT("charged") : TEXT("quick"), Pictures);
+		Knight->TeleportTo(Arena + FVector(0.0, 0.0, 94.0), FRotator::ZeroRotator, false, true);
+		Knight->GetCharacterMovement()->StopMovementImmediately();
+		Knight->GetCamera()->SetZoom(1400.f);
+		if (Shown % 2 == 0)
+		{
+			UAOESpellDefinition* Look = Next.School == EAOESkill::Blood ? UAOESpellDefinition::CreateBloodLance(this) : UAOESpellDefinition::CreateEmberBolt(this);
+			if (Next.School != EAOESkill::Blood)
+			{
+				Look->School = Next.School;
+				Look->Colour = Next.Colour;
+				Look->Speed = Next.Speed;
+				Look->BurnSeconds = Next.School == EAOESkill::Pyromancy ? Look->BurnSeconds : 0.f;
+			}
+			Staff->Study(Look);
+		}
+		Raise(FVector(470.0, 0.0, 0.0), 180.f, false);
+	}
+	const UAOEInputConfig* Keys = Player->GetInputConfig();
+	PointAt(Knight->GetActorLocation() + FVector(470.0, 0.0, 0.0), DeltaTime);
+	if (Shown % 2 == 0)
+	{
+		Press(Keys->Attack, StepTime > 1.3f && StepTime < 2.3f);
+	}
+	else
+	{
+		Press(Keys->ChargedAttack, StepTime > 0.3f && StepTime < 2.2f);
+	}
 	return true;
 }
 
@@ -1178,6 +1243,16 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 			Go(EStep::Town);
 			return;
 		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("AOESchoolFilm")))
+		{
+			Shown = INDEX_NONE;
+			bHollows = true;
+			FApp::SetFixedDeltaTime(1.0 / 30.0);
+			FApp::SetUseFixedTimeStep(true);
+			OpenFilm(TEXT("schools"));
+			Go(EStep::Schools);
+			return;
+		}
 		if (FParse::Param(FCommandLine::Get(), TEXT("AOEPeopleFilm")))
 		{
 			bCreature = true; // The middle of the picture is enough.
@@ -1340,7 +1415,8 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 		UKismetSystemLibrary::QuitGame(this, Player.Get(), EQuitPreference::Quit, false);
 		break;
 	case EStep::People:
-		if (PlayPeople(DeltaTime))
+	case EStep::Schools:
+		if (Step == EStep::People ? PlayPeople(DeltaTime) : PlaySchools(DeltaTime))
 		{
 			FScreenshotRequest::RequestScreenshot(FString(TEXT("film")), false, false);
 			break;
