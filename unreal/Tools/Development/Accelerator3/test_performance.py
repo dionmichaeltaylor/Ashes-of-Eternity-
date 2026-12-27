@@ -14,7 +14,7 @@ class Performance(unittest.TestCase):
             file = Path(tmp)/'perf.csv'
             cmd = [sys.executable, Path(__file__).with_name('performance.py'), file,'A','B']
             values = [14, 15, 16, 16.5, 7, 5, 9, 1024, 0]
-            for index, change, expected in [(0,14,0), (3,21,1), (6,0,1), (2,'NaN',2)]:
+            for index, change, expected in [(0,14,0), (3,21,1), (6,0,1), (2,'NaN',2), (3,16.68,1), (8,5,2)]:
                 with file.open('w',newline='') as f:
                     writer = csv.writer(f)
                     writer.writerow(['Date','Label','Editor','Width','Height',

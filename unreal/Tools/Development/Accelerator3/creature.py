@@ -55,12 +55,14 @@ def check_dependencies(stage, root, files):
 
 def compile_stage(root, job, cache, blender):
     # Explicit immutable inputs. Hash dependencies on hits too, including the worker.
+    if not isinstance(job['dependencies'], list):
+        raise ValueError('dependencies must be a list')
+    if Path(job['scene']).suffix.lower() != '.blend' or Path(job['config']).suffix.lower() != '.json':
+        raise ValueError('scene must be .blend and config must be .json')
     files = [job['scene'], job['config'], *job['dependencies']]
     fingerprints = {f: digest(needed(root, f)) for f in files}
-    if not files or not isinstance(job['dependencies'], list):
-        raise ValueError('dependencies must be a list')
     engine = subprocess.check_output([blender, '--version'], text=True).splitlines()[0]
-    dep = dict(root=str(root), inputs=fingerprints, worker=digest(WORKER),
+    dep = dict(root=str(root), scene=job['scene'], config=job['config'], inputs=fingerprints, worker=digest(WORKER),
                quality=digest(WORKER.with_name('quality.py')), blender=engine,
                runner=digest(Path(__file__)))
     key = hashlib.sha256(json.dumps(dep, sort_keys=True).encode()).hexdigest()
@@ -146,7 +148,14 @@ def review(stage, job):
 def run(args):
     started = time.perf_counter()
     root = args.job.resolve().parent
-    job = json.loads(args.job.read_text(encoding='utf-8'))
+    job = json.loads(args.job.read_text(encoding='utf-8'), object_pairs_hook=texture.unique)
+    limits = job['limits']
+    for metric in ('triangles', 'sections', 'bones'):
+        values = limits[metric]
+        if not isinstance(values, list) or not values or any(type(n) is not int or n < 0 for n in values):
+            raise ValueError(f'expected nonnegative integer limits for {metric}')
+    if type(limits['bytes']) is not int or limits['bytes'] < 0:
+        raise ValueError('expected nonnegative integer byte budget')
     if type(job['flipGreen']) is not bool:
         raise ValueError('declare flipGreen explicitly')
     if args.out.exists():

@@ -30,6 +30,8 @@ def summarize(rows, label, runs):
                 and 0 < sample['AvgMs'] <= sample['WorstMs']
                 and sample['MissedBudgetPercent'] <= 100):
             raise ValueError('invalid benchmark statistics')
+        if sample['MissedBudgetPercent'] and sample['WorstMs'] + .005 < BUDGET:
+            raise ValueError('budget misses contradict recorded worst frame')
         numeric.append(sample)
     metrics = {k:median(row[k] for row in numeric) for k in COLUMNS}
     flags = []

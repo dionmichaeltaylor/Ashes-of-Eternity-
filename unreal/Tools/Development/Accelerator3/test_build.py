@@ -61,6 +61,10 @@ class Builds(unittest.TestCase):
             run('missing', 2)
             dep = root/'revision.txt'
             dep.write_text('1')
+            alt = root/'alternate.json'
+            alt.write_text('{}')
+            job['dependencies'].append(alt.name)
+            path.write_text(json.dumps(job))
             cold = run('cold')
             warm = run('warm')
             print('Seconds cold/warm', cold['seconds'], warm['seconds'])
@@ -83,6 +87,19 @@ class Builds(unittest.TestCase):
             self.assertEqual(invalid.returncode, 1)
             self.assertIn('wrong class', invalid.stdout)
             self.assertIn('external referencer', invalid.stdout)
+            with self.subTest('same files in different roles must not reuse the cache'):
+                swapped = dict(job, scene=job['config'], config=job['scene'])
+                path.write_text(json.dumps(swapped))
+                run('swapped', 2)
+            with self.subTest('config exchanged with a same-extension dependency'):
+                switched = dict(job, config=alt.name, dependencies=[dep.name,job['config']])
+                path.write_text(json.dumps(switched))
+                run('wrong_config', 2)
+            for tag, invalid in [('nan', float('nan')), ('infinite', float('inf'))]:
+                with self.subTest(tag):
+                    job['limits']['bytes'] = invalid
+                    path.write_text(json.dumps(job))
+                    run(tag, 2)
             job['limits']['bytes'] = 1
             path.write_text(json.dumps(job))
             run('over', 1)
