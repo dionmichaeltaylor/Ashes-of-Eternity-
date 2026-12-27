@@ -90,6 +90,8 @@ private:
 	FDelegateHandle Replaced;
 	EStep Step = EStep::Waiting;
 	float StepTime = 0.f;
+	/** Bounded retry for missing unresolved attackers; a failed spawn is not a kill. */
+	float RetryPostsIn = 0.f;
 	int32 Left = 0;
 	bool bCalled = false;
 	bool bTurned = false;

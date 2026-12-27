@@ -86,6 +86,7 @@ void AAOESiege::Refresh()
 	Clear();
 	PutOut();
 	StepTime = 0.f;
+	RetryPostsIn = 2.f;
 	if (AOEStory::Has(this, AOEStory::Freed))
 	{
 		Step = EStep::Quiet;
@@ -97,10 +98,9 @@ void AAOESiege::Refresh()
 		const FAOESiegePost& Post = Posts[Index];
 		if (!AOEStory::Has(this, GroupName(Post.Group)) && !AOEStory::Has(this, PostName(Index)))
 		{
-			if (AAOEEnemy* One = Place(Post.Place, Post.Yaw, false))
-			{
-				Attackers.Add({ One, Post.Group, Index });
-			}
+			// Preserve every unresolved post even if a spawn fails. Missing actors
+			// are not proof of death, and must not unlock the leader.
+			Attackers.Add({ Place(Post.Place, Post.Yaw, false), Post.Group, Index });
 		}
 	}
 	Left = CountLeft();
@@ -131,7 +131,7 @@ int32 AAOESiege::CountLeft() const
 	int32 Count = 0;
 	for (const FAttacker& One : Attackers)
 	{
-		Count += One.Who.IsValid() && One.Who->IsAlive() ? 1 : 0;
+		Count += !One.bCounted && (!One.Who.IsValid() || One.Who->IsAlive()) ? 1 : 0;
 	}
 	return Count;
 }
@@ -143,13 +143,17 @@ void AAOESiege::Remember()
 	for (FAttacker& One : Attackers)
 	{
 		Known.Add(One.Group);
-		if (One.Who.IsValid() && One.Who->IsAlive())
+		if (One.bCounted)
 		{
+			continue;
+		}
+		if (!One.Who.IsValid() || One.Who->IsAlive())
+		{
+			// Unresolved includes spawn failure or unexpected destruction.
 			Standing.Add(One.Group);
 		}
-		else if (!One.bCounted)
+		else
 		{
-			// Each of the dead is remembered, so that nobody has to be killed twice after loading.
 			One.bCounted = true;
 			AOEStory::Set(this, PostName(One.Post));
 		}
@@ -195,6 +199,19 @@ void AAOESiege::Tick(float DeltaTime)
 	}
 	if (Step == EStep::Attackers)
 	{
+		RetryPostsIn -= DeltaTime;
+		if (RetryPostsIn <= 0.f)
+		{
+			RetryPostsIn = 2.f;
+			for (FAttacker& One : Attackers)
+			{
+				if (!One.bCounted && !One.Who.IsValid() && Posts.IsValidIndex(One.Post))
+				{
+					const FAOESiegePost& Post = Posts[One.Post];
+					One.Who = Place(Post.Place, Post.Yaw, false);
+				}
+			}
+		}
 		if (const int32 Now = CountLeft(); Now != Left)
 		{
 			Left = Now;
@@ -212,6 +229,7 @@ void AAOESiege::Tick(float DeltaTime)
 		Leader = Place(LeaderFrom, static_cast<float>((Hero->GetActorLocation() - LeaderFrom).Rotation().Yaw), true);
 		if (!Leader.IsValid())
 		{
+			StepTime = 0.f; // Retry at the existing lull cadence, not every frame.
 			return;
 		}
 		Leader->Alert(const_cast<APawn*>(Hero));
@@ -225,7 +243,14 @@ void AAOESiege::Tick(float DeltaTime)
 	}
 	if (Step == EStep::Leader)
 	{
-		if (!Leader.IsValid() || !Leader->IsAlive())
+		if (!Leader.IsValid())
+		{
+			UE_LOG(LogAOE, Warning, TEXT("Siege: leader missing, retrying without granting victory."));
+			Step = EStep::Lull;
+			StepTime = 0.f;
+			return;
+		}
+		if (!Leader->IsAlive())
 		{
 			for (const TWeakObjectPtr<AAOEEnemy>& One : Called)
 			{
