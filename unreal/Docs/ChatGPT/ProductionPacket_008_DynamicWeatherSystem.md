@@ -9,7 +9,10 @@
 Inspect existing AOEAmbience, AOELevelMood, FX and material systems before implementation. Build one shared, data-driven weather state: clear/overcast, light rain, heavy rain, wind gusts, low ground fog and post-rain clearing. Include near/mid/far rain layers, roof runoff and drips where geometry supports them, local puddle ripples, gradual material-specific wetness, coherent wind affecting foliage/cloth/smoke/rain angle, and patchy low fog that preserves character and enemy readability. Add restrained rain/wind/drip audio using licensed existing or owner-supplied assets. No snow, lightning storms, time-of-day cycle, weather damage or combat modifiers. Use pooled effects, no per-drop actors, smooth transitions and shared parameters. Profile clear, light rain, heavy rain, wind+rain and fog at 1080p on GTX 1660 Ti; capture matched camera views and report frame times.
 
 ## Requirements
-undefined
+- One authoritative shared weather state; smooth transitions for approved conditions only.
+- Pool near/mid/far rain, runoff and ripples; drive wetness, fog, wind and audio from shared parameters.
+- No per-drop actors, new time cycle or gameplay modifiers.
+- Capture matched clear/rain/heavy rain/wind/fog views and frame-time evidence.
 
 ## Shared constraints
 - Preserve the permanent isometric camera and current map bounds.
