@@ -729,20 +729,19 @@ float heart = smoothstep(0.34, 0.16, d), glow = pow(saturate(1.0 - d), 2.2); flo
 
     # Nine cracks that wander outwards, each with a side crack or two, closing to a hair at the end. Rubble and grit in the middle, dust round it.
     decal("M_MarkCrack", """
-float seed = fn.h(floor(World.xyz * 0.004) + 3.0) * 6.0; float dark = 0, lip = 0;
-for (int i = 0; i < 9; i++) { float s = i * 7.13 + 1.0; float far_ = lerp(0.52, 0.96, fn.h(float3(s, 2, 1))) * reach; float way = (i + (fn.h(float3(s, 5, 3)) - 0.5) * 0.7) * 0.698 + seed + (fn.n(float3(r * 5.0, s, 0)) - 0.5) * 0.70 + (fn.n(float3(r * 19.0, s, 4)) - 0.5) * 0.26;
-  float da = abs(frac((an - way) / 6.28318 + 0.5) - 0.5) * 6.28318 * r; float w = 0.030 * saturate(1.0 - r / max(far_, 0.01)) + 0.004 * step(r, far_); float in_ = smoothstep(w, w * 0.45, da) * step(r, far_); dark = max(dark, in_); lip = max(lip, smoothstep(w + 0.022, w, da) * step(r, far_ * 0.96) * (1.0 - in_));
-  float from_ = 0.26 + 0.22 * fn.h(float3(s, 9, 9)); float sd = fn.h(float3(s, 1, 7)) > 0.5 ? 1.0 : -1.0; float way2 = way + sd * (r - from_) * 1.6 + (fn.n(float3(r * 14.0, s, 8)) - 0.5) * 0.3 * saturate((r - from_) * 6.0); float db = abs(frac((an - way2) / 6.28318 + 0.5) - 0.5) * 6.28318 * r; float w2 = 0.016 * saturate(1.0 - (r - from_) / (0.36 * reach + 0.01)) ; dark = max(dark, smoothstep(w2 + 0.002, w2 * 0.4, db) * step(from_, r) * step(r, from_ + 0.36 * reach) * step(r, reach)); }
-float grain = fn.b(wp * 30.0), lump = fn.b(wp * 11.0); float pit = smoothstep(0.30, 0.05, r + (lump - 0.5) * 0.35) * reach; float dust = smoothstep(0.95, 0.10, r + (lump - 0.5) * 0.7) * reach * 0.42 * (0.5 + grain);
-a = lerp(float3(0.115, 0.098, 0.078), float3(0.175, 0.155, 0.130), lip); a = lerp(a, float3(0.050, 0.042, 0.034) * (0.6 + 0.8 * grain), pit * 0.8); a = lerp(a, float3(0.0055, 0.0048, 0.0042), dark); alpha = max(max(dark * 0.97, lip * 0.45), max(pit * 0.7, dust));""", False)
+float seed = fn.h(floor(World.xyz * 0.004) + 3.0) * 6.0; float dark = 0, lip = 0; float2 sq = u + (float2(fn.n(float3(u * 7.0, 1)), fn.n(float3(u * 7.0, 5))) - 0.5) * 0.10 + (float2(fn.n(float3(u * 23.0, 2)), fn.n(float3(u * 23.0, 6))) - 0.5) * 0.045;
+float broken = 1.0; float2 nearest = 0; float first = 9, second = 9; float2 cell = sq * lerp(3.1, 4.2, fn.h(float3(seed, 1, 1))) + seed * 11.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { float2 at = floor(cell) + float2(x, y); float2 to = at + float2(fn.h(float3(at, 3)), fn.h(float3(at, 8))) - cell; float d = dot(to, to); if (d < first) { second = first; first = d; nearest = at; } else if (d < second) second = d; }
+float edge_ = (sqrt(second) - sqrt(first)); float stays = fn.h(float3(nearest, 13)); float reach_ = reach * (0.42 + 0.50 * stays); float w = 0.115 * saturate(1.0 - r / max(reach_, 0.01)) + 0.012 * step(r, reach_); dark = smoothstep(w, w * 0.45, edge_) * step(r, reach_); lip = smoothstep(w + 0.10, w, edge_) * step(r, reach_ * 0.95) * (1.0 - dark);
+float grain = fn.b(wp * 30.0), lump = fn.b(wp * 11.0); float pit = smoothstep(0.30, 0.05, r + (lump - 0.5) * 0.35) * reach; float dust = smoothstep(0.90, 0.10, r + (lump - 0.5) * 0.8) * reach * 0.38 * (0.5 + grain); float tilt = (stays - 0.5) * smoothstep(0.75, 0.1, r) * reach;
+a = lerp(float3(0.115, 0.098, 0.078), float3(0.185, 0.165, 0.140), lip) * (1.0 + tilt * 0.9); a = lerp(a, float3(0.050, 0.042, 0.034) * (0.6 + 0.8 * grain), pit * 0.8); a = lerp(a, float3(0.0055, 0.0048, 0.0042), dark); alpha = max(max(dark * 0.92, lip * 0.42), max(pit * 0.65, max(dust, abs(tilt) * 0.55)));""", False)
 
     # A seven-pointed figure in two rings, thin as wire. It opens from the middle and holds, and goes out.
     decal("M_MarkLattice", """
-float s = 0.78 * smoothstep(0.0, 1.0, reach); float2 q = u / max(s, 0.02); float R = length(q); float line_ = 0, w = 0.0065 / max(s, 0.25);
+float s = 0.78 * smoothstep(0.0, 1.0, reach); float2 q = u / max(s, 0.02); float R = length(q); float line_ = 0, w = 0.0042 / max(s, 0.25);
 #define THREAD(D) line_ = max(line_, exp(-pow((D) / w, 2.0)) + 0.18 * exp(-abs(D) / (w * 5.0)))
 THREAD(abs(R - 1.0)); THREAD(abs(R - 0.90) * 1.4); THREAD(abs(R - 0.445) * 1.3);
 for (int i = 0; i < 7; i++) { float a0 = i * 0.897598, a1 = (i + 3) * 0.897598; float2 p0 = float2(cos(a0), sin(a0)), p1 = float2(cos(a1), sin(a1)), pa = q - p0, ba = p1 - p0; float hh = saturate(dot(pa, ba) / dot(ba, ba)); THREAD(length(pa - ba * hh) * (0.8 + 0.7 * fn.n(float3(hh * 5.0, i, 2)))); }
-float shimmer = 0.75 + 0.5 * fn.n(wp * 6.0 + dry * 9.0); float bloom = exp(-R * R * 2.2) * 0.12; float3 gold = float3(1.0, 0.66, 0.28); e = (gold * line_ * 5.5 + float3(1.0, 0.92, 0.75) * pow(saturate(line_), 4.0) * 5.0) * shimmer + gold * bloom * 2.0; alpha = saturate(line_ * 0.8 + bloom);  a = gold * 0.2;""", True)
+float shimmer = 0.75 + 0.5 * fn.n(wp * 6.0 + dry * 9.0); float bloom = exp(-R * R * 2.2) * 0.12; float3 gold = float3(1.0, 0.56, 0.18); e = (gold * line_ * 2.3 + float3(1.0, 0.86, 0.62) * pow(saturate(line_), 5.0) * 1.6) * shimmer + gold * bloom * 0.9; alpha = saturate(line_ * 0.7 + bloom * 0.5);  a = gold * 0.2;""", True)
     EAL.save_directory("/Game/FX")
 
 
@@ -1458,11 +1457,11 @@ def lane_map(layout, meshes, sky):
         if home:
             actor.set_editor_property("tags", ["Homely"])
 
-    power = dict(window=(18.0, 1100.0, 20.0), lantern=(10.5, 900.0, 5.0), candle=(3.8, 600.0, 14.0), stall=(5.5, 620.0, 5.0), forge=(24.0, 950.0, 22.0), iron=(3.2, 380.0, 6.0), hearth=(9.0, 520.0, 9.0),
+    power = dict(window=(18.0, 1100.0, 20.0), lantern=(10.5, 900.0, 5.0), candle=(3.8, 600.0, 14.0), stall=(5.5, 620.0, 5.0), forge=(16.0, 950.0, 22.0), iron=(3.2, 380.0, 6.0), hearth=(9.0, 520.0, 9.0),
                  pane=(2.8, 520.0, 18.0), porch=(4.8, 700.0, 5.0), door=(10.0, 800.0, 22.0), great=(6.4, 900.0, 30.0), home=(4.6, 640.0, 18.0), table=(1.6, 380.0, 6.0))  # the tavern and the homes round the square
     for i, (x, y, z, kind, *home) in enumerate(layout["lights"]):
         cd, reach, size = power[kind]
-        lamp = light(unreal.PointLight, (x, y, z), (0, 0), "%s %d" % (kind, i), intensity_units=unreal.LightUnits.CANDELAS, intensity=cd, light_color=colour(1.0, .46, .16) if kind in ("forge", "iron", "hearth") else colour(1.0, .62, .30), attenuation_radius=reach, cast_shadows=kind not in ("candle", "stall", "iron", "pane", "porch", "home", "table", "great"), source_radius=size, volumetric_scattering_intensity=dict(window=1.6, lantern=3.0, candle=2.0, stall=2.0, forge=2.4, iron=1.0, hearth=1.2, pane=1.2, porch=2.6, door=1.8, great=1.6, home=1.4, table=1.6)[kind])
+        lamp = light(unreal.PointLight, (x, y, z), (0, 0), "%s %d" % (kind, i), intensity_units=unreal.LightUnits.CANDELAS, intensity=cd, light_color=colour(1.0, .52, .23) if kind in ("forge", "iron", "hearth") else colour(1.0, .69, .40), attenuation_radius=reach, cast_shadows=kind not in ("candle", "stall", "iron", "pane", "porch", "home", "table", "great"), source_radius=size, volumetric_scattering_intensity=dict(window=1.6, lantern=3.0, candle=2.0, stall=2.0, forge=2.4, iron=1.0, hearth=1.2, pane=1.2, porch=2.6, door=1.8, great=1.6, home=1.4, table=1.6)[kind])
         lamp.get_owner().set_editor_property("tags", ["Homely"] if home else [])
         if kind == "forge":
             lamp.get_owner().set_editor_property("tags", ["Forge", "Homely"])  # the bellows find it by this

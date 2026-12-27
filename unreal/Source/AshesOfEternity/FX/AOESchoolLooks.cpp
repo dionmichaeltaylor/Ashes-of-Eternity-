@@ -22,8 +22,8 @@ namespace
 /** Earth: broken stone, grit and low dust. It gives no light of its own. */
 namespace AOEEarthLook
 {
-	const FLinearColor Rock(0.150f, 0.132f, 0.112f);
-	const FLinearColor Dust(0.105f, 0.084f, 0.062f, 0.50f);
+	const FLinearColor Rock(0.205f, 0.180f, 0.152f);
+	const FLinearColor Dust(0.092f, 0.074f, 0.058f, 0.46f);
 
 	void Haze(UAOEFxSubsystem& Fx, const FVector& At, const FVector& Way, int32 Count, float Cone, float Speed, float From, float To, float Life, float Thick)
 	{
@@ -117,7 +117,7 @@ namespace AOEEarthLook
 	void Release(const UObject* World, UAOEFxSubsystem& Fx, const FAOESpellMoment& M)
 	{
 		Haze(Fx, M.At, M.Direction, 3 + FMath::RoundToInt32(4.f * M.Charge), 40.f, 190.f, 20.f, 84.f, 0.7f, 0.9f);
-		Chips(Fx, M.At, M.Direction + FVector(0.0, 0.0, 0.25), 6 + FMath::RoundToInt32(8.f * M.Charge), 34.f, 430.f, 4.5f, 1.4f, static_cast<float>(M.At.Z) - 130.f);
+		Chips(Fx, M.At, M.Direction + FVector(0.0, 0.0, 0.25), 6 + FMath::RoundToInt32(8.f * M.Charge), 34.f, 430.f, 7.f, 1.8f, static_cast<float>(M.At.Z) - 130.f);
 	}
 
 	void Travel(const UObject* World, UAOEFxSubsystem& Fx, const FAOESpellMoment& M, FAOESpellTrace& Trace)
@@ -145,8 +145,8 @@ namespace AOEEarthLook
 		const bool bGround = FindGround(World, M.At + Away * 10.0, Ground);
 		const float Floor = bGround ? static_cast<float>(Ground.ImpactPoint.Z) + 2.f : static_cast<float>(M.At.Z) - 110.f;
 		// It goes to pieces: a few that are as heavy as they look, many small, and dust that runs out along the ground.
-		Chips(Fx, M.At + Away * 8.0, Away * 0.7 + FVector(0.0, 0.0, 0.8), 5 + FMath::RoundToInt32(4.f * M.Charge), 58.f, 390.f * Big, 15.f * Big, 3.2f, Floor + 3.f);
-		Chips(Fx, M.At + Away * 8.0, Away * 0.6 + FVector(0.0, 0.0, 0.7), 20 + FMath::RoundToInt32(22.f * M.Charge), 74.f, 640.f * Big, 5.5f, 2.6f, Floor);
+		Chips(Fx, M.At + Away * 8.0, Away * 0.7 + FVector(0.0, 0.0, 0.8), 8 + FMath::RoundToInt32(6.f * M.Charge), 58.f, 400.f * Big, 21.f * Big, 4.5f, Floor + 5.f);
+		Chips(Fx, M.At + Away * 8.0, Away * 0.6 + FVector(0.0, 0.0, 0.7), 26 + FMath::RoundToInt32(26.f * M.Charge), 74.f, 660.f * Big, 9.5f, 4.0f, Floor + 2.f);
 		const FVector Low(M.At.X, M.At.Y, FMath::Max(static_cast<double>(Floor) + 14.0, M.At.Z - 60.0));
 		for (int32 Index = 0; Index < 8; ++Index)
 		{
@@ -367,7 +367,7 @@ namespace AOECelestialLook
 			Fx.Strike(M.At + Out * 9.0, M.At + Out * (40.0 + 34.0 * M.Charge), 1.1f, 0.f, 0.26f, EAOERibbon::Light);
 		}
 		Motes(Fx, M.At, M.Direction, 9 + FMath::RoundToInt32(12.f * M.Charge), 55.f, 230.f, 12.f, 5.f, 1.1f);
-		Fx.Flash(M.At + FVector(0.0, 0.0, 70.0), Lamp, 8.f + 20.f * M.Charge, 850.f, 0.42f);
+		Fx.Flash(M.At + FVector(0.0, 0.0, 90.0), Lamp, 4.f + 5.f * M.Charge, 850.f, 0.42f);
 	}
 
 	void Travel(const UObject* World, UAOEFxSubsystem& Fx, const FAOESpellMoment& M, FAOESpellTrace& Trace)
@@ -415,11 +415,11 @@ namespace AOECelestialLook
 		for (int32 Index = 0; Index < 7; ++Index)
 		{
 			const FVector Foot = Low + Around(Index * UE_TWO_PI / 7.f, Radius);
-			Fx.Strike(Foot + FVector(0.0, 0.0, (120.0 + 70.0 * M.Charge)), Foot, 1.5f * Big, 0.f, 0.75f, EAOERibbon::Light);
+			Fx.Strike(Foot + FVector(0.0, 0.0, (105.0 + 55.0 * M.Charge)), Foot, 2.6f * Big, 0.f, 0.9f + 0.05f * Index, EAOERibbon::Light);
 			Motes(Fx, Foot, FVector::UpVector, 2, 24.f, 95.f, 34.f, 9.f, 1.7f);
 		}
 		Fx.Strike(Low + FVector(0.0, 0.0, 330.0 + 330.0 * M.Charge), Low, 6.5f * Big, 0.f, 0.55f + 0.15f * M.Charge, EAOERibbon::Light);
 		Motes(Fx, M.At, FVector::UpVector, 16 + FMath::RoundToInt32(18.f * M.Charge), 80.f, 210.f, 30.f, 20.f, 1.9f);
-		Fx.Flash(M.At + Away * 25.0 + FVector(0.0, 0.0, 120.0), Lamp, 20.f + 26.f * M.Charge, 950.f * Big, 0.6f);
+		Fx.Flash(M.At + Away * 25.0 + FVector(0.0, 0.0, 120.0), Lamp, 9.f + 9.f * M.Charge, 950.f * Big, 0.8f);
 	}
 }

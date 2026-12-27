@@ -598,6 +598,7 @@ bool UAOEFilmSubsystem::PlaySchools(float DeltaTime)
 		{ TEXT("Storm"), EAOESkill::Storm, FLinearColor(0.52f, 0.66f, 1.f), 3400.f },
 		{ TEXT("Celestial"), EAOESkill::Celestial, FLinearColor(1.f, 0.84f, 0.58f), 1500.f } };
 	constexpr float Quick = 4.2f, Full = 5.0f;
+	static const FVector Mark(-255.0, 283.0, 0.0); // Straight across the picture, to the right.
 	UAOEStaffComponent* Staff = Knight->FindComponentByClass<UAOEStaffComponent>();
 	const bool bFull = Shown != INDEX_NONE && Shown % 2 == 1;
 	if (!Staff || Shown == INDEX_NONE || StepTime >= (bFull ? Full : Quick))
@@ -610,7 +611,7 @@ bool UAOEFilmSubsystem::PlaySchools(float DeltaTime)
 				It->SetActorEnableCollision(false);
 			}
 			const FVector Square = Marked(TEXT("square"), Arena);
-			Arena = Square.Equals(Arena) ? Arena : FVector(720.0, 0.0, Square.Z);
+			Arena = Square.Equals(Arena) ? Arena : FVector(960.0, -140.0, Square.Z);
 		}
 		if (++Shown >= 2 * static_cast<int32>(UE_ARRAY_COUNT(Schools)) || !Staff)
 		{
@@ -636,10 +637,10 @@ bool UAOEFilmSubsystem::PlaySchools(float DeltaTime)
 			}
 			Staff->Study(Look);
 		}
-		Raise(FVector(470.0, 0.0, 0.0), 180.f, false);
+		Raise(Mark, -48.f, false);
 	}
 	const UAOEInputConfig* Keys = Player->GetInputConfig();
-	PointAt(Knight->GetActorLocation() + FVector(470.0, 0.0, 0.0), DeltaTime);
+	PointAt(Knight->GetActorLocation() + Mark, DeltaTime);
 	if (Shown % 2 == 0)
 	{
 		Press(Keys->Attack, StepTime > 1.3f && StepTime < 2.3f);

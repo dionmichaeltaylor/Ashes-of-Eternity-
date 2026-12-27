@@ -47,7 +47,9 @@ AAOEFireProjectile* AAOEFireProjectile::Launch(UWorld* World, AActor* Caster, co
 		Bolt->Trace.Strand[0] = Bolt->Trace.Strand[1] = From;
 		Bolt->Shape->SetSphereRadius(16.f + 22.f * InCharge);
 		Bolt->Light->SetLightColor(InSpell.Colour);
-		Bolt->Light->SetIntensity(13.f + 28.f * InCharge);
+		// Stone lights nothing. Starlight is its own lamp, and a soft one.
+		const float Lamp = InSpell.School == EAOESkill::Earth ? 0.f : InSpell.School == EAOESkill::Celestial ? 0.35f : 1.f;
+		Bolt->Light->SetIntensity((13.f + 28.f * InCharge) * Lamp);
 	}
 	return Bolt;
 }
