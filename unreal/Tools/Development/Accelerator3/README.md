@@ -20,8 +20,10 @@ names. No file here loads a private mesh into Unreal.
 
 * Put scene, config and **every** external dependency below the job directory.
   Prefer packed resources. Declare linked libraries, image files and upstream
-  revision records explicitly. Blender checks missing image and library paths
-  on a cold build. A cache hit cannot discover undeclared dependency changes.
+  revision records explicitly. Blender reports unpacked file images and linked libraries on
+  cold builds. Undeclared files in that report block cache publication. Freeze
+  image sequences and UDIM inputs before building. Explicitly track external
+  simulations, scripts and other indirect dependencies the scanner cannot see.
   Use separate trusted caches per machine and Blender installation. The key
   covers input content, worker, runner and Blender version. A changed dependency
   rebuilds the entire scene. Preserve a damaged cache for investigation.

@@ -45,6 +45,14 @@ def inventory(stage):
             and p.name != 'cache.json'}
 
 
+def check_dependencies(stage, root, files):
+    supplied = {needed(root, f) for f in files}
+    discovered = json.loads((stage / 'stage.json').read_text())['dependencies']
+    missing = sorted(str(p) for p in map(Path, discovered) if p not in supplied)
+    if missing:
+        raise ValueError(f'pack resources or add undeclared dependencies: {missing}')
+
+
 def compile_stage(root, job, cache, blender):
     # Explicit immutable inputs. Hash dependencies on hits too, including the worker.
     files = [job['scene'], job['config'], *job['dependencies']]
@@ -52,7 +60,7 @@ def compile_stage(root, job, cache, blender):
     if not files or not isinstance(job['dependencies'], list):
         raise ValueError('dependencies must be a list')
     engine = subprocess.check_output([blender, '--version'], text=True).splitlines()[0]
-    dep = dict(inputs=fingerprints, worker=digest(WORKER),
+    dep = dict(root=str(root), inputs=fingerprints, worker=digest(WORKER),
                quality=digest(WORKER.with_name('quality.py')), blender=engine,
                runner=digest(Path(__file__)))
     key = hashlib.sha256(json.dumps(dep, sort_keys=True).encode()).hexdigest()
@@ -61,6 +69,7 @@ def compile_stage(root, job, cache, blender):
         record = json.loads((final / 'cache.json').read_text())
         if record['dependencies'] != dep or record['outputs'] != inventory(final):
             raise ValueError('cache drift, preserve evidence and choose a clean cache')
+        check_dependencies(final, root, files)
         return final, True
     cache.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=cache) as temp:
@@ -71,6 +80,7 @@ def compile_stage(root, job, cache, blender):
                         str(stage)], check=True, stdout=sys.stderr)
         if not (stage / 'stage.json').is_file():
             raise ValueError('missing stage report')
+        check_dependencies(stage, root, files)
         if any(digest(needed(root, f)) != h for f, h in fingerprints.items()):
             raise ValueError('input changed during build')
         record = dict(dependencies=dep, outputs=inventory(stage))

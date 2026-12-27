@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-from creature import full_chain, WORKER
+from creature import full_chain, WORKER, check_dependencies
 
 
 HERE = Path(__file__).resolve().parent
@@ -18,6 +18,19 @@ class Builds(unittest.TestCase):
         self.assertEqual(full_chain(1, 1, 4, 16), 16)
         self.assertEqual(full_chain(8, 8, 4, 16), 112)
         self.assertEqual(full_chain(3, 5, 1, 4), 72)
+
+    def test_dependencies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            source = root/'linked.blend'
+            source.write_bytes(b'fixture')
+            (root/'stage.json').write_text(json.dumps(dict(dependencies=[str(source)])))
+            with self.assertRaises(ValueError):
+                check_dependencies(root, root, [])
+            check_dependencies(root, root, ['linked.blend'])
+            source.unlink()
+            with self.assertRaises(FileNotFoundError):
+                check_dependencies(root, root, ['linked.blend'])
 
     def test_build(self):
         with tempfile.TemporaryDirectory() as temp:

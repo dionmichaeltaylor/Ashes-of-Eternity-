@@ -53,7 +53,10 @@ def topology(obj, rig, limit, allow_open):
         a, b, c = [uv[i].uv for i in tri.loops]
         require(abs((b-a).cross(c-a)) > 1e-12, 'collapsed UV triangle')
     coverage = check_uv([[tuple(uv[i].uv) for i in tri.loops] for tri in mesh.loop_triangles])
-    require(obj.find_armature() == rig, 'wrong rig binding')
+    modifiers = [m for m in obj.modifiers if m.type == 'ARMATURE']
+    require(len(modifiers) == 1 and modifiers[0].object == rig and modifiers[0].show_viewport
+            and modifiers[0].use_vertex_groups and not modifiers[0].use_bone_envelopes,
+            'expected one enabled vertex-group armature with envelopes disabled')
     deform = {bone.name for bone in rig.data.bones if bone.use_deform}
     groups = {group.index: group.name for group in obj.vertex_groups if group.name in deform}
     used = set()
@@ -289,12 +292,18 @@ def stage(config, out):
         require(chain and all(n in bones for n in chain), 'missing chain member')
         for a, b in zip(chain, chain[1:]):
             require(bones[b].parent == bones[a], f'broken chain {a} -> {b}')
+    dependencies = set()
     for image in bpy.data.images:
         if image.source == 'FILE' and not image.packed_file:
-            require(Path(bpy.path.abspath(image.filepath, library=image.library)).is_file(),
-                    f'missing image {image.name}')
+            image_path = Path(bpy.path.abspath(image.filepath, library=image.library)).resolve()
+            require(image_path.is_file(), f'missing image {image.name}')
+            dependencies.add(str(image_path))
+        elif image.source in {'TILED', 'SEQUENCE', 'MOVIE'}:
+            raise ValueError('freeze movie, sequence and tiled images before staging')
     for lib in bpy.data.libraries:
-        require(Path(bpy.path.abspath(lib.filepath)).is_file(), 'missing linked library')
+        library = Path(bpy.path.abspath(lib.filepath, library=lib.parent)).resolve()
+        require(library.is_file(), 'missing linked library')
+        dependencies.add(str(library))
     for clip in config['clips']:
         action = bpy.data.actions[clip['action']]
         start, end = action.frame_range
@@ -303,7 +312,8 @@ def stage(config, out):
             require(start <= frame <= end and action.pose_markers[marker].frame == frame,
                     f'event drift {marker}')
     out.mkdir(parents=True)
-    report = dict(bind=bind, height=measure(config), rig=rig.name, skeleton={b.name: b.parent.name if b.parent else None
+    report = dict(dependencies=sorted(dependencies), bind=bind, height=measure(config),
+                  rig=rig.name, skeleton={b.name: b.parent.name if b.parent else None
                                         for b in bones}, clips=config['clips'], parts={})
     for part in config['parts']:
         name = part['id']
