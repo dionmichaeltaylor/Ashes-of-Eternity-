@@ -112,3 +112,14 @@ What the footage corrected: fire that burned out to cream; an explosion like a c
 Speed with 3, 8 and 15 spells going off at once in the square: see `REVIEW.md`.
 
 Settings that hold for all of them: blood full, reduced or off; flashes full or softened.
+
+## 27 December 2026, afternoon: another method for fire and for blood
+
+**Neither is approved. No approved picture exists for either spell; there is nothing exact to match them against but the owner's words.**
+
+| | What was wrong, twice | What replaced it |
+|---|---|---|
+| Fire | Our own burning gas (`gas3.c`, `fire4.c`, and a fifth try that was thrown away) kept rolling into balls: an explosion like a cauliflower, flames like candles | Fire simulated in Houdini by Unity Labs and given away under CC0. `Tools/Art/fx/films5.py` turns it into the game's own films: heat instead of colour, in-between pictures along the movement, tongues laid on their side, a bolt with a head and a tail |
+| Blood | `blood4.c` drew it strand by strand. It looked like hair | Blender's liquid solver (`Tools/Art/fx/blood5.py`): two masses strike each other, are pressed into a skin, and the skin tears into ropes and drops. Nobody draws anything |
+
+Source of the fire films: Unity Labs, "Free VFX image sequences & flipbooks", licence CC0 1.0, <https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks>. The originals are kept beside the project's art and are not needed to build. The finer copies of some pictures were made with Real-ESRGAN (BSD-3-Clause).

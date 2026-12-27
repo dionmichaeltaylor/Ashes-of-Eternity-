@@ -1211,9 +1211,16 @@ bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
 	{
 		Siege = *It;
 	}
-	if (!HUD || !Siege || StepTime > 1200.f)
+	// Not a step for two minutes: something is in the way, and more pictures of it help nobody.
+	if (FVector::Dist2D(StoodAt, Knight->GetActorLocation()) > 60.0)
 	{
-		Say(TEXT("Gave up"));
+		StoodAt = Knight->GetActorLocation();
+		StoodSince = StepTime;
+	}
+	const bool bStood = StepTime - StoodSince > 120.f;
+	if (!HUD || !Siege || StepTime > 1200.f || bStood)
+	{
+		Say(bStood ? TEXT("Stood still for two minutes. Gave up") : TEXT("Gave up"));
 		return false;
 	}
 	// Walks towards a place as somebody who can see the ground would: straight if the way is clear, and round the corners if it is not.

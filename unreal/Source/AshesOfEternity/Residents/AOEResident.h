@@ -81,5 +81,6 @@ private:
 	bool bOut = true;
 	void TickRun(float DeltaTime);
 	TArray<FVector> Run;
+	float RunLife = 0.f;
 	FTransform Post;
 };

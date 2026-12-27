@@ -10,7 +10,7 @@ who = {'wakes': T['wake'], 'leader': T['leader'], 'start': L['start'], 'arena': 
 if STATE == 'taken': who = {k: p for k, p in who.items() if 'film' not in k and k != 'spot door'}; L['film'] = [] # the door is barred, and those films are of the village set free
 for k, p in who.items():
     j = at(p); ok = lab[j] == home and free[j]; bad += not ok; print('%-16s %6.1f %6.1f  %4d cm to the nearest solid %s' % (k, p[0]/100, p[1]/100, far[j], '' if ok else '<-- NOT REACHED'))
-for name, line in (('film', L['film']), ('stroll', [L['spots']['stroll%d' % i] for i in range(7)])):
+for name, line in (('film', L['film']), ('stroll', [L['spots']['stroll%d' % i] for i in range(7)]), *((f['name']+' runs', f['run']) for f in T['fronts'] if f.get('run') and STATE == 'taken')):
     for a, b in zip(line, line[1:]): near = min(far[at([a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t])] for t in np.linspace(0, 1, 60)); print(name, 'leg', [round(q/100, 1) for q in a[:2]], '->', [round(q/100, 1) for q in b[:2]], 'nearest solid', int(near), 'cm', '' if near > 38 else '<-- BLOCKED'); bad += near <= 38
 back = (lab == home) & (y > 1240) & (x > 90) & (x < 2860); print('ground open behind the southern houses:', round(float(back.sum())*C*C/1e4, 1), 'square metres'); print('faults:', bad)
 if len(sys.argv) > 1:

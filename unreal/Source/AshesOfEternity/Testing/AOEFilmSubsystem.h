@@ -124,6 +124,9 @@ private:
 	bool bMoves = false;
 	bool bCreature = false;
 	float Stuck = 0.f;
+	/** Where he last stood, and since when: a test that gets nowhere ends by itself. */
+	FVector StoodAt = FVector::ZeroVector;
+	float StoodSince = 0.f;
 	float Around = 1.f;
 	FVector LastSeen = FVector::ZeroVector;
 	/** The way round what is between him and where he wants to be, corner by corner. */

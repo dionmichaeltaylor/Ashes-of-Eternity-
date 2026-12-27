@@ -208,6 +208,7 @@ void AAOEResident::RunFor(const TArray<FVector>& Along)
 		return;
 	}
 	Run = Along;
+	RunLife = 0.f;
 	Post = GetActorTransform();
 	SetActorLocationAndRotation(Run[0] + FVector(0.0, 0.0, 96.0), FRotator(0.0, (Run[1] - Run[0]).Rotation().Yaw, 0.0), false, nullptr, ETeleportType::TeleportPhysics);
 	Run.RemoveAt(0);
@@ -220,9 +221,20 @@ void AAOEResident::RunFor(const TArray<FVector>& Along)
 void AAOEResident::TickRun(float DeltaTime)
 {
 	const FVector To = Run[0] - GetActorLocation();
-	if (To.SizeSquared2D() < FMath::Square(40.0))
+	RunLife += DeltaTime;
+	// Whatever holds him up, he is not out here for ever: after half a minute, or when it is over, he has got in.
+	const bool bLate = RunLife > 30.f || AOEStory::LooksFree(this);
+	if (bLate || To.SizeSquared2D() < FMath::Square(40.0))
 	{
-		Run.RemoveAt(0);
+		if (bLate)
+		{
+			UE_LOG(LogAOE, Warning, TEXT("%s did not get to the tavern, %d places to go"), *GetName(), Run.Num());
+			Run.Reset();
+		}
+		else
+		{
+			Run.RemoveAt(0);
+		}
 		if (Run.IsEmpty())
 		{
 			// Inside. He is back at his work when the village is free.

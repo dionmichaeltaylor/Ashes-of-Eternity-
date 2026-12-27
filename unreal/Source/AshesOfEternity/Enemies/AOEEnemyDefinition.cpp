@@ -60,9 +60,16 @@ UAOEEnemyDefinition* UAOEEnemyDefinition::CreateAshenHollow(UObject* Outer)
 	Hollow->Voices = { TEXT("moan0"), TEXT("moan1"), TEXT("moan2") };
 	Hollow->WalkStrideMetres = 1.49f;
 	Hollow->RunStrideMetres = 2.75f;
+	if (Sculpt == TEXT("4") && Hollow->Mesh.ToString().Contains(TEXT("AshenHollow4")))
+	{
+		// Made out of the owner's approved sheet, a candidate he has not said yes to. His legs are a quarter longer, so he has a skeleton of his own and takes longer steps at the same speed. Everything he does in a fight is the same.
+		Hollow->MotionFolder = TEXT("/Game/Characters/AshenHollow4/Anims");
+		Hollow->WalkStrideMetres = 1.87f;
+		Hollow->RunStrideMetres = 3.44f;
+	}
 	// Modelled 2.30 m to the top of the crown. The design says 2.10.
 	Hollow->BodyScale = 0.913f;
-	Hollow->HeadLift = 0.34f;
+	Hollow->HeadLift = Hollow->MotionFolder.Contains(TEXT("AshenHollow4")) ? 0.20f : 0.34f;
 
 	Hollow->Health = 100.f;
 	// A plain bolt does 20, a cut 27: those make it flinch. A lance, or anything charged, throws it off its feet.

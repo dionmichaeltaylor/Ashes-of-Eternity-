@@ -311,7 +311,7 @@ void AAOEEnemy::TickNotice(float DeltaTime)
 
 void AAOEEnemy::TickInvestigate(float DeltaTime)
 {
-	if (APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0); Player && CanSee(Player))
+	if (APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0); Player && (!bTask || TaskNotices < 0.f || FVector::Dist2D(Player->GetActorLocation(), GetActorLocation()) < TaskNotices) && CanSee(Player))
 	{
 		const IAOEDamageable* Living = Cast<IAOEDamageable>(Player);
 		if (!Living || Living->IsAlive())
@@ -397,7 +397,8 @@ void AAOEEnemy::Alert(APawn* Who)
 	}
 	for (TActorIterator<AAOEEnemy> It(GetWorld()); It; ++It)
 	{
-		if (*It != this && It->State == EAOEEnemyState::Idle && FVector::Dist2D(It->GetActorLocation(), GetActorLocation()) < Definition->AlertRange)
+		// Whoever was sent to break something down keeps to it, whatever is shouted.
+		if (*It != this && It->State == EAOEEnemyState::Idle && !(It->bTask && It->TaskNotices >= 0.f) && FVector::Dist2D(It->GetActorLocation(), GetActorLocation()) < Definition->AlertRange)
 		{
 			It->Alert(Who);
 		}
@@ -420,9 +421,17 @@ void AAOEEnemy::Walk(const FVector& Direction, float Speed)
 	AddMovementInput(Direction.GetSafeNormal2D(), 1.f, true);
 }
 
-void AAOEEnemy::SetTask(const FVector& Stand, const FVector& At, TFunction<void()> OnBlow)
+void AAOEEnemy::LeaveFor(const FVector& Stand, const FVector& At, TFunction<void()> OnBlow)
+{
+	Target = nullptr;
+	Enter(EAOEEnemyState::Idle);
+	SetTask(Stand, At, MoveTemp(OnBlow), 0.f);
+}
+
+void AAOEEnemy::SetTask(const FVector& Stand, const FVector& At, TFunction<void()> OnBlow, float Notices)
 {
 	bTask = true;
+	TaskNotices = Notices;
 	TaskStand = Stand;
 	TaskAt = At;
 	TaskBlow = MoveTemp(OnBlow);
@@ -570,7 +579,7 @@ void AAOEEnemy::TickIdle(float DeltaTime)
 		TickLying(DeltaTime);
 		return;
 	}
-	if (APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0); Player && CanSee(Player))
+	if (APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0); Player && (!bTask || TaskNotices < 0.f || FVector::Dist2D(Player->GetActorLocation(), GetActorLocation()) < TaskNotices) && CanSee(Player))
 	{
 		const IAOEDamageable* Living = Cast<IAOEDamageable>(Player);
 		if (!Living || Living->IsAlive())

@@ -1,0 +1,1 @@
+set -e; python3 hollow.py >/dev/null; python3 low.py >/dev/null 2>&1; python3 paint.py ${1:-2048} | tail -1; python3 maps.py 2>&1 | tail -1; python3 rig.py all 2>&1 | tail -1 | cut -c1-160; python3 ship.py 2>&1 | tail -1; timeout 400 python3 match.py /tmp/dp/match.jpg

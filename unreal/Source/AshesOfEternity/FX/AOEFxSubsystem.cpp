@@ -43,7 +43,7 @@ namespace
 		TEXT("/Game/FX/M_FxTongue.M_FxTongue"),
 		TEXT("/Game/FX/M_FxBed.M_FxBed") };
 	/** Where the ground lies in the film of a blast, as a share of the picture below its middle, along the world's up. fire4.c and gas3.c: look_z. */
-	constexpr double BlastMiddle = 0.133;
+	constexpr double BlastMiddle = 0.22;
 	constexpr double DustMiddle = 0.10;
 	/** The film of a flame is this many times as tall as the flame, and this share of it lies below the root. */
 	constexpr double FlameFilm = 1.35;
@@ -646,15 +646,16 @@ void UAOEFxSubsystem::Draw(int32 Kind, const FVector& Eye, const FVector& EyeUp)
 			const double Seen = FMath::Max(Flat.Length(), 0.45);
 			Long = Flat;
 			Scale.X *= Seen;
-			Scale.Y *= Particle.Seed > 0.5f ? -1.0 : 1.0;
-			Place += Flat.GetSafeNormal() * Size * 0.40 * Seen;
+			// It was filmed falling, so what is below in the picture has to be below here, whichever way it is thrown.
+			Scale.Y *= FVector::DotProduct(FVector::CrossProduct(Out, Flat), EyeUp) > 0.0 ? -1.0 : 1.0;
+			Place += Flat.GetSafeNormal() * Size * 0.42 * Seen;
 			break;
 		}
 		case EAOEFxKind::Bed:
 		{
-			// Upright and half as high again as it is wide. Its foot is a tenth of the way up the picture.
+			// Upright and half as high again as it is wide. Its foot is a twentieth of the way up the picture.
 			Long = FVector::CrossProduct(Out, EyeUp).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector);
-			Place += FVector::CrossProduct(Long, Out).GetSafeNormal() * Size * 1.5 * 0.36;
+			Place += FVector::CrossProduct(Long, Out).GetSafeNormal() * Size * 1.5 * 0.44;
 			Place += Out * 14.0;
 			Scale.Y *= 1.5;
 			Scale.X *= Particle.Seed > 0.5f ? -1.0 : 1.0;

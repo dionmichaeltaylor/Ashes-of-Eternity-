@@ -66,7 +66,11 @@ public:
 	/**
 	 * Gives it something to break: it goes to Stand, turns to At and strikes it again and again, until somebody is noticed. OnBlow is called each time a blow lands there.
 	 */
-	void SetTask(const FVector& Stand, const FVector& At, TFunction<void()> OnBlow);
+	/** Notices: from how near he lets himself be drawn off, in cm. Below nought he looks about as always. A blow always turns him. */
+	void SetTask(const FVector& Stand, const FVector& At, TFunction<void()> OnBlow, float Notices = -1.f);
+	/** Leaves whoever he is fighting and goes to do it. */
+	void LeaveFor(const FVector& Stand, const FVector& At, TFunction<void()> OnBlow);
+	bool HasTask() const { return bTask; }
 	void DropTask();
 	/** It lies like one of the dead, with no light in its eyes, until somebody comes close or strikes it. Then it gets up. */
 	void PlayDead(float Notices);
@@ -182,6 +186,7 @@ private:
 	void TickTask(float DeltaTime);
 	void TickLying(float DeltaTime);
 	bool bTask = false;
+	float TaskNotices = -1.f;
 	FVector TaskStand = FVector::ZeroVector;
 	FVector TaskAt = FVector::ZeroVector;
 	TFunction<void()> TaskBlow;

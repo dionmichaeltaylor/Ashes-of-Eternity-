@@ -552,6 +552,11 @@ def hollow3():
     hollow("3")
 
 
+def hollow4():
+    """The Hollow made out of the owner's approved sheet itself, a candidate. Its own proportions, so its own skeleton, and the same eleven movements carried over to it. Seen with -AOEHollow=4."""
+    hollow("4")
+
+
 def hollow(version=""):
     """The Ashen Hollow: three materials of its own (skin, bone, torn cloth), its body, lighter copies for a distance, its movements."""
     src, to = os.path.join(ART, "Characters", "AshenHollow" + version), "/Game/Characters/AshenHollow" + version
@@ -562,7 +567,8 @@ def hollow(version=""):
         eyes_at = json.load(open(os.path.join(src, "eyes.json")))
     made = {}
     for part in ("Skin", "Bone", "Cloth"):
-        t = {k: texture(os.path.join(src, "T_AshenHollow_%s_%s.png" % (part, k)), to, kind) for k, kind in (("BaseColor", "color"), ("Normal", "normal"), ("ORM", "data"))}
+        sheet = "All" if os.path.exists(os.path.join(src, "T_AshenHollow_All_BaseColor.png")) else part  # the fourth has one sheet for all of him
+        t = {k: texture(os.path.join(src, "T_AshenHollow_%s_%s.png" % (sheet, k)), to, kind) for k, kind in (("BaseColor", "color"), ("Normal", "normal"), ("ORM", "data"))}
         g = Graph(to + "/M_AshenHollow_" + part, two_sided=part == "Cloth", usage=SKIN, blend=unreal.BlendMode.BLEND_MASKED if part == "Cloth" else None)
         uv = g.node(unreal.MaterialExpressionTextureCoordinate)
         cuts = []
@@ -581,6 +587,9 @@ float edge = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(N)))), 3.0);
 Emit = float3(0.32, 0.10, 1.0) * EyeGlow * (exp(-eye / 4.0) * 0.10 + exp(-eye / 11.0) * 0.0035) * (1.0 - saturate(Burn)) + float3(0.50, 0.49, 0.47) * edge * saturate(normalize(N).z * 0.6 + 0.5) * orm.r * Rim + lerp(float3(0.8, 0.055, 0.004), float3(1.0, 0.26, 0.03), coal) * coal * saturate(Burn) * 1.7 + float3(0.42, 0.34, 0.30) * HitFlash * 0.022 + EYES;
 float wet_ = saturate(Wet) * SOAKS * saturate(normalize(N).z * 0.6 + 0.55); a *= lerp(1.0, 0.58, wet_); rough = lerp(rough, rough * 0.45, wet_); Rough = rough; Shade = orm.r; Solid = orm.b; return a;"""
         soak, open_, wet, eyes = dict(Skin=("0.92", "1.0", "0.9", "0"), Bone=("0.80", "0.5", "0.6", "float3(0.30, 0.10, 1.0) * orm.b * EyeGlow"), Cloth=("0.75", "0.6", "0.35", "0"))[part]
+        if version == "4":
+            text = text.replace("(exp(-eye / 4.0) * 0.10 + exp(-eye / 11.0) * 0.0035)", "(exp(-eye / 1.1) * 0.16 + exp(-eye / 7.0) * 0.0020)")  # small and deep-set, as on the sheet
+            eyes = "0"  # its blue channel says where cloth is, not where bone glows: at every edge between them there was a violet line (seen in the game, 27 December). The two eyes are lit by where they are
         text = text.replace("ASH)", ashen[part]).replace("EYE1", "%.2f, %.2f, %.2f" % tuple(eyes_at[0])).replace("EYE2", "%.2f, %.2f, %.2f" % tuple(eyes_at[1])).replace("SOAKS", dict(Skin="0.75", Bone="0.6", Cloth="1.0")[part]).replace("SOAK", soak).replace("OPEN", open_).replace("WET", wet).replace("EYES", eyes)
         c = g.code(text, 3, [("Uv", uv), ("Base", g.tex(t["BaseColor"])), ("Orm", g.tex(t["ORM"], "data")), ("Place", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)),
                              ("T", g.node(unreal.MaterialExpressionTime)), ("Burn", g.number("Burn", 0.0)), ("HitFlash", g.number("HitFlash", 0.0)), ("Lift", g.number("Lift", 1.0)), ("Rim", g.number("Rim", 0.05)), ("EyeGlow", g.number("EyeGlow", 9.0)), ("Wet", told(g, "Wet"))] + cuts, [("Emit", 3), ("Rough", 1), ("Shade", 1), ("Solid", 1)])
@@ -599,13 +608,14 @@ float wet_ = saturate(Wet) * SOAKS * saturate(normalize(N).z * 0.6 + 0.55); a *=
         MEL.set_material_instance_scalar_parameter_value(one, "Lift", lift[part]); MEL.set_material_instance_scalar_parameter_value(one, "Rim", rim)  # dark on dark, he was lost at dusk
         EAL.save_loaded_asset(one)
         made["M_AshenHollow_" + part] = one
-    bones = EAL.load_asset("/Game/Characters/AshenHollow/SK_AshenHollow").get_editor_property("skeleton") if version else None
-    mesh = fbx(os.path.join(src, "SK_AshenHollow.fbx"), to, "SK_AshenHollow", skeletal=True, **(dict(skeleton=bones) if version else {}))
+    own = os.path.isdir(os.path.join(src, "Anims"))
+    bones = None if own else EAL.load_asset("/Game/Characters/AshenHollow/SK_AshenHollow").get_editor_property("skeleton")
+    mesh = fbx(os.path.join(src, "SK_AshenHollow.fbx"), to, "SK_AshenHollow", skeletal=True, **(dict(skeleton=bones) if bones else {}))
     changed = assign(mesh, made)
     if not receipts.is_new(mesh):
         if changed:
             EAL.save_loaded_asset(mesh)
-        if not version:
+        if own:
             moves(mesh, os.path.join(src, "Anims"), to + "/Anims")
         return
     try:
@@ -616,7 +626,7 @@ float wet_ = saturate(Wet) * SOAKS * saturate(normalize(N).z * 0.6 + 0.55); a *=
         note("Hollow has one detail level only: %s" % error)
     EAL.save_loaded_asset(mesh)
     note("Hollow is %.0f cm tall" % (mesh.get_bounds().box_extent.z * 2))
-    if not version:
+    if own:
         moves(mesh, os.path.join(src, "Anims"), to + "/Anims")
     EAL.save_directory(to)
 
@@ -820,14 +830,14 @@ def effects():
     fire("M_FxFlame", pic["FireFlame"], 8, 4, True, NEAR + BORN + "float bright = max(fire.r, 0.001); float left = saturate((bright - (1.0 - born) * 2.2) / bright); " + glow(1.4, 0.085) + "fire *= left * power * 1.9; hidden *= left * min(power, 1.0) * 0.8;", 12.0)
     fire("M_FxComet", pic["FireComet"], 4, 8, True, NEAR + blaze(3.0) + "fire *= power; hidden *= min(power, 1.0);", 10.0)
     # What goes on burning on the ground: low, broad, and it eats itself from the edges when it goes out.
-    fire("M_FxBed", pic["FireBed"], 8, 4, True, NEAR + BORN + "float bright = max(fire.r, 0.001); float left = saturate((bright - (1.0 - born) * 3.0) / bright); " + blaze(1.7) + "fire *= left * power; hidden *= left * min(power, 1.0) * 0.55;", 10.0)
+    fire("M_FxBed", pic["FireBed"], 8, 4, True, NEAR + BORN + "float bright = max(fire.r, 0.001); float left = saturate((bright - (1.0 - born) * 3.0) / bright); " + blaze(1.35) + "fire *= left * power; hidden *= left * min(power, 1.0) * 0.55;", 10.0)
     # One tongue thrown to the right, once, over its life.
     whole = reel  # two throws of sixteen pictures lie in the sheet; the seed says which
     reel = lambda *k: whole(*k).replace("saturate(age) * 0.999 * (many - 1.0)", "floor(frac(seed * 13.7) * 2.0) * 16.0 + saturate(age) * 14.99")
-    fire("M_FxTongue", pic["FireTongue"], 4, 8, False, NEAR + blaze(3.0) + "fire *= power; hidden *= min(power, 1.0) * (1.0 - smoothstep(0.75, 1.0, age));", 16.0)
+    fire("M_FxTongue", pic["FireTongue"], 4, 8, False, NEAR + blaze(2.0) + "fire *= power; hidden *= min(power, 1.0) * (1.0 - smoothstep(0.75, 1.0, age));", 16.0)
     reel = whole
     SHADE = "float shade = lerp(Texture2DSample(Shade, ShadeSampler, g0).r, Texture2DSample(Shade, ShadeSampler, g1).r, mixed);\n"
-    fire("M_FxBlast", pic["FireBlast"], 8, 8, False, NEAR + SHADE + CLOUD + blaze(3.0) + "float gone = 1.0 - smoothstep(0.66, 1.0, age); fire *= power * (1.0 + 1.2 * (1.0 - smoothstep(0.03, 0.11, age))); float left = smoothstep(-0.22, 0.30, cloud - lerp(-0.45, 0.95, smoothstep(0.30, 1.0, age))); hidden *= left * gone * min(power, 1.0) * lerp(1.0, 0.62, smoothstep(0.30, 0.55, age)); tone = float3(0.090, 0.080, 0.072) * (0.25 + 0.75 * shade);", 26.0, lit=True)
+    fire("M_FxBlast", pic["FireBlast"], 8, 8, False, NEAR + SHADE + CLOUD + blaze(1.9) + "float gone = 1.0 - smoothstep(0.66, 1.0, age); fire *= power * (1.0 + 0.45 * (1.0 - smoothstep(0.02, 0.07, age))); float left = smoothstep(-0.22, 0.30, cloud - lerp(-0.45, 0.95, smoothstep(0.30, 1.0, age))); hidden *= left * gone * min(power, 1.0) * lerp(1.0, 0.62, smoothstep(0.30, 0.55, age)); tone = float3(0.090, 0.080, 0.072) * (0.25 + 0.75 * shade);", 26.0, lit=True)
     # Loose smoke, mist and dust: torn wisps with nothing in the middle of them that could be called an edge.
     fire("M_FxSmoke", None, 1, 1, False, (NEAR + CLOUD + "float thin = smoothstep(0.0, 0.14, age) * (1.0 - smoothstep(0.35, 1.0, age)); float d = max((1.0 - smoothstep(0.0, 1.0, r)) * 1.25 + (cloud - 0.5) * 2.4 - 0.32 - 0.30 * age, 0.0) * smoothstep(1.0, 0.75, r); hidden = (1.0 - exp(-1.7 * d)) * thin * min(power * 1.5, 1.0); float shade = saturate(0.16 + 0.95 * billow); /* the sky makes all smoke blue; soot is not */ Tint = lerp(dot(Tint, float3(0.3, 0.55, 0.15)).xxx * float3(1.12, 1.0, 0.86), Tint, 0.45); tone = Tint * (0.35 + 0.65 * shade) * 5.0; fire = Tint * hidden * (0.4 + 0.6 * shade) * 0.35;"), 26.0, lit=True)
     sheet("M_FxEmber", add, "float2 q = u * float2(1.0, 2.4); float core = exp(-dot(q, q) * 7.0); alpha = core * (1.0 - age * age) * power * smoothstep(1.0, 0.8, r); float3 cool = pow(max(Tint, 0.0001), 1.0 + 1.5 * max(age, 0.0)); /* as it cools it goes from yellow to a deep red */ col = lerp(cool, 1.0, core * 0.45 * (1.0 - age)) * 26.0 * (1.15 - age);")
@@ -1802,14 +1812,14 @@ def lane_map(layout, meshes, sky):
         siege = put(unreal.load_class(None, "/Script/AshesOfEternity.AOESiege"), label="Siege", folder="Story")
         posts = []
         manner = [unreal.AOESiegeManner.WATCHING, unreal.AOESiegeManner.BREAKING, unreal.AOESiegeManner.FALLEN]
-        for px, py, pz, yaw, group, does in story["posts"]:
+        for px, py, pz, yaw, group, does, own in story["posts"]:
             post = unreal.AOESiegePost()
-            post.set_editor_property("place", V(px, py, pz)); post.set_editor_property("yaw", yaw); post.set_editor_property("group", group); post.set_editor_property("manner", manner[does])
+            post.set_editor_property("place", V(px, py, pz)); post.set_editor_property("yaw", yaw); post.set_editor_property("group", group); post.set_editor_property("manner", manner[does]); post.set_editor_property("id", own)
             posts.append(post)
         fronts = []
         for f in story["fronts"]:
             front = unreal.AOESiegeFront()
-            for key, value in (("name", f["name"]), ("group", f["group"]), ("heart", V(*f["heart"])), ("reach", f["reach"]), ("door", V(*f["door"])), ("wake", V(*f["wake"])), ("somebody", "who" in f), ("run", [V(*q) for q in f.get("run", [])])):
+            for key, value in (("name", f["name"]), ("group", f["group"]), ("heart", V(*f["heart"])), ("reach", f["reach"]), ("door", V(*f["door"])), ("wake", V(*f["wake"])), ("somebody", "who" in f), ("run", [V(*q) for q in f.get("run", [])]), ("answer", f.get("answer", 0)), ("answer_gates", f.get("answer_gates", []))):
                 front.set_editor_property(key, value)
             if "who" in f:
                 front.set_editor_property("who", getattr(unreal.AOEResidentRole, f["who"]))
@@ -1934,7 +1944,7 @@ def gait():
         note(line)
 
 
-STAGES = [knight, rig, gait, hollow, hollow3, vessel, arms, residents, screen, staff, effects, blood, schools, sounds, cinematic, greyhaven, scans, weather, lane, standins]
+STAGES = [knight, rig, gait, hollow, hollow3, hollow4, vessel, arms, residents, screen, staff, effects, blood, schools, sounds, cinematic, greyhaven, scans, weather, lane, standins]
 HUSKS_READY = False
 # Superseded, and kept only so that old work can be looked at. They run only when asked for as "legacy:name", so that nothing old is ever laid over what replaced it.
 LEGACY = {"greyhaven": "the first village; lane makes the one that is used", "standins": "plain ash copies of the knight, for tests without creatures"}

@@ -14,6 +14,8 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "FX/AOEFxSubsystem.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "UI/AOEHUD.h"
 #include "World/AOEAmbience.h"
 #include "World/AOEHomecoming.h"
@@ -33,11 +35,15 @@ namespace
 	/** Between the last place freed and the first blow at the tavern's door. */
 	constexpr float GatherSeconds = 7.f;
 	/** How many come from each gate, wave by wave: west, east, side lane. */
-	constexpr int32 Waves[3][3] = { { 4, 0, 0 }, { 0, 3, 3 }, { 3, 3, 3 } };
+	constexpr int32 Waves[3][3] = { { 3, 0, 1 }, { 2, 3, 2 }, { 3, 4, 3 } };
 	/** More than this never stand at once: as they fall, the next come up. It is also what the owner's PC was measured with. */
 	constexpr int32 MostAtOnce = 6;
 	/** What one blow takes off the door. Four who are left alone need about a quarter of a minute. */
 	constexpr float BlowShare = 0.040f;
+	/** Of a place's own people so many are left when help is sent. */
+	constexpr int32 AnswerAt = 1;
+	/** What one blow of their leader takes off the door. */
+	constexpr float LeaderBlowShare = 0.125f;
 	const FName Held = TEXT("Held");
 }
 
@@ -66,6 +72,17 @@ void AAOESiege::EndPlay(const EEndPlayReason::Type Reason)
 	Super::EndPlay(Reason);
 }
 
+FName AAOESiege::GroupName(int32 Group) const
+{
+	const FAOESiegeFront* Front = Fronts.FindByPredicate([Group](const FAOESiegeFront& Each) { return Each.Group == Group; });
+	return Front ? FName(*(TEXT("Front_") + Front->Name.ToString())) : FName(*FString::Printf(TEXT("Group%d"), Group));
+}
+
+FName AAOESiege::PostName(int32 Post) const
+{
+	return Posts.IsValidIndex(Post) && !Posts[Post].Id.IsNone() ? FName(*(TEXT("Post_") + Posts[Post].Id.ToString())) : FName(*FString::Printf(TEXT("Post%d"), Post));
+}
+
 AAOEPlayerController* AAOESiege::GetPlayer() const
 {
 	return Cast<AAOEPlayerController>(GetWorld()->GetFirstPlayerController());
@@ -84,15 +101,16 @@ void AAOESiege::Clear()
 	{
 		Remove(One.Who);
 	}
-	for (const TWeakObjectPtr<AAOEEnemy>& One : Called)
+	for (const FCalled& One : Called)
 	{
-		Remove(One);
+		Remove(One.Who);
 	}
 	Remove(Leader);
 	Attackers.Reset();
 	Called.Reset();
 	Leader.Reset();
-	bCalled = bTurned = false;
+	bCalled = bTurned = bWentForDoor = false;
+	Answered.Reset();
 	Freed.Reset();
 	LastFreed = INDEX_NONE;
 	Wave = Sent = 0;
@@ -117,19 +135,8 @@ void AAOESiege::Refresh()
 		const FAOESiegePost& Post = Posts[Index];
 		if (!AOEStory::Has(this, GroupName(Post.Group)) && !AOEStory::Has(this, PostName(Index)))
 		{
-			if (AAOEEnemy* One = Place(Post.Place, Post.Yaw, false))
-			{
-				Attackers.Add({ One, Post.Group, Index });
-				const FAOESiegeFront* Front = Fronts.FindByPredicate([&Post](const FAOESiegeFront& Each) { return Each.Group == Post.Group; });
-				if (Post.Manner == EAOESiegeManner::Breaking && Front)
-				{
-					One->SetTask(Post.Place, Front->Door, nullptr);
-				}
-				else if (Post.Manner == EAOESiegeManner::Fallen)
-				{
-					One->PlayDead(FMath::FRandRange(230.f, 330.f));
-				}
-			}
+			// On the list even if nobody came. Whoever is missing is not dead, and the leader waits for him.
+			Attackers.Add({ Man(Post), Post.Group, Index });
 		}
 	}
 	for (const FAOESiegeFront& Front : Fronts)
@@ -139,8 +146,136 @@ void AAOESiege::Refresh()
 			Free(Front, false);
 		}
 	}
+	for (const FAOESiegeFront& Front : Fronts)
+	{
+		// Loaded after the last of its own people fell, but before the place was free: help is on its way again.
+		if (!IsFree(Front) && Front.Answer > 0 && CountLeft(Front.Group) <= AnswerAt)
+		{
+			SendAnswer(Front);
+		}
+	}
 	Left = CountLeft();
 	Step = Left > 0 ? EStep::Attackers : AOEStory::Has(this, Held) || Gates.IsEmpty() ? EStep::Lull : EStep::Gathering;
+}
+
+AAOEEnemy* AAOESiege::Man(const FAOESiegePost& Post)
+{
+	AAOEEnemy* One = Place(Post.Place, Post.Yaw, false);
+	if (!One)
+	{
+		return nullptr;
+	}
+	const FAOESiegeFront* Front = Fronts.FindByPredicate([&Post](const FAOESiegeFront& Each) { return Each.Group == Post.Group; });
+	if (Post.Manner == EAOESiegeManner::Breaking && Front)
+	{
+		One->SetTask(Post.Place, Front->Door, nullptr);
+	}
+	else if (Post.Manner == EAOESiegeManner::Fallen)
+	{
+		One->PlayDead(FMath::FRandRange(230.f, 330.f));
+	}
+	return One;
+}
+
+void AAOESiege::Spoil()
+{
+	// Three accidents, once each: one at his post vanishes, one of a wave vanishes, the leader vanishes. None of them may count as a kill.
+	const auto Vanish = [](AAOEEnemy* One, const TCHAR* What)
+	{
+		if (!One || !One->IsAlive())
+		{
+			return false;
+		}
+		UE_LOG(LogAOE, Display, TEXT("Siege: accident on purpose, %s"), What);
+		One->Destroy();
+		return true;
+	};
+	if (Step == EStep::Attackers && !bSpoiled[0] && Life > 12.f && !Attackers.IsEmpty())
+	{
+		bSpoiled[0] = Vanish(Attackers.Last().Who.Get(), TEXT("one at his post"));
+	}
+	else if (Step == EStep::Hold && !bSpoiled[1] && Called.Num() > 1)
+	{
+		bSpoiled[1] = Vanish(Called[0].Who.Get(), TEXT("one of a wave"));
+	}
+	else if (Step == EStep::Leader && !bSpoiled[2] && StepTime > 2.f)
+	{
+		bSpoiled[2] = Vanish(Leader.Get(), TEXT("the leader"));
+	}
+}
+
+void AAOESiege::Mend(float DeltaTime)
+{
+	MendWait -= DeltaTime;
+	if (MendWait > 0.f)
+	{
+		return;
+	}
+	MendWait = 2.f;
+	for (FAttacker& One : Attackers)
+	{
+		if (!One.bCounted && !One.Who.IsValid() && Posts.IsValidIndex(One.Post))
+		{
+			UE_LOG(LogAOE, Warning, TEXT("Siege: %s is missing and was not killed. He comes again"), *PostName(One.Post).ToString());
+			One.Who = Man(Posts[One.Post]);
+		}
+	}
+}
+
+void AAOESiege::SendAnswer(const FAOESiegeFront& Front)
+{
+	if (Answered.Contains(Front.Group) || Front.AnswerGates.IsEmpty())
+	{
+		return;
+	}
+	Answered.Add(Front.Group);
+	for (int32 Index = 0; Index < Front.Answer; ++Index)
+	{
+		FAttacker& One = Attackers.AddDefaulted_GetRef();
+		One.Group = Front.Group;
+		One.Post = INDEX_NONE;
+		One.Gate = Front.AnswerGates[Index % Front.AnswerGates.Num()];
+		One.Due = Life + 1.5f + 1.1f * static_cast<float>(Index);
+	}
+	UE_LOG(LogAOE, Display, TEXT("Siege: %d more for %s, %.0f s"), Front.Answer, *Front.Name.ToString(), Life);
+}
+
+void AAOESiege::TickAnswer(APawn* Hero)
+{
+	for (FAttacker& One : Attackers)
+	{
+		if (One.Post != INDEX_NONE || One.bCounted || One.Who.IsValid() || Life < One.Due || !Gates.IsValidIndex(One.Gate))
+		{
+			continue;
+		}
+		const FVector From = Gates[One.Gate] + FVector(FMath::FRandRange(-60.f, 60.f), FMath::FRandRange(-70.f, 70.f), 0.0);
+		One.Who = Place(From, static_cast<float>((Hero->GetActorLocation() - From).Rotation().Yaw), false);
+		One.Due = Life + 2.f; // If he did not come, or is lost, he comes again. A failed arrival is never a kill.
+		if (One.Who.IsValid())
+		{
+			One.Who->Alert(Hero);
+		}
+		return; // One in a frame.
+	}
+}
+
+int32 AAOESiege::CountCalled()
+{
+	for (int32 Index = Called.Num() - 1; Index >= 0; --Index)
+	{
+		const AAOEEnemy* One = Called[Index].Who.Get();
+		if (One && One->IsAlive())
+		{
+			continue;
+		}
+		if (!One && Called[Index].Gate != INDEX_NONE)
+		{
+			UE_LOG(LogAOE, Warning, TEXT("Siege: one from gate %d is missing and was not killed. He comes again"), Called[Index].Gate);
+			Coming.Add(Called[Index].Gate);
+		}
+		Called.RemoveAt(Index);
+	}
+	return Called.Num();
 }
 
 AAOEEnemy* AAOESiege::Place(const FVector& At, float Yaw, bool bLeader)
@@ -167,7 +302,7 @@ int32 AAOESiege::CountLeft(int32 Group) const
 	int32 Count = 0;
 	for (const FAttacker& One : Attackers)
 	{
-		Count += One.Group == Group && One.Who.IsValid() && One.Who->IsAlive() ? 1 : 0;
+		Count += One.Group == Group && !One.bCounted && (!One.Who.IsValid() || One.Who->IsAlive()) ? 1 : 0;
 	}
 	return Count;
 }
@@ -222,7 +357,8 @@ void AAOESiege::Free(const FAOESiegeFront& Front, bool bJustNow)
 	}
 	const FString Name = Front.Name.ToString();
 	Say(Name == TEXT("Road") ? LOCTEXT("RoadFree", "The road is open") : Name == TEXT("Square") ? LOCTEXT("SquareFree", "The square is clear")
-		: Name == TEXT("Smithy") ? LOCTEXT("SmithyFree", "The smith is out, and running for the tavern") : LOCTEXT("StallFree", "The merchant is out, and running for the tavern"), 4.f);
+		: Name == TEXT("Smithy") ? LOCTEXT("SmithyFree", "The smith is out, and running for the tavern") : Name == TEXT("Stall") ? LOCTEXT("StallFree", "The merchant is out, and running for the tavern")
+		: LOCTEXT("LaneFree", "The lane is clear"), 4.f);
 }
 
 void AAOESiege::SendWave()
@@ -253,20 +389,31 @@ void AAOESiege::SendOne()
 {
 	const AAOEPlayerController* Player = GetPlayer();
 	APawn* Hero = Player ? Player->GetPawn() : nullptr;
-	const int32 Gate = Coming[0];
-	Coming.RemoveAt(0);
+	// Those who go for the door come from wherever he is not. He has to choose where to stand.
+	const bool bForDoor = Sent % 3 != 2 || !Hero;
+	int32 Pick = 0;
+	for (int32 Index = 1; Index < Coming.Num() && Hero; ++Index)
+	{
+		const double There = FVector::Dist2D(Gates[Coming[Index]], Hero->GetActorLocation()), Best = FVector::Dist2D(Gates[Coming[Pick]], Hero->GetActorLocation());
+		if (bForDoor ? There > Best + 50.0 : There < Best - 50.0)
+		{
+			Pick = Index;
+		}
+	}
+	const int32 Gate = Coming[Pick];
 	const FVector From = Gates[Gate] + FVector(FMath::FRandRange(-60.f, 60.f), FMath::FRandRange(-70.f, 70.f), 0.0);
 	AAOEEnemy* One = Place(From, static_cast<float>((Threshold - From).Rotation().Yaw), false);
 	if (!One)
 	{
-		return;
+		return; // He is still on the list, and tries again.
 	}
-	Called.Add(One);
+	Coming.RemoveAt(Pick);
+	Called.Add({ One, Gate });
 	// Two in three go for the door and turn only on somebody who comes between. The rest have seen him.
 	const int32 Slot = Sent++;
-	if (Slot % 3 != 2 || !Hero)
+	if (bForDoor)
 	{
-		One->SetTask(Threshold + FVector((Slot % 3 - 0.5) * 95.0, (Slot / 3 % 2) * -70.0, 0.0), Tavern, [this] { DoorLeft = FMath::Max(0.f, DoorLeft - BlowShare); });
+		One->SetTask(Threshold + FVector((Slot % 3 - 0.5) * 95.0, (Slot / 3 % 2) * -70.0, 0.0), Tavern, [this] { DoorLeft = FMath::Max(0.f, DoorLeft - BlowShare); }, 190.f);
 	}
 	else
 	{
@@ -313,7 +460,7 @@ int32 AAOESiege::CountLeft() const
 	int32 Count = 0;
 	for (const FAttacker& One : Attackers)
 	{
-		Count += One.Who.IsValid() && One.Who->IsAlive() ? 1 : 0;
+		Count += !One.bCounted && (!One.Who.IsValid() || One.Who->IsAlive()) ? 1 : 0;
 	}
 	return Count;
 }
@@ -325,15 +472,22 @@ void AAOESiege::Remember()
 	for (FAttacker& One : Attackers)
 	{
 		Known.Add(One.Group);
-		if (One.Who.IsValid() && One.Who->IsAlive())
+		if (One.bCounted)
+		{
+			continue;
+		}
+		if (!One.Who.IsValid() || One.Who->IsAlive())
 		{
 			Standing.Add(One.Group);
 		}
-		else if (!One.bCounted)
+		else
 		{
 			// Each of the dead is remembered, so that nobody has to be killed twice after loading.
 			One.bCounted = true;
-			AOEStory::Set(this, PostName(One.Post));
+			if (Posts.IsValidIndex(One.Post))
+			{
+				AOEStory::Set(this, PostName(One.Post));
+			}
 		}
 	}
 	for (const int32 Group : Known)
@@ -367,7 +521,12 @@ FText AAOESiege::GetObjective() const
 			{
 				return LOCTEXT("Road", "Greyhaven is under attack   \u00B7   Get to the village");
 			}
-			Still.Add(Front.Name == TEXT("Square") ? LOCTEXT("Square", "the square") : Front.Name == TEXT("Smithy") ? LOCTEXT("Smithy", "the smith's door") : LOCTEXT("Stall", "the merchant's corner"));
+			Still.Add(Front.Name == TEXT("Square") ? LOCTEXT("Square", "the square") : Front.Name == TEXT("Smithy") ? LOCTEXT("Smithy", "the smith's door") : Front.Name == TEXT("Stall") ? LOCTEXT("Stall", "the merchant's corner")
+				: LOCTEXT("Lane", "the lane"));
+		}
+		if (Still.Num() > 3)
+		{
+			return FText::Format(LOCTEXT("Many", "Drive them out of Greyhaven   \u00B7   {0} places in their hands"), Still.Num());
 		}
 		return FText::Format(LOCTEXT("Fronts", "Drive them from {0}"), Still.Num() > 2 ? FText::Format(LOCTEXT("Three", "{0}, {1} and {2}"), Still[0], Still[1], Still[2])
 			: Still.Num() == 2 ? FText::Format(LOCTEXT("Two", "{0} and {1}"), Still[0], Still[1]) : Still.Num() == 1 ? Still[0] : FText::GetEmpty());
@@ -376,7 +535,8 @@ FText AAOESiege::GetObjective() const
 	case EStep::Hold:
 	case EStep::Broken: return LOCTEXT("Hold", "Hold the tavern's door");
 	case EStep::Lull: return LOCTEXT("Lull", "Something is coming down the road");
-	case EStep::Leader: return LOCTEXT("Leader", "Kill their leader");
+	case EStep::Leader: return bWentForDoor ? LOCTEXT("LeaderDoor", "Kill their leader before the door gives") : LOCTEXT("Leader", "Kill their leader");
+	case EStep::Rest: return LOCTEXT("Rest", "Finish those he called");
 	default: return FText::GetEmpty();
 	}
 }
@@ -399,6 +559,11 @@ void AAOESiege::Tick(float DeltaTime)
 	if (Step == EStep::Quiet || !Hero)
 	{
 		return;
+	}
+	static const bool bAccidents = FParse::Param(FCommandLine::Get(), TEXT("AOESiegeFaults"));
+	if (bAccidents)
+	{
+		Spoil();
 	}
 	KeepWait -= DeltaTime;
 	if (KeepWait <= 0.f)
@@ -425,9 +590,23 @@ void AAOESiege::Tick(float DeltaTime)
 	}
 	if (Step == EStep::Attackers)
 	{
+		Mend(DeltaTime);
+		TickAnswer(Player->GetPawn());
 		if (const int32 Now = CountLeft(); Now != Left)
 		{
-			Left = Now;
+			for (const FAOESiegeFront& Front : Fronts)
+			{
+				if (!IsFree(Front) && Front.Answer > 0 && !Answered.Contains(Front.Group) && CountLeft(Front.Group) <= AnswerAt)
+				{
+					SendAnswer(Front);
+					Say(LOCTEXT("More", "They have heard it. More of them are coming"), 3.5f);
+					if (UAOEAudioSubsystem* Audio = Front.AnswerGates.IsEmpty() ? nullptr : UAOEAudioSubsystem::Get(this))
+					{
+						Audio->PlayAt(this, TEXT("moan2"), Gates[FMath::Clamp(Front.AnswerGates[0], 0, Gates.Num() - 1)], 1.f, 0.75f);
+					}
+				}
+			}
+			Left = CountLeft();
 			Remember();
 			for (const FAOESiegeFront& Front : Fronts)
 			{
@@ -444,15 +623,6 @@ void AAOESiege::Tick(float DeltaTime)
 		}
 		return;
 	}
-	const auto Alive = [this]
-	{
-		int32 Count = 0;
-		for (const TWeakObjectPtr<AAOEEnemy>& One : Called)
-		{
-			Count += One.IsValid() && One->IsAlive() ? 1 : 0;
-		}
-		return Count;
-	};
 	if (Step == EStep::Gathering)
 	{
 		if (StepTime > GatherSeconds)
@@ -473,9 +643,9 @@ void AAOESiege::Tick(float DeltaTime)
 			BreakDoor();
 			return;
 		}
-		const int32 Now = Alive() + Coming.Num();
+		const int32 Standing = CountCalled(), Now = Standing + Coming.Num();
 		NextComes -= DeltaTime;
-		if (!Coming.IsEmpty() && NextComes <= 0.f && Alive() < MostAtOnce)
+		if (!Coming.IsEmpty() && NextComes <= 0.f && Standing < MostAtOnce)
 		{
 			SendOne();
 			NextComes = FMath::FRandRange(0.35f, 0.9f);
@@ -501,11 +671,11 @@ void AAOESiege::Tick(float DeltaTime)
 	{
 		if (StepTime > 1.6f)
 		{
-			for (const TWeakObjectPtr<AAOEEnemy>& One : Called)
+			for (const FCalled& One : Called)
 			{
-				if (One.IsValid())
+				if (One.Who.IsValid())
 				{
-					One->Destroy();
+					One.Who->Destroy();
 				}
 			}
 			Called.Reset();
@@ -515,8 +685,17 @@ void AAOESiege::Tick(float DeltaTime)
 				HUD->Darken(0.f, 1.6f);
 			}
 			DoorLeft = 1.f;
-			Step = EStep::Hold;
 			StepTime = 0.f;
+			if (Leader.IsValid())
+			{
+				// It was their leader who broke it. He comes up the road again.
+				Leader->Destroy();
+				Leader.Reset();
+				bCalled = bWentForDoor = false;
+				Step = EStep::Lull;
+				return;
+			}
+			Step = EStep::Hold;
 			SendWave();
 		}
 		return;
@@ -526,6 +705,7 @@ void AAOESiege::Tick(float DeltaTime)
 		Leader = Place(LeaderFrom, static_cast<float>((Hero->GetActorLocation() - LeaderFrom).Rotation().Yaw), true);
 		if (!Leader.IsValid())
 		{
+			StepTime = 0.f; // He tries again after the same pause.
 			return;
 		}
 		Leader->Alert(const_cast<APawn*>(Hero));
@@ -539,25 +719,36 @@ void AAOESiege::Tick(float DeltaTime)
 	}
 	if (Step == EStep::Leader)
 	{
-		if (!Leader.IsValid() || !Leader->IsAlive())
+		if (!Leader.IsValid())
 		{
-			for (const TWeakObjectPtr<AAOEEnemy>& One : Called)
-			{
-				if (One.IsValid() && One->IsAlive())
-				{
-					// Nobody is left to hold them up.
-					FAOEHit End;
-					End.Damage = 100000.f;
-					End.Direction = One->GetActorForwardVector();
-					One->ReceiveHit(End);
-				}
-			}
-			Step = EStep::Won;
+			UE_LOG(LogAOE, Warning, TEXT("Siege: the leader is missing and was not killed. He comes again"));
+			Step = EStep::Lull;
 			StepTime = 0.f;
 			return;
 		}
+		if (!Leader->IsAlive())
+		{
+			// Whoever he called is still there, and still has to be dealt with.
+			Step = CountCalled() > 0 ? EStep::Rest : EStep::Won;
+			StepTime = 0.f;
+			return;
+		}
+		if (DoorLeft <= 0.f)
+		{
+			BreakDoor();
+			return;
+		}
+		if (!bWentForDoor && bCalled && Leader->GetHealthShare() < 0.25f)
+		{
+			// He will not have the village, so he will have those in the tavern. Whoever strikes him turns him round again.
+			bWentForDoor = true;
+			DoorLeft = FMath::Max(DoorLeft, 0.5f);
+			Leader->LeaveFor(Threshold, Tavern, [this] { DoorLeft = FMath::Max(0.f, DoorLeft - LeaderBlowShare); });
+			Say(LOCTEXT("ForDoor", "He is going for the tavern's door"), 4.f);
+			UE_LOG(LogAOE, Display, TEXT("Siege: the leader goes for the door, %.0f s"), Life);
+		}
 		// He does not give up and wander home while the village is still being fought for.
-		if (!Leader->IsFighting())
+		if (!Leader->IsFighting() && !Leader->HasTask())
 		{
 			Leader->Alert(const_cast<APawn*>(Hero));
 		}
@@ -573,8 +764,25 @@ void AAOESiege::Tick(float DeltaTime)
 				if (AAOEEnemy* One = Place(LeaderFrom + FVector(-60.0, Aside, 0.0), 180.f, false))
 				{
 					One->Alert(const_cast<APawn*>(Hero));
-					Called.Add(One);
+					Called.Add({ One, INDEX_NONE });
 				}
+			}
+		}
+		return;
+	}
+	if (Step == EStep::Rest)
+	{
+		if (CountCalled() == 0)
+		{
+			Step = EStep::Won;
+			StepTime = 0.f;
+			return;
+		}
+		for (const FCalled& One : Called)
+		{
+			if (!One.Who->IsFighting())
+			{
+				One.Who->Alert(const_cast<APawn*>(Hero));
 			}
 		}
 		return;

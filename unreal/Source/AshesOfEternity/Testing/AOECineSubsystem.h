@@ -12,7 +12,7 @@ class ALight;
  * Renders a film picture by picture, as slowly as it needs, with -AOECineFilm. Nothing of the game's camera, screen or light is used: every shot brings its own
  * lens, its own light and its own air, and is written as text in Saved/Cine/film.txt, so a shot can be changed without building the game.
  *
- * Each finished picture is made of many (-AOECineSamples, 16 by default), a sixteenth of the shutter apart, added up as light. That is what a real shutter does:
+ * A picture's time is cut into many (-AOECineSamples, 16 by default). Those of the first half, while the shutter is open, are added up as light. That is what a real shutter does:
  * what moves is drawn out, edges are clean, and light holds still.
  *
  * One line, one thing. Lengths in cm, x along the road, y to the south, angles in degrees:
@@ -52,6 +52,26 @@ private:
 		FVector To = FVector::ZeroVector;
 		float Speed = 0.f;
 	};
+	/** Where the camera is at a moment, what it looks at, and how wide it sees. */
+	struct FKey
+	{
+		float Time = 0.f;
+		FVector Eye = FVector::ZeroVector;
+		FVector Look = FVector::ZeroVector;
+		float Wide = 0.f;
+	};
+	/** A number at a moment: how far the lens is focused, how bright somebody's eyes are, how high he holds his head. */
+	struct FMark
+	{
+		float Time = 0.f;
+		float Value = 0.f;
+		int32 Who = 0;
+	};
+	static float At1(const TArray<FMark>& Marks, float Now, float Else, int32 Who = 0);
+	TArray<FKey> Keys;
+	TArray<FMark> Sharps;
+	TArray<FMark> Eyes;
+	TArray<FMark> Heads;
 	struct FGlow
 	{
 		TWeakObjectPtr<ALight> Light;
@@ -70,7 +90,10 @@ private:
 	/** Pictures of this shot that are finished, and how much of the next has been added up. */
 	int32 Done = 0;
 	int32 Added = 0;
+	/** Steps of the clock since the shot began, seen or not. */
+	int32 Passed = 0;
 	int32 Samples = 16;
+	int32 Exposed = 8;
 	int32 Settle = 0;
 	float Life = 0.f;
 	double Asked = 0.0;

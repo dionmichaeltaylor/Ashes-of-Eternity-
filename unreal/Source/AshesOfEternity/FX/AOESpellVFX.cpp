@@ -167,7 +167,7 @@ namespace AOEFireLook
 		FHitResult Ground;
 		const bool bGround = World->GetWorld()->LineTraceSingleByObjectType(Ground, M.At + FVector(0.0, 0.0, 20.0), M.At - FVector(0.0, 0.0, 190.0), FCollisionObjectQueryParams(ECC_WorldStatic));
 		const FVector Foot = bGround ? FVector(Ground.ImpactPoint) : M.At - FVector(0.0, 0.0, 90.0);
-		// As wide as what it burns: the tongues of the film reach to nine tenths of its picture, its body to half.
+		// As wide as what it burns: at its widest the body of the film fills three quarters of its picture.
 		const float Reach = Spell.BlastRadius * (1.f + 1.4f * M.Charge);
 		const bool bFull = M.Charge > 0.4f;
 		FAOEFxBurst Ball;
@@ -175,7 +175,7 @@ namespace AOEFireLook
 		Ball.Count = 1;
 		Ball.Speed = 0.f;
 		Ball.Radius = 0.f;
-		Ball.SizeStart = Ball.SizeEnd = Reach * 2.f / 0.80f * (bFull ? 0.70f : 1.05f);
+		Ball.SizeStart = Ball.SizeEnd = Reach * 2.f / 0.80f * (bFull ? 0.80f : 0.95f);
 		Ball.Life = 1.15f + 0.35f * M.Charge;
 		Fx.Burst(Foot, Ball);
 		// It does not stop where it strikes: fire goes on the way it flew, in tongues that tear loose. A few come back over it.
@@ -215,7 +215,7 @@ namespace AOEFireLook
 			return;
 		}
 		// What it struck goes on burning for a little: low fire where the ground is black, the most of it along the way the bolt went.
-		const int32 Left = 3 + FMath::RoundToInt(3.f * M.Charge);
+		const int32 Left = 4 + FMath::RoundToInt(4.f * M.Charge);
 		for (int32 Index = 0; Index < Left; ++Index)
 		{
 			const float Around = (Index + FMath::FRand() * 0.7f) * UE_TWO_PI / Left;
@@ -225,7 +225,7 @@ namespace AOEFireLook
 			Lick.Count = 1;
 			Lick.Speed = 0.f;
 			Lick.Radius = 0.f;
-			Lick.SizeStart = FMath::FRandRange(48.f, 86.f) * (1.f + 0.25f * M.Charge);
+			Lick.SizeStart = FMath::FRandRange(52.f, 108.f) * (1.f + 0.25f * M.Charge);
 			Lick.SizeEnd = Lick.SizeStart * 0.7f;
 			Lick.Life = FMath::FRandRange(1.4f, 2.8f);
 			Fx.Burst(Foot + On * Reach * 0.18 + FVector(FMath::Cos(Around) * Far, FMath::Sin(Around) * Far, 2.0), Lick);
@@ -297,12 +297,12 @@ namespace AOEBloodLook
 		Sheet.Count = 1;
 		Sheet.Direction = Way;
 		Sheet.ConeDegrees = Cone;
-		Sheet.Speed = 45.f;
+		Sheet.Speed = 60.f;
 		Sheet.Drag = 3.f;
 		Sheet.Rise = -90.f;
 		Sheet.Radius = 2.f;
 		Sheet.SizeStart = Sheet.SizeEnd = Size;
-		Sheet.Life = 0.42f + 0.0012f * Size;
+		Sheet.Life = 0.46f + 0.0011f * Size; // It is heavy: it takes its time to open and to tear.
 		Sheet.Colour = Drop;
 		Fx.Burst(At, Sheet);
 	}
@@ -356,7 +356,7 @@ namespace AOEBloodLook
 		// What does not go with the lance is flung after it.
 		if (IsBloodShown())
 		{
-			Splash(Fx, M.At, M.Direction, 90.f + 50.f * M.Charge, 10.f);
+			Splash(Fx, M.At, M.Direction, 125.f + 65.f * M.Charge, 10.f);
 		}
 		Drops(Fx, M.At, M.Direction + FVector(0.0, 0.0, 0.12), 9 + FMath::RoundToInt(12.f * M.Charge), 26.f, 420.f, 3.6f, 0.7f);
 		Fog(Fx, M.At, M.Direction, 2 + FMath::RoundToInt(3.f * M.Charge), 110.f, 14.f, 52.f, 0.8f, 1.f);
@@ -390,8 +390,8 @@ namespace AOEBloodLook
 			// In at one side and out at the other. The body bleeds by its own rules; this is only what the lance drags with it.
 			if (IsBloodShown())
 			{
-				Splash(Fx, M.At + M.Direction * 14.0, M.Direction, 190.f * Big, 6.f);
-				Splash(Fx, M.At - M.Direction * 12.0, M.Direction * -0.7 + FVector(0.0, 0.0, 0.6), 84.f * Big, 18.f);
+				Splash(Fx, M.At + M.Direction * 14.0, M.Direction, 255.f * Big, 6.f);
+				Splash(Fx, M.At - M.Direction * 12.0, M.Direction * -0.7 + FVector(0.0, 0.0, 0.6), 120.f * Big, 18.f);
 			}
 			Drops(Fx, M.At + M.Direction * 26.0, M.Direction + FVector(0.0, 0.0, 0.1), 7 + FMath::RoundToInt(8.f * M.Charge), 20.f, 520.f, 3.4f, 0.6f);
 			Fog(Fx, M.At + M.Direction * 20.0, M.Direction, 2, 120.f, 12.f, 46.f * Big, 0.7f, 0.9f);
@@ -403,12 +403,12 @@ namespace AOEBloodLook
 		{
 			// It opens like a crown: a tongue straight back, and others round it, each a different throw.
 			const FVector Side = FVector::CrossProduct(Back, FMath::Abs(Back.Z) > 0.8 ? FVector::ForwardVector : FVector::UpVector).GetSafeNormal();
-			Splash(Fx, M.At + Away * 4.0, Back, 170.f * Big, 10.f);
+			Splash(Fx, M.At + Away * 4.0, Back, 240.f * Big, 10.f);
 			const int32 Round = 3;
 			for (int32 Index = 0; Index < Round; ++Index)
 			{
 				const FVector Lean = Side.RotateAngleAxis(360.0 * (Index + FMath::FRandRange(-0.25f, 0.25f)) / Round, Back);
-				Splash(Fx, M.At + Away * 4.0, (Back * 0.55 + Lean).GetSafeNormal(), FMath::FRandRange(100.f, 145.f) * Big, 8.f);
+				Splash(Fx, M.At + Away * 4.0, (Back * 0.55 + Lean).GetSafeNormal(), FMath::FRandRange(135.f, 195.f) * Big, 8.f);
 			}
 		}
 		Drops(Fx, M.At + Away * 5.0, Back, 16 + FMath::RoundToInt(18.f * M.Charge), 62.f, 360.f * Big, 3.8f, 0.9f);

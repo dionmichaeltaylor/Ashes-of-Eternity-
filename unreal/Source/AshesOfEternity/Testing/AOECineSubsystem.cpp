@@ -105,7 +105,8 @@ void UAOECineSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		PictureHandle = UGameViewportClient::OnScreenshotCaptured().AddUObject(this, &UAOECineSubsystem::OnPicture);
 		FParse::Value(FCommandLine::Get(), TEXT("AOECineSamples="), Samples);
-		Samples = FMath::Clamp(Samples, 1, 128);
+		Samples = FMath::Clamp(Samples, 2, 256);
+		Exposed = FMath::Max(1, FMath::RoundToInt(Samples * Shutter));
 	}
 }
 
@@ -165,6 +166,10 @@ void UAOECineSubsystem::Close()
 	Set.Reset();
 	Walkers.Reset();
 	Glows.Reset();
+	Keys.Reset();
+	Sharps.Reset();
+	Eyes.Reset();
+	Heads.Reset();
 	Embers = 0.f;
 }
 
@@ -183,8 +188,11 @@ void UAOECineSubsystem::Open(const FShot& Shot)
 	}
 	FPostProcessSettings& Lens = Camera->GetCameraComponent()->PostProcessSettings;
 	Lens = FPostProcessSettings();
-	Lens.bOverride_MotionBlurAmount = true;
-	Lens.MotionBlurAmount = 0.f; // The shutter does it.
+	// Each of the many pictures is drawn out only as far as the next one, so that what moves is one streak and not a row of copies.
+	Lens.bOverride_MotionBlurAmount = Lens.bOverride_MotionBlurMax = Lens.bOverride_MotionBlurTargetFPS = true;
+	Lens.MotionBlurAmount = 1.f;
+	Lens.MotionBlurMax = 3.f;
+	Lens.MotionBlurTargetFPS = 0;
 	Lens.bOverride_AutoExposureMethod = true;
 	Lens.AutoExposureMethod = AEM_Manual;
 	Lens.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
@@ -220,6 +228,25 @@ void UAOECineSubsystem::Open(const FShot& Shot)
 			Stop = Number(Words, 2, 2.8f);
 			Focus[0] = Number(Words, 3);
 			Focus[1] = Number(Words, 4, Focus[0]);
+		}
+		else if (Verb == TEXT("key"))
+		{
+			Keys.Add({ Number(Words, 1), Place(Words, 2), Place(Words, 5), Number(Words, 8, Degrees) });
+			if (Keys.Num() == 1)
+			{
+				Eye[0] = Keys[0].Eye;
+				Look[0] = Keys[0].Look;
+			}
+		}
+		else if (Verb == TEXT("sharp") || Verb == TEXT("eyes") || Verb == TEXT("head"))
+		{
+			// sharp 0 110 2.5 160: a time and a number, in turn. For eyes and head, whose they are comes first.
+			const bool bSharp = Verb == TEXT("sharp");
+			TArray<FMark>& Marks = bSharp ? Sharps : Verb == TEXT("eyes") ? Eyes : Heads;
+			for (int32 Index = bSharp ? 1 : 2; Index + 1 < Words.Num(); Index += 2)
+			{
+				Marks.Add({ Number(Words, Index), Number(Words, Index + 1), bSharp ? 0 : static_cast<int32>(Number(Words, 1)) });
+			}
 		}
 		else if (Verb == TEXT("grade"))
 		{
@@ -391,7 +418,7 @@ void UAOECineSubsystem::Open(const FShot& Shot)
 			}
 		}
 	}
-	Done = Added = 0;
+	Done = Added = Passed = 0;
 	Life = 0.f;
 	Settle = 40; // Light gathers over many pictures. None of these is kept.
 	Sum.Reset();
@@ -399,25 +426,82 @@ void UAOECineSubsystem::Open(const FShot& Shot)
 	UE_LOG(LogAOE, Display, TEXT("Cine: %s, %.1f s"), *Shot.Name, Shot.Seconds);
 }
 
+float UAOECineSubsystem::At1(const TArray<FMark>& Marks, float Now, float Else, int32 Who)
+{
+	const FMark* Before = nullptr;
+	for (const FMark& Each : Marks)
+	{
+		if (Each.Who != Who)
+		{
+			continue;
+		}
+		if (Each.Time > Now)
+		{
+			if (!Before)
+			{
+				return Each.Value;
+			}
+			const float Share = (Now - Before->Time) / FMath::Max(Each.Time - Before->Time, 0.01f);
+			return FMath::Lerp(Before->Value, Each.Value, Share * Share * (3.f - 2.f * Share));
+		}
+		Before = &Each;
+	}
+	return Before ? Before->Value : Else;
+}
+
 void UAOECineSubsystem::Move(float DeltaTime)
 {
 	const FShot& Shot = Shots[At];
-	const float Now = (static_cast<float>(Done) + Shutter * static_cast<float>(Added) / static_cast<float>(Samples)) / PicturesPerSecond;
+	const float Now = static_cast<float>(Passed) / (PicturesPerSecond * static_cast<float>(Samples)); // The camera runs by the same clock as the world: it never jumps between two pictures.
 	const float Share = FMath::Clamp(Now / FMath::Max(Shot.Seconds, 0.1f), 0.f, 1.f);
 	// It starts and ends gently, as a hand on a crane does.
 	const float Soft = FMath::Lerp(Share, Share * Share * (3.f - 2.f * Share), 0.55f);
-	const FVector From = FMath::Lerp(Eye[0], Eye[1], Soft), To = FMath::Lerp(Look[0], Look[1], Soft);
+	FVector From = FMath::Lerp(Eye[0], Eye[1], Soft), To = FMath::Lerp(Look[0], Look[1], Soft);
+	float Wide = Degrees;
+	if (Keys.Num() > 1)
+	{
+		// Through every place without a corner: what goes in at one side of a moment comes out at the other.
+		int32 Next = 1;
+		while (Next < Keys.Num() - 1 && Keys[Next].Time < Now)
+		{
+			++Next;
+		}
+		const FKey& A = Keys[Next - 1];
+		const FKey& B = Keys[Next];
+		const float Span = FMath::Max(B.Time - A.Time, 0.01f), T = FMath::Clamp((Now - A.Time) / Span, 0.f, 1.f);
+		const auto Way = [this](int32 Index, FVector FKey::*What)
+		{
+			return Index <= 0 || Index >= Keys.Num() - 1 ? FVector::ZeroVector : (Keys[Index + 1].*What - Keys[Index - 1].*What) / FMath::Max(Keys[Index + 1].Time - Keys[Index - 1].Time, 0.01f);
+		};
+		From = FMath::CubicInterp(A.Eye, Way(Next - 1, &FKey::Eye) * Span, B.Eye, Way(Next, &FKey::Eye) * Span, T);
+		To = FMath::CubicInterp(A.Look, Way(Next - 1, &FKey::Look) * Span, B.Look, Way(Next, &FKey::Look) * Span, T);
+		Wide = FMath::Lerp(A.Wide, B.Wide, T * T * (3.f - 2.f * T));
+	}
+	for (int32 Index = 0; Index < Walkers.Num(); ++Index)
+	{
+		if (AAOEEnemy* One = Walkers[Index].Who.Get())
+		{
+			if (!Eyes.IsEmpty())
+			{
+				One->GetMesh()->SetScalarParameterValueOnMaterials(TEXT("EyeGlow"), At1(Eyes, Now, 9.f, Index));
+			}
+			if (UAOEAnimInstance* Motion = Heads.IsEmpty() ? nullptr : Cast<UAOEAnimInstance>(One->GetMesh()->GetAnimInstance()))
+			{
+				Motion->SetLook(0.f, -At1(Heads, Now, 0.f, Index));
+			}
+		}
+	}
 	// A breath of unrest: nobody holds a camera quite still.
 	const FVector Hand(0.35 * FMath::PerlinNoise1D(Now * 0.9f), 0.35 * FMath::PerlinNoise1D(Now * 0.8f + 17.f), 0.25 * FMath::PerlinNoise1D(Now * 1.1f + 41.f));
 	Camera->SetActorLocationAndRotation(From + Hand, (To - From).Rotation());
 	UCameraComponent* Lens = Camera->GetCameraComponent();
-	Lens->SetFieldOfView(Degrees);
+	Lens->SetFieldOfView(Wide);
 	FPostProcessSettings& Look1 = Lens->PostProcessSettings;
 	Look1.bOverride_DepthOfFieldFstop = Look1.bOverride_DepthOfFieldFocalDistance = Look1.bOverride_DepthOfFieldSensorWidth = Look1.bOverride_DepthOfFieldBladeCount = true;
 	Look1.DepthOfFieldFstop = Stop;
 	Look1.DepthOfFieldSensorWidth = 36.f;
 	Look1.DepthOfFieldBladeCount = 7;
-	const float Sharp = FMath::Lerp(Focus[0], Focus[1], Soft);
+	const float Sharp = Sharps.IsEmpty() ? FMath::Lerp(Focus[0], Focus[1], Soft) : At1(Sharps, Now, 0.f);
 	Look1.DepthOfFieldFocalDistance = Sharp > 0.f ? Sharp : static_cast<float>(FVector::Dist(From, To));
 	const float In = Fade[0] > 0.f ? FMath::Clamp(Now / Fade[0], 0.f, 1.f) : 1.f, Out = Fade[1] > 0.f ? FMath::Clamp((Shot.Seconds - Now) / Fade[1], 0.f, 1.f) : 1.f;
 	Look1.bOverride_ColorGain = true;
@@ -527,6 +611,11 @@ void UAOECineSubsystem::Tick(float DeltaTime)
 		--Settle;
 		return;
 	}
+	if (Passed % Samples >= Exposed)
+	{
+		++Passed; // The shutter is shut. The world goes on.
+		return;
+	}
 	bWaiting = true;
 	FScreenshotRequest::RequestScreenshot(FString(TEXT("cine")), false, false);
 }
@@ -555,13 +644,14 @@ void UAOECineSubsystem::OnPicture(int32 Width, int32 Height, const TArray<FColor
 			Out[2] += Light[In[Column].B];
 		}
 	});
-	if (++Added < Samples)
+	++Passed;
+	if (++Added < Exposed)
 	{
 		return;
 	}
 	TArray<FColor> Whole;
 	Whole.SetNumUninitialized(Width * Height);
-	const float Part = 1.f / (65535.f * static_cast<float>(Samples));
+	const float Part = 1.f / (65535.f * static_cast<float>(Exposed));
 	const int32 Picture = Done;
 	ParallelFor(Height, [&](int32 Row)
 	{
