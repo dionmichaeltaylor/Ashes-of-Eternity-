@@ -626,7 +626,7 @@ bool UAOEFilmSubsystem::PlayTown(float DeltaTime)
 			Press(Player->GetInputConfig()->Interact, true);
 			Blows = 1;
 		}
-		if (Leg.Use == EUse::Trade && Blows == 1 && Rested > 3.4f && HUD && HUD->GetMenu().IsOpen())
+		if (Leg.Use == EUse::Trade && Blows == 1 && Rested > 3.4f && HUD && HUD->GetShop().IsOpen())
 		{
 			Player->ToggleMenu();
 			Blows = 2;
