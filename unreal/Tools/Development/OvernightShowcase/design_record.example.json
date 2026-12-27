@@ -1,0 +1,37 @@
+{
+  "asset_id": "REPLACE",
+  "category": "creature|character|equipment|vfx|environment|ui",
+  "revision": "v1",
+  "design_status": "proposed",
+  "production_status": "not_started",
+  "reference_files": [],
+  "approval": {
+    "owner": "Dion Taylor",
+    "evidence": null,
+    "date": null
+  },
+  "design": {
+    "silhouette_and_views": [],
+    "dimensions_world_units": {},
+    "materials": [],
+    "colors_and_color_space": [],
+    "construction_and_anatomy": [],
+    "motion_or_vfx_stages": [],
+    "gameplay_camera_reference": null,
+    "technical_budget": {
+      "triangles_by_lod": null,
+      "texture_memory_mb": null,
+      "frame_time_budget_ms": null
+    },
+    "protected_existing_rules": [],
+    "unresolved_decisions": []
+  },
+  "validation": {
+    "matched_reference_comparison": [],
+    "gameplay_capture": [],
+    "performance": [],
+    "deviations": [],
+    "approval_evidence": null
+  },
+  "notes": "Template only. Fill with real approved references and measured values. Do not treat blank fields as creative authorization."
+}

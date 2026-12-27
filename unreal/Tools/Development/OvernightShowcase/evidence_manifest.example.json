@@ -4,8 +4,15 @@
   "engine": "5.9",
   "resolution": "1920x1080",
   "screen_percentage": null,
-  "notes": "Replace placeholders; evidence paths relative to evidence directory. Status is not owner approval.",
+  "notes": "Replace placeholders; evidence paths relative to evidence directory. Status is not owner approval. Include design reference records and actual matched visual evidence in relevant tasks; local verification is not owner approval.",
   "tasks": [
+    {
+      "id": "design_reference_audit",
+      "status": "not_started",
+      "summary": "",
+      "evidence": [],
+      "blocker": ""
+    },
     {
       "id": "baseline",
       "status": "not_started",

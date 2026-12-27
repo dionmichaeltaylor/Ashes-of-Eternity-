@@ -1,9 +1,17 @@
 {
-  "version": 1,
+  "version": 2,
   "title": "The Greyhaven vertical slice",
   "base_commit": "2e22f7dbf2852bdc13dff9b407883d2c5eaaafc5",
-  "policy": "One coherent playable sequence, quality before breadth. No new story or mechanics. Heavy local tasks serial. Stop unsafe operations; record blockers and move to independent task.",
+  "policy": "One coherent playable sequence, quality before breadth. No new story or mechanics. Heavy local tasks serial. Stop unsafe operations; record blockers and move to independent task. Design-first gate: use locked owner-approved references for major visual production; blocked creative decisions are not permission to improvise. Independent technical work may continue.",
   "tasks": [
+    {
+      "id": "design_reference_audit",
+      "priority": 0,
+      "requires": [],
+      "deliverable": "Inventory of exact approved concept/reference versions, missing design specifications and approval requests",
+      "gate": "Read VisualProductionBible.md; separate approved targets from unapproved candidates; no fabricated approvals",
+      "fallback": "Proceed with independent technical work and unambiguous approved-reference corrections; stage or defer major new visual designs."
+    },
     {
       "id": "baseline",
       "priority": 0,
@@ -16,20 +24,22 @@
       "id": "hollow",
       "priority": 1,
       "requires": [
-        "baseline"
+        "baseline",
+        "design_reference_audit"
       ],
       "deliverable": "R2 staged creature, face and material readability, movement and contact polish",
-      "gate": "Matched render sheet plus existing enemy film, rig and LOD check",
+      "gate": "Matched render sheet plus existing enemy film, rig and LOD check; locked approved design reference/version, matched visual comparison, explicit owner approval before promotion",
       "fallback": "Retain existing model if candidate fails; manual sculpt plan, no blind promotion."
     },
     {
       "id": "fire_blood",
       "priority": 1,
       "requires": [
-        "baseline"
+        "baseline",
+        "design_reference_audit"
       ],
       "deliverable": "Premium Ember Bolt and Blood Lance visuals, actual cast and charged hits",
-      "gate": "Existing spell behavior, visual quality, reduced flash/gore, 3/8/15 concurrent effects",
+      "gate": "Existing spell behavior, visual quality, reduced flash/gore, 3/8/15 concurrent effects; locked approved design reference/version, matched visual comparison, explicit owner approval before promotion",
       "fallback": "Focus one spell to quality; preserve working visuals if replacement worse."
     },
     {
@@ -46,30 +56,33 @@
       "id": "other_schools",
       "priority": 2,
       "requires": [
-        "fire_blood"
+        "fire_blood",
+        "design_reference_audit"
       ],
       "deliverable": "Earth, Lightning, Celestial distinct benchmark visuals",
-      "gate": "Label visual demonstrations if mechanics absent; no invented spells",
+      "gate": "Label visual demonstrations if mechanics absent; no invented spells; locked approved design reference/version, matched visual comparison, explicit owner approval before promotion",
       "fallback": "Do not lower quality to finish all five."
     },
     {
       "id": "vessel_residents",
       "priority": 2,
       "requires": [
-        "baseline"
+        "baseline",
+        "design_reference_audit"
       ],
       "deliverable": "Vessel face/clothing, equipment swaps, NPC movement and visual separation",
-      "gate": "Actual camera and close-ups, no clipping, shared rig and dynamic equipment",
+      "gate": "Actual camera and close-ups, no clipping, shared rig and dynamic equipment; locked approved design reference/version, matched visual comparison, explicit owner approval before promotion",
       "fallback": "Fix high-impact visible defects; defer new character models."
     },
     {
       "id": "greyhaven",
       "priority": 2,
       "requires": [
-        "baseline"
+        "baseline",
+        "design_reference_audit"
       ],
       "deliverable": "Existing village cohesive material/lighting/audio pass, purposeful safe-state residents",
-      "gate": "No new geography; preserved taken/freed state and existing perf",
+      "gate": "No new geography; preserved taken/freed state and existing perf; locked approved design reference/version, matched visual comparison, explicit owner approval before promotion",
       "fallback": "Keep approved layout and props."
     },
     {
@@ -93,7 +106,7 @@
         "opening",
         "other_schools"
       ],
-      "deliverable": "Playable build if verified, concise footage, matched before/after and evidence report",
+      "deliverable": "Playable build if verified, concise footage, matched before/after and evidence report; visual reference register and outstanding approvals",
       "gate": "Target 1080p60, actual frame data and limitations, separate owner approval",
       "fallback": "Deliver last known-good playable state plus incomplete results."
     }
