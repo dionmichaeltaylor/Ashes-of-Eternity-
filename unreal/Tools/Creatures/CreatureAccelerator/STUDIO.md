@@ -98,3 +98,21 @@ Similar bone and skin brightness may require distinct roughness, pore scale,
 subsurface treatment or color variation. Check that folds remain legible at
 dusk before increasing albedo. Do not optimize a numeric separation target
 or declare a material approved because a metric changed.
+
+## Silhouette measurement
+
+For quantitative review use full-resolution, registered, equally sized masks
+for the same pose and camera. Trace the approved concept by hand. Supply
+grayscale PNGs (white foreground) or transparent RGBA renders. Example:
+
+    {"views":[{"id":"front","concept":"approved.png","current":"live.png",
+      "r2":"r2.png","candidate":"trial.png","regions":{"detail":[10,10,50,60]}}]}
+
+Run python silhouette.py /private/masks.json. Boxes use exclusive right and
+bottom edges. Mark the actual crown, shoulder, chest openings, hands and
+hem. The script never auto-aligns a bad pose or changes framing. Check
+intersection-over-union, missing/excess foreground and row-wise lateral
+edge offsets in pixels. Empty unions return null. Edge offsets use only
+shared foreground rows. A missing limb may have zero shared rows. Inspect
+area and outlines together. Lighting, internal anatomy and motion require
+separate evidence. Do not convert these values into artistic approval.
