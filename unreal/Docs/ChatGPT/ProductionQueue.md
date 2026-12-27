@@ -5,6 +5,12 @@
 **Base project:** `unreal/phase-1` (Unreal Engine 5.9, C++)  
 **Design branch:** `chatgpt/ashen-hollow-design-review`
 
+## Priority reconciliation (26 December 2026)
+- [Independent design audit](IndependentDesignAudit_2026-12-26.md): review findings and evidence limits.
+- [Approved magic rules](ApprovedMagicRules.md): authoritative baseline for Aether, ten reactions and three Convergences; unresolved tuning marked. Reconcile before new spells and balance.
+- [Revised interface specification](DesignSpecification_2.6_Interface.md): earlier visual prototype withdrawn; benchmark art routes and owner approval before rollout.
+- Packet 010 requirements repaired. Further conversational packets are not yet delivered in this index. No claim of runtime completion.
+
 ## Execution order
 
 | Order | Packet | Goal | State |
