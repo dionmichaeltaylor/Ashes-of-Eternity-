@@ -50,6 +50,8 @@ def lay(name, raw, out):
         shade = np.where(H1 > .05, L1 / np.maximum(H1, .02), W1 / np.maximum(W2, 1e-3)); c = np.rint(np.clip(np.dstack([0 * H1, H1, shade]), 0, 1) * 255).astype(np.uint8)
         cv2.imwrite(os.path.join(out, "T_Fx_%s.png" % name.title()), c); print(name, c.shape); return
     peak = float(np.percentile(a[..., 0], 99.95))
+    if name == "blast":  # rounder than the grid it was reckoned on, or its steps show as rings
+        a[..., :3] = np.stack([cv2.GaussianBlur(np.sqrt(np.maximum(f, 0)), (0, 0), 2.4) ** 2 for f in a[..., :3]])
     colour = np.sqrt(np.clip(a[..., :3] / RANGE, 0, 1)); hidden = np.clip(a[..., 3:4], 0, 1); lit = np.clip(a[..., 4:5] / np.maximum(hidden, .02), 0, 1)
     down = (count + across - 1) // across
     def sheet(q): return q.reshape(down, across, h, w, -1).transpose(0, 2, 1, 3, 4).reshape(down * h, across * w, -1)
