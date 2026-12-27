@@ -1,0 +1,79 @@
+{
+  "version": 3,
+  "engine": "5.9",
+  "assets": [
+    {
+      "name": "T_AOE_V3_Earth_Fracture_4x4.png",
+      "size": 512,
+      "frames": 16,
+      "gutter": 2,
+      "kind": "earth",
+      "nonzero": 21952,
+      "bytes": 262744,
+      "channels": "single-channel linear grayscale mask",
+      "source": "original deterministic procedural",
+      "layout": "row-major 4x4"
+    },
+    {
+      "name": "T_AOE_V3_Lightning_Arc_4x4.png",
+      "size": 512,
+      "frames": 16,
+      "gutter": 2,
+      "kind": "lightning",
+      "nonzero": 12157,
+      "bytes": 262744,
+      "channels": "single-channel linear grayscale mask",
+      "source": "original deterministic procedural",
+      "layout": "row-major 4x4"
+    },
+    {
+      "name": "T_AOE_V3_Celestial_Lattice_4x4.png",
+      "size": 512,
+      "frames": 16,
+      "gutter": 2,
+      "kind": "celestial",
+      "nonzero": 26351,
+      "bytes": 262744,
+      "channels": "single-channel linear grayscale mask",
+      "source": "original deterministic procedural",
+      "layout": "row-major 4x4"
+    },
+    {
+      "name": "T_AOE_V3_Dust_Impact_4x4.png",
+      "size": 512,
+      "frames": 16,
+      "gutter": 2,
+      "kind": "dust",
+      "nonzero": 83983,
+      "bytes": 262744,
+      "channels": "single-channel linear grayscale mask",
+      "source": "original deterministic procedural",
+      "layout": "row-major 4x4"
+    },
+    {
+      "name": "T_AOE_V3_Contact_Falloff.png",
+      "size": 256,
+      "frames": 1,
+      "gutter": 0,
+      "kind": "contact",
+      "nonzero": 44792,
+      "bytes": 65865,
+      "channels": "single-channel linear grayscale mask",
+      "source": "original deterministic procedural",
+      "layout": "single image"
+    },
+    {
+      "name": "T_AOE_V3_Rain_Streak.png",
+      "size": 256,
+      "frames": 1,
+      "gutter": 0,
+      "kind": "rain",
+      "nonzero": 3179,
+      "bytes": 65865,
+      "channels": "single-channel linear grayscale mask",
+      "source": "original deterministic procedural",
+      "layout": "single image"
+    }
+  ],
+  "notes": "Source PNGs, not native Unreal materials. Not replacements for existing 8x8 simulation atlases."
+}
