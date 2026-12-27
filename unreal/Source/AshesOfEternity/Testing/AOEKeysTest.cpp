@@ -36,6 +36,11 @@ void UAOEKeysTest::Deinitialize()
 	if (Step > 0)
 	{
 		Write();
+		// The test has learned what a new player is told. He shall be told it again. Done last: what he has just done would be learned at once.
+		if (UAOEGameSettings* Settings = UAOEGameSettings::Get())
+		{
+			Settings->SetGuidanceShown(true);
+		}
 	}
 	Super::Deinitialize();
 }
@@ -210,8 +215,6 @@ void UAOEKeysTest::Tick(float DeltaTime)
 		{
 			// Nobody shall load a test by pressing F7. If this is the last line, it left.
 			UGameplayStatics::DeleteGameInSlot(UAOESaveSubsystem::QuickSaveSlot, 0);
-			// The tests have learned what a new player is told. He shall be told it again.
-			Settings->SetGuidanceShown(true);
 			Report += FString::Printf(TEXT("%.1f,Enter again: the game closes,right if nothing follows\n"), Now - Began);
 			Write();
 		}
