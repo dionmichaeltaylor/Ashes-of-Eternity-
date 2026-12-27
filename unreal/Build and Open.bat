@@ -16,6 +16,7 @@ for %%Z in ("%~dp0_unpack\*.zip") do (
 )
 rem Close a test game left over from last time. Only the game window has this title, not the editor.
 taskkill /fi "IMAGENAME eq UnrealEditor.exe" /fi "WINDOWTITLE eq AshesOfEternity (64-bit*" >nul 2>nul && timeout /t 6 /nobreak >nul
+taskkill /im AshesOfEternity.exe >nul 2>nul && timeout /t 6 /nobreak >nul
 del "%~dp0BuildResult.txt" 2>nul
 if not exist "%~dp0Saved\DevelopmentBenchmarks" mkdir "%~dp0Saved\DevelopmentBenchmarks"
 set "STEPS=%~dp0Saved\DevelopmentBenchmarks\steps.csv"

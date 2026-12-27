@@ -1,0 +1,19 @@
+blood,way,creatures,died,xp,xp_expected,coins,coins_least,coins_most,marks,after_a_blow_at_the_dead,verdict
+Full,A blow,1,1,14.00,14.00,2,2,5,7,nothing more,right
+Full,A charged blow,1,1,14.00,14.00,3,2,5,4,nothing more,right
+Full,Fire,1,1,14.00,14.00,2,2,5,5,nothing more,right
+Full,Bleeding,1,1,14.00,14.00,3,2,5,13,nothing more,right
+Full,Its head,1,1,14.00,14.00,5,2,5,24,nothing more,right
+Full,Three at once,3,3,42.00,42.00,13,6,15,13,nothing more,right
+Reduced,A blow,1,1,14.00,14.00,4,2,5,1,nothing more,right
+Reduced,A charged blow,1,1,14.00,14.00,3,2,5,2,nothing more,right
+Reduced,Fire,1,1,14.00,14.00,2,2,5,2,nothing more,right
+Reduced,Bleeding,1,1,14.00,14.00,5,2,5,3,nothing more,right
+Reduced,Its head,1,1,14.00,14.00,5,2,5,6,nothing more,right
+Reduced,Three at once,3,3,42.00,42.00,12,6,15,6,nothing more,right
+Off,A blow,1,1,14.00,14.00,3,2,5,0,nothing more,right
+Off,A charged blow,1,1,14.00,14.00,4,2,5,0,nothing more,right
+Off,Fire,1,1,14.00,14.00,3,2,5,0,nothing more,right
+Off,Bleeding,1,1,14.00,14.00,5,2,5,0,nothing more,right
+Off,Its head,1,1,14.00,14.00,4,2,5,0,nothing more,right
+Off,Three at once,3,3,42.00,42.00,12,6,15,0,nothing more,right

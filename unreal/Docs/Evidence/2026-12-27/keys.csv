@@ -1,0 +1,24 @@
+seconds,what,verdict
+0.0,The title is shown,right
+3.2,Any key: the title goes,right
+3.5,The film begins,right
+9.5,Space once: the film goes on and says how to skip,right
+9.7,Space again: the film ends,right
+21.2,He wakes and is asked who he was, with the music of the place,right
+22.7,Down: the second class,right
+23.1,Enter: chosen, and the menu closes,right
+23.3,E: he takes up his weapon,right
+26.0,W for a second: he walks,right
+26.7,Left mouse button: he attacks,right
+28.3,Escape: the options open,right
+30.5,Enter on captions: changed,right
+30.9,Enter again: as it was,right
+32.4,Enter on music: quieter,right
+32.9,Escape: the menu closes,right
+33.5,K: the character page opens,right
+34.1,K: and closes,right
+34.7,F6: saved,right
+36.9,S for a second: he walks back,right
+38.5,F7: he stands where he saved,right
+41.0,Enter on leaving: it asks once more,right
+41.0,Enter again: the game closes,right if nothing follows
