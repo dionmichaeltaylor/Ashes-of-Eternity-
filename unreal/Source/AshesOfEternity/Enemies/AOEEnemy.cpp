@@ -551,7 +551,7 @@ void AAOEEnemy::TickChase(float DeltaTime)
 	if (Blocked > 0.7f && DetourAge > (Detour.IsEmpty() ? 0.8f : 3.5f) && AOEWays::TakeTurn())
 	{
 		DetourAge = 0.f;
-		Detour = AOEWays::Find(*GetWorld(), GetActorLocation(), Goal, 420);
+		Detour = AOEWays::Find(*GetWorld(), GetActorLocation(), Goal, 240);
 	}
 	while (!Detour.IsEmpty() && FVector::Dist2D(Detour[0], GetActorLocation()) < 60.0)
 	{

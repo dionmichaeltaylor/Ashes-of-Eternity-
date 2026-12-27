@@ -48,6 +48,7 @@ protected:
 
 private:
 	void DismissTitle();
+	void Escape();
 	FName AfterTitle;
 	bool bUsingPad = false;
 

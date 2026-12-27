@@ -98,24 +98,24 @@ AAOECharacter::AAOECharacter()
 	HeroLight->SetUsingAbsoluteLocation(true);
 	HeroLight->SetIntensityUnits(ELightUnits::Candelas);
 	HeroLight->SetLightColor(FLinearColor(0.86f, 0.90f, 1.f));
-	HeroLight->SetAttenuationRadius(900.f);
+	HeroLight->SetAttenuationRadius(1100.f);
 	HeroLight->SetSourceRadius(70.f);
 	HeroLight->SetCastShadows(false);
 	HeroLight->SetVolumetricScatteringIntensity(0.f);
 	HeroLight->SetLightingChannels(false, true, false);
-	HeroLight->SetIntensity(8.5f);
+	HeroLight->SetIntensity(22.f);
 
 	EdgeLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("EdgeLight"));
 	EdgeLight->SetupAttachment(GetRootComponent());
 	EdgeLight->SetUsingAbsoluteLocation(true);
 	EdgeLight->SetIntensityUnits(ELightUnits::Candelas);
 	EdgeLight->SetLightColor(FLinearColor(0.62f, 0.74f, 1.f));
-	EdgeLight->SetAttenuationRadius(700.f);
+	EdgeLight->SetAttenuationRadius(1200.f);
 	EdgeLight->SetSourceRadius(110.f);
 	EdgeLight->SetCastShadows(false);
 	EdgeLight->SetVolumetricScatteringIntensity(0.f);
 	EdgeLight->SetLightingChannels(false, true, false);
-	EdgeLight->SetIntensity(5.f);
+	EdgeLight->SetIntensity(22.f);
 }
 
 void AAOECharacter::BeginPlay()
@@ -134,8 +134,8 @@ void AAOECharacter::BeginPlay()
 	{
 		Wardrobe->Initialise(GetMesh());
 		// Set for black steel at first, and then too low: in a crowd of ash-grey creatures at dusk he could not be found (filmed on 26 December).
-		HeroLight->SetIntensity(5.4f);
-		EdgeLight->SetIntensity(7.5f);
+		HeroLight->SetIntensity(14.f);
+		EdgeLight->SetIntensity(34.f);
 	}
 	Staff->Initialise(GetMesh(), VoidCore);
 	if (Staff->GetStaffMesh())
@@ -563,8 +563,9 @@ void AAOECharacter::Tick(float DeltaTime)
 	DodgeWait -= DeltaTime;
 	StaminaPause -= DeltaTime;
 	RefusedWait -= DeltaTime;
-	HeroLight->SetWorldLocation(GetActorLocation() + FRotator(0.0, Camera->GetGroundYaw(), 0.0).RotateVector(FVector(-190.0, -150.0, 270.0)));
-	EdgeLight->SetWorldLocation(GetActorLocation() + FRotator(0.0, Camera->GetGroundYaw(), 0.0).RotateVector(FVector(250.0, 130.0, 190.0)));
+	// Well out of reach. They hung so low that a creature's crown could stand right beside one and burn out white (seen in the film of 27 December).
+	HeroLight->SetWorldLocation(GetActorLocation() + FRotator(0.0, Camera->GetGroundYaw(), 0.0).RotateVector(FVector(-300.0, -240.0, 430.0)));
+	EdgeLight->SetWorldLocation(GetActorLocation() + FRotator(0.0, Camera->GetGroundYaw(), 0.0).RotateVector(FVector(430.0, 220.0, 520.0)));
 	if (bDead)
 	{
 		return;

@@ -24,6 +24,8 @@ public:
 	};
 
 	void Toggle(const UAOEProgressionComponent& Progression);
+	/** Straight to the player's own choices, where the way out is. */
+	void ToggleOptions(const UAOEProgressionComponent& Progression);
 	bool IsOpen() const { return bOpen; }
 
 	void MovePage(int32 Step);
@@ -37,6 +39,8 @@ public:
 	/** Which buttons to name. */
 	void SetPad(bool bInPad) { bPad = bInPad; }
 	int32 GetSelectedRow() const { return SelectedRow; }
+	/** He has said twice that he wants to leave. */
+	bool IsLeaving() const { return Leaving > 1; }
 
 private:
 	/** Class and attributes, then one page per skill, then combined perks, then the controls, then the player's own choices. */
@@ -50,6 +54,7 @@ private:
 
 	bool bOpen = false;
 	bool bPad = false;
+	int32 Leaving = 0;
 	int32 Page = ClassPage;
 	int32 SelectedRow = 0;
 };

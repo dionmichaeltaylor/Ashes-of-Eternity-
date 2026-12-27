@@ -48,6 +48,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Audio")
 	void SetEffectsVolume(float Volume);
 
+	UFUNCTION(BlueprintPure, Category = "Audio")
+	float GetEffectsVolume() const { return EffectsVolume; }
+
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 
 private:

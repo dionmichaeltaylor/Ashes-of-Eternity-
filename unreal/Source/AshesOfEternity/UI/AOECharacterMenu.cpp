@@ -1,5 +1,6 @@
 #include "UI/AOECharacterMenu.h"
 
+#include "Audio/AOEAudioSubsystem.h"
 #include "Combat/Gore/AOEGoreSubsystem.h"
 #include "Core/AOEGameSettings.h"
 #include "Progression/AOEProgressionCatalogue.h"
@@ -33,22 +34,31 @@ void FAOECharacterMenu::Toggle(const UAOEProgressionComponent& Progression)
 {
 	bOpen = !bOpen;
 	SelectedRow = 0;
+	Leaving = 0;
 	if (bOpen)
 	{
 		Page = Progression.GetRecord().ClassId.IsNone() ? ClassPage : AttributePage;
 	}
 }
 
+void FAOECharacterMenu::ToggleOptions(const UAOEProgressionComponent& Progression)
+{
+	Toggle(Progression);
+	Page = OptionsPage;
+}
+
 void FAOECharacterMenu::MovePage(int32 Step)
 {
 	Page = (Page + Step + PageCount) % PageCount;
 	SelectedRow = 0;
+	Leaving = 0;
 }
 
 void FAOECharacterMenu::MoveRow(int32 Step, const UAOEProgressionComponent& Progression)
 {
 	const int32 Count = BuildRows(Progression).Num();
 	SelectedRow = Count > 0 ? (SelectedRow + Step + Count) % Count : 0;
+	Leaving = 0;
 }
 
 bool FAOECharacterMenu::Confirm(UAOEProgressionComponent& Progression)
@@ -80,6 +90,20 @@ bool FAOECharacterMenu::Confirm(UAOEProgressionComponent& Progression)
 		else if (Settings && SelectedRow == 5)
 		{
 			Settings->SetCaptionsShown(!Settings->AreCaptionsShown());
+		}
+		else if (SelectedRow == 6 || SelectedRow == 7)
+		{
+			if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(&Progression))
+			{
+				// A quarter less each time, and from silence back to full.
+				const float Now = SelectedRow == 6 ? Audio->GetMusicVolume() : Audio->GetEffectsVolume();
+				const float Wanted = Now < 0.05f ? 1.f : FMath::Max(0.f, 0.25f * FMath::CeilToFloat(Now * 4.f - 1.02f));
+				SelectedRow == 6 ? Audio->SetMusicVolume(Wanted) : Audio->SetEffectsVolume(Wanted);
+			}
+		}
+		else if (SelectedRow == 8)
+		{
+			++Leaving;
 		}
 		else if (Settings)
 		{
@@ -199,6 +223,22 @@ TArray<FAOECharacterMenu::FRow> FAOECharacterMenu::BuildRows(const UAOEProgressi
 		Captions.Detail = LOCTEXT("CaptionsDetail", "What is said in a film is written under it.");
 		Captions.bAvailable = true;
 		Captions.Status = bWritten ? LOCTEXT("TurnOff", "Enter to turn off") : LOCTEXT("TurnOn", "Enter to turn on");
+		const UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(&Progression);
+		const auto Loud = [&Rows](const FText& Title, const FText& Detail, float Volume)
+		{
+			FRow& Row = Rows.AddDefaulted_GetRef();
+			Row.Title = Volume < 0.05f ? FText::Format(LOCTEXT("Silent", "{0}: off"), Title) : FText::Format(LOCTEXT("Loudness", "{0}: {1}"), Title, FText::AsPercent(Volume));
+			Row.Detail = Detail;
+			Row.bAvailable = true;
+			Row.Status = Volume < 0.05f ? LOCTEXT("TurnOn", "Enter to turn on") : LOCTEXT("Quieter", "Enter for quieter");
+		};
+		Loud(LOCTEXT("Music", "Music"), LOCTEXT("MusicDetail", "It makes room by itself when somebody speaks."), Audio ? Audio->GetMusicVolume() : 1.f);
+		Loud(LOCTEXT("Sounds", "Sounds and voices"), LOCTEXT("SoundsDetail", "Everything else that can be heard."), Audio ? Audio->GetEffectsVolume() : 1.f);
+		FRow& Out = Rows.AddDefaulted_GetRef();
+		Out.Title = LOCTEXT("Leave", "Leave the game");
+		Out.Detail = LOCTEXT("LeaveDetail", "What has not been saved with F6 is lost.");
+		Out.bAvailable = true;
+		Out.Status = Leaving > 0 ? LOCTEXT("LeaveSure", "Enter again to leave") : LOCTEXT("LeaveAsk", "Enter to leave");
 		return Rows;
 	}
 
@@ -223,6 +263,7 @@ TArray<FAOECharacterMenu::FRow> FAOECharacterMenu::BuildRows(const UAOEProgressi
 		Add(LOCTEXT("Jump", "Jump"), LOCTEXT("JumpKeys", "Space"), LOCTEXT("JumpPad", "A"), FText::GetEmpty());
 		Add(LOCTEXT("UseAct", "Use"), LOCTEXT("UseKeys", "E"), LOCTEXT("UsePad", "X"), LOCTEXT("UseDetail", "Whatever is within reach names itself."));
 		Add(LOCTEXT("Zoom", "Zoom"), LOCTEXT("ZoomKeys", "Mouse wheel, or Z"), LOCTEXT("ZoomPad", "Press right stick"), FText::GetEmpty());
+		Add(LOCTEXT("MenuRow", "Menu"), LOCTEXT("MenuKeys", "K, or Escape for the options"), LOCTEXT("MenuPad", "View"), LOCTEXT("MenuDetail", "The world stands still while it is open."));
 		Add(LOCTEXT("Save", "Save and load"), LOCTEXT("SaveKeys", "F6 and F7"), LOCTEXT("SavePad", "Keyboard only"), FText::GetEmpty());
 		return Rows;
 	}

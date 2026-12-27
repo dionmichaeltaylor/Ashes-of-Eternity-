@@ -10,6 +10,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "Progression/AOEProgressionComponent.h"
 #include "SaveSystem/AOESaveSubsystem.h"
 #include "UI/AOEHUD.h"
@@ -42,6 +43,7 @@ void AAOEPlayerController::SetupInputComponent()
 	}
 	// Through the plain input component: "any key at all" is not a game action, so Enhanced Input has no word for it.
 	InputComponent->BindKey(EKeys::AnyKey, IE_Released, this, &AAOEPlayerController::DismissTitle);
+	InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &AAOEPlayerController::Escape).bExecuteWhenPaused = true;
 	Input->BindAction(Config->QuickSave, ETriggerEvent::Started, this, &AAOEPlayerController::QuickSave);
 	Input->BindAction(Config->QuickLoad, ETriggerEvent::Started, this, &AAOEPlayerController::QuickLoad);
 	Input->BindAction(Config->Menu, ETriggerEvent::Started, this, &AAOEPlayerController::ToggleMenu);
@@ -165,6 +167,23 @@ void AAOEPlayerController::ToggleMenu()
 	SetPause(HUD->GetMenu().IsOpen());
 }
 
+void AAOEPlayerController::Escape()
+{
+	AAOEHUD* HUD = GetHUD<AAOEHUD>();
+	const UAOEProgressionComponent* Progression = GetProgression();
+	if (!HUD || !Progression || HUD->IsFilmShown() || HUD->IsTitleShown())
+	{
+		return;
+	}
+	if (HUD->GetShop().IsOpen() || HUD->GetMenu().IsOpen())
+	{
+		ToggleMenu();
+		return;
+	}
+	HUD->GetMenu().ToggleOptions(*Progression);
+	SetPause(true);
+}
+
 void AAOEPlayerController::OpenShop()
 {
 	AAOEHUD* HUD = GetHUD<AAOEHUD>();
@@ -217,6 +236,10 @@ void AAOEPlayerController::MenuConfirm()
 		if (HUD->GetMenu().Confirm(*Progression) && bNobodyYet && !Progression->GetRecord().ClassId.IsNone())
 		{
 			ToggleMenu();
+		}
+		if (HUD->GetMenu().IsLeaving())
+		{
+			UKismetSystemLibrary::QuitGame(this, this, EQuitPreference::Quit, false);
 		}
 	}
 }
