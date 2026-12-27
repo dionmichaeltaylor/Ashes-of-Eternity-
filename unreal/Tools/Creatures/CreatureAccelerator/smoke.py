@@ -8,7 +8,8 @@ import tempfile
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from stage import stage, topology
+from stage import stage, topology, duplicate
+from motion import preview
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.object.armature_add(enter_editmode=True)
@@ -86,6 +87,16 @@ with tempfile.TemporaryDirectory() as folder:
     else:
         raise AssertionError('accepted wrong scale')
     del config['scaleCheck']
+    target = duplicate(rig, 'Target')
+    target.animation_data_clear()
+    target.data.bones['Tip'].name = 'Mapped'
+    mapping = dict(source=rig.name, target=target.name, action='Bend',
+                   name='Preview', mapping={'Root':'Root','Mapped':'Tip'}, fps=24)
+    result = preview(mapping)
+    assert result.pose_markers['Contact'].frame == 8
+    bpy.context.scene.frame_set(8)
+    assert abs(target.pose.bones['Mapped'].rotation_quaternion.angle-.2) < .0001
+    bpy.data.objects.remove(target, do_unlink=True)
     stage(config, output)
     row = json.loads((output / 'stage.json').read_text())['parts']['Swatch']
     assert row['lods'][0]['motion'][0]['maxRatio'] > 1.001

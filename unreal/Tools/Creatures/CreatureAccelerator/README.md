@@ -90,3 +90,26 @@ length ratios and a stretched edge index per LOD. Check corresponding vertices i
 Blender. Unnatural bending, drift, sliding and cloth penetration still need a
 human review. Use baked actions on an isolated export rig without NLA tracks,
 constraints or drivers. Do not interpret this as a retarget solver.
+
+## Optional motion preview
+
+The existing AOEMoveConverter, AOEMotionSet and AOEAnimInstance remain the
+production path. For private custom-rig review in Blender 4.3.2:
+
+    blender -b --factory-startup --disable-autoexec /private/fk.blend --python-exit-code 1 --python motion.py -- /private/mapping.json /private/preview.blend
+
+A synthetic mapping.json example follows.
+
+    {"source":"RigA","target":"RigB","action":"Bend","name":"Preview","fps":24,
+     "mapping":{"Root":"Root","Mapped":"Tip"}}
+
+Map destination bone to source bone with complete matching parent chains.
+Use independent export armatures sharing the same forward/up convention, rest
+axes calibrated and object rotation/scale applied. Unlink shared actions on
+duplicated armatures before renaming bones or Blender can rewrite source
+curves. Supply an isolated FK action with rotations and optional root-bone
+translation only. Inspect the resulting private copy. It samples original
+integer frames, transfers rotation deltas in armature space, preserves marker
+frames and leaves extra chains at rest. No automatic foot pinning, IK, twist
+distribution, anatomical inference, extra limb motion or root stride scaling.
+Author missing controls separately. Reject mismatched contacts and drift.
