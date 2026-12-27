@@ -37,6 +37,9 @@ public:
 	float GetZoom() const { return WantedDistance; }
 	void SetZoom(float Distance);
 
+	/** For review pictures only: nearer than a player can ever come. The angle stays what it is. */
+	void AllowNear(float InDistance) { ZoomRange.X = InDistance; }
+
 	/** Goes straight to him, for loading, respawning and doors. */
 	void Snap();
 

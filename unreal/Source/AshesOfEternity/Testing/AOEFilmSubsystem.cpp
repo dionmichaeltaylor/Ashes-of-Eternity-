@@ -5,6 +5,8 @@
 #include "Engine/SkeletalMesh.h"
 #include "Algo/Accumulate.h"
 #include "Characters/AOECharacter.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "Characters/AOEIsometricCamera.h"
 #include "Combat/Gore/AOEGoreSubsystem.h"
 #include "Components/CapsuleComponent.h"
@@ -440,9 +442,9 @@ bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 	struct FShot { const TCHAR* Name; float Seconds; FVector From; float Yaw; bool bAwake; EDo Do; float Zoom; };
 	// The camera looks along 42 degrees. Yaw is the creature's, with 222 looking straight into it.
 	static const FShot Shots[] = {
-		{ TEXT("Front"), 4.f, { 60, -60, 0 }, 222.f, false, EDo::Stand, 1100.f },
-		{ TEXT("Side"), 3.5f, { 60, -60, 0 }, 132.f, false, EDo::Stand, 1100.f },
-		{ TEXT("Rear"), 3.5f, { 60, -60, 0 }, 42.f, false, EDo::Stand, 1100.f },
+		{ TEXT("Front"), 4.f, { 60, -60, 0 }, 222.f, false, EDo::Stand, 700.f },
+		{ TEXT("Side"), 3.5f, { 60, -60, 0 }, 132.f, false, EDo::Stand, 700.f },
+		{ TEXT("Rear"), 3.5f, { 60, -60, 0 }, 42.f, false, EDo::Stand, 700.f },
 		{ TEXT("Idle"), 6.f, { 60, -60, 0 }, 182.f, false, EDo::Stand, 1100.f },
 		{ TEXT("Notices, walks, speeds up"), 9.f, { 330, 20, 0 }, 180.f, true, EDo::WalkAway, 1500.f },
 		{ TEXT("Basic attack"), 7.f, { 165, 0, 0 }, 180.f, true, EDo::TakeIt, 1100.f },
@@ -458,6 +460,11 @@ bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 		// Open cobbles in front of the tavern, where there is room to fight and nothing to press.
 		const FVector Square = Marked(TEXT("square"), Arena);
 		Arena = Square.Equals(Arena) ? Arena : FVector(780.0, 0.0, Square.Z);
+		for (TActorIterator<AAOEResident> It(GetWorld()); It; ++It)
+		{
+			It->SetActorHiddenInGame(true); // Nobody walks through the portraits.
+			It->SetActorEnableCollision(false);
+		}
 	}
 	if (Shown == INDEX_NONE || StepTime >= Shots[Shown].Seconds)
 	{
@@ -481,6 +488,7 @@ bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 		Knight->TeleportTo(Arena + (bPortrait ? FVector(-70.0, 60.0, 94.0) : FVector(0.0, 0.0, 94.0)), FRotator(0.0, bPortrait ? 222.0 : 0.0, 0.0), false, true);
 		Knight->GetCharacterMovement()->StopMovementImmediately();
 		Knight->GetAbilitySystemComponent()->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), Knight->GetAttributes()->GetMaxHealth());
+		Knight->GetCamera()->AllowNear(FMath::Min(Shots[Shown].Zoom, 1300.f)); // To look at how it is made.
 		Knight->GetCamera()->SetZoom(Shots[Shown].Zoom);
 		Raise(Shots[Shown].From, Shots[Shown].Yaw, Shots[Shown].bAwake);
 		UE_LOG(LogAOE, Display, TEXT("Film: creature, %s"), Shots[Shown].Name);
@@ -545,7 +553,7 @@ bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 			break;
 		}
 	}
-	else if (Do == EDo::Kill && Blows < 45)
+	else if (Do == EDo::Kill && Blows < 13)
 	{
 		// Out of the way, so that what is left of it can be seen.
 		Press(Keys->ChargedAttack, false);
@@ -578,7 +586,7 @@ FVector UAOEFilmSubsystem::Marked(const TCHAR* Name, const FVector& Otherwise) c
 bool UAOEFilmSubsystem::PlayTown(float DeltaTime)
 {
 	// One walk from the field to the square, on his own feet the whole way. Nothing here moves him but the stick.
-	enum class EUse : uint8 { No, Use, Trade };
+	enum class EUse : uint8 { No, Use, Trade, Front };
 	struct FLeg { const TCHAR* Name; FVector2D To; float Wait; const TCHAR* Look; EUse Use; float Zoom; };
 	static const FLeg Legs[] = {
 		{ TEXT("From the outskirts"), { -300, 10 }, 0.f, TEXT("board"), EUse::No, 1850.f },
@@ -599,6 +607,7 @@ bool UAOEFilmSubsystem::PlayTown(float DeltaTime)
 		{ TEXT("Tavern entrance"), { 905, 240 }, 4.0f, TEXT("porch"), EUse::No, 1850.f },
 		{ TEXT("Gathering area"), { 900, -20 }, 4.0f, TEXT("sidemouth"), EUse::No, 1850.f },
 		{ TEXT("Gathering area, highest camera"), { 910, -10 }, 5.0f, TEXT("sidemouth"), EUse::No, 2300.f },
+		{ TEXT("Tavern from the front, review camera only"), { 905, -60 }, 4.0f, TEXT("door"), EUse::Front, 1850.f },
 		{ TEXT("A villager on her round"), { 1290, -40 }, 14.0f, TEXT("stroll4"), EUse::No, 1500.f } };
 	if (Shown == INDEX_NONE)
 	{
@@ -621,6 +630,10 @@ bool UAOEFilmSubsystem::PlayTown(float DeltaTime)
 		StepTime = 0.f;
 		Rested = 0.f;
 		Blows = 0;
+		if (Player->GetViewTarget() != Knight.Get())
+		{
+			Player->SetViewTarget(Knight.Get());
+		}
 		Knight->GetCamera()->SetZoom(Legs[Shown].Zoom);
 	}
 	const FLeg& Leg = Legs[Shown];
@@ -634,7 +647,19 @@ bool UAOEFilmSubsystem::PlayTown(float DeltaTime)
 	else
 	{
 		PointAt(Marked(Leg.Look, To + FVector(-200.0, -200.0, 0.0)), DeltaTime);
-		if (Leg.Use != EUse::No && Blows == 0 && Rested > 0.9f)
+		if (Leg.Use == EUse::Front && Blows == 0)
+		{
+			// For the owner's review: straight at the tavern. The game itself never looks this way.
+			const FVector Eye(905.0, -900.0, Here.Z + 430.0);
+			if (ACameraActor* Review = GetWorld()->SpawnActor<ACameraActor>(Eye, (FVector(905.0, 260.0, Here.Z + 150.0) - Eye).Rotation()))
+			{
+				Review->GetCameraComponent()->SetFieldOfView(66.f);
+				Review->GetCameraComponent()->bConstrainAspectRatio = false;
+				Player->SetViewTarget(Review);
+			}
+			Blows = 1;
+		}
+		if (Leg.Use != EUse::No && Leg.Use != EUse::Front && Blows == 0 && Rested > 0.9f)
 		{
 			Press(Player->GetInputConfig()->Interact, true);
 			Blows = 1;

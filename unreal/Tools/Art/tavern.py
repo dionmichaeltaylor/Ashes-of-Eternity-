@@ -96,7 +96,9 @@ def build():
     # ---- the door: two leaves standing open on light, an arch of stone, two broad steps
     for i in range(9): a = PI*(i+.5)/9; rock(P, T((math.cos(a)*1.10, -BF-.06, 1.55+math.sin(a)*1.02)), (.44, .46, .36), .62, M@rot(0, 0, 0)@np.array([[math.cos(a), 0, -math.sin(a)], [0, 1, 0], [math.sin(a), 0, math.cos(a)]]), 2, shade=.95)
     for s in (-1, 1): [rock(P, T((s*1.08, -BF-.06, z)), (.42, .48, .40), .62, M, 2, moss=.2) for z in (.05, .45, .85, 1.25)]
-    box(P, 'Glow', T((0, -BF+1.3, 1.25)), (1.7, .04, 2.2), M); [box(P, 'Timber', T((x, -BF+.65, -.02)), (.22, 1.6, .08), M, 1, 0, along=1) for x in np.arange(-.88, .9, .225)]
+    # a room lit by its fire, seen past a post, a table and a bench: never a flat white hole
+    box(P, 'Pane', T((0, -BF+1.62, 1.25)), (2.3, .04, 2.3), M); box(P, 'Timber', T((-.46, -BF+1.30, 1.2)), (.15, .15, 2.4), M, 2, .006, along=2); box(P, 'Timber', T((.42, -BF+1.36, .74)), (.92, .34, .07), M, 2, .004, along=0); [box(P, 'Timber', T((x, -BF+1.36, .37)), (.08, .24, .72), M, 1, .003, along=2) for x in (.08, .78)]; box(P, 'Timber', T((.40, -BF+1.06, .43)), (.80, .20, .06), M, 2, .004, along=0); [box(P, 'Timber', T((x, -BF+1.06, .21)), (.06, .15, .40), M, 1, .003, along=2) for x in (.10, .70)]; tube(P, 'Iron', [T((.62, -BF+1.34, .78)), T((.62, -BF+1.34, .90)), T((.62, -BF+1.34, .905))], [.052, .056, .02], 9);
+    [box(P, 'Timber', T((x, -BF+.65, -.02)), (.22, 1.6, .08), M, 1, 0, along=1) for x in np.arange(-.88, .9, .225)]
     for s in (-1, 1):
         a = s*1.18; [box(P, 'Timber', T((s*.88-s*math.sin(abs(a)-PI/2+PI/2)*0-s*math.cos(a)*(i+.5)*.17, -BF+.20+abs(math.sin(a))*(i+.5)*.17, 1.12)), (.165, .055, 2.12+.05*math.sin(i)), M@rot(-s*(PI-1.18)), 2, .003, along=2, rnd=.2+.4*R.random()) for i in range(5)]
     for i, (z, y, w) in enumerate(((-.04, -BF-1.05, 3.0), (.02, -BF-.62, 2.6))): [rock(P, T((-w/2+w*(j+.5)/4+R.normal()*.03, y, z-.02)), (w/4*1.03, .56, .20), .6, M@rot(R.normal()*.04), 2, moss=.2, rough=.7) for j in range(4)]
