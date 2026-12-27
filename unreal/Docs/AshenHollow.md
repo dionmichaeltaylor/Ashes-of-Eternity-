@@ -6,7 +6,7 @@ First creature, a corrupted humanoid. The owner's concept sheets are the target.
 
 ## The third sculpt, 27 December 2026: the one that walks now
 
-Made from the approved sheet and `AshenHollowProductionR2.md`. **The owner has not approved it yet.** `-AOEHollow=2` on the command line brings the second one back for comparison; its files are untouched.
+Made from the approved sheet and `AshenHollowProductionR2.md`. **It is below the target and was withdrawn on 27 December at noon (`ProductionStandard.md`): the crown stands upright instead of tearing back, a bare skull stands where the draped, beaked mask should be, and the body lacks the sheet's wrung flesh. The method, sculpting by code, has missed the sheet three times and is given up.** `-AOEHollow=2` on the command line brings the second one back for comparison; its files are untouched.
 
 | | |
 |---|---|

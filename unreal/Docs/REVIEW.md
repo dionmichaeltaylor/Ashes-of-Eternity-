@@ -1,6 +1,6 @@
 # Review notes
 
-For anyone reviewing this branch, human or AI. Updated at every push. Last updated 27 December 2026, morning. Newest work: the overnight directive. What came before is further down and is kept as it was written.
+For anyone reviewing this branch, human or AI. Updated at every push. Last updated 27 December 2026, noon. **The owner's quality directive of 27 December (`ProductionStandard.md`) now stands above everything here: nothing below is finished, and nothing in it is approved unless it says so with a date.** What came before is further down and is kept as it was written.
 
 Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules and expected asset paths are in `Handoff.md`.
 
@@ -24,7 +24,7 @@ Two different things are both called blood. **Wounds** are what happens when any
 
 Built, imported, run and filmed in Unreal on the owner's PC, at 1920x1080, on an i7-4770 with a GTX 1660 Ti. **"Tested" means a test player went through it with the real controls, without any help, and the footage was looked at. No person has played it yet, and nothing below counts as approved by the owner.**
 
-### Finished and tested
+### Runs without faults (not approved)
 
 | What | Evidence |
 |---|---|
@@ -39,7 +39,7 @@ Built, imported, run and filmed in Unreal on the owner's PC, at 1920x1080, on an
 
 Code of commit **`f2b735e`**. Built, imported, played from the title to the first trade, saved, loaded, left, packaged, and the packaged copy played too. To go back to it: `git checkout f2b735e`, then `Build and Open.bat`. The art is on the owner's PC and not in this repository. The build before it, also played from start to finish, is `ff43f93`.
 
-### Works, and waits for the owner's eye
+### Below target, withdrawn from approval on 27 December
 
 The Ashen Hollow's third sculpt (`AshenHollow.md`). The looks of all five schools (`VfxFramework.md`). The sword's fan of cut air. The carved reliefs in the film. Quieter cobbles.
 
