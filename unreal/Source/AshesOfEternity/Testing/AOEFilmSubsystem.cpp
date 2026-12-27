@@ -26,6 +26,7 @@
 #include "EngineUtils.h"
 #include "EnhancedInputSubsystems.h"
 #include "Equipment/AOEWardrobeComponent.h"
+#include "FX/AOESpellVFX.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/GameInstance.h"
 #include "Kismet/GameplayStatics.h"
@@ -585,6 +586,29 @@ bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 		Joint(TEXT("foot_l")).X, Joint(TEXT("foot_l")).Y, Joint(TEXT("foot_r")).X, Joint(TEXT("foot_r")).Y, Joint(TEXT("head")).Z - It.Z, Joint(TEXT("foot_l")).Z - It.Z, Joint(TEXT("foot_r")).Z - It.Z, Knight->GetAttributes()->GetHealth(),
 		Joint(TEXT("ball_l")).X, Joint(TEXT("ball_l")).Y, Joint(TEXT("ball_l")).Z - It.Z, Joint(TEXT("ball_r")).X, Joint(TEXT("ball_r")).Y, Joint(TEXT("ball_r")).Z - It.Z);
 	return true;
+}
+
+void UAOEFilmSubsystem::KeepCasting(float DeltaTime)
+{
+	// So many spells meeting something at the same moment, of every school in turn, all round him. Only what is drawn: nobody is hurt.
+	if (Casting <= 0 || (CastWait -= DeltaTime) > 0.f)
+	{
+		return;
+	}
+	CastWait = 0.7f;
+	static const EAOESkill Schools[] = { EAOESkill::Pyromancy, EAOESkill::Earth, EAOESkill::Storm, EAOESkill::Celestial, EAOESkill::Blood };
+	for (int32 Index = 0; Index < Casting; ++Index)
+	{
+		UAOESpellDefinition* Look = UAOESpellDefinition::CreateEmberBolt(this);
+		Look->School = Schools[(Index + Wave) % UE_ARRAY_COUNT(Schools)];
+		FAOESpellMoment Met;
+		Met.At = Knight->GetActorLocation() + FRotator(0.0, Index * 137.5, 0.0).Vector() * (150.0 + 28.0 * Index);
+		Met.Direction = FRotator(0.0, Index * 137.5, 0.0).Vector();
+		Met.Charge = Index % 3 == 0 ? 1.f : 0.f;
+		FAOESpellVFX::Play(this, *Look, EAOESpellStage::Release, Met);
+		FAOESpellVFX::Play(this, *Look, EAOESpellStage::Impact, Met);
+	}
+	++Wave;
 }
 
 bool UAOEFilmSubsystem::PlaySchools(float DeltaTime)
@@ -1511,20 +1535,22 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 		UKismetSystemLibrary::QuitGame(this, Player.Get(), EQuitPreference::Quit, false);
 		break;
 	case EStep::Speed:
+		KeepCasting(DeltaTime);
 		if (FPlatformTime::Seconds() - Began > 14.0)
 		{
 			// One view, one thing taken away at a time, so that what it cost can be read off.
-			struct FTry { const TCHAR* Name; bool bVillagers; bool bPlants; bool bMoonShadow; const TCHAR* Setting; float Value; };
+			struct FTry { const TCHAR* Name; bool bVillagers; bool bPlants; bool bMoonShadow; const TCHAR* Setting; float Value; bool bSquare; int32 Spells; };
 			static const FTry Tries[] = {
-				{ TEXT("speed, settling in"), true, true, true, nullptr, 0.f },
-				{ TEXT("speed, as it is"), true, true, true, nullptr, 0.f },
-				{ TEXT("speed, every lamp casts shadows"), true, true, true, TEXT("AOE.LampShadows"), -1.f },
-				{ TEXT("speed, no lamp casts shadows"), true, true, true, TEXT("AOE.LampShadows"), 0.f },
-				{ TEXT("speed, no villagers"), false, true, true, nullptr, 0.f },
-				{ TEXT("speed, no plants"), true, false, true, nullptr, 0.f },
-				{ TEXT("speed, moon casts no shadows"), true, true, false, nullptr, 0.f },
-				{ TEXT("speed, drawn at 80 percent"), true, true, true, TEXT("r.ScreenPercentage"), 80.f },
-				{ TEXT("speed, as it is, again"), true, true, true, nullptr, 0.f },
+				{ TEXT("speed, settling in"), true, true, true, nullptr, 0.f, false, 0 },
+				{ TEXT("speed, by the stall"), true, true, true, nullptr, 0.f, false, 0 },
+				{ TEXT("speed, by the stall, every lamp casts shadows"), true, true, true, TEXT("AOE.LampShadows"), -1.f, false, 0 },
+				{ TEXT("speed, by the stall, no villagers"), false, true, true, nullptr, 0.f, false, 0 },
+				{ TEXT("speed, the square"), true, true, true, nullptr, 0.f, true, 0 },
+				{ TEXT("speed, the square, no villagers"), false, true, true, nullptr, 0.f, true, 0 },
+				{ TEXT("speed, the square, 3 spells at once"), true, true, true, nullptr, 0.f, true, 3 },
+				{ TEXT("speed, the square, 8 spells at once"), true, true, true, nullptr, 0.f, true, 8 },
+				{ TEXT("speed, the square, 15 spells at once"), true, true, true, nullptr, 0.f, true, 15 },
+				{ TEXT("speed, by the stall, again"), true, true, true, nullptr, 0.f, false, 0 },
 			};
 			if (IConsoleVariable* Setting = Changed.IsEmpty() ? nullptr : IConsoleManager::Get().FindConsoleVariable(*Changed))
 			{
@@ -1539,8 +1565,9 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 				break;
 			}
 			const FTry& Try = Tries[Shown];
-			Knight->TeleportTo(Marked(TEXT("counter"), Arena) + FVector(-120.0, -90.0, 110.0), FRotator::ZeroRotator, false, true);
+			Knight->TeleportTo(Try.bSquare ? Marked(TEXT("square"), Arena) + FVector(0.0, 0.0, 110.0) : Marked(TEXT("counter"), Arena) + FVector(-120.0, -90.0, 110.0), FRotator::ZeroRotator, false, true);
 			Knight->GetCamera()->SetZoom(1850.f);
+			Casting = Try.Spells;
 			for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 			{
 				if (It->IsA<AAOEResident>())

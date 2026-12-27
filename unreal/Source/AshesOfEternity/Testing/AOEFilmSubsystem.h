@@ -68,6 +68,8 @@ private:
 	bool PlayTown(float DeltaTime);
 	bool PlayPeople(float DeltaTime);
 	bool PlaySchools(float DeltaTime);
+	/** The speed test: many spells at once. */
+	void KeepCasting(float DeltaTime);
 	/** Takes him out of the picture, though the camera still follows him. */
 	void StandAside(bool bAside);
 	/** False when it is over. */
@@ -114,6 +116,8 @@ private:
 	FVector LastSeen = FVector::ZeroVector;
 	int32 Deeds = 0;
 	int32 Reload = 0;
+	int32 Casting = 0;
+	float CastWait = 0.f;
 	double ReloadAt = 0.0;
 	/** Whole enemies to measure with: the Hollow, or the plain stand-ins. */
 	bool bHollows = false;
