@@ -20,12 +20,15 @@ enum class EAOERibbon : uint8
 UENUM(BlueprintType)
 enum class EAOEFxKind : uint8
 {
-	/** A tongue of fire. The size is its length, and it stands on the point it is given. Filmed from a simulation of hot gas (Tools/Art/fx/fire.c). */
+	/** A standing flame. The size is its height, and it stands on the point it is given. Filmed from a simulation of burning gas in three dimensions (Tools/Art/fx/gas3.c), like all fire and smoke here. */
 	Flame,
 	/** A hot point that stretches along its flight. */
 	Ember,
 	Smoke,
-	/** A ball of fire that rolls open and burns out. The same simulation, set off all at once. */
+	/**
+	 * A ball of fire that rolls open, goes black and drifts off. It is filmed from where the camera stands, whole, from the first moment to the last smoke:
+	 * the size is the width of the picture, about twice that of the ball, and it does not grow by itself. Give it the ground under the blast.
+	 */
 	Blast,
 	/** Liquid thrown one way: sheets, strings, beads. Solid and lit by the scene (Tools/Art/fx/splash.c). */
 	Blood,
@@ -33,6 +36,12 @@ enum class EAOEFxKind : uint8
 	Drop,
 	/** Broken stone: a solid piece that tumbles, lands and lies where it fell. */
 	Chip,
+	/** Fire that flies: the head at the point it is given, the tail streaming back along the way it came. */
+	Comet,
+	/** Hot air. It gives no light: it only bends what is seen through it. */
+	Haze,
+	/** The push of a blast: a ring in the air that bends what is seen through it, and is gone. */
+	Shock,
 	Count UMETA(Hidden)
 };
 
@@ -107,11 +116,9 @@ struct FAOEFxBurst
 };
 
 /**
- * All flame, embers and smoke in the world, and blood, in nine draw calls and with a fixed ceiling.
- *
- * This stands in for Niagara until there are Niagara systems to use: those are editor assets and
- * cannot be written as text. Callers only say what they want, so swapping the inside of this class
- * will not touch the spells.
+ * All flame, embers and smoke in the world, and blood, one draw call for each kind and with a fixed ceiling.
+ * What it shows is filmed from simulations of our own (Tools/Art/fx). Callers only say what they want, so the inside of this class
+ * can change without touching the spells.
  */
 UCLASS()
 class ASHESOFETERNITY_API UAOEFxSubsystem : public UTickableWorldSubsystem
@@ -134,6 +141,12 @@ public:
 	 * one for each point. It is one unbroken body, not a row of dots: every piece is rounded at both ends and sinks into the next.
 	 */
 	void Ribbon(const TArray<FVector>& Points, const TArray<float>& Widths, float Power, float Seed, EAOERibbon Made = EAOERibbon::Blood);
+
+	/**
+	 * One picture, for this frame only; whoever wants it asks again in the next. For what lasts: the flame on a staff, a ball of fire on its way.
+	 * Way: up for a flame, forwards for a comet. Power: 1 is as filmed.
+	 */
+	void Show(EAOEFxKind Kind, const FVector& Location, const FVector& Way, float Size, float Seed, float Power = 1.f);
 
 	/** One piece of stone, here, for this frame only. */
 	void Stone(const FVector& Location, const FRotator& Turn, float Size, FLinearColor Colour);
@@ -168,6 +181,8 @@ private:
 		float Floor = -1.0e6f;
 		bool bTrailing = false;
 		bool bHoming = false;
+		/** For one frame, exactly as asked. */
+		bool bShown = false;
 		FVector Start = FVector::ZeroVector;
 		FVector Home = FVector::ZeroVector;
 		FVector Aside = FVector::ZeroVector;
@@ -238,6 +253,8 @@ private:
 	TObjectPtr<UInstancedStaticMeshComponent> Arcs;
 
 	TArray<FParticle> Particles[static_cast<int32>(EAOEFxKind::Count)];
+	/** Asked for with Show, for this frame. */
+	TArray<FParticle> Guests[static_cast<int32>(EAOEFxKind::Count)];
 	TArray<FPiece> Pieces;
 	TArray<FStroke> Strokes;
 	TArray<FStone> Stones;

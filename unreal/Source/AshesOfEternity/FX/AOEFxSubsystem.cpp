@@ -17,7 +17,7 @@
 
 namespace
 {
-	constexpr int32 MaxParticles[] = { 300, 700, 200, 40, 36, 320, 150 };
+	constexpr int32 MaxParticles[] = { 260, 700, 200, 24, 36, 320, 150, 24, 40, 6 };
 	constexpr int32 MaxPieces = 420;
 	constexpr int32 MaxStrokes = 28;
 	constexpr int32 MaxLights = 4;
@@ -30,7 +30,15 @@ namespace
 		TEXT("/Game/FX/M_FxBlast.M_FxBlast"),
 		TEXT("/Game/FX/M_FxBlood.M_FxBlood"),
 		TEXT("/Game/FX/M_FxDrop.M_FxDrop"),
-		TEXT("/Game/FX/M_FxChip.M_FxChip") };
+		TEXT("/Game/FX/M_FxChip.M_FxChip"),
+		TEXT("/Game/FX/M_FxComet.M_FxComet"),
+		TEXT("/Game/FX/M_FxHaze.M_FxHaze"),
+		TEXT("/Game/FX/M_FxShock.M_FxShock") };
+	/** Where the ground lies in the film of a blast, as a share of the picture below its middle, along the world's up. gas3.c: look_z. */
+	constexpr double BlastMiddle = 0.24;
+	/** The film of a flame is this many times as tall as the flame, and this share of it lies below the root. */
+	constexpr double FlameFilm = 1.35;
+	constexpr double FlameRoot = 0.08;
 	const TCHAR* const CordPath = TEXT("/Game/FX/M_FxCord.M_FxCord");
 	const TCHAR* const ArcPath = TEXT("/Game/FX/M_FxArc.M_FxArc");
 	const TCHAR* const ShardPath = TEXT("/Game/FX/SM_FxShard.SM_FxShard");
@@ -189,6 +197,24 @@ void UAOEFxSubsystem::Ribbon(const TArray<FVector>& Points, const TArray<float>&
 		Piece.Power = Power;
 		Piece.Made = Made;
 	}
+}
+
+void UAOEFxSubsystem::Show(EAOEFxKind Kind, const FVector& Location, const FVector& Way, float Size, float Seed, float Power)
+{
+	TArray<FParticle>& Asked = Guests[static_cast<int32>(Kind)];
+	if (Size <= 0.f || Asked.Num() >= 60 || !EnsureStage())
+	{
+		return;
+	}
+	FParticle& One = Asked.AddDefaulted_GetRef();
+	One.Location = Location;
+	One.Velocity = FVector::ZeroVector;
+	One.Way = Way.GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
+	One.Colour = FLinearColor(1.f, 1.f, 1.f, Power);
+	One.Age = 0.4f;
+	One.SizeStart = One.SizeEnd = Size;
+	One.Seed = FMath::Frac(Seed);
+	One.bShown = true;
 }
 
 void UAOEFxSubsystem::Stone(const FVector& Location, const FRotator& Turn, float Size, FLinearColor Colour)
@@ -354,7 +380,11 @@ void UAOEFxSubsystem::Tick(float DeltaTime)
 				}
 			}
 		}
+		const int32 Own = Pool.Num();
+		Pool.Append(Guests[Kind]);
+		Guests[Kind].Reset();
 		Draw(Kind, Eye, EyeUp);
+		Pool.SetNum(Own, EAllowShrinking::No);
 	}
 	for (int32 Index = Strokes.Num() - 1; Index >= 0; --Index)
 	{
@@ -479,16 +509,38 @@ void UAOEFxSubsystem::Draw(int32 Kind, const FVector& Eye, const FVector& EyeUp)
 		case EAOEFxKind::Flame:
 		{
 			// Its tip leans the way it is carried, or streams out behind.
-			const FVector Up = Particle.bTrailing ? EyeUp * 0.15 - Particle.Way : EyeUp + Particle.Velocity * 0.006;
-			Long = FVector::CrossProduct(Out, Up).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector).RotateAngleAxisRad((Particle.Seed - 0.5f) * (Particle.bTrailing ? 0.3f : 0.8f), Out);
-			// The picture has its root near the bottom edge. The root is what belongs at this point.
-			Place += FVector::CrossProduct(Long, Out).GetSafeNormal() * Size * 0.36;
-			Scale.X *= 1.35;
-			Scale.X *= FMath::Frac(Particle.Seed * 7.f) > 0.5f ? -1.0 : 1.0;
+			const FVector Up = Particle.bShown ? Particle.Way : Particle.bTrailing ? EyeUp * 0.15 - Particle.Way : EyeUp + Particle.Velocity * 0.006;
+			Long = FVector::CrossProduct(Out, Up).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector).RotateAngleAxisRad(Particle.bShown ? 0.f : (Particle.Seed - 0.5f) * (Particle.bTrailing ? 0.3f : 0.5f), Out);
+			// The film is taller than the flame, and its root is a little above the lower edge. The root is what belongs at this point.
+			Scale *= FlameFilm;
+			Place += FVector::CrossProduct(Long, Out).GetSafeNormal() * Size * FlameFilm * (0.5 - FlameRoot);
+			Scale.X *= (FMath::Frac(Particle.Seed * 7.f) > 0.5f ? -1.0 : 1.0) / 1.5;
+			break;
+		}
+		case EAOEFxKind::Comet:
+		{
+			// Coming at the eye it grows shorter, but never so short that it is only a ball.
+			const FVector Flat = Particle.Way - Out * FVector::DotProduct(Particle.Way, Out);
+			const double Seen = FMath::Max(Flat.Length(), 0.62);
+			Long = Flat;
+			Scale.X *= Seen;
+			Scale.Y *= Particle.Seed > 0.5f ? -0.5 : 0.5;
+			Place -= Flat.GetSafeNormal() * Size * 0.30 * Seen;
+			break;
+		}
+		case EAOEFxKind::Blast:
+		{
+			// Upright, as it was filmed: the fire stands on the ground and the smoke rises. Drawn a little nearer the eye and as much smaller, so the ground does not cut it.
+			Long = FVector::CrossProduct(Out, EyeUp).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector);
+			Place.Z += Size * BlastMiddle;
+			const double Far = FMath::Max((Eye - Place).Length(), 1.0), Near = FMath::Min(Size * 0.34, Far * 0.5);
+			Place += (Eye - Place) / Far * Near;
+			Scale *= (Far - Near) / Far;
+			Scale.X *= Particle.Seed > 0.5f ? -1.0 : 1.0;
 			break;
 		}
 		default:
-			Long = EyeUp.RotateAngleAxisRad(Particle.Roll + Age * (Particle.Seed - 0.5f) * (What == EAOEFxKind::Blast ? 0.5f : 1.6f), Out);
+			Long = EyeUp.RotateAngleAxisRad(Particle.Roll + Age * (Particle.Seed - 0.5f) * 1.2f, Out);
 			break;
 		}
 		const FMatrix Facing = FRotationMatrix::MakeFromZX(Out, Long.IsNearlyZero() ? EyeUp : Long);
@@ -502,7 +554,7 @@ void UAOEFxSubsystem::Draw(int32 Kind, const FVector& Eye, const FVector& EyeUp)
 	for (int32 Index = 0; Index < Pool.Num(); ++Index)
 	{
 		const FParticle& Particle = Pool[Index];
-		const float Custom[CustomFloats] = { Particle.Age / Particle.Life, Particle.Seed, Particle.Colour.R, Particle.Colour.G, Particle.Colour.B, Particle.Colour.A };
+		const float Custom[CustomFloats] = { Particle.bShown ? -1.f : Particle.Age / Particle.Life, Particle.Seed, Particle.Colour.R, Particle.Colour.G, Particle.Colour.B, Particle.Colour.A };
 		Sheet->SetCustomData(Index, MakeArrayView(Custom, CustomFloats), false);
 	}
 	Sheet->BatchUpdateInstancesTransforms(0, Transforms, true, true, true);

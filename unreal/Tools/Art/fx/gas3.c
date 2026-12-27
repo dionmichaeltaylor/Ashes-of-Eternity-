@@ -17,17 +17,16 @@ static F *fld(void) { return calloc(NN, sizeof(F)); }
 static inline F at(const F *q, F x, F y, F z) {
     x = cl(x, 0, NX - 1.001f); y = cl(y, 0, NY - 1.001f); z = cl(z, 0, NZ - 1.001f); int i = x, j = y, k = z; F f = x - i, g = y - j, h = z - k; const F *r = q + I(i, j, k), *s = r + (size_t)NX * NY;
     return ((r[0] * (1 - f) + r[1] * f) * (1 - g) + (r[NX] * (1 - f) + r[NX + 1] * f) * g) * (1 - h) + ((s[0] * (1 - f) + s[1] * f) * (1 - g) + (s[NX] * (1 - f) + s[NX + 1] * f) * g) * h; }
-static F lat[32][32][32]; static unsigned rs = 1; static F rnd(void) { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return (rs & 0xffffff) / (F)0x1000000; }
-static inline F ns(F x, F y, F z) { int i = floorf(x), j = floorf(y), k = floorf(z); F f = x - i, g = y - j, h = z - k; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); h = h * h * (3 - 2 * h);
-#define L(a, b, c) lat[(c) & 31][(b) & 31][(a) & 31]
-    return ((L(i, j, k) * (1 - f) + L(i + 1, j, k) * f) * (1 - g) + (L(i, j + 1, k) * (1 - f) + L(i + 1, j + 1, k) * f) * g) * (1 - h) + ((L(i, j, k + 1) * (1 - f) + L(i + 1, j, k + 1) * f) * (1 - g) + (L(i, j + 1, k + 1) * (1 - f) + L(i + 1, j + 1, k + 1) * f) * g) * h; }
+static unsigned rs = 1; static F rnd(void) { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return (rs & 0xffffff) / (F)0x1000000; }
 /* slopes instead of heights at the corners, and every octave turned: no grain along the axes */
 static inline F sl(int i, int j, int k, F x, F y, F z) { unsigned h = (unsigned)i * 374761393u + (unsigned)j * 668265263u + (unsigned)k * 2147483647u; h = (h ^ h >> 13) * 1274126177u; h ^= h >> 16; F a = h & 8 ? -1 : 1, b = h & 16 ? -1 : 1; switch (h % 3) { case 0: return a * x + b * y; case 1: return a * x + b * z; default: return a * y + b * z; } }
 static F gn(F x, F y, F z) { int i = floorf(x), j = floorf(y), k = floorf(z); F f = x - i, g = y - j, h = z - k, U = f * f * f * (f * (f * 6 - 15) + 10), V = g * g * g * (g * (g * 6 - 15) + 10), W = h * h * h * (h * (h * 6 - 15) + 10);
 #define G(a, b, c) sl(i + a, j + b, k + c, f - a, g - b, h - c)
     return ((G(0, 0, 0) * (1 - U) + G(1, 0, 0) * U) * (1 - V) + (G(0, 1, 0) * (1 - U) + G(1, 1, 0) * U) * V) * (1 - W) + ((G(0, 0, 1) * (1 - U) + G(1, 0, 1) * U) * (1 - V) + (G(0, 1, 1) * (1 - U) + G(1, 1, 1) * U) * V) * W; }
 static F fine(F x, F y, F z) { F s = 0, a = .62f; for (int o = 0; o < 3; o++) { s += a * gn(x, y, z); F X = .36f * x + .48f * y - .80f * z, Y = -.80f * x + .60f * y, Z = .48f * x + .64f * y + .60f * z; x = X * 2.13f + 3.1f; y = Y * 2.13f + 1.7f; z = Z * 2.13f + 5.3f; a *= .58f; } return cl(s * 1.15f, -1, 1); }
-static F fb(F x, F y, F z) { return ns(x, y, z) * .5f + ns(x * 2.03f + 7, y * 2.03f, z * 2.03f + 3) * .27f + ns(x * 4.1f, y * 4.1f + 5, z * 4.1f) * .15f + ns(x * 8.3f, y * 8.3f, z * 8.3f + 9) * .08f; }
+static F fb2(F x, F y, F z) { return cl(.5f + .70f * gn(x, y, z) + .28f * gn(.6f * x + 1.9f * y + 4, 1.9f * x - .6f * y, 2.0f * z + 2), 0, 1); }
+static inline F ng(F x, F y, F z) { return cl(.5f + .66f * gn(x, y, z), 0, 1); }
+static F fb(F x, F y, F z) { F s = 0, a = .50f; for (int o = 0; o < 4; o++) { s += a * gn(x, y, z); F X = .36f * x + .48f * y - .80f * z, Y = -.80f * x + .60f * y, Z = .48f * x + .64f * y + .60f * z; x = X * 2.07f + 3.1f; y = Y * 2.07f + 1.7f; z = Z * 2.07f + 5.3f; a *= .56f; } return cl(.5f + .78f * s, 0, 1); }
 #define ALL _Pragma("omp parallel for schedule(static)") for (int z = 0; z < NZ; z++) for (int y = 0; y < NY; y++) for (int x = 0; x < NX; x++)
 #define INNER _Pragma("omp parallel for schedule(static)") for (int z = 1; z < NZ - 1; z++) for (int y = 1; y < NY - 1; y++) for (int x = 1; x < NX - 1; x++)
 /* there and back again (MacCormack), held between its neighbours: detail survives being carried */
@@ -60,16 +59,16 @@ static void project(void) { size_t a = (size_t)NX * NY; if (solid_floor) memset(
     ALL { size_t k = I(x, y, z); R[0][k] = (x < NX - 1 ? u[k + 1] - u[k] : 0) + (y < NY - 1 ? v[k + NX] - v[k] : 0) + (z < NZ - 1 ? w[k + a] - w[k] : 0) - dv[k]; }
     vcycle(0); vcycle(0); F *q = P[0];
     ALL { size_t k = I(x, y, z); u[k] -= q[k] - (x ? q[k - 1] : 0); v[k] -= q[k] - (y ? q[k - NX] : 0); w[k] -= z ? q[k] - q[k - a] : solid_floor ? 0 : q[k]; } }
-/* a body as hot as this, in red, green and blue. t: 0 is 800 K, 1 is 2050 K */
-static void hot(F t, F *c) { F k = 800 + 1250 * t; F a = 1.438e7f / k; c[0] = expf(a * (1 / 2050.f * k / 610 - 1 / 610.f)); c[1] = .47f * expf(a * (1 / 2050.f * k / 545 - 1 / 545.f)); c[2] = .095f * expf(a * (1 / 2050.f * k / 465 - 1 / 465.f)); }
+/* a body as hot as this, in red, green and blue. t: 0 is 640 K, 1 is 2050 K */
+static void hot(F t, F *c) { F k = 640 + 1410 * t; F a = 1.438e7f / k; c[0] = expf(a * (1 / 2050.f * k / 610 - 1 / 610.f)); c[1] = .36f * expf(a * (1 / 2050.f * k / 545 - 1 / 545.f)); c[2] = .05f * expf(a * (1 / 2050.f * k / 465 - 1 / 465.f)); }
 static F ramp[1024][3];
 typedef struct { F wide, up, cy, cz, curl, conf, buoy, cool, burn, heat, soot, grow, drag, fade, smoke, ember, detail, ign, wind; int sub; } Set;
 int main(int c, char **g) {
-    const char *kind = g[1]; int N = atoi(g[2]), frames = atoi(g[3]), CW = atoi(g[4]), CH = atoi(g[5]); FILE *o = fopen(g[6], "wb"); rs = 7919 * (c > 7 ? atoi(g[7]) : 1) + 13; for (int i = 0; i < 40; i++) rnd(); for (int k = 0; k < 32; k++) for (int j = 0; j < 32; j++) for (int i = 0; i < 32; i++) lat[k][j][i] = rnd();
+    const char *kind = g[1]; int N = atoi(g[2]), frames = atoi(g[3]), CW = atoi(g[4]), CH = atoi(g[5]); FILE *o = fopen(g[6], "wb"); rs = 7919 * (c > 7 ? atoi(g[7]) : 1) + 13; for (int i = 0; i < 40; i++) rnd();
     F ox = rnd() * 20, oy = rnd() * 20, oz = rnd() * 20; int blast = !strcmp(kind, "blast"), comet = !strcmp(kind, "comet"), flame = !strcmp(kind, "flame"), dust = !strcmp(kind, "dust"), ground = !strcmp(kind, "ground"), wisp = !strcmp(kind, "wisp");
     /* lengths are shares of the picture's width; speeds are widths a frame */
-    Set s = {.wide = 1, .up = .8f, .cz = .20f, .curl = .0034f, .conf = .30f, .buoy = .0011f, .cool = .027f, .burn = .085f, .heat = 1.0f, .soot = .9f, .grow = 1.7f, .drag = .975f, .fade = .985f, .smoke = 44, .ember = 24, .detail = .55f, .ign = .12f, .sub = 3};
-    if (comet) { s.up = .5f; s.cz = .25f; s.wind = .050f; s.buoy = .0004f; s.grow = .10f; s.cool = .060f; s.sub = 3; s.smoke = 12; s.soot = .45f; s.curl = .004f; }
+    Set s = {.wide = 1, .up = .8f, .cz = .20f, .curl = .0034f, .conf = .30f, .buoy = .0011f, .cool = .021f, .burn = .085f, .heat = 1.0f, .soot = .9f, .grow = 1.7f, .drag = .975f, .fade = .968f, .smoke = 64, .ember = 52, .detail = .55f, .ign = .12f, .sub = 3};
+    if (comet) { s.up = .5f; s.cz = .25f; s.wind = .036f; s.buoy = .0004f; s.grow = .10f; s.cool = .060f; s.sub = 3; s.smoke = 12; s.soot = .45f; s.curl = .004f; }
     if (flame) { s.up = 1.5f; s.cz = .10f; s.buoy = .0042f; s.grow = .05f; s.cool = .050f; s.smoke = 7; s.soot = .35f; s.curl = .0030f; s.sub = 3; s.detail = .35f; }
     if (dust) { s.up = .45f; s.cz = .02f; s.buoy = -.0002f; s.fade = .995f; s.smoke = 20; s.drag = .965f; }
     NX = N; NY = comet ? N / 2 : N; NZ = ((int)(N * s.up) + 15) / 16 * 16; if (NZ < 16) NZ = 16; NN = (size_t)NX * NY * NZ; solid_floor = !comet; F **all[] = {&u, &v, &w, &T, &S, &Q, &dv, &a1, &a2, &rx, &ry, &rz, &sky, &glow, &vx, &vy, &vz, &ca, &cb, &cc}; for (int i = 0; i < 20; i++) *all[i] = fld();
@@ -77,30 +76,30 @@ int main(int c, char **g) {
     for (int i = 0; i < 1024; i++) hot(i / 1023.f * 1.25f, ramp[i]);
     F cx = NX * .5f, cy = NY * .5f, cz = NZ > 0 ? N * s.cz : 0; if (comet) cx = N * .80f;
     ALL { size_t k = I(x, y, z); rx[k] = x; ry[k] = y; rz[k] = z; }
-    if (blast || ground) ALL { size_t k = I(x, y, z); F X1 = (x - cx) / N, Y1 = (y - cy) / N, Z1 = (z - cz) / N, r = sqrtf(X1 * X1 + Y1 * Y1 + Z1 * Z1) + 1e-6f, dx = X1 / r, dy = Y1 / r, dz = Z1 / r; F e = .105f * (.42f + 1.25f * fb(dx * 2.3f + ox, dy * 2.3f + oy, dz * 2.3f + oz)); F q = cl((e - r) * N / 2.2f, 0, 1);
-        Q[k] = q * (1.2f + .9f * fb(x * 14.f / N + oy, y * 14.f / N, z * 14.f / N + ox)); T[k] = q * (.9f + .5f * fb(x * 20.f / N, y * 20.f / N + ox, z * 20.f / N)); S[k] = q * .5f; F kick = .030f * N * q * (.4f + 1.3f * fb(dx * 3.1f + oz, dy * 3.1f, dz * 3.1f + ox)); u[k] = dx * kick; v[k] = dy * kick; w[k] = dz * kick + .006f * N * q; }
+    if (blast || ground) ALL { size_t k = I(x, y, z); F X1 = (x - cx) / N, Y1 = (y - cy) / N, Z1 = (z - cz) / N, r = sqrtf(X1 * X1 + Y1 * Y1 + Z1 * Z1) + 1e-6f, dx = X1 / r, dy = Y1 / r, dz = Z1 / r; F e = .140f * (.42f + 1.25f * fb(dx * 2.3f + ox, dy * 2.3f + oy, dz * 2.3f + oz)); F q = cl((e - r) * N / 2.2f, 0, 1);
+        Q[k] = q * (.9f + 1.5f * fb2(x * 13.f / N + oy, y * 13.f / N, z * 13.f / N + ox)); T[k] = q * (.8f + .7f * fb2(x * 17.f / N, y * 17.f / N + ox, z * 17.f / N)); S[k] = q * .5f; F kick = .036f * N * q * (.4f + 1.3f * fb(dx * 3.1f + oz, dy * 3.1f, dz * 3.1f + ox)); u[k] = dx * kick; v[k] = dy * kick; w[k] = dz * kick + .006f * N * q; }
     if (dust) ALL { size_t k = I(x, y, z); F X1 = (x - cx) / N, Y1 = (y - cy) / N, r = sqrtf(X1 * X1 + Y1 * Y1) + 1e-6f, an = atan2f(Y1, X1), h = z / (F)N; F e = .10f * (.6f + .8f * fb(cosf(an) * 3 + ox, sinf(an) * 3 + oy, h * 20)); F q = cl((e - r) * N / 3, 0, 1) * cl((.045f - h) * N / 2, 0, 1); S[k] = q * (.6f + .9f * fb(x * 18.f / N, y * 18.f / N, z * 18.f / N)); F kick = .034f * N * q * (.35f + 1.3f * fb(cosf(an) * 4 + oz, sinf(an) * 4, h * 10)); u[k] = X1 / r * kick; v[k] = Y1 / r * kick; w[k] = kick * .28f; }
     /* where the camera stands: 50 degrees up. A film of something flying is taken square from the side. */
     F pitch = comet ? 0 : flame ? 28 * M_PI / 180 : 50 * M_PI / 180; F sp = sinf(pitch), cp = cosf(pitch); F fy = cp, fz = -sp /* into the picture */, uy = sp, uz = cp /* up the picture */; F look_z = flame ? NZ * .47f : comet ? cz : blast ? N * .24f : N * .10f;
     int before = comet || flame ? 70 : 0; F *buf = malloc(sizeof(F) * CW * CH * 8); size_t A = (size_t)NX * NY;
     for (int f = -before; f < frames; f++) {
         for (int sub = 0; sub < s.sub; sub++) { F t = (f * s.sub + sub) / (F)s.sub, dt = 1.f / s.sub;
-            F early = expf(-t * .16f);
+            F early = expf(-t * .16f), mix = .012f + (blast || ground ? .16f * expf(-t * .30f) : 0); /* while it swells, the creases of the grid are ironed out */
             ALL { size_t k = I(x, y, z); F X1 = (x - cx) / N, Y1 = (y - cy) / N, Z1 = (z - cz) / N;
-                if (comet || flame) { F wob = .016f * sinf(t * .31f) + .010f * sinf(t * .83f + 2); F e = comet ? (X1 * X1 + (Y1) * (Y1) + Z1 * Z1) / (.052f * .052f) : ((X1 - wob) * (X1 - wob) + (Y1 - wob * .6f) * (Y1 - wob * .6f)) / (.090f * .090f) + Z1 * Z1 / (.045f * .045f);
-                    F src = expf(-e) * (.35f + 1.3f * fb(x * 16.f / N + (comet ? t * .35f : 0), y * 16.f / N, z * 16.f / N - t * .30f)); Q[k] = fmaxf(Q[k], src * (comet ? 1.5f : 1.1f)); T[k] = fmaxf(T[k], src * .9f); }
+                if (comet || flame) { F wob = .016f * sinf(t * .31f) + .010f * sinf(t * .83f + 2); F e = comet ? (X1 * X1 + (Y1) * (Y1) + Z1 * Z1) / (.066f * .066f) : ((X1 - wob) * (X1 - wob) + (Y1 - wob * .6f) * (Y1 - wob * .6f)) / (.090f * .090f) + Z1 * Z1 / (.045f * .045f);
+                    F src = expf(-e) * (.35f + 1.3f * fb(x * 16.f / N + (comet ? t * .35f : 0), y * 16.f / N, z * 16.f / N - t * .30f)); Q[k] = fmaxf(Q[k], src * (comet ? 1.5f : 1.1f)); T[k] = fmaxf(T[k], src * (comet ? 1.25f : .95f)); }
                 F r = Q[k] > 0 && T[k] > s.ign ? fminf(Q[k], s.burn * dt * (.4f + T[k])) : 0; Q[k] -= r; T[k] += r * s.heat; S[k] += r * s.soot; dv[k] = r * s.grow * (blast || ground ? .35f + 1.9f * early : 1);
-                F lap = 0; if (x && y && z && x < NX - 1 && y < NY - 1 && z < NZ - 1) lap = T[k - 1] + T[k + 1] + T[k - NX] + T[k + NX] + T[k - A] + T[k + A] - 6 * T[k];
-                F q = T[k]; a2[k] = fmaxf(0, q + dt * (.012f * lap - s.cool * (.18f + q * q * q * 1.6f))); S[k] *= powf(s.fade, dt); }
-            memcpy(T, a2, NN * sizeof(F));
+                F lap = 0, lap2 = 0; if (x && y && z && x < NX - 1 && y < NY - 1 && z < NZ - 1) { lap = T[k - 1] + T[k + 1] + T[k - NX] + T[k + NX] + T[k - A] + T[k + A] - 6 * T[k]; lap2 = S[k - 1] + S[k + 1] + S[k - NX] + S[k + NX] + S[k - A] + S[k + A] - 6 * S[k]; }
+                F q = T[k]; a2[k] = fmaxf(0, q + dt * (mix * lap - s.cool * (.18f + q * q * q * 1.6f))); a1[k] = fmaxf(0, S[k] * powf(s.fade, dt) + dt * mix * lap2); }
+            memcpy(T, a2, NN * sizeof(F)); memcpy(S, a1, NN * sizeof(F));
             /* curl: strength in a1 */
             middles(0); memcpy(ca, vx, NN * sizeof(F)); memcpy(cb, vy, NN * sizeof(F)); memcpy(cc, vz, NN * sizeof(F));
             INNER { size_t k = I(x, y, z); F X1 = cc[k + NX] - cc[k - NX] - cb[k + A] + cb[k - A], Y1 = ca[k + A] - ca[k - A] - cc[k + 1] + cc[k - 1], Z1 = cb[k + 1] - cb[k - 1] - ca[k + NX] + ca[k - NX]; vx[k] = X1 * .5f; vy[k] = Y1 * .5f; vz[k] = Z1 * .5f; a1[k] = sqrtf(X1 * X1 + Y1 * Y1 + Z1 * Z1) * .5f; }
             INNER { size_t k = I(x, y, z); F in = cl((S[k] + T[k]) * 3, 0, 1); if (in < .002f) continue; F gx = a1[k + 1] - a1[k - 1], gy = a1[k + NX] - a1[k - NX], gz = a1[k + A] - a1[k - A], l = 1 / (sqrtf(gx * gx + gy * gy + gz * gz) + 1e-5f), e = s.conf * dt * in; gx *= l * e; gy *= l * e; gz *= l * e;
                 u[k] += gy * vz[k] - gz * vy[k]; v[k] += gz * vx[k] - gx * vz[k]; w[k] += gx * vy[k] - gy * vx[k];
                 F m = s.curl * N * dt * in * (blast || ground || dust ? .35f + 2.2f * early : 1), a = 11.f / N, b = t * .05f; F qx = x * a + ox, qy = y * a + oy, qz = z * a + b; /* gusts */
-                F n1 = ns(qx, qy + .31f, qz) - ns(qx, qy - .31f, qz), n2 = ns(qx + 9, qy, qz + .31f) - ns(qx + 9, qy, qz - .31f), n3 = ns(qx + .31f, qy + 9, qz) - ns(qx - .31f, qy + 9, qz); a *= 2.7f; qx = x * a + oz; qy = y * a; qz = z * a + b * 3;
-                n1 += .6f * (ns(qx, qy + .31f, qz) - ns(qx, qy - .31f, qz)); n2 += .6f * (ns(qx + 9, qy, qz + .31f) - ns(qx + 9, qy, qz - .31f)); n3 += .6f * (ns(qx + .31f, qy + 9, qz) - ns(qx - .31f, qy + 9, qz)); u[k] += m * n1; v[k] += m * n2; w[k] += m * n3 + s.buoy * N * dt * (T[k] - .10f * S[k]); }
+                F n1 = ng(qx, qy + .31f, qz) - ng(qx, qy - .31f, qz), n2 = ng(qx + 9, qy, qz + .31f) - ng(qx + 9, qy, qz - .31f), n3 = ng(qx + .31f, qy + 9, qz) - ng(qx - .31f, qy + 9, qz); a *= 2.7f; qx = x * a + oz; qy = y * a; qz = z * a + b * 3;
+                n1 += .6f * (ng(qx, qy + .31f, qz) - ng(qx, qy - .31f, qz)); n2 += .6f * (ng(qx + 9, qy, qz + .31f) - ng(qx + 9, qy, qz - .31f)); n3 += .6f * (ng(qx + .31f, qy + 9, qz) - ng(qx - .31f, qy + 9, qz)); u[k] += m * n1; v[k] += m * n2; w[k] += m * n3 + s.buoy * N * dt * (T[k] - .10f * S[k]); }
             F dr = powf(s.drag, dt); if (!comet && !flame) ALL { size_t k = I(x, y, z); u[k] *= dr; v[k] *= dr; w[k] *= dr; }
             project(); middles(-s.wind * N);
             carry(T, dt, 1, 0); carry(S, dt, 1, 0); carry(Q, dt, 1, 0); carry(rx, dt, 0, 0); carry(ry, dt, 0, 0); carry(rz, dt, 0, 0); carry(u, dt, 1, 1); carry(v, dt, 1, 2); carry(w, dt, 1, 3);
