@@ -56,3 +56,11 @@ void UAOEGameSettings::SetCaptionsShown(bool bShown)
 	bCaptions = bShown;
 	SaveConfig();
 }
+
+void UAOEGameSettings::SetFillsScreen(bool bFill)
+{
+	SetFullscreenMode(bFill ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);
+	SetScreenResolution(bFill ? GetDesktopResolution() : FIntPoint(1920, 1080));
+	ApplyResolutionSettings(false);
+	SaveSettings();
+}

@@ -91,17 +91,21 @@ bool FAOECharacterMenu::Confirm(UAOEProgressionComponent& Progression)
 		{
 			Settings->SetCaptionsShown(!Settings->AreCaptionsShown());
 		}
-		else if (SelectedRow == 6 || SelectedRow == 7)
+		else if (Settings && SelectedRow == 6)
+		{
+			Settings->SetFillsScreen(!Settings->FillsScreen());
+		}
+		else if (SelectedRow == 7 || SelectedRow == 8)
 		{
 			if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(&Progression))
 			{
 				// A quarter less each time, and from silence back to full.
-				const float Now = SelectedRow == 6 ? Audio->GetMusicVolume() : Audio->GetEffectsVolume();
+				const float Now = SelectedRow == 7 ? Audio->GetMusicVolume() : Audio->GetEffectsVolume();
 				const float Wanted = Now < 0.05f ? 1.f : FMath::Max(0.f, 0.25f * FMath::CeilToFloat(Now * 4.f - 1.02f));
-				SelectedRow == 6 ? Audio->SetMusicVolume(Wanted) : Audio->SetEffectsVolume(Wanted);
+				SelectedRow == 7 ? Audio->SetMusicVolume(Wanted) : Audio->SetEffectsVolume(Wanted);
 			}
 		}
-		else if (SelectedRow == 8)
+		else if (SelectedRow == 9)
 		{
 			++Leaving;
 		}
@@ -223,6 +227,12 @@ TArray<FAOECharacterMenu::FRow> FAOECharacterMenu::BuildRows(const UAOEProgressi
 		Captions.Detail = LOCTEXT("CaptionsDetail", "What is said in a film is written under it.");
 		Captions.bAvailable = true;
 		Captions.Status = bWritten ? LOCTEXT("TurnOff", "Enter to turn off") : LOCTEXT("TurnOn", "Enter to turn on");
+		const bool bFills = Settings && Settings->FillsScreen();
+		FRow& Screen = Rows.AddDefaulted_GetRef();
+		Screen.Title = bFills ? LOCTEXT("ScreenFull", "Picture: the whole screen") : LOCTEXT("ScreenWindow", "Picture: a window");
+		Screen.Detail = LOCTEXT("ScreenDetail", "Drawn equally fine either way, and equally fast.");
+		Screen.bAvailable = true;
+		Screen.Status = bFills ? LOCTEXT("ToWindow", "Enter for a window") : LOCTEXT("ToFull", "Enter for the whole screen");
 		const UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(&Progression);
 		const auto Loud = [&Rows](const FText& Title, const FText& Detail, float Volume)
 		{

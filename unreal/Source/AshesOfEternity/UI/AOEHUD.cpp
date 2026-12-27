@@ -7,9 +7,11 @@
 #include "Core/AOEPlayerController.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "HAL/IConsoleManager.h"
 #include "Interaction/AOEInteractionComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Progression/AOEProgressionCatalogue.h"
@@ -187,8 +189,25 @@ void AAOEHUD::ShowMessage(const FString& Message, float Seconds)
 	MessageEndTime = GetWorld()->GetRealTimeSeconds() + Seconds;
 }
 
+void AAOEHUD::FitPicture()
+{
+	// The world is drawn with 1080 lines at the most and enlarged to a finer screen, which is what the graphics card can carry. Letters and bars are drawn as fine as the screen is.
+	const UGameViewportClient* Client = GetWorld()->GetGameViewport();
+	const int32 Lines = Client && Client->Viewport ? Client->Viewport->GetSizeXY().Y : 0;
+	if (Lines <= 0 || Lines == FittedTo)
+	{
+		return;
+	}
+	FittedTo = Lines;
+	if (IConsoleVariable* Share = IConsoleManager::Get().FindConsoleVariable(TEXT("r.SecondaryScreenPercentage.GameViewport")))
+	{
+		Share->Set(Lines > 1200 ? 108000.f / static_cast<float>(Lines) : 0.f, ECVF_SetByCode);
+	}
+}
+
 void AAOEHUD::DrawHUD()
 {
+	FitPicture();
 	Super::DrawHUD();
 	if (!Canvas)
 	{

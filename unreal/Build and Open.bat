@@ -109,14 +109,16 @@ exit /b 0
 set /a RUN+=1
 echo Run %RUN%: %~1
 echo %DATE% %TIME%,run %RUN% begins %~1>>"%STEPS%"
+set "WIN=-windowed"
+echo %~1 | find "-fullscreen" >nul && set "WIN="
 rem -AOEPackaged in the line plays the packaged copy instead, which keeps its films in its own Saved folder.
 echo %~1 | find "-AOEPackaged" >nul
 if not errorlevel 1 (
-  start "" /wait "%~dp0Packaged\Windows\AshesOfEternity.exe" %~1 -windowed -ResX=1920 -ResY=1080 -abslog="%~dp0Saved\Logs\Run%RUN%.txt"
+  start "" /wait "%~dp0Packaged\Windows\AshesOfEternity.exe" %~1 %WIN% -ResX=1920 -ResY=1080 -abslog="%~dp0Saved\Logs\Run%RUN%.txt"
   echo %DATE% %TIME%,run %RUN% ends>>"%STEPS%"
   exit /b 0
 )
-start "" /wait "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0AshesOfEternity.uproject" %MAP% %~1 -game -windowed -ResX=1920 -ResY=1080 -EnableHighDPI -abslog="%~dp0Saved\Logs\Run%RUN%.txt"
+start "" /wait "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0AshesOfEternity.uproject" %MAP% %~1 -game %WIN% -ResX=1920 -ResY=1080 -EnableHighDPI -abslog="%~dp0Saved\Logs\Run%RUN%.txt"
 echo %DATE% %TIME%,run %RUN% ends>>"%STEPS%"
 goto :eof
 

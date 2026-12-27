@@ -55,6 +55,8 @@ private:
 	/** The ironbound page both of them are written on. */
 	void DrawPage(const FString& Heading, const FString& Left, const FString& Right, const TArray<FAOECharacterMenu::FRow>& Rows, int32 Chosen, const FString& Foot);
 	/** What there is to do, and the one who leads them. */
+	void FitPicture();
+	int32 FittedTo = 0;
 	void DrawStory();
 	void DrawCentredText(const FString& Text, float Y, const FLinearColor& Colour, float Size = 26.f);
 

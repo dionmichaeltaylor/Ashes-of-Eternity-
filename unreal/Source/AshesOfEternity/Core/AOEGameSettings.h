@@ -55,6 +55,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Settings")
 	void SetCaptionsShown(bool bShown);
 
+	/** The whole screen, without a frame, or a window of 1920 by 1080. */
+	bool FillsScreen() const { return GetFullscreenMode() != EWindowMode::Windowed; }
+	void SetFillsScreen(bool bFill);
+
 private:
 	UPROPERTY(Config)
 	bool bCaptions = true;
