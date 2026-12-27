@@ -1,0 +1,22 @@
+{
+  "base": "87c1f60695d481f991489735aad3b6439beb3d6a",
+  "checks": [
+    {
+      "name": "hollow_body.py",
+      "exact_replacements": 7
+    },
+    {
+      "name": "hollow_bone.py",
+      "exact_replacements": 8
+    },
+    {
+      "name": "hollow_cloth.py",
+      "exact_replacements": 2
+    },
+    {
+      "name": "hollow_game.py",
+      "exact_replacements": 8
+    }
+  ],
+  "verified": "All exact replacement anchors occurred once in fetched sources. No bpy/Unreal run; no binary mesh or maps yet."
+}

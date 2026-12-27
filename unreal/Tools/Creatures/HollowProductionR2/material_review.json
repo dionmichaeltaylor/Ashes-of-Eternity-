@@ -1,0 +1,49 @@
+{
+  "status": "candidate tuning only",
+  "notes": [
+    "Keep existing master material wound, burn, wetness and hit reaction behavior.",
+    "Do not treat Bone B or Cloth B as metallic.",
+    "Do not use general texture importer for these packed maps without retaining special mask semantics.",
+    "Test neutral material instance Lift rather than old lifted dark textures; existing Lift values can overexpose the revised bake.",
+    "Set up paired MI candidates using existing parent. No hardcoded material changes or global lighting changes."
+  ],
+  "variants": [
+    {
+      "id": "neutral",
+      "skin": {
+        "Lift": 1,
+        "Rim": 0.03,
+        "EyeGlow": 3
+      },
+      "bone": {
+        "Lift": 1,
+        "Rim": 0.03,
+        "EyeGlow": 4
+      },
+      "cloth": {
+        "Lift": 1,
+        "Rim": 0.03,
+        "EyeGlow": 0
+      }
+    },
+    {
+      "id": "game_readability",
+      "skin": {
+        "Lift": 1.12,
+        "Rim": 0.05,
+        "EyeGlow": 3
+      },
+      "bone": {
+        "Lift": 1.05,
+        "Rim": 0.05,
+        "EyeGlow": 4
+      },
+      "cloth": {
+        "Lift": 1.08,
+        "Rim": 0.04,
+        "EyeGlow": 0
+      }
+    }
+  ],
+  "review": "Values are unapproved art candidates, not tested; compare in neutral light, daylight, dusk and actual camera. Avoid artificial rim glow and floodlit eye sockets."
+}
