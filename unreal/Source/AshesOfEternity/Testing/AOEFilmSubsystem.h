@@ -30,8 +30,11 @@ class UInputAction;
  * wears, then every kind of weather over the same two views. Then the frame rate in dry air and in heavy rain.
  *
  * Start it with -AOEStoryFilm for the beginning of the game, played for real: waking, choosing, taking the weapon, clearing Greyhaven, its
- * leader, and the first trade. Add -AOEClass=Warrior, Archer or Archmage. He cannot die in it, but everything else is as it is for a player.
+ * leader, and the first trade. Add -AOEClass=Warrior, Archer or Archmage. Nothing is given to him in it: it is as it is for a player.
  * story.csv says what happened when.
+ *
+ * Start it with -AOEDeathTest to see every way a creature can die (a blow, a charged blow, fire, bleeding, a lost head, three at once) with each
+ * blood setting. deaths.csv says what each left on the ground and paid, and whether that was right.
  *
  * The map marks the way with target points tagged Film0, Film1 and so on, and the fight with Arena.
  */
@@ -50,7 +53,7 @@ public:
 	virtual bool IsTickableWhenPaused() const override { return true; }
 
 private:
-	enum class EStep : uint8 { WarmUp, Walk, Fight, Surfaces, Settings, Measure, MeasureMore, Moves, Creature, CreatureCount, Place, PlaceDry, PlaceRain, Speed, Town, People, Schools, Story, Done };
+	enum class EStep : uint8 { WarmUp, Walk, Fight, Surfaces, Settings, Measure, MeasureMore, Moves, Creature, CreatureCount, Place, PlaceDry, PlaceRain, Speed, Town, People, Schools, Deaths, Story, Done };
 
 	void Go(EStep NewStep);
 	void OpenFilm(const TCHAR* Name);
@@ -68,6 +71,8 @@ private:
 	bool PlayTown(float DeltaTime);
 	bool PlayPeople(float DeltaTime);
 	bool PlaySchools(float DeltaTime);
+	/** Every way a creature can die, with each blood setting, and what each death leaves and pays. */
+	bool PlayDeaths(float DeltaTime);
 	/** The speed test: many spells at once. */
 	void KeepCasting(float DeltaTime);
 	/** Takes him out of the picture, though the camera still follows him. */
@@ -124,6 +129,11 @@ private:
 	FVector RouteTo = FVector::ZeroVector;
 	float RouteAge = 0.f;
 	int32 Deeds = 0;
+	/** The test of deaths: what he had before, and how many fell. */
+	float PaidBefore = 0.f;
+	int32 CoinsBefore = 0;
+	int32 Fallen = 0;
+	int32 Failed = 0;
 	int32 Reload = 0;
 	int32 Casting = 0;
 	float CastWait = 0.f;

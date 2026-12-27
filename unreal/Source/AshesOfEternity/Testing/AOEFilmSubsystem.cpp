@@ -46,6 +46,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Characters/AOEAttributeSet.h"
+#include "Progression/AOEProgressionCatalogue.h"
 #include "Progression/AOEProgressionComponent.h"
 #include "Interaction/AOEInteractionComponent.h"
 #include "Residents/AOEResident.h"
@@ -121,7 +122,7 @@ namespace
 
 bool UAOEFilmSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
-	return Super::ShouldCreateSubsystem(Outer) && (FParse::Param(FCommandLine::Get(), TEXT("AOEFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEMoveFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOECreatureFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPlaceFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEStoryFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOESpeedTest")) || FParse::Param(FCommandLine::Get(), TEXT("AOETownFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPeopleFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOESchoolFilm")));
+	return Super::ShouldCreateSubsystem(Outer) && (FParse::Param(FCommandLine::Get(), TEXT("AOEFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEMoveFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOECreatureFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPlaceFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEStoryFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOESpeedTest")) || FParse::Param(FCommandLine::Get(), TEXT("AOETownFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPeopleFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOESchoolFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEDeathTest")));
 }
 
 TStatId UAOEFilmSubsystem::GetStatId() const
@@ -678,6 +679,149 @@ bool UAOEFilmSubsystem::PlaySchools(float DeltaTime)
 	else
 	{
 		Press(Keys->ChargedAttack, StepTime > 0.3f && StepTime < 2.2f);
+	}
+	return true;
+}
+
+bool UAOEFilmSubsystem::PlayDeaths(float DeltaTime)
+{
+	enum class EWay : uint8 { Blow, Charged, Fire, Bleeding, Head, Three };
+	static const TCHAR* Ways[] = { TEXT("A blow"), TEXT("A charged blow"), TEXT("Fire"), TEXT("Bleeding"), TEXT("Its head"), TEXT("Three at once") };
+	static const TCHAR* Bloods[] = { TEXT("Full"), TEXT("Reduced"), TEXT("Off") };
+	constexpr int32 Each = UE_ARRAY_COUNT(Ways);
+	constexpr float Long = 5.f, Second = 3.6f;
+	UAOEMarksSubsystem* Marks = GetWorld()->GetSubsystem<UAOEMarksSubsystem>();
+	const auto Paid = [this]
+	{
+		const FAOEProgressionRecord& Record = Knight->GetProgression()->GetRecord();
+		float All = Record.XP;
+		for (int32 Level = 1; Level < Record.Level; ++Level)
+		{
+			All += FAOEProgressionCatalogue::XPToNextLevel(Level);
+		}
+		return All;
+	};
+	const auto Strike = [this](AAOEEnemy& One, float Damage, float Push, bool bStagger, float Burn, float Bleed, FName Bone)
+	{
+		FAOEHit Hit;
+		Hit.Damage = Damage;
+		Hit.Push = Push;
+		Hit.bStagger = bStagger;
+		Hit.BurnSeconds = Burn;
+		Hit.BleedSeconds = Bleed;
+		Hit.Bone = Bone;
+		Hit.Direction = (One.GetActorLocation() - Knight->GetActorLocation()).GetSafeNormal2D();
+		Hit.Point = Bone.IsNone() ? One.GetAimPoint() - Hit.Direction * 14.0 : One.GetMesh()->GetBoneLocation(Bone);
+		Hit.Source = Knight.Get();
+		One.ReceiveHit(Hit);
+	};
+	if (Shown != INDEX_NONE && StepTime >= Long)
+	{
+		// What came of it, before the next.
+		const EWay Way = static_cast<EWay>(Shown % Each);
+		const UAOEEnemyDefinition* Kind = Crowd.Num() > 0 && Crowd[0].IsValid() ? Crowd[0]->Definition.Get() : nullptr;
+		const int32 There = Way == EWay::Three ? 3 : 1;
+		const float Got = Paid() - PaidBefore;
+		const float Due = Kind ? Kind->Experience * There * (1.f + Knight->GetProgression()->GetStat(EAOEStat::XPGain)) : 0.f;
+		const int32 Coins = Knight->GetCoins() - CoinsBefore;
+		const int32 Least = Kind ? Kind->Coins.X * There : 0, Most = Kind ? Kind->Coins.Y * There : 0;
+		const bool bBloody = Shown / Each < 2;
+		const bool bRight = Fallen == There && FMath::IsNearlyEqual(Got, Due, 0.05f) && Coins >= Least && Coins <= Most && (Marks->GetCount() > 0) == bBloody;
+		Failed += bRight ? 0 : 1;
+		Notes += FString::Printf(TEXT("%s,%s,%d,%d,%.2f,%.2f,%d,%d,%d,%d,%s,%s\n"), Bloods[Shown / Each], Ways[Shown % Each], There, Fallen, Got, Due, Coins, Least, Most, Marks->GetCount(), TEXT("nothing more"), bRight ? TEXT("right") : TEXT("WRONG"));
+		UE_LOG(LogAOE, Display, TEXT("Film: death, %s blood, %s: %s"), Bloods[Shown / Each], Ways[Shown % Each], bRight ? TEXT("right") : TEXT("WRONG"));
+	}
+	if (Shown == INDEX_NONE || StepTime >= Long)
+	{
+		if (Shown == INDEX_NONE)
+		{
+			for (TActorIterator<AAOEResident> It(GetWorld()); It; ++It)
+			{
+				It->SetActorHiddenInGame(true);
+				It->SetActorEnableCollision(false);
+			}
+			const FVector Square = Marked(TEXT("square"), Arena);
+			Arena = Square.Equals(Arena) ? Arena : FVector(780.0, 0.0, Square.Z);
+		}
+		if (++Shown >= Each * static_cast<int32>(UE_ARRAY_COUNT(Bloods)))
+		{
+			return false;
+		}
+		StepTime = 0.f;
+		Blows = 0;
+		Fallen = 0;
+		ForceGore(2 - Shown / Each);
+		ClearCrowd();
+		Marks->ClearBlood();
+		Knight->TeleportTo(Arena + FVector(0.0, 0.0, 94.0), FRotator::ZeroRotator, false, true);
+		Knight->GetCharacterMovement()->StopMovementImmediately();
+		Knight->GetAbilitySystemComponent()->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), Knight->GetAttributes()->GetMaxHealth());
+		Knight->GetCamera()->AllowNear(1050.f);
+		Knight->GetCamera()->SetZoom(1050.f);
+		const bool bThree = Shown % Each == static_cast<int32>(EWay::Three);
+		Raise(FVector(330.0, 0.0, 0.0), 180.f, true);
+		if (bThree)
+		{
+			Raise(FVector(300.0, 150.0, 0.0), 200.f, true);
+			Raise(FVector(300.0, -150.0, 0.0), 160.f, true);
+		}
+		PaidBefore = Paid();
+		CoinsBefore = Knight->GetCoins();
+		UE_LOG(LogAOE, Display, TEXT("Film: death, %s blood, %s, from picture %d"), Bloods[Shown / Each], Ways[Shown % Each], Pictures);
+	}
+	const EWay Way = static_cast<EWay>(Shown % Each);
+	Fallen = 0;
+	for (const TWeakObjectPtr<AAOEEnemy>& Weak : Crowd)
+	{
+		AAOEEnemy* One = Weak.Get();
+		if (!One)
+		{
+			++Fallen;
+			continue;
+		}
+		Fallen += One->IsAlive() ? 0 : 1;
+		const auto Leave = [One](float Health) { One->GetAbilitySystemComponent()->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), Health); };
+		if (Blows == 0 && StepTime > 0.7f && One->IsAlive())
+		{
+			switch (Way)
+			{
+			case EWay::Blow:
+			case EWay::Three:
+				Leave(12.f);
+				Strike(*One, 27.f, 220.f, false, 0.f, 0.f, NAME_None);
+				break;
+			case EWay::Charged:
+				Leave(60.f);
+				Strike(*One, 90.f, 620.f, true, 0.f, 0.f, NAME_None);
+				break;
+			case EWay::Fire:
+				Leave(9.f);
+				Strike(*One, 3.f, 40.f, false, 3.f, 0.f, NAME_None);
+				break;
+			case EWay::Bleeding:
+				Leave(9.f);
+				Strike(*One, 3.f, 40.f, false, 0.f, 4.f, NAME_None);
+				break;
+			case EWay::Head:
+				Strike(*One, 24.f, 120.f, false, 0.f, 0.f, TEXT("head"));
+				break;
+			}
+		}
+		if (Way == EWay::Head && One->IsAlive() && Blows > 0 && StepTime > 0.7f + 0.35f * Blows)
+		{
+			Leave(100.f); // Its health is not what is being tested.
+			Strike(*One, 24.f, 120.f, false, 0.f, 0.f, TEXT("head"));
+			++Blows;
+		}
+		// Nobody is killed twice, and nobody is paid for it.
+		if (!One->IsAlive() && StepTime >= Second && StepTime < Second + 0.05f)
+		{
+			Strike(*One, 200.f, 0.f, true, 0.f, 0.f, NAME_None);
+		}
+	}
+	if (Blows == 0 && StepTime > 0.7f)
+	{
+		Blows = 1;
 	}
 	return true;
 }
@@ -1475,6 +1619,18 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 			Go(EStep::Schools);
 			return;
 		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("AOEDeathTest")))
+		{
+			Shown = INDEX_NONE;
+			bHollows = true;
+			bWhole = true;
+			Notes = TEXT("blood,way,creatures,died,xp,xp_expected,coins,coins_least,coins_most,marks,after_a_blow_at_the_dead,verdict\n");
+			FApp::SetFixedDeltaTime(1.0 / 30.0);
+			FApp::SetUseFixedTimeStep(true);
+			OpenFilm(TEXT("deaths"));
+			Go(EStep::Deaths);
+			return;
+		}
 		if (FParse::Param(FCommandLine::Get(), TEXT("AOEPeopleFilm")))
 		{
 			bCreature = true; // The middle of the picture is enough.
@@ -1634,6 +1790,20 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 		FApp::SetUseFixedTimeStep(false);
 		Go(EStep::Done);
 		UE_LOG(LogAOE, Display, TEXT("Film: finished"));
+		UKismetSystemLibrary::QuitGame(this, Player.Get(), EQuitPreference::Quit, false);
+		break;
+	case EStep::Deaths:
+		if (PlayDeaths(DeltaTime))
+		{
+			FScreenshotRequest::RequestScreenshot(FString(TEXT("film")), false, false);
+			break;
+		}
+		Film.Reset();
+		FFileHelper::SaveStringToFile(Notes, *(Folder() / TEXT("deaths.csv")));
+		ForceGore(2);
+		FApp::SetUseFixedTimeStep(false);
+		Go(EStep::Done);
+		UE_LOG(LogAOE, Display, TEXT("Film: finished, %d deaths were not as they should be"), Failed);
 		UKismetSystemLibrary::QuitGame(this, Player.Get(), EQuitPreference::Quit, false);
 		break;
 	case EStep::People:
