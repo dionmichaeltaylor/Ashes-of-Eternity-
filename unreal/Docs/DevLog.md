@@ -215,3 +215,18 @@ The PC came back at 17:44. Three days of work were built, imported, run and film
 - **Clothes cost more than walls.** Every layer of every villager cast its own shadow. Only the ones that shape the shadow do now.
 
 Then two reviews by the owner's briefs: the Ashen Hollow (`AshenHollow.md`) and Greyhaven (`VillagePlan.md`).
+
+## 26 December 2026, 20:10 to midnight: the visual refinement package
+
+The owner asked for the whole package at once: people, props, ground, a village that is lived in, the opening, effects, and an audit. His bar, in his words: "As long as it doesn't look like shit when I play. Even if we go with diablo 3 level graphics I'm fine", and "Remember d3 optimization". So everything was judged at the distance of the game's camera, and 60 frames a second came before detail.
+
+- **Frame rate first.** Eight lamps cast shadows, and each draws everything near it six times over: 6.5 of 17.7 milliseconds. `World/AOELampSubsystem` lets the two nearest the player cast them and leaves the rest shining. 17.2 to 13.0 ms by the stall, 58 to 77 frames a second. `AOE.LampShadows` sets the number.
+- **Clothes that hang.** They were smooth bags. Blender's cloth solver did not get through ten frames in five minutes at this detail, so there is one of our own now (`Tools/Creatures/cloth.c`): small steps, a grid of distances from the body, cloth against cloth. 60,000 points settle in about a minute.
+- **Everybody has his own colours,** taller laced boots, and the smith has the arms of a smith. What cloth always covers was taken off the residents' bodies, because skin came through at the shoulder.
+- **Two more people at work:** one sweeps the tavern's step, one drinks at the table in the square. Their movements are keyed by hand in `Tools/Art/work_moves.py`. Nobody is there during the attack.
+- **Cobbles and props.** ChatGPT's R2 and R3 were set beside ours under one light. What was good in them is in ours. See `AssetAudit.md`.
+- **Earth, Storm and Celestial have a look and no spell.** `FX/AOESchoolLooks` draws them through the same entry as Fire and Blood. The first film showed a crack like a squid, a rock that shone like a lamp, and a figure of light bright enough to read by. All three changed.
+- **Saved games were tested in the attack and after it.** Nothing doubled, nobody out of doors too early.
+- **No prompts over a fight,** and the hero stands out from the crowd a little more.
+
+Mistakes worth remembering: a portrait film showed four seconds of empty sky, because taking away the hero's collision let him fall through the world with the camera; and a text edit cut the end off the import script's first comment, which the dry run caught before the PC did.
