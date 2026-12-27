@@ -1011,7 +1011,7 @@ float2 q = Uv; q += (float2(fn.b(wp * 9.0), fn.b(wp * 9.0 + 5.0)) - 0.5) * 0.035
 if (kind == 3) { q.x += (fn.n(float3(wp.x * 2.0, wp.y * 2.0, wp.z * 60.0)) - 0.5) * 0.05; }
 float3 t = Texture2DSample(Shapes, ShapesSampler, (float2(shape - (shape / 4) * 4, shape / 4) + clamp(q, 0.004, 0.996)) * 0.25).rgb; float here = smoothstep(1.0 - reach * 1.08, 1.06 - reach * 1.08, t.r) * smoothstep(0.0, 0.035, t.r); float thick = t.g * here;
 float grain = fn.b(wp * 34.0);
-float3 fresh = lerp(float3(0.135, 0.0085, 0.0062), float3(0.034, 0.0026, 0.0022), saturate(thick * 1.15)), old = float3(0.030, 0.0095, 0.0066);  // it mirrors next to nothing except where it stands deep: at dusk the whole sky is violet, and blood that shines is lilac
+float3 fresh = lerp(float3(0.082, 0.0056, 0.0044), float3(0.027, 0.0022, 0.0020), saturate(thick * 1.15)), old = float3(0.030, 0.0095, 0.0066);  // it mirrors next to nothing except where it stands deep: at dusk the whole sky is violet, and blood that shines is lilac
 if (kind == 0) { float h = Texture2DSample(mudH, mudHSampler, w).g; float soak = smoothstep(0.02, 0.45, thick + (0.5 - h) * 0.5); alpha = here * soak * 0.90 * smoothstep(0.05, 0.30, t.g); fresh = lerp(fresh, old, 0.35) * 0.9; rough = lerp(0.42 + 0.2 * h, 0.92, saturate(dry * 1.2)); shine = lerp(0.10, 0.06, dry); }
 else if (kind == 1) { float h = Texture2DSample(litterH, litterHSampler, w).g; float on = smoothstep(0.18, 0.50, h * 0.75 + thick * 0.55 - grain * 0.25); alpha = here * on * 0.88 * smoothstep(0.05, 0.30, t.g); rough = lerp(0.56, 0.85, dry); shine = lerp(0.10, 0.06, dry); }
 else if (kind == 2) { bool wall = shape >= 12; float h = wall ? grain : Texture2DSample(cobbleH, cobbleHSampler, w).g; float joint = wall ? smoothstep(0.52, 0.38, grain) : smoothstep(0.52, 0.22, h); alpha = here * saturate(0.22 + thick * (1.25 + 0.6 * joint) + 0.25 * joint) * 0.97 * smoothstep(0.03, 0.20, t.g); fresh = lerp(fresh, float3(0.024, 0.0020, 0.0018), joint); float deep = smoothstep(0.55, 0.85, thick) * (1.0 - dry); rough = lerp(lerp(0.66 + 0.14 * grain, 0.33, deep), 0.80, dry); shine = lerp(lerp(0.06, 0.115, deep), 0.05, dry); }
@@ -1520,6 +1520,11 @@ Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.72
     village = os.path.join(src, "village.json")
     if os.path.exists(village):
         add_village(layout, json.load(open(village))); note("the square: %d trees taken out" % layout["trees_out"])
+    beyond = os.path.join(src, "beyond.json")
+    if os.path.exists(beyond):  # what the camera sees past the last wall: Tools/Art/beyond.py
+        far = json.load(open(beyond)); layout["meshes"].append(far["mesh"])
+        for name, places in far["scatter"].items():
+            layout["scatter"].setdefault(name, []).extend(places)
     story = os.path.join(src, "story.json")
     if os.path.exists(story):
         layout["story"] = json.load(open(story))
@@ -1664,7 +1669,7 @@ def lane_map(layout, meshes, sky):
         return actor
 
     for name in layout["meshes"]:
-        part = model(meshes[name], layout.get("at", {}).get(name, (0, 0, 0)), solid=name == "SM_L_Ground").static_mesh_component
+        part = model(meshes[name], layout.get("at", {}).get(name, (0, 0, 0)), solid=name == "SM_L_Ground", shadow=name != "SM_L_Beyond").static_mesh_component
         if name in ("SM_L_Cottage", "SM_L_More", "SM_L_Tavern") or name.startswith("SM_L_Home"):  # answers only to the camera, by its true shape, so roofs open when they hide him
             unreal.AOEScatter.mark_as_cover(part)
         for tag, state in layout.get("states", {}).items():

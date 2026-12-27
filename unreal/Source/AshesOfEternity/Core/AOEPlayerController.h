@@ -25,6 +25,7 @@ public:
 	void ShowTitle(FName MusicAfterwards);
 	/** What is heard while nothing else asks for music. */
 	void PlayLevelMusic();
+	void SetLevelMusic(FName Music) { AfterTitle = Music; }
 
 	/** Does nothing, on purpose: no input may ever turn the camera. */
 	virtual void UpdateRotation(float DeltaTime) override {}

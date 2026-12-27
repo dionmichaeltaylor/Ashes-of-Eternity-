@@ -1033,7 +1033,12 @@ bool UAOEFilmSubsystem::PlayPlace(float DeltaTime)
 		{ TEXT("Heavy rain, smithy"), 6.f, TEXT("anvil"), { -40, -60, 0 }, FVector::ZeroVector, TEXT("strike"), EAOEWeather::HeavyRain, 1450.f, -1.f },
 		{ TEXT("Clearing"), 6.f, TEXT("counter"), { -120, -90, 0 }, FVector::ZeroVector, TEXT("merchant"), EAOEWeather::Clearing, 1650.f, -1.f },
 		{ TEXT("Gusts"), 7.f, TEXT("counter"), { -120, -90, 0 }, FVector::ZeroVector, TEXT("merchant"), EAOEWeather::Gusts, 1650.f, -1.f },
-		{ TEXT("Ground fog"), 6.f, TEXT("counter"), { -120, -90, 0 }, FVector::ZeroVector, TEXT("merchant"), EAOEWeather::GroundFog, 1850.f, -1.f } };
+		{ TEXT("Ground fog"), 6.f, TEXT("counter"), { -120, -90, 0 }, FVector::ZeroVector, TEXT("merchant"), EAOEWeather::GroundFog, 1850.f, -1.f },
+		// Pressed into each corner as far out as he can get, with the camera as far back as it goes: the ground must not end.
+		{ TEXT("Corner, field"), 2.f, TEXT(""), { -850, 1450, 300 }, FVector::ZeroVector, TEXT(""), EAOEWeather::Overcast, 2300.f, -1.f },
+		{ TEXT("Corner, far field"), 2.f, TEXT(""), { 2850, 1450, 300 }, FVector::ZeroVector, TEXT(""), EAOEWeather::Overcast, 2300.f, -1.f },
+		{ TEXT("Corner, road on"), 2.f, TEXT(""), { 2850, -950, 300 }, FVector::ZeroVector, TEXT(""), EAOEWeather::Overcast, 2300.f, -1.f },
+		{ TEXT("Corner, road in"), 2.f, TEXT(""), { -850, -950, 300 }, FVector::ZeroVector, TEXT(""), EAOEWeather::Overcast, 2300.f, -1.f } };
 	if (Shown == INDEX_NONE || StepTime >= Views[Shown].Seconds)
 	{
 		++Shown;
@@ -1044,7 +1049,7 @@ bool UAOEFilmSubsystem::PlayPlace(float DeltaTime)
 		StepTime = 0.f;
 		Blows = 0;
 		const FView& View = Views[Shown];
-		FVector At = Marked(View.At, Arena) + View.Off;
+		FVector At = (*View.At ? Marked(View.At, Arena) : FVector::ZeroVector) + View.Off;
 		FHitResult Floor;
 		if (GetWorld()->LineTraceSingleByObjectType(Floor, At + FVector(0.0, 0.0, 150.0), At - FVector(0.0, 0.0, 400.0), FCollisionObjectQueryParams(ECC_WorldStatic)))
 		{

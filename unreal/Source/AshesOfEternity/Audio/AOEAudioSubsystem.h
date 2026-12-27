@@ -38,6 +38,8 @@ public:
 	/** Somebody speaks, close by and nowhere in particular. Music makes room for it. */
 	UAudioComponent* Speak(const UObject* WorldContext, USoundBase* Voice);
 
+	FName GetMusicName() const { return MusicName; }
+
 	/** 0 to 1. Saved in the player's settings file. */
 	UFUNCTION(BlueprintCallable, Category = "Audio")
 	void SetMusicVolume(float Volume);

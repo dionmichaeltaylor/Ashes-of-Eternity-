@@ -132,7 +132,7 @@ void UAOEKeysTest::Tick(float DeltaTime)
 	case 2: Expect(TEXT("The film begins"), HUD->IsFilmShown(), 10.0); break;
 	case 3: Once(EKeys::SpaceBar, 5.0); if (Passed > 6.0) { Next(TEXT("Space once: the film goes on and says how to skip"), HUD->IsFilmShown()); } break;
 	case 4: Once(EKeys::SpaceBar, 0.1); Expect(TEXT("Space again: the film ends"), !HUD->IsFilmShown(), 6.0); break;
-	case 5: Expect(TEXT("He wakes and is asked who he was"), HUD->GetMenu().IsOpen(), 40.0); break;
+	case 5: Expect(TEXT("He wakes and is asked who he was, with the music of the place"), HUD->GetMenu().IsOpen() && Audio->GetMusicName() != TEXT("prologue") && Audio->GetMusicName() != TEXT("menu"), 40.0); break;
 	case 6: Once(EKeys::Down, 1.0); if (Passed > 1.5) { Next(TEXT("Down: the second class"), HUD->GetMenu().GetSelectedRow() == 1); } break;
 	case 7: Once(EKeys::Enter, 0.3); Expect(TEXT("Enter: chosen, and the menu closes"), !HUD->GetMenu().IsOpen() && !Hero->GetProgression()->GetRecord().ClassId.IsNone(), 6.0); break;
 	case 8: Tap(EKeys::E, 0.8); Expect(TEXT("E: he takes up his weapon"), Hero->GetStaff()->GetWeapon() != EAOEWeaponKind::None, 20.0); break;
@@ -210,6 +210,8 @@ void UAOEKeysTest::Tick(float DeltaTime)
 		{
 			// Nobody shall load a test by pressing F7. If this is the last line, it left.
 			UGameplayStatics::DeleteGameInSlot(UAOESaveSubsystem::QuickSaveSlot, 0);
+			// The tests have learned what a new player is told. He shall be told it again.
+			Settings->SetGuidanceShown(true);
 			Report += FString::Printf(TEXT("%.1f,Enter again: the game closes,right if nothing follows\n"), Now - Began);
 			Write();
 		}

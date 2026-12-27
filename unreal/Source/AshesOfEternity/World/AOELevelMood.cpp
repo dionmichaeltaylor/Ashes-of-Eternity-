@@ -32,4 +32,9 @@ void AAOELevelMood::Begin()
 	{
 		Audio->PlayMusic(this, Music);
 	}
+	if (Player)
+	{
+		// What a film before the game gives way to, title or no title.
+		Player->SetLevelMusic(Music);
+	}
 }
