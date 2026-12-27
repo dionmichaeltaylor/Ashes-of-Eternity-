@@ -1,0 +1,32 @@
+{
+  "source": "Original periodic low-relief stone procedural candidate",
+  "tile_m": 4,
+  "resolution": 512,
+  "regenerate": [
+    512,
+    1024,
+    2048
+  ],
+  "maps": [
+    {
+      "name": "T_AOE_FlatCobble_R2_BaseColor.png",
+      "channels": 3
+    },
+    {
+      "name": "T_AOE_FlatCobble_R2_NormalGL.png",
+      "channels": 3
+    },
+    {
+      "name": "T_AOE_FlatCobble_R2_ORM.png",
+      "channels": 3
+    },
+    {
+      "name": "T_AOE_FlatCobble_R2_Height.png",
+      "channels": 1
+    }
+  ],
+  "orm": "R white AO, G roughness, B zero metallic",
+  "normal": "OpenGL +Y; verify green convention",
+  "height": "encoded -8 to 42 mm; not runtime displacement recommendation",
+  "status": "Generated source PNG; visual and engine validation pending"
+}
