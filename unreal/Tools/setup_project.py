@@ -4,6 +4,7 @@ Build and Open.bat runs this by itself. By hand: Tools > Execute Python Script.
 Named stages only: put their names in Tools/run_setup.txt, for example: knight effects. With no name, or "all", nothing is run, so that
 nothing approved is laid over by accident. What a stage makes it replaces. What happened is written to SetupResult.json.
 """
+import hashlib
 import json
 import math
 import os
@@ -28,11 +29,86 @@ def note(text):
     unreal.log("AOE setup: " + text)
 
 
+# ---------------------------------------------------------------- what is already there
+
+class Receipts:
+    """What every asset was made from. Nothing is imported or compiled a second time from the same source with the same settings.
+
+    A receipt is written only after the asset has been made and saved. In Tools/run_setup.txt, --fresh ignores them all, and --adopt writes them for
+    assets imported from files that are there already, without importing them again. Materials are never taken on trust."""
+    VERSION = 1
+
+    def __init__(self):
+        self.path = os.path.join(ROOT, "Saved", "DevelopmentBenchmarks", "receipts.json")
+        self.fresh = self.adopt = False
+        self.made, self.kept, self.new = 0, 0, set()
+        try:
+            with open(self.path, encoding="utf-8") as f:
+                self.known = json.load(f)
+        except (OSError, ValueError):
+            self.known = {}
+
+    def digest(self, recipe, file=None):
+        h = hashlib.sha256(("%d|%s|" % (self.VERSION, recipe)).encode())
+        if file:
+            with open(file, "rb") as f:
+                for block in iter(lambda: f.read(1 << 20), b""):
+                    h.update(block)
+        return h.hexdigest()
+
+    def holds(self, asset, digest, files=False):
+        """True when it can stay as it is."""
+        if self.fresh or not EAL.does_asset_exist(asset):
+            return False
+        if self.adopt and files:
+            self.known[asset] = digest
+        if self.known.get(asset) != digest:
+            return False
+        self.kept += 1
+        self.new.discard(asset)
+        return True
+
+    def write(self, asset, digest):
+        self.known[asset] = digest
+        self.made += 1
+        self.new.add(asset)
+
+    def is_new(self, asset):
+        return asset.get_path_name().split(".")[0] in self.new
+
+    def save(self):
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        with open(self.path + ".part", "w", encoding="utf-8") as f:
+            json.dump(self.known, f, indent=0, sort_keys=True)
+        os.replace(self.path + ".part", self.path)
+
+
+receipts = Receipts()
+
+
+def said(value):
+    """The same words for the same value, every time: Unreal prints the address of some things."""
+    if isinstance(value, dict):
+        return "{%s}" % ",".join("%s:%s" % (k, said(v)) for k, v in sorted(value.items(), key=lambda i: str(i[0])))
+    if isinstance(value, (list, tuple)):
+        return "[%s]" % ",".join(said(v) for v in value)
+    if isinstance(value, type):
+        return value.__name__
+    if hasattr(value, "get_path_name"):
+        return value.get_path_name()
+    if hasattr(value, "export_text"):
+        return value.export_text()
+    return str(value)
+
+
 # ---------------------------------------------------------------- importing
 
-def run_import(file, folder, name, options=None, factory=None):
+def run_import(file, folder, name, options=None, factory=None, recipe=""):
     if not os.path.exists(file):
         raise RuntimeError("missing file " + file)
+    digest = receipts.digest(recipe, file)
+    if receipts.holds(folder + "/" + name, digest, files=True):
+        return EAL.load_asset(folder + "/" + name)
     task = unreal.AssetImportTask()
     task.filename = file
     task.destination_path = folder
@@ -49,13 +125,16 @@ def run_import(file, folder, name, options=None, factory=None):
     asset = EAL.load_asset(folder + "/" + name)
     if not asset:
         raise RuntimeError("nothing arrived at %s/%s; got %s" % (folder, name, list(task.imported_object_paths)))
+    receipts.write(folder + "/" + name, digest)
     return asset
 
 
 def texture(file, folder, kind="color", size=0, name=None, whole=False):
     """kind: color, normal, data (several greys in one picture), or grey."""
     name = name or os.path.splitext(os.path.basename(file))[0]
-    asset = run_import(file, folder, name)
+    asset = run_import(file, folder, name, recipe="texture %s %s %s" % (kind, size, whole))
+    if not receipts.is_new(asset):
+        return asset
     settings = unreal.TextureCompressionSettings
     asset.set_editor_property("srgb", kind == "color")
     asset.set_editor_property("compression_settings", {"color": settings.TC_DEFAULT, "normal": settings.TC_NORMALMAP, "data": settings.TC_MASKS, "grey": settings.TC_GRAYSCALE}[kind])
@@ -111,11 +190,12 @@ def fbx_options(skeletal=False, skeleton=None, animation=False):
 
 def fbx(file, folder, name, **kind):
     # The older importer, on purpose: it knows that a Blender armature is not a bone.
-    return run_import(file, folder, name, fbx_options(**kind), unreal.FbxFactory())
+    return run_import(file, folder, name, fbx_options(**kind), unreal.FbxFactory(), recipe="fbx " + said(kind))
 
 
 def assign(mesh, materials):
-    """materials: a map from the start of a slot's name to a material."""
+    """materials: a map from the start of a slot's name to a material. True when a slot got another material than it had."""
+    changed = False
     skeletal = isinstance(mesh, unreal.SkeletalMesh)
     slots = list(mesh.get_editor_property("materials" if skeletal else "static_materials"))
     for index, slot in enumerate(slots):
@@ -124,46 +204,58 @@ def assign(mesh, materials):
         if not found:
             note("no material for slot %s of %s" % (label[:40], mesh.get_name()))
             continue
+        if slot.get_editor_property("material_interface") == found:
+            continue
+        changed = True
         if skeletal:
             slot.set_editor_property("material_interface", found)
             slots[index] = slot
         else:
             mesh.set_material(index, found)
-    if skeletal:
+    if skeletal and changed:
         mesh.set_editor_property("materials", slots)
+    return changed
 
 
 # ---------------------------------------------------------------- materials
 
+class Later:
+    """Stands for a material, or one of its nodes, until it is certain that it has to be made."""
+
+    def __init__(self, index=None):
+        self.index, self.kind, self.props = index, None, []
+
+    def set_editor_property(self, name, value):
+        self.props.append((name, value))
+
+
 class Graph:
-    """A material written as code: textures and parameters in, one piece of HLSL, results out."""
+    """A material written as code: textures and parameters in, one piece of HLSL, results out.
+
+    It is only written down at first. When it is complete it is compared with what the asset was last made from, and made only if something changed."""
+    FIRST = "(first input)"
 
     def __init__(self, path, blend=None, unlit=False, two_sided=False, usage=()):
-        folder, name = path.rsplit("/", 1)
         self.path = path
-        self.m = EAL.load_asset(path) if EAL.does_asset_exist(path) else TOOLS.create_asset(name, folder, unreal.Material, unreal.MaterialFactoryNew())
-        MEL.delete_all_material_expressions(self.m)
+        self.m = Later()
         self.m.set_editor_property("blend_mode", blend or unreal.BlendMode.BLEND_OPAQUE)
         self.m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT if unlit else unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
         self.m.set_editor_property("two_sided", two_sided)
-        for use in usage:
-            MEL.set_base_material_usage(self.m, use, True)
-        self.y = 0
+        self.usage = list(usage)
+        self.nodes, self.steps = [], []
 
     def node(self, kind, **props):
-        n = MEL.create_material_expression(self.m, kind, -900, self.y)
-        self.y += 170
-        for key, value in props.items():
-            n.set_editor_property(key, value)
+        n = Later(len(self.nodes))
+        n.kind = kind
+        n.props = list(props.items())
+        self.nodes.append(n)
         return n
 
     def link(self, a, b, pin, out=""):
-        if not MEL.connect_material_expressions(a, out, b, pin):
-            raise RuntimeError("%s: could not join %s.%s to %s.%s, which has %s" % (self.path, a.get_name(), out, b.get_name(), pin, list(MEL.get_material_expression_input_names(b))))
+        self.steps.append(("link", a.index, b.index, pin, out))
 
     def out(self, node, prop, pin=""):
-        if not MEL.connect_material_property(node, pin, prop):
-            raise RuntimeError("%s: could not reach %s from %s" % (self.path, prop, node.get_name()))
+        self.steps.append(("out", node.index, prop, pin))
 
     def tex(self, asset, kind="color"):
         kinds = unreal.MaterialSamplerType
@@ -174,23 +266,8 @@ class Graph:
 
     def code(self, text, result, inputs, extra=()):
         """inputs: (name, node) or (name, node, output pin). extra: further outputs as (name, type)."""
-        types = {1: unreal.CustomMaterialOutputType.CMOT_FLOAT1, 2: unreal.CustomMaterialOutputType.CMOT_FLOAT2, 3: unreal.CustomMaterialOutputType.CMOT_FLOAT3, 4: unreal.CustomMaterialOutputType.CMOT_FLOAT4}
-        c = MEL.create_material_expression(self.m, unreal.MaterialExpressionCustom, -350, self.y // 3)
-        pins = []
-        for item in inputs:
-            pin = unreal.CustomInput()
-            pin.set_editor_property("input_name", item[0])
-            pins.append(pin)
-        c.set_editor_property("inputs", pins)
-        more = []
-        for name, size in extra:
-            o = unreal.CustomOutput()
-            o.set_editor_property("output_name", name)
-            o.set_editor_property("output_type", types[size])
-            more.append(o)
-        c.set_editor_property("additional_outputs", more)
-        c.set_editor_property("output_type", types[result])
-        c.set_editor_property("code", text)
+        c = self.node(unreal.MaterialExpressionCustom)
+        c.text, c.result, c.pins, c.extra = text, result, [i[0] for i in inputs], list(extra)
         for item in inputs:
             self.link(item[1], c, item[0], item[2] if len(item) > 2 else "")
         return c
@@ -198,16 +275,70 @@ class Graph:
     def to_pixel(self, node, out=""):
         """Some things are only known at the corners of a triangle; this carries them across it."""
         v = self.node(unreal.MaterialExpressionVertexInterpolator)
-        names = list(MEL.get_material_expression_input_names(v))
-        self.link(node, v, str(names[0]) if names else "", out)
+        self.link(node, v, Graph.FIRST, out)
         return v
 
+    def recipe(self):
+        nodes = [(said(n.kind), said(n.props), getattr(n, "text", ""), getattr(n, "result", ""), getattr(n, "pins", ""), getattr(n, "extra", "")) for n in self.nodes]
+        return "material " + repr((said(self.m.props), said(self.usage), nodes, [said(s) for s in self.steps]))
+
     def done(self):
-        errors = [str(e) for e in (MEL.recompile_material(self.m) or [])]
-        EAL.save_loaded_asset(self.m)
+        digest = receipts.digest(self.recipe())
+        if receipts.holds(self.path, digest):
+            self.m = EAL.load_asset(self.path)
+            return self.m
+        folder, name = self.path.rsplit("/", 1)
+        asset = EAL.load_asset(self.path) if EAL.does_asset_exist(self.path) else TOOLS.create_asset(name, folder, unreal.Material, unreal.MaterialFactoryNew())
+        MEL.delete_all_material_expressions(asset)
+        for key, value in self.m.props:
+            asset.set_editor_property(key, value)
+        for use in self.usage:
+            MEL.set_base_material_usage(asset, use, True)
+        real = [self._make(asset, n) for n in self.nodes]
+        for step in self.steps:
+            if step[0] == "link":
+                _, a, b, pin, out = step
+                if pin == Graph.FIRST:
+                    names = list(MEL.get_material_expression_input_names(real[b]))
+                    pin = str(names[0]) if names else ""
+                if not MEL.connect_material_expressions(real[a], out, real[b], pin):
+                    raise RuntimeError("%s: could not join %s.%s to %s.%s, which has %s" % (self.path, real[a].get_name(), out, real[b].get_name(), pin, list(MEL.get_material_expression_input_names(real[b]))))
+            else:
+                _, a, prop, pin = step
+                if not MEL.connect_material_property(real[a], pin, prop):
+                    raise RuntimeError("%s: could not reach %s from %s" % (self.path, prop, real[a].get_name()))
+        errors = [str(e) for e in (MEL.recompile_material(asset) or [])]
+        EAL.save_loaded_asset(asset)
         if errors:
             raise RuntimeError("%s: %s" % (self.path, " | ".join(errors)[:900]))
-        return self.m
+        receipts.write(self.path, digest)
+        self.m = asset
+        return asset
+
+    @staticmethod
+    def _make(asset, n):
+        custom = n.kind is unreal.MaterialExpressionCustom
+        e = MEL.create_material_expression(asset, n.kind, -350 if custom else -900, n.index * (57 if custom else 170))
+        for key, value in n.props:
+            e.set_editor_property(key, value)
+        if custom:
+            types = {1: unreal.CustomMaterialOutputType.CMOT_FLOAT1, 2: unreal.CustomMaterialOutputType.CMOT_FLOAT2, 3: unreal.CustomMaterialOutputType.CMOT_FLOAT3, 4: unreal.CustomMaterialOutputType.CMOT_FLOAT4}
+            pins = []
+            for name in n.pins:
+                pin = unreal.CustomInput()
+                pin.set_editor_property("input_name", name)
+                pins.append(pin)
+            e.set_editor_property("inputs", pins)
+            more = []
+            for name, size in n.extra:
+                o = unreal.CustomOutput()
+                o.set_editor_property("output_name", name)
+                o.set_editor_property("output_type", types[size])
+                more.append(o)
+            e.set_editor_property("additional_outputs", more)
+            e.set_editor_property("output_type", types[n.result])
+            e.set_editor_property("code", n.text)
+        return e
 
 
 NOISE = """
@@ -331,7 +462,7 @@ def knight():
     g = Graph(to + "/M_VoidCore", usage=SKIN, two_sided=True)
     place = g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))
     look = g.node(unreal.MaterialExpressionTransform, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_LOCAL)
-    g.link(g.node(unreal.MaterialExpressionCameraVectorWS), look, str(MEL.get_material_expression_input_names(look)[0]))
+    g.link(g.node(unreal.MaterialExpressionCameraVectorWS), look, Graph.FIRST)
     c = g.code(NOISE + """
 float3 p = Place * 0.11; float3 d = -normalize(Look); float3 sum = 0; float left = 1; float jit = fn.h(Place * 9.7);
 for (int i = 0; i < 9; ++i) {
@@ -386,7 +517,8 @@ def moves(mesh, src, to):
             name = file[:-4]
             clip = fbx(os.path.join(src, file), to, name, animation=True, skeleton=skeleton)
             lengths.append("%s %.2fs" % (name, clip.get_play_length()))
-            EAL.save_loaded_asset(clip)
+            if receipts.is_new(clip):
+                EAL.save_loaded_asset(clip)
     note("movements: " + ", ".join(lengths))
 
 
@@ -458,7 +590,12 @@ float wet_ = saturate(Wet) * SOAKS * saturate(normalize(N).z * 0.6 + 0.55); a *=
         EAL.save_loaded_asset(one)
         made["M_AshenHollow_" + part] = one
     mesh = fbx(os.path.join(src, "SK_AshenHollow.fbx"), to, "SK_AshenHollow", skeletal=True)
-    assign(mesh, made)
+    changed = assign(mesh, made)
+    if not receipts.is_new(mesh):
+        if changed:
+            EAL.save_loaded_asset(mesh)
+        moves(mesh, os.path.join(src, "Anims"), to + "/Anims")
+        return
     try:
         library = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem) if hasattr(unreal, "SkeletalMeshEditorSubsystem") else unreal.EditorSkeletalMeshLibrary
         done = library.regenerate_lod(mesh, 4)
@@ -508,7 +645,12 @@ Emit = float3(0.42, 0.50, 0.72) * edge * up * orm.r * Rim + EYES; Rough = lerp(o
     count = []
     for part in parts:
         mesh = fbx(os.path.join(src, "SK_%s_%s.fbx" % (who, part)), to, "SK_%s_%s" % (who, part), skeletal=True, skeleton=skeleton)
-        assign(mesh, made)
+        changed = assign(mesh, made)
+        if not receipts.is_new(mesh):
+            count.append(part + " unchanged")
+            if changed:
+                EAL.save_loaded_asset(mesh)
+            continue
         try:
             library = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem) if hasattr(unreal, "SkeletalMeshEditorSubsystem") else unreal.EditorSkeletalMeshLibrary
             library.regenerate_lod(mesh, 3)
@@ -811,11 +953,13 @@ def sounds():
     for file in sorted(os.listdir(src)):
         if file.endswith(".wav"):
             name = file[:-4]
-            wave = run_import(os.path.join(src, file), "/Game/Audio", name)
+            wave = run_import(os.path.join(src, file), "/Game/Audio", name, recipe="sound")
+            done.append(name)
+            if not receipts.is_new(wave):
+                continue
             if name in ("menu", "wind", "greyhaven", "dusk", "rain_light", "rain_heavy", "drips", "gusts", "forge"):
                 wave.set_editor_property("looping", True)
             EAL.save_loaded_asset(wave)
-            done.append(name)
     note("sounds: " + ", ".join(done))
 
 
@@ -1254,13 +1398,21 @@ Bump = normalize(Up + float3(n.x, -n.y, 0) * 1.15); Rough = lerp(lerp(0.93, 0.72
     for name in layout["meshes"] + layout["kit"]:
         mesh = meshes[name] = fbx(os.path.join(src, name + ".fbx"), to + "/Pieces", name)
         kept = {**mats, "M_L_Glow": mats["M_L_Kept"]}  # in the houses; the lamp posts, the stall and the wayside cross burn on whatever happens
-        assign(mesh, {**kept, **indoors(mats, to)} if name == "SM_L_Inside" else kept if name in ("SM_L_Cottage", "SM_L_Tavern", "SM_L_Back") or name.startswith("SM_L_Home") else mats)
+        changed = assign(mesh, {**kept, **indoors(mats, to)} if name == "SM_L_Inside" else kept if name in ("SM_L_Cottage", "SM_L_Tavern", "SM_L_Back") or name.startswith("SM_L_Home") else mats)
+        if not receipts.is_new(mesh) and not changed:
+            continue
         body = mesh.get_editor_property("body_setup")
         if body and name == "SM_L_Ground":
             body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         EAL.save_loaded_asset(mesh)
     EAL.save_directory(to)
+    # The map is laid out again when the plan of the village, or anything in this file, is different. A mesh that changed keeps its place.
+    digest = receipts.digest("map " + json.dumps(layout, sort_keys=True), os.path.join(ROOT, "Tools", "setup_project.py"))
+    if receipts.holds("/Game/Maps/Greyhaven_Lane", digest):
+        note("the map stays as it is")
+        return
     lane_map(layout, meshes, sky)
+    receipts.write("/Game/Maps/Greyhaven_Lane", digest)
 
 
 SCANS = "/Game/Megascans"
@@ -1630,6 +1782,7 @@ def main():
     unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
     order = os.path.join(ROOT, "Tools", "run_setup.txt")  # which stages to run, or "all"
     wanted = open(order).read().split() if os.path.exists(order) else sys.argv[1:]
+    receipts.fresh, receipts.adopt = "--fresh" in wanted, "--adopt" in wanted
     wanted = [w for w in wanted if not w.startswith("-")]
     result = {}
     if not wanted or "all" in wanted:
@@ -1647,7 +1800,9 @@ def main():
         begun = time.time()
         try:
             stage()
-            result[stage.__name__] = "ok in %d s" % (time.time() - begun)
+            receipts.save()
+            result[stage.__name__] = "ok in %d s: %d made, %d unchanged" % (time.time() - begun, receipts.made, receipts.kept)
+            receipts.made = receipts.kept = 0
         except Exception:
             result[stage.__name__] = "FAILED: " + traceback.format_exc()[-1800:]
             unreal.log_error("AOE setup, %s: %s" % (stage.__name__, traceback.format_exc()))

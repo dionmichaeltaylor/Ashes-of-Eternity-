@@ -1,0 +1,4 @@
+\Processor(_Total)\% Processor Time
+\Memory\Available MBytes
+\GPU Engine(*engtype_3D)\Utilization Percentage
+\GPU Adapter Memory(*)\Dedicated Usage

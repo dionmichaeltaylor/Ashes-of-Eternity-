@@ -1,5 +1,6 @@
 """Runs stages of Tools/setup_project.py without Unreal: a stand-in answers every call, and each piece of shader code is put through a real compiler.
 Finds misspelt names, missing files, broken joins and shader errors before they cost an import. It cannot tell how anything looks.
+Each stage runs twice: the second time nothing may be made again.
    python3 dry_setup.py [stage ...]          Needs glslangValidator (package glslang-tools)."""
 import sys, types, os, re, subprocess, tempfile, collections, runpy, json, shutil
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(HERE+'/../..'); SH = []; BAD = []; ASSETS = {}; WANT = sys.argv[1:]
@@ -15,6 +16,8 @@ class Thing: # answers to anything
     def set_editor_property(s, n, v): s.p[n] = v
     def get_editor_property(s, n): return s.p.get(n, [] if n in ('materials', 'static_materials', 'vector_parameters', 'scalar_parameters', 'motions') else Thing(n))
     def get_name(s): return s.p.get('name', s.kind)
+    def get_path_name(s): return s.p.get('path', '/Dry/'+s.get_name())
+    def export_text(s): return s.kind+repr(sorted(s.p))
     def __iter__(s): return iter(())
     def __bool__(s): return True
     def __len__(s): return 0
@@ -38,7 +41,7 @@ class Unreal(types.ModuleType):
         setattr(s, n, kind(n)); return s.__dict__[n]
 u = Unreal('unreal'); sys.modules['unreal'] = u
 class EAL:
-    does_asset_exist = staticmethod(lambda p: p.split('.')[0] in ASSETS or p.startswith('/Engine')); load_asset = staticmethod(lambda p: ASSETS.setdefault(p.split('.')[0], Thing('asset', name=p.rsplit('/', 1)[1]))); save_loaded_asset = staticmethod(lambda a: isinstance(a, Thing) or BAD.append('saving nothing: %r' % (a,))); save_directory = staticmethod(lambda p: True); does_directory_exist = staticmethod(lambda p: False); list_assets = staticmethod(lambda *a: []); duplicate_asset = staticmethod(lambda a, b: ASSETS.setdefault(b, Thing('asset', name=b))); delete_asset = staticmethod(lambda a: True)
+    does_asset_exist = staticmethod(lambda p: p.split('.')[0] in ASSETS or p.startswith(('/Engine', '/Game/Maps/Greyhaven_Lane'))); load_asset = staticmethod(lambda p: ASSETS.setdefault(p.split('.')[0], Thing('asset', name=p.rsplit('/', 1)[1], path=p.split('.')[0]))); save_loaded_asset = staticmethod(lambda a: isinstance(a, Thing) or BAD.append('saving nothing: %r' % (a,))); save_directory = staticmethod(lambda p: True); does_directory_exist = staticmethod(lambda p: False); list_assets = staticmethod(lambda *a: []); duplicate_asset = staticmethod(lambda a, b: ASSETS.setdefault(b, Thing('asset', name=b))); delete_asset = staticmethod(lambda a: True)
 def size_of(n, pin):
     if n.kind == 'MaterialExpressionTextureObject': return 'T'
     if n.kind == 'MaterialExpressionCustom':
@@ -76,11 +79,11 @@ class MEL:
     def recompile_material(m): SH.extend((m.get_name(), n) for n in m.p.get('nodes', []) if n.kind == 'MaterialExpressionCustom'); return []
 class TOOL:
     @staticmethod
-    def create_asset(n, folder, k, f): a = Thing(k.__name__, name=n); ASSETS[folder+'/'+n] = a; return a
+    def create_asset(n, folder, k, f): a = Thing(k.__name__, name=n, path=folder+'/'+n); ASSETS[folder+'/'+n] = a; return a
     @staticmethod
     def import_asset_tasks(tasks):
         for t in tasks:
-            f = str(t.p.get('filename', '')); os.path.exists(f) or BAD.append('missing file '+f); n = t.p.get('destination_name') or os.path.splitext(os.path.basename(f))[0]; a = ASSETS.setdefault(str(t.p.get('destination_path'))+'/'+n, Thing('imported', name=n)); a.p.setdefault('file', f); t.p['imported_object_paths'] = [str(t.p.get('destination_path'))+'/'+n+'.'+n]
+            f = str(t.p.get('filename', '')); os.path.exists(f) or BAD.append('missing file '+f); n = t.p.get('destination_name') or os.path.splitext(os.path.basename(f))[0]; a = ASSETS.setdefault(str(t.p.get('destination_path'))+'/'+n, Thing('imported', name=n, path=str(t.p.get('destination_path'))+'/'+n)); a.p.setdefault('file', f); t.p['imported_object_paths'] = [str(t.p.get('destination_path'))+'/'+n+'.'+n]
 class Paths: project_dir = staticmethod(lambda: ROOT); convert_relative_path_to_full = staticmethod(lambda p: p)
 class AH: get_asset_tools = staticmethod(lambda: TOOL)
 def enum(name, **k): return type(name, (), k)
@@ -121,6 +124,9 @@ if __name__ == '__main__':
     import traceback
     for st in ns['STAGES']:
         if WANT and st.__name__ not in WANT: continue
-        try: st(); print('ran', st.__name__)
+        kept = ns['receipts']; kept.path = '/dev/null'
+        try:
+            st(); first = kept.made; kept.made = 0; st(); again = kept.made; kept.made = 0; print('ran', st.__name__, first, 'made, then', again)
+            if again: BAD.append('%s makes %d things again though nothing changed' % (st.__name__, again))
         except Exception: BAD.append('%s stopped: %s' % (st.__name__, traceback.format_exc()[-700:])); print('STOPPED', st.__name__)
     check(); print('\n'.join('  - '+b for b in dict.fromkeys(BAD)) or 'nothing wrong found'); sys.exit(1 if BAD else 0)

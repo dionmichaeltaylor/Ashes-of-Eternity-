@@ -17,20 +17,36 @@ for %%Z in ("%~dp0_unpack\*.zip") do (
 rem Close a test game left over from last time. Only the game window has this title, not the editor.
 taskkill /fi "IMAGENAME eq UnrealEditor.exe" /fi "WINDOWTITLE eq AshesOfEternity (64-bit*" >nul 2>nul && timeout /t 6 /nobreak >nul
 del "%~dp0BuildResult.txt" 2>nul
+if not exist "%~dp0Saved\DevelopmentBenchmarks" mkdir "%~dp0Saved\DevelopmentBenchmarks"
+set "STEPS=%~dp0Saved\DevelopmentBenchmarks\steps.csv"
+rem Tools\run_watch.txt: how many seconds to write down processor, memory and graphics card use, once a second.
+if exist "%~dp0Tools\run_watch.txt" (
+  for /f "usebackq" %%S in ("%~dp0Tools\run_watch.txt") do start "" /b typeperf -cf "%~dp0Tools\Speed\counters.txt" -si 1 -sc %%S -f CSV -o "%~dp0Saved\DevelopmentBenchmarks\machine.csv" -y >nul
+  del "%~dp0Tools\run_watch.txt"
+)
+rem Tools\run_dev.txt: one mode of Tools\Development\accelerate.ps1, for example Baseline. It measures and changes nothing.
+if exist "%~dp0Tools\run_dev.txt" (
+  for /f "usebackq" %%M in ("%~dp0Tools\run_dev.txt") do powershell -NoProfile -File "%~dp0Tools\Development\accelerate.ps1" -Mode %%M -EngineRoot "%UE%" > "%~dp0DevLog.txt" 2>&1
+  del "%~dp0Tools\run_dev.txt"
+)
 set "HERE=%~dp0"
 set "HERE=%HERE:\=/%"
 
 echo Step 1 of 3: building the game. The first time can take 10 to 40 minutes. Leave this window open.
 echo.
+echo %DATE% %TIME%,build begins>>"%STEPS%"
 call "%UE%\Engine\Build\BatchFiles\Build.bat" AshesOfEternityEditor Win64 Development -Project="%~dp0AshesOfEternity.uproject" -WaitMutex -NoHotReloadFromIDE -Log="%~dp0BuildLog.txt"
 if errorlevel 1 goto failed
+echo %DATE% %TIME%,build ends>>"%STEPS%"
 echo BUILD SUCCEEDED > "%~dp0BuildResult.txt"
 
 if not exist "%~dp0Tools\run_setup.txt" goto opengame
 echo.
 echo Step 2 of 3: importing the art. Unreal opens by itself, works, and closes again. Do not click in it.
+echo %DATE% %TIME%,import begins>>"%STEPS%"
 start "" /wait "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0AshesOfEternity.uproject" -ExecutePythonScript="%HERE%Tools/setup_project.py" -nosplash -unattended -log -abslog="%~dp0SetupLog.txt"
 
+echo %DATE% %TIME%,import ends>>"%STEPS%"
 del "%~dp0Tools\run_setup.txt"
 
 :opengame
@@ -42,6 +58,7 @@ if exist "%~dp0Tools\run_compare.txt" set /p EXTRA=<"%~dp0Tools\run_compare.txt"
 del "%~dp0Tools\run_compare.txt" 2>nul
 if exist "%~dp0Content\Maps\Greyhaven.umap" set "MAP=/Game/Maps/Greyhaven"
 if exist "%~dp0Content\Maps\Greyhaven_Lane.umap" set "MAP=/Game/Maps/Greyhaven_Lane"
+echo %DATE% %TIME%,game is started>>"%STEPS%"
 start "" "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0AshesOfEternity.uproject" %MAP% %EXTRA% -game -windowed -ResX=1920 -ResY=1080 -EnableHighDPI -abslog="%~dp0GameLog.txt"
 exit /b 0
 
