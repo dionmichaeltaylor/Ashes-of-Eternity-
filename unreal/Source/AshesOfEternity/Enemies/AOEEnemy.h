@@ -63,6 +63,15 @@ public:
 	float GetHealthShare() const;
 
 	/** Awake and after someone. The camera frames these. */
+	/**
+	 * Gives it something to break: it goes to Stand, turns to At and strikes it again and again, until somebody is noticed. OnBlow is called each time a blow lands there.
+	 */
+	void SetTask(const FVector& Stand, const FVector& At, TFunction<void()> OnBlow);
+	void DropTask();
+	/** It lies like one of the dead, with no light in its eyes, until somebody comes close or strikes it. Then it gets up. */
+	void PlayDead(float Notices);
+	bool IsLying() const { return bLying; }
+
 	bool IsFighting() const { return State != EAOEEnemyState::Idle && State != EAOEEnemyState::Investigate && State != EAOEEnemyState::Dead; }
 
 	/** Something loud happened here. Whoever is close enough, and has no wall in between, goes to look. */
@@ -169,6 +178,21 @@ private:
 	/** Which way it turns as it falls. */
 	float FallYaw = 0.f;
 	int32 NextWound = 0;
+
+	void TickTask(float DeltaTime);
+	void TickLying(float DeltaTime);
+	bool bTask = false;
+	FVector TaskStand = FVector::ZeroVector;
+	FVector TaskAt = FVector::ZeroVector;
+	TFunction<void()> TaskBlow;
+	float TaskWait = 0.5f;
+	/** Until the blow that is on its way lands. Below nought when none is. */
+	float TaskLands = -1.f;
+	bool bLying = false;
+	bool bRising = false;
+	float LyingNotices = 300.f;
+	/** From the moment it noticed to the moment it moves. */
+	float RiseIn = -1.f;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<class UMaterialInstanceDynamic>> Skin;

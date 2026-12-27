@@ -10,7 +10,7 @@ bool AOEStory::IsTold()
 {
 	static const bool bTold = []
 	{
-		for (const TCHAR* Other : { TEXT("AOENoStory"), TEXT("AOEFilm"), TEXT("AOEMoveFilm"), TEXT("AOECreatureFilm"), TEXT("AOEPlaceFilm"), TEXT("AOETownFilm"), TEXT("AOEPeopleFilm"), TEXT("AOESchoolFilm"), TEXT("AOEDeathTest"), TEXT("AOESpeedTest") })
+		for (const TCHAR* Other : { TEXT("AOENoStory"), TEXT("AOEFilm"), TEXT("AOEMoveFilm"), TEXT("AOECreatureFilm"), TEXT("AOEPlaceFilm"), TEXT("AOETownFilm"), TEXT("AOEPeopleFilm"), TEXT("AOESchoolFilm"), TEXT("AOEDeathTest"), TEXT("AOESpeedTest"), TEXT("AOECineFilm") })
 		{
 			if (FParse::Param(FCommandLine::Get(), Other))
 			{

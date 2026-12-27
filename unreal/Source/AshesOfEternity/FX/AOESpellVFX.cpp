@@ -49,6 +49,23 @@ namespace AOEFireLook
 		Fx.Burst(At, Puff);
 	}
 
+	void Tongue(UAOEFxSubsystem& Fx, const FVector& From, const FVector& Way, float Size, float Life)
+	{
+		FAOEFxBurst Lick;
+		Lick.Kind = EAOEFxKind::Tongue;
+		Lick.Count = 1;
+		Lick.Direction = Way;
+		Lick.ConeDegrees = 1.f;
+		Lick.Speed = 30.f;
+		Lick.Drag = 2.f;
+		Lick.Rise = 40.f;
+		Lick.Radius = 0.f;
+		Lick.SizeStart = Size * 0.88f;
+		Lick.SizeEnd = Size;
+		Lick.Life = Life;
+		Fx.Burst(From, Lick);
+	}
+
 	void Heat(UAOEFxSubsystem& Fx, const FVector& At, float Size, float Life, float Rise)
 	{
 		FAOEFxBurst Air;
@@ -111,32 +128,25 @@ namespace AOEFireLook
 
 	void Release(UAOEFxSubsystem& Fx, const UAOESpellDefinition& Spell, const FAOESpellMoment& M)
 	{
-		// It lets go of the staff: a jet the way it is thrown, that is over almost before it is seen.
-		FAOEFxBurst Jet;
-		Jet.Kind = EAOEFxKind::Comet;
-		Jet.Count = 1;
-		Jet.Direction = M.Direction;
-		Jet.ConeDegrees = 1.f;
-		Jet.Speed = 520.f;
-		Jet.Drag = 4.f;
-		Jet.Radius = 0.f;
-		Jet.SizeStart = 120.f + 90.f * M.Charge;
-		Jet.SizeEnd = 210.f + 150.f * M.Charge;
-		Jet.Life = 0.20f + 0.05f * M.Charge;
-		Fx.Burst(M.At + M.Direction * 34.0, Jet);
+		// It lets go of the staff: a tongue the way it is thrown, and two that are torn off beside it.
+		Tongue(Fx, M.At, M.Direction, 190.f + 110.f * M.Charge, 0.34f + 0.08f * M.Charge);
+		for (int32 Side = -1; Side <= 1; Side += 2)
+		{
+			Tongue(Fx, M.At, M.Direction.RotateAngleAxis(Side * FMath::FRandRange(26.f, 44.f), FVector::UpVector) + FVector(0.0, 0.0, 0.25), (95.f + 60.f * M.Charge) * FMath::FRandRange(0.8f, 1.15f), 0.30f);
+		}
 		Sparks(Fx, M.At, M.Direction, 16 + FMath::RoundToInt(34.f * M.Charge), 30.f, 900.f, 0.55f, -260.f, 420.f);
 		Smoke(Fx, M.At + M.Direction * 20.0, M.Direction, 1 + FMath::RoundToInt(2.f * M.Charge), 120.f, 26.f, 90.f + 50.f * M.Charge, 1.1f, 0.30f);
 		Heat(Fx, M.At + FVector(0.0, 0.0, 20.0), 130.f + 110.f * M.Charge, 0.7f, 60.f);
-		Fx.Flash(M.At + FVector(0.0, 0.0, 60.0), Spell.Colour, 10.f + 34.f * M.Charge, 900.f, 0.26f + 0.18f * M.Charge);
+		Fx.Flash(M.At + FVector(0.0, 0.0, 60.0), Spell.Colour, 9.f + 14.f * M.Charge, 900.f, 0.26f + 0.18f * M.Charge);
 	}
 
 	void Travel(UAOEFxSubsystem& Fx, const FAOESpellMoment& M, FAOESpellTrace& Trace)
 	{
 		// One body of fire with its own head and tail, and a second in it that burns otherwise, so that it never looks like a picture sliding by.
 		const float Lit = FMath::Min(1.f, 0.35f + M.Age * 9.f);
-		const float Long = (178.f + 150.f * M.Charge) * Lit;
+		const float Long = (205.f + 150.f * M.Charge) * Lit;
 		Fx.Show(EAOEFxKind::Comet, M.At + M.Direction * 14.0, M.Direction, Long, 0.27f, 1.15f);
-		Fx.Show(EAOEFxKind::Comet, M.At + M.Direction * 8.0, M.Direction, Long * 0.72f, 0.81f, 0.9f);
+		Fx.Show(EAOEFxKind::Comet, M.At + M.Direction * 6.0, M.Direction, Long * 0.66f, 0.81f, 0.55f);
 		Fx.Show(EAOEFxKind::Haze, M.At - M.Direction * (Long * 0.45), FVector::UpVector, Long * 0.8f, 0.4f, 0.8f);
 		Trace.Debt += M.Step * (46.f + 60.f * M.Charge);
 		while (Trace.Debt >= 1.f)
@@ -157,29 +167,30 @@ namespace AOEFireLook
 		FHitResult Ground;
 		const bool bGround = World->GetWorld()->LineTraceSingleByObjectType(Ground, M.At + FVector(0.0, 0.0, 20.0), M.At - FVector(0.0, 0.0, 190.0), FCollisionObjectQueryParams(ECC_WorldStatic));
 		const FVector Foot = bGround ? FVector(Ground.ImpactPoint) : M.At - FVector(0.0, 0.0, 90.0);
-		// As wide as what it burns: the ball fills about six tenths of its picture.
+		// As wide as what it burns: the tongues of the film reach to nine tenths of its picture, its body to half.
 		const float Reach = Spell.BlastRadius * (1.f + 1.4f * M.Charge);
+		const bool bFull = M.Charge > 0.4f;
 		FAOEFxBurst Ball;
 		Ball.Kind = EAOEFxKind::Blast;
 		Ball.Count = 1;
 		Ball.Speed = 0.f;
 		Ball.Radius = 0.f;
-		const bool bFull = M.Charge > 0.4f;
-		Ball.SizeStart = Ball.SizeEnd = Reach * 2.f / 0.62f * (bFull ? 0.66f : 1.05f);
-		Ball.Life = 1.9f + 0.4f * M.Charge;
+		Ball.SizeStart = Ball.SizeEnd = Reach * 2.f / 0.80f * (bFull ? 0.70f : 1.05f);
+		Ball.Life = 1.15f + 0.35f * M.Charge;
 		Fx.Burst(Foot, Ball);
-		if (bFull)
+		// It does not stop where it strikes: fire goes on the way it flew, in tongues that tear loose. A few come back over it.
+		const FVector On = FVector(M.Direction.X, M.Direction.Y, 0.0).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+		const FVector Root = FMath::Lerp(M.At, Foot + FVector(0.0, 0.0, 25.0), 0.45);
+		const int32 Forward = 5 + FMath::RoundToInt(5.f * M.Charge);
+		for (int32 Index = 0; Index < Forward; ++Index)
 		{
-			// A full charge is not one picture blown up, for then it is a blur. The fire breaks out in five more places round the first, each in its own time.
-			const float Turned = FMath::FRand() * UE_TWO_PI;
-			for (int32 Index = 0; Index < 5; ++Index)
-			{
-				const float Around = Turned + (Index + FMath::FRandRange(-0.22f, 0.22f)) * UE_TWO_PI / 5.f;
-				const float Far = Reach * FMath::FRandRange(0.46f, 0.62f);
-				Ball.SizeStart = Ball.SizeEnd = Reach * 2.f / 0.62f * FMath::FRandRange(0.38f, 0.54f);
-				Ball.Life = FMath::FRandRange(1.5f, 2.3f);
-				Fx.Burst(Foot + FVector(FMath::Cos(Around) * Far, FMath::Sin(Around) * Far, 0.0), Ball);
-			}
+			const float Off = FMath::Lerp(-58.f, 58.f, (Index + FMath::FRandRange(0.2f, 0.8f)) / Forward);
+			const float Far = Reach * (bFull ? 0.72f : 1.f) * FMath::FRandRange(1.0f, 1.55f) * (1.f - 0.35f * FMath::Abs(Off) / 58.f);
+			Tongue(Fx, Root, On.RotateAngleAxis(Off, FVector::UpVector) + FVector(0.0, 0.0, FMath::FRandRange(0.05f, 0.55f)), Far * 1.5f, FMath::FRandRange(0.38f, 0.60f) + 0.12f * M.Charge);
+		}
+		for (int32 Index = 0; Index < (bFull ? 3 : 2); ++Index)
+		{
+			Tongue(Fx, Root, -On.RotateAngleAxis(FMath::FRandRange(-70.f, 70.f), FVector::UpVector) + FVector(0.0, 0.0, FMath::FRandRange(0.7f, 1.4f)), Reach * FMath::FRandRange(0.7f, 1.0f), 0.42f);
 		}
 		FAOEFxBurst Push;
 		Push.Kind = EAOEFxKind::Shock;
@@ -190,33 +201,34 @@ namespace AOEFireLook
 		Push.Life = 0.34f;
 		Fx.Burst(Foot + FVector(0.0, 0.0, 60.0), Push);
 		// Burning crumbs that fly out, fall and lie, and light ones that hang about and take their time going out.
-		Sparks(Fx, M.At, Away + FVector(0.0, 0.0, 0.8), 26 + FMath::RoundToInt(60.f * M.Charge), 74.f, 880.f * (1.f + 0.35f * M.Charge), 1.0f, -980.f, 0.f, 2.4f);
+		Sparks(Fx, M.At, On * 0.9 + FVector(0.0, 0.0, 0.7), 22 + FMath::RoundToInt(46.f * M.Charge), 58.f, 980.f * (1.f + 0.35f * M.Charge), 1.0f, -980.f, 0.f, 2.4f);
+		Sparks(Fx, M.At, Away + FVector(0.0, 0.0, 0.8), 12 + FMath::RoundToInt(20.f * M.Charge), 74.f, 620.f, 0.9f, -980.f, 0.f, 2.1f);
 		Sparks(Fx, Foot + FVector(0.0, 0.0, 70.0), FVector::UpVector, 14 + FMath::RoundToInt(22.f * M.Charge), 70.f, 210.f, 2.8f, 65.f, 420.f, 1.7f);
-		Smoke(Fx, Foot + FVector(0.0, 0.0, 90.0), FVector::UpVector, 2 + FMath::RoundToInt(3.f * M.Charge), 70.f, Reach * 0.7f, Reach * 1.7f, 3.2f, 0.26f);
+		Smoke(Fx, Foot + FVector(0.0, 0.0, 90.0), FVector::UpVector + On * 0.5, 1 + FMath::RoundToInt(2.f * M.Charge), 60.f, Reach * 0.6f, Reach * 1.4f, 2.4f, 0.18f);
 		Heat(Fx, Foot + FVector(0.0, 0.0, 110.0), Reach * 3.f, 2.2f, 40.f);
 		// Two lights: the white crack of it, and the red that rolls after. Held above the ground, or they only burn a hole in the picture.
 		const FVector Over = M.At + Away * 25.0 + FVector(0.0, 0.0, 130.0);
-		Fx.Flash(Over, FLinearColor(1.f, 0.72f, 0.42f), 30.f + 34.f * M.Charge, 1000.f + 700.f * M.Charge, 0.12f);
-		Fx.Flash(Over, Spell.Colour, 15.f + 22.f * M.Charge, 900.f + 900.f * M.Charge, 0.60f + 0.35f * M.Charge);
+		Fx.Flash(Over, FLinearColor(1.f, 0.62f, 0.30f), 22.f + 16.f * M.Charge, 1000.f + 500.f * M.Charge, 0.12f);
+		Fx.Flash(Over, Spell.Colour, 13.f + 13.f * M.Charge, 900.f + 700.f * M.Charge, 0.60f + 0.35f * M.Charge);
 		if (!bGround)
 		{
 			return;
 		}
-		// What it struck goes on burning for a little: small flames where the ground is black.
-		const int32 Left = 4 + FMath::RoundToInt(6.f * M.Charge);
+		// What it struck goes on burning for a little: low fire where the ground is black, the most of it along the way the bolt went.
+		const int32 Left = 3 + FMath::RoundToInt(3.f * M.Charge);
 		for (int32 Index = 0; Index < Left; ++Index)
 		{
 			const float Around = (Index + FMath::FRand() * 0.7f) * UE_TWO_PI / Left;
-			const float Far = Reach * FMath::FRandRange(0.12f, 0.62f);
+			const float Far = Reach * FMath::FRandRange(0.08f, 0.40f);
 			FAOEFxBurst Lick;
-			Lick.Kind = EAOEFxKind::Flame;
+			Lick.Kind = EAOEFxKind::Bed;
 			Lick.Count = 1;
 			Lick.Speed = 0.f;
 			Lick.Radius = 0.f;
-			Lick.SizeStart = FMath::FRandRange(34.f, 62.f) * (1.f + 0.35f * M.Charge);
-			Lick.SizeEnd = Lick.SizeStart * 0.55f;
-			Lick.Life = FMath::FRandRange(1.5f, 2.9f);
-			Fx.Burst(Foot + FVector(FMath::Cos(Around) * Far, FMath::Sin(Around) * Far, 2.0), Lick);
+			Lick.SizeStart = FMath::FRandRange(48.f, 86.f) * (1.f + 0.25f * M.Charge);
+			Lick.SizeEnd = Lick.SizeStart * 0.7f;
+			Lick.Life = FMath::FRandRange(1.4f, 2.8f);
+			Fx.Burst(Foot + On * Reach * 0.18 + FVector(FMath::Cos(Around) * Far, FMath::Sin(Around) * Far, 2.0), Lick);
 		}
 		if (UAOEMarksSubsystem* Marks = UAOEMarksSubsystem::Get(World))
 		{
@@ -290,7 +302,7 @@ namespace AOEBloodLook
 		Sheet.Rise = -90.f;
 		Sheet.Radius = 2.f;
 		Sheet.SizeStart = Sheet.SizeEnd = Size;
-		Sheet.Life = 0.46f;
+		Sheet.Life = 0.42f + 0.0012f * Size;
 		Sheet.Colour = Drop;
 		Fx.Burst(At, Sheet);
 	}
@@ -344,7 +356,7 @@ namespace AOEBloodLook
 		// What does not go with the lance is flung after it.
 		if (IsBloodShown())
 		{
-			Splash(Fx, M.At, M.Direction, 58.f + 42.f * M.Charge, 10.f);
+			Splash(Fx, M.At, M.Direction, 90.f + 50.f * M.Charge, 10.f);
 		}
 		Drops(Fx, M.At, M.Direction + FVector(0.0, 0.0, 0.12), 9 + FMath::RoundToInt(12.f * M.Charge), 26.f, 420.f, 3.6f, 0.7f);
 		Fog(Fx, M.At, M.Direction, 2 + FMath::RoundToInt(3.f * M.Charge), 110.f, 14.f, 52.f, 0.8f, 1.f);
@@ -352,11 +364,11 @@ namespace AOEBloodLook
 
 	void Travel(UAOEFxSubsystem& Fx, const FAOESpellMoment& M, FAOESpellTrace& Trace)
 	{
-		const float Big = 1.f + 0.75f * M.Charge;
-		// Two of them, one within the other and each at its own moment: the outline never repeats and there is depth in it.
-		Fx.Show(EAOEFxKind::Gout, M.At + M.Direction * 20.0, M.Direction, 128.f * Big, 0.31f, 1.f);
-		Fx.Show(EAOEFxKind::Gout, M.At + M.Direction * 6.0, M.Direction, 168.f * Big, 0.83f, 1.f);
-		Trace.Debt += M.Step * (44.f + 40.f * M.Charge);
+		const float Big = 1.f + 0.55f * M.Charge;
+		// One body: a long point with ropes wound round it. It is drawn out of the staff, so it is short at first and reaches its length in a tenth of a second.
+		const float Out = FMath::Min(1.f, 0.40f + M.Age * 6.f);
+		Fx.Show(EAOEFxKind::Gout, M.At + M.Direction * 34.0, M.Direction, 250.f * Big * Out, 0.31f, 1.f);
+		Trace.Debt += M.Step * (26.f + 24.f * M.Charge);
 		while (Trace.Debt >= 1.f)
 		{
 			Trace.Debt -= 1.f;
@@ -378,7 +390,8 @@ namespace AOEBloodLook
 			// In at one side and out at the other. The body bleeds by its own rules; this is only what the lance drags with it.
 			if (IsBloodShown())
 			{
-				Splash(Fx, M.At + M.Direction * 18.0, M.Direction, 105.f * Big, 12.f);
+				Splash(Fx, M.At + M.Direction * 14.0, M.Direction, 190.f * Big, 6.f);
+				Splash(Fx, M.At - M.Direction * 12.0, M.Direction * -0.7 + FVector(0.0, 0.0, 0.6), 84.f * Big, 18.f);
 			}
 			Drops(Fx, M.At + M.Direction * 26.0, M.Direction + FVector(0.0, 0.0, 0.1), 7 + FMath::RoundToInt(8.f * M.Charge), 20.f, 520.f, 3.4f, 0.6f);
 			Fog(Fx, M.At + M.Direction * 20.0, M.Direction, 2, 120.f, 12.f, 46.f * Big, 0.7f, 0.9f);
@@ -390,12 +403,12 @@ namespace AOEBloodLook
 		{
 			// It opens like a crown: a tongue straight back, and others round it, each a different throw.
 			const FVector Side = FVector::CrossProduct(Back, FMath::Abs(Back.Z) > 0.8 ? FVector::ForwardVector : FVector::UpVector).GetSafeNormal();
-			Splash(Fx, M.At + Away * 4.0, Back, 128.f * Big, 10.f);
-			const int32 Round = M.Charge > 0.4f ? 5 : 4;
+			Splash(Fx, M.At + Away * 4.0, Back, 170.f * Big, 10.f);
+			const int32 Round = 3;
 			for (int32 Index = 0; Index < Round; ++Index)
 			{
 				const FVector Lean = Side.RotateAngleAxis(360.0 * (Index + FMath::FRandRange(-0.25f, 0.25f)) / Round, Back);
-				Splash(Fx, M.At + Away * 4.0, (Back * 0.55 + Lean).GetSafeNormal(), FMath::FRandRange(78.f, 118.f) * Big, 8.f);
+				Splash(Fx, M.At + Away * 4.0, (Back * 0.55 + Lean).GetSafeNormal(), FMath::FRandRange(100.f, 145.f) * Big, 8.f);
 			}
 		}
 		Drops(Fx, M.At + Away * 5.0, Back, 16 + FMath::RoundToInt(18.f * M.Charge), 62.f, 360.f * Big, 3.8f, 0.9f);

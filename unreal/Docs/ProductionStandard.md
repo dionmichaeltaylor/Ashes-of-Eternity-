@@ -41,10 +41,10 @@ Creative approval belongs to Dion. ChatGPT and Dot provide independent creative 
 
 State words used in this repository from now on: **runs** (no faults found by tests), **in review** (evidence delivered, waiting for the owner), **approved** (the owner said so, with the date), **below target** (the method is being changed).
 
-| Benchmark | State, 27 December, noon | What is wrong with the present one | New method |
+| Benchmark | State, 27 December, 13:00 | What is wrong with the present one | New method |
 |---|---|---|---|
-| Ashen Hollow | Below target | Upright king's crown instead of torn bone swept back; bare skull instead of the draped, beaked mask; body without wrung, sinewy flesh; claws, wraps and skirt weaker than the sheet. Three sculpts by code missed it | Rebuilt from the sheet's own front, side and back by an image-to-3D model (open licence), then cleaned and fitted to the present skeleton by hand |
-| Fire: Ember Bolt | Below target | Boils in balls, one flat brightness, no direction, smoke hides the target | Fire that burns only where fuel meets air (`Tools/Art/fx/fire4.c`), thrown in tongues from the point it strikes |
-| Blood: Blood Lance | Below target | A thin dark smear | One body of liquid with ropes, threads and drops (`Tools/Art/fx/blood4.c`) |
-| Cinematic | Below target | Too much of it is the game seen from closer by | Rendered offline with its own sets, lens and light |
-| Siege | Below target | One short fight in the square | A mission through the whole approved village. Design first |
+| Ashen Hollow | Below target | Upright king's crown instead of torn bone swept back; bare skull instead of the draped, beaked mask; body without wrung, sinewy flesh; claws, wraps and skirt weaker than the sheet. Three sculpts by code missed it | Rebuilt from the sheet's own front, side and back by an image-to-3D model (open licence), then cleaned and fitted to the present skeleton by hand. **Blocked: the generator needs the owner's key, entered on his PC** |
+| Fire: Ember Bolt | Below target | Boils in balls, one flat brightness, no direction, smoke hides the target | Fire that burns only where fuel meets air (`Tools/Art/fx/fire4.c`), thrown in tongues from the point it strikes. First version filmed in the game: directed tongues and a dark-to-hot core, but the edges turned pink over lit ground, the charged blast hid the hero and flames on the ground looked like candles. All three corrected in the code, not filmed yet |
+| Blood: Blood Lance | Below target | A thin dark smear | One body of liquid with ropes, threads and drops (`Tools/Art/fx/blood4.c`). First version filmed in the game: reads as liquid in flight, but too bright and flat, like paint. Corrected in the code, not filmed yet |
+| Cinematic | Below target | Too much of it is the game seen from closer by | Rendered apart from the game, picture by picture, with its own lens, light, air and shutter (`Testing/AOECineSubsystem`). Compiles, has never been run |
+| Siege | Below target | One short fight in the square | A mission through the whole approved village (`SiegeMission.md`, design waiting for the owner). First version played from start to finish by a test player as Warrior in under two minutes and the door was never touched: too easy. Larger waves written, not played yet |

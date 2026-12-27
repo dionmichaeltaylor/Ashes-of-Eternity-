@@ -201,9 +201,55 @@ void AAOEResident::Interact_Implementation(APawn* InstigatorPawn)
 	}
 }
 
+void AAOEResident::RunFor(const TArray<FVector>& Along)
+{
+	if (Along.Num() < 2 || bOut || !Run.IsEmpty())
+	{
+		return;
+	}
+	Run = Along;
+	Post = GetActorTransform();
+	SetActorLocationAndRotation(Run[0] + FVector(0.0, 0.0, 96.0), FRotator(0.0, (Run[1] - Run[0]).Rotation().Yaw, 0.0), false, nullptr, ETeleportType::TeleportPhysics);
+	Run.RemoveAt(0);
+	ComeOut(true);
+	// Through anybody, and never in the way of a blow.
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+}
+
+void AAOEResident::TickRun(float DeltaTime)
+{
+	const FVector To = Run[0] - GetActorLocation();
+	if (To.SizeSquared2D() < FMath::Square(40.0))
+	{
+		Run.RemoveAt(0);
+		if (Run.IsEmpty())
+		{
+			// Inside. He is back at his work when the village is free.
+			ComeOut(false);
+			// One can bump into him again, and speak to him: both go by this.
+			GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, Work == EAOEResidentRole::Villager || Work == EAOEResidentRole::Keeper ? ECR_Ignore : ECR_Block);
+			SetActorTransform(Post, false, nullptr, ETeleportType::TeleportPhysics);
+			if (Work != EAOEResidentRole::Villager)
+			{
+				GetCharacterMovement()->DisableMovement();
+			}
+		}
+		return;
+	}
+	SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), FRotator(0.0, To.Rotation().Yaw, 0.0), DeltaTime, 420.f));
+	GetCharacterMovement()->MaxWalkSpeed = 285.f;
+	AddMovementInput(To.GetSafeNormal2D(), 1.f, true);
+}
+
 void AAOEResident::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (!Run.IsEmpty())
+	{
+		TickRun(DeltaTime);
+		return;
+	}
 	if (const bool bSafe = AOEStory::LooksFree(this); bSafe != bOut)
 	{
 		ComeOut(bSafe);

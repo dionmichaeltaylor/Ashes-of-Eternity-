@@ -753,7 +753,7 @@ float3 c = t.rgb * (1.0 + 0.75 * sweep * (0.4 + n)) + t.rgb * violet * (1.1 + 1.
 
 def effects():
     src, to = os.path.join(ART, "FX"), "/Game/FX"
-    pic = {k: texture(os.path.join(src, "T_Fx_%s.png" % k), to + "/Textures", kind, whole=True) for k, kind in (("Splash", "film"), ("BloodFly", "film"), ("Bolt", "film"), ("Dust", "film"), ("Smoke", "data"), ("Veil", "grey"), ("Marks", "data"), ("FireBlast", "film"), ("FireFlame", "film"), ("FireComet", "film"), ("FireShade", "grey"))}
+    pic = {k: texture(os.path.join(src, "T_Fx_%s.png" % k), to + "/Textures", kind, whole=True) for k, kind in (("Splash", "film"), ("BloodFly", "film"), ("Bolt", "film"), ("Dust", "film"), ("Smoke", "data"), ("Veil", "grey"), ("Marks", "data"), ("FireBlast", "film"), ("FireFlame", "film"), ("FireComet", "film"), ("FireTongue", "film"), ("FireBed", "film"), ("FireShade", "grey"))}
 
     def basics(g):
         """Age, seed and strength, and the colour, as every particle carries them."""
@@ -794,6 +794,9 @@ def effects():
 
     # How hot gas looks. The film holds how much light there is; shown as it was it burned out to cream in the game (27 December), so the light is given its depth back and its colour goes by its heat: red at the edge, orange, and only the heart is yellow.
     GLOW = "float heat = clamp(fire.r / 3.2 * WARM, 0.0, 1.25); fire = pow(heat, POWER) * float3(1.0, BASE + 0.31 * pow(min(heat, 1.0), 1.7), 0.004 + 0.085 * heat * heat * heat);\n"
+    # For the films of 27 December: orange all the way out. Pure red in the thin parts turned pink over lit ground (seen in the game).
+    def blaze(much):
+        return "float heat = clamp(fire.r / 3.2, 0.0, 1.25); fire = pow(heat, 1.55) * float3(1.0, 0.12 + 0.34 * pow(min(heat, 1.0), 1.3), 0.005 + 0.09 * heat * heat * heat) * %.2f;\n" % much
     def glow(power, base, warm="1.0"):
         return GLOW.replace("POWER", "%.2f" % power).replace("BASE", "%.3f" % base).replace("WARM", warm)
     # Two drifting layers of cloud, bent by a third. It eats what it is held against, so that nothing filmed keeps its round outline to the end.
@@ -813,10 +816,18 @@ def effects():
     NEAR = "float Near = smoothstep(60.0, 160.0, Eye); float3 tone = 0;\n"
     BORN = "float born = age < 0.0 ? 1.0 : smoothstep(0.0, 0.10, age) * (1.0 - smoothstep(0.50, 1.0, age)); "
     # A flame eats itself from its thin places when it goes out, instead of fading like a picture.
+    # The flame on a staff and on a torch is still the film of gas3.c. The bolt, the tongues and the blast are fire4.c's (27 December) and hold tongues and sheets of their own, so nothing is laid over them: only their colour goes by their heat.
     fire("M_FxFlame", pic["FireFlame"], 8, 4, True, NEAR + BORN + "float bright = max(fire.r, 0.001); float left = saturate((bright - (1.0 - born) * 2.2) / bright); " + glow(1.4, 0.085) + "fire *= left * power * 1.9; hidden *= left * min(power, 1.0) * 0.8;", 12.0)
-    fire("M_FxComet", pic["FireComet"], 4, 8, True, NEAR + glow(1.5, 0.075) + "fire *= power * 1.9; hidden *= min(power, 1.0);", 10.0)
+    fire("M_FxComet", pic["FireComet"], 4, 8, True, NEAR + blaze(3.0) + "fire *= power; hidden *= min(power, 1.0);", 10.0)
+    # What goes on burning on the ground: low, broad, and it eats itself from the edges when it goes out.
+    fire("M_FxBed", pic["FireBed"], 8, 4, True, NEAR + BORN + "float bright = max(fire.r, 0.001); float left = saturate((bright - (1.0 - born) * 3.0) / bright); " + blaze(1.7) + "fire *= left * power; hidden *= left * min(power, 1.0) * 0.55;", 10.0)
+    # One tongue thrown to the right, once, over its life.
+    whole = reel  # two throws of sixteen pictures lie in the sheet; the seed says which
+    reel = lambda *k: whole(*k).replace("saturate(age) * 0.999 * (many - 1.0)", "floor(frac(seed * 13.7) * 2.0) * 16.0 + saturate(age) * 14.99")
+    fire("M_FxTongue", pic["FireTongue"], 4, 8, False, NEAR + blaze(3.0) + "fire *= power; hidden *= min(power, 1.0) * (1.0 - smoothstep(0.75, 1.0, age));", 16.0)
+    reel = whole
     SHADE = "float shade = lerp(Texture2DSample(Shade, ShadeSampler, g0).r, Texture2DSample(Shade, ShadeSampler, g1).r, mixed);\n"
-    fire("M_FxBlast", pic["FireBlast"], 8, 8, False, NEAR + SHADE + CLOUD + "float fine = Texture2DSample(Cloud, CloudSampler, cp * 0.95 + float2(0.3, -age * 0.5)).g;\n" + glow(2.0, 0.065, "((1.05 - 0.22 * smoothstep(0.02, 0.22, age)) * (0.62 + 0.40 * billow + 0.42 * fine))") + "float gone = 1.0 - smoothstep(0.62, 1.0, age); fire *= power * 1.65 * (1.0 + 0.8 * (1.0 - smoothstep(0.0, 0.05, age))); float left = smoothstep(-0.22, 0.30, cloud - lerp(-0.25, 0.95, smoothstep(0.14, 0.95, age))); hidden *= left * lerp(1.0, 0.55, smoothstep(0.16, 0.55, age)) * gone * min(power, 1.0); tone = float3(0.150, 0.128, 0.112) * (0.20 + 0.80 * shade);", 30.0, lit=True)
+    fire("M_FxBlast", pic["FireBlast"], 8, 8, False, NEAR + SHADE + CLOUD + blaze(3.0) + "float gone = 1.0 - smoothstep(0.66, 1.0, age); fire *= power * (1.0 + 1.2 * (1.0 - smoothstep(0.03, 0.11, age))); float left = smoothstep(-0.22, 0.30, cloud - lerp(-0.45, 0.95, smoothstep(0.30, 1.0, age))); hidden *= left * gone * min(power, 1.0) * lerp(1.0, 0.62, smoothstep(0.30, 0.55, age)); tone = float3(0.090, 0.080, 0.072) * (0.25 + 0.75 * shade);", 26.0, lit=True)
     # Loose smoke, mist and dust: torn wisps with nothing in the middle of them that could be called an edge.
     fire("M_FxSmoke", None, 1, 1, False, (NEAR + CLOUD + "float thin = smoothstep(0.0, 0.14, age) * (1.0 - smoothstep(0.35, 1.0, age)); float d = max((1.0 - smoothstep(0.0, 1.0, r)) * 1.25 + (cloud - 0.5) * 2.4 - 0.32 - 0.30 * age, 0.0) * smoothstep(1.0, 0.75, r); hidden = (1.0 - exp(-1.7 * d)) * thin * min(power * 1.5, 1.0); float shade = saturate(0.16 + 0.95 * billow); /* the sky makes all smoke blue; soot is not */ Tint = lerp(dot(Tint, float3(0.3, 0.55, 0.15)).xxx * float3(1.12, 1.0, 0.86), Tint, 0.45); tone = Tint * (0.35 + 0.65 * shade) * 5.0; fire = Tint * hidden * (0.4 + 0.6 * shade) * 0.35;"), 26.0, lit=True)
     sheet("M_FxEmber", add, "float2 q = u * float2(1.0, 2.4); float core = exp(-dot(q, q) * 7.0); alpha = core * (1.0 - age * age) * power * smoothstep(1.0, 0.8, r); float3 cool = pow(max(Tint, 0.0001), 1.0 + 1.5 * max(age, 0.0)); /* as it cools it goes from yellow to a deep red */ col = lerp(cool, 1.0, core * 0.45 * (1.0 - age)) * 26.0 * (1.15 - age);")
@@ -843,10 +854,17 @@ def effects():
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_OPACITY, "Cut"); g.out(c, P.MP_EMISSIVE_COLOR, "Seen")
         g.out(g.node(unreal.MaterialExpressionConstant, r=rough), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=shine), P.MP_SPECULAR)
         g.done()
-    liquid("M_FxBlood", "float4 s = Texture2DSample(Pic, PicSampler, frac(at) < 0.5 ? g0 : g1); float2 tilt = (s.rg * 2.0 - 1.0) * 0.6; n = float3(tilt, sqrt(saturate(1.0 - dot(tilt, tilt))) + 0.05); thick = s.b * s.b * 3.0; alpha = s.a;", pic["Splash"], (4, 16))
-    # So broken up a surface mirrors the whole sky at once and turned lilac in the game (27 December): flatter, and far less of a mirror.
-    liquid("M_FxGout", "float2 tilt = (s.rg * 2.0 - 1.0) * 0.40; n = float3(tilt, sqrt(saturate(1.0 - dot(tilt, tilt))) + 0.05); thick = s.b * s.b * 3.0; alpha = s.a * power;", pic["BloodFly"],
-           ring="float many = 32.0; float p0 = floor(frac(seed * 7.31 + T * 46.0 / many) * many); float4 s = Texture2DSample(Pic, PicSampler, (float2(fmod(p0, 8.0), floor(p0 / 8.0)) + Uv) / float2(8.0, 4.0));\n", shine=0.05, rough=0.42)
+    # Blood is filmed wet (blood4.c, 27 December). Red: how much light comes through it, thin is red and deep is nearly black. Green: what its skin mirrors, a third of the square of it.
+    # Blue: how far it faces up. It takes the light of the place it is in; only the mirrored sky and lanterns, and a breath of its own red, are its own. It never glows.
+    def wet(name, film, strip):
+        g = Graph("/Game/FX/" + name, blend=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True, usage=INSTANCED)
+        g.m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+        g.m.set_editor_property("enable_responsive_aa", True)
+        c = g.code(START + strip + "float mirror = s.g * s.g * 3.0; col = lerp(Tint * 0.26, Tint * float3(2.5, 1.5, 1.3), s.r * s.r) * (0.45 + 0.85 * s.b); Cut = saturate(s.a * min(power, 1.0)); Seen = col * 0.10 + float3(0.80, 0.76, 0.78) * mirror * 0.115; return col;", 3, basics(g) + [("Pic", g.tex(film, "film"))], [("Cut", 1), ("Seen", 3)])
+        g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_OPACITY, "Cut"); g.out(c, P.MP_EMISSIVE_COLOR, "Seen"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.35), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.10), P.MP_SPECULAR)
+        g.done()
+    wet("M_FxBlood", pic["Splash"], STRIP.replace("FILMS", "4.0").replace("LONG", "16.0") + "float4 s = lerp(Texture2DSample(Pic, PicSampler, g0), Texture2DSample(Pic, PicSampler, g1), smoothstep(0.3, 0.7, frac(at)));\n")
+    wet("M_FxGout", pic["BloodFly"], "float many = 32.0; float p0 = floor(frac(seed * 7.31 + T * 44.0 / many) * many); float4 s = Texture2DSample(Pic, PicSampler, (float2(fmod(p0, 4.0), floor(p0 / 4.0)) + Uv) / float2(4.0, 8.0));\n")
     liquid("M_FxDrop", "float2 q = u + float2(0.12 * sin(u.y * 5.0 + seed * 40.0), 0.15 * sin(u.x * 4.0 + seed * 90.0)); r = length(q); n = float3(q * 0.9, sqrt(saturate(1.0 - r * r)) + 0.1); alpha = r < 0.55 + 0.4 * frac(seed * 31.0) ? 1.0 : 0.0; thick = 0.7;")
 
     # A stroke of lightning: a leader feels its way across, then the whole channel lights at once and flickers out, the side channels first.
@@ -1783,10 +1801,20 @@ def lane_map(layout, meshes, sky):
         put(unreal.load_class(None, "/Script/AshesOfEternity.AOEOpening"), (x, y, z), label="Opening", folder="Story")
         siege = put(unreal.load_class(None, "/Script/AshesOfEternity.AOESiege"), label="Siege", folder="Story")
         posts = []
-        for px, py, pz, yaw, group in story["posts"]:
+        manner = [unreal.AOESiegeManner.WATCHING, unreal.AOESiegeManner.BREAKING, unreal.AOESiegeManner.FALLEN]
+        for px, py, pz, yaw, group, does in story["posts"]:
             post = unreal.AOESiegePost()
-            post.set_editor_property("place", V(px, py, pz)); post.set_editor_property("yaw", yaw); post.set_editor_property("group", group)
+            post.set_editor_property("place", V(px, py, pz)); post.set_editor_property("yaw", yaw); post.set_editor_property("group", group); post.set_editor_property("manner", manner[does])
             posts.append(post)
+        fronts = []
+        for f in story["fronts"]:
+            front = unreal.AOESiegeFront()
+            for key, value in (("name", f["name"]), ("group", f["group"]), ("heart", V(*f["heart"])), ("reach", f["reach"]), ("door", V(*f["door"])), ("wake", V(*f["wake"])), ("somebody", "who" in f), ("run", [V(*q) for q in f.get("run", [])])):
+                front.set_editor_property(key, value)
+            if "who" in f:
+                front.set_editor_property("who", getattr(unreal.AOEResidentRole, f["who"]))
+            fronts.append(front)
+        siege.set_editor_property("fronts", fronts); siege.set_editor_property("tavern", V(*story["tavern"])); siege.set_editor_property("threshold", V(*story["threshold"])); siege.set_editor_property("gates", [V(*g) for g in story["gates"]])
         siege.set_editor_property("posts", posts); siege.set_editor_property("leader_from", V(*story["leader"])); siege.set_editor_property("fires", [V(*f) for f in story["fires"]])
         for arm in story["arms"]:  # flat in the grass
             put(unreal.load_class(None, "/Script/AshesOfEternity.AOEPickup"), arm["at"], (88, arm["yaw"]), "Lying here: " + arm["kind"].lower(), "Story").set_editor_property("weapon", getattr(unreal.AOEWeaponKind, arm["kind"]))

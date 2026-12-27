@@ -20,7 +20,7 @@ enum class EAOERibbon : uint8
 UENUM(BlueprintType)
 enum class EAOEFxKind : uint8
 {
-	/** A standing flame. The size is its height, and it stands on the point it is given. Filmed from a simulation of burning gas in three dimensions (Tools/Art/fx/gas3.c), like all fire and smoke here. */
+	/** A standing flame. The size is its height, and it stands on the point it is given. Filmed from a simulation of burning gas in three dimensions (Tools/Art/fx/fire4.c), like all fire here. */
 	Flame,
 	/** A hot point that stretches along its flight. */
 	Ember,
@@ -30,7 +30,7 @@ enum class EAOEFxKind : uint8
 	 * the size is the width of the picture, about twice that of the ball, and it does not grow by itself. Give it the ground under the blast.
 	 */
 	Blast,
-	/** Liquid thrown one way: sheets, strings, beads. Solid and lit by the scene. Filmed from a simulated liquid (Tools/Art/fx/liquid.c). */
+	/** Liquid thrown one way: sheets, strings, beads. Solid and lit by the scene. Filmed from a simulated liquid (Tools/Art/fx/blood4.c). */
 	Blood,
 	/** One loose drop. */
 	Drop,
@@ -42,7 +42,7 @@ enum class EAOEFxKind : uint8
 	Haze,
 	/** The push of a blast: a ring in the air that bends what is seen through it, and is gone. */
 	Shock,
-	/** Blood in flight: a heavy mass that sheds tongues and strings behind it. Its nose is at the point it is given. The size is the length of the picture. */
+	/** Blood in flight: one long point with ropes of it wound round, that let go behind and break into drops. Its nose is at the point it is given. The size is the length of the picture. */
 	Gout,
 	/** A stroke of lightning, whole, from one point to another: it reaches across, lights up, and flickers out branch by branch (Tools/Art/fx/bolts.py). Asked for with Strike. */
 	Lightning,
@@ -54,6 +54,10 @@ enum class EAOEFxKind : uint8
 	Shaft,
 	/** The air a blade has just cut: a thin fan behind the edge, lit by whatever stands near. Asked for with Sweep. */
 	Sweep,
+	/** One tongue of fire thrown the way it is given, that tears loose, breaks up and goes out: its root is at the point it is given. The size is the length of the picture. */
+	Tongue,
+	/** Fire that lies on the ground and burns there for a while. The size is its width, and it stands on the point it is given. */
+	Bed,
 	Count UMETA(Hidden)
 };
 

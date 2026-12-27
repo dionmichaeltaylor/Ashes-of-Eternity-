@@ -1,0 +1,64 @@
+/* Blood as one body of liquid: ropes, threads, beads and drops grown together where they touch, and filmed the way wet things are seen: what is thin lets
+   light through and is red, what is deep is nearly black, and the wet skin mirrors a dim sky, a cold key from above and a warm one from below.
+     blood4 KIND FRAMES W H out.raw seed [grid]      kinds: lance (flies to the right, a ring of pictures), burst (thrown to the right from a point 8.5% in)
+   Each picture: W*H*4 floats: light let through, mirrored light, how it faces (up), cover.     gcc -O3 -march=native -ffast-math -fopenmp blood4.c -lm   Public domain. */
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+typedef float F; typedef struct { F x, y, z; } V;
+static int NX, NY, NZ; static F *fld, *D; static F K = 1.1f;
+#define I(x, y, z) ((size_t)(z) * NY * NX + (size_t)(y) * NX + (x))
+static inline F cl(F x, F l, F h) { return x < l ? l : x > h ? h : x; } static inline F st(F a, F b, F x) { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
+static unsigned rs = 1; static F rnd(void) { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return (rs & 0xffffff) / (F)0x1000000; } static F rn(F a, F b) { return a + (b - a) * rnd(); }
+/* one piece of rope from a to b, thick r0 and r1, in grid cells; k: how willingly it runs together with its neighbours */
+typedef struct { V a, b; F r0, r1; } Seg; static Seg *S; static int ns, cap; static void seg(V a, V b, F r0, F r1) { if (r0 <= .05f && r1 <= .05f) return; if (ns == cap) S = realloc(S, sizeof(Seg) * (cap = cap * 2 + 1024)); S[ns++] = (Seg){a, b, r0, r1}; }
+static void build(void) { memset(fld, 0, sizeof(F) * NX * NY * NZ);
+#pragma omp parallel
+    { extern int omp_get_thread_num(void), omp_get_num_threads(void); int me = omp_get_thread_num(), all = omp_get_num_threads();
+      for (int i = 0; i < ns; i++) { Seg s = S[i]; F R1 = fmaxf(s.r0, s.r1) + 6; int z0 = fmaxf(0, fminf(s.a.z, s.b.z) - R1), z1 = fminf(NZ - 1, fmaxf(s.a.z, s.b.z) + R1), y0 = fmaxf(0, fminf(s.a.y, s.b.y) - R1), y1 = fminf(NY - 1, fmaxf(s.a.y, s.b.y) + R1), x0 = fmaxf(0, fminf(s.a.x, s.b.x) - R1), x1 = fminf(NX - 1, fmaxf(s.a.x, s.b.x) + R1);
+        V d = {s.b.x - s.a.x, s.b.y - s.a.y, s.b.z - s.a.z}; F l = d.x * d.x + d.y * d.y + d.z * d.z + 1e-6f;
+        for (int z = z0; z <= z1; z++) { if (z * all / NZ != me) continue; for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { F px = x - s.a.x, py = y - s.a.y, pz = z - s.a.z, h = cl((px * d.x + py * d.y + pz * d.z) / l, 0, 1); px -= h * d.x; py -= h * d.y; pz -= h * d.z; F q = sqrtf(px * px + py * py + pz * pz) - (s.r0 + (s.r1 - s.r0) * h); if (q > 6) continue; fld[I(x, y, z)] += expf(-K * fmaxf(q, -12)); } } } }
+#pragma omp parallel for
+    for (size_t k = 0; k < (size_t)NX * NY * NZ; k++) D[k] = fld[k] > 1e-9f ? -logf(fld[k]) / K : 6; }
+static inline F at(F x, F y, F z) { x = cl(x, 0, NX - 1.001f); y = cl(y, 0, NY - 1.001f); z = cl(z, 0, NZ - 1.001f); int i = x, j = y, k = z; F f = x - i, g = y - j, h = z - k; const F *r = D + I(i, j, k), *s = r + (size_t)NX * NY;
+    return ((r[0] * (1 - f) + r[1] * f) * (1 - g) + (r[NX] * (1 - f) + r[NX + 1] * f) * g) * (1 - h) + ((s[0] * (1 - f) + s[1] * f) * (1 - g) + (s[NX] * (1 - f) + s[NX + 1] * f) * g) * h; }
+static V slope(F x, F y, F z) { F e = 1.15f; V n = {at(x + e, y, z) - at(x - e, y, z), at(x, y + e, z) - at(x, y - e, z), at(x, y, z + e) - at(x, y, z - e)}; F l = 1 / (sqrtf(n.x * n.x + n.y * n.y + n.z * n.z) + 1e-6f); n.x *= l; n.y *= l; n.z *= l; return n; }
+/* what stands around it, for the wet skin to mirror. z is up the picture, y into it. */
+static F around(V d) { F up = d.z; F sky = .05f + .22f * st(-.1f, 1, up); V k = {-.42f, -.52f, .74f}, w = {.55f, -.62f, -.56f}, r = {.10f, .90f, .42f}; F a = d.x * k.x + d.y * k.y + d.z * k.z, b = d.x * w.x + d.y * w.y + d.z * w.z, c = d.x * r.x + d.y * r.y + d.z * r.z;
+    return sky + 5.5f * st(.88f, .965f, a) + 1.1f * st(.55f, .95f, a) + 1.6f * st(.86f, .97f, b) + 2.6f * st(.70f, .96f, c); }
+int main(int c, char **g) {
+    const char *kind = g[1]; int frames = atoi(g[2]), W = atoi(g[3]), H = atoi(g[4]); FILE *o = fopen(g[5], "wb"); int seed = atoi(g[6]); rs = 7919 * seed + 13; for (int i = 0; i < 40; i++) rnd(); int lance = !strcmp(kind, "lance");
+    NX = c > 7 ? atoi(g[7]) : 448; NZ = NX * H / W; NY = lance ? NZ : NZ * 3 / 4; NY = NY / 2 * 2; fld = malloc(sizeof(F) * NX * NY * NZ); D = malloc(sizeof(F) * NX * NY * NZ); F N = NX; F ph[64]; for (int i = 0; i < 64; i++) ph[i] = rnd() * 6.2832f; const F P2 = 6.2832f;
+    typedef struct { F x, r, a, v, s; } Drop; static Drop dr[400]; int nd = 90; for (int i = 0; i < nd; i++) dr[i] = (Drop){rnd(), rn(.012f, .10f), rnd() * P2, 1 + (rnd() < .3f), rn(.0011f, .0036f) * (rnd() < .12f ? 1.7f : 1)};
+    /* burst: ropes thrown out of one point. Each knows where it goes, how fast its head and its foot go, and when it breaks. */
+    typedef struct { V d; F head, foot, r, cut, lag, bend, turn; int beads; } Rope; static Rope ro[96]; int nr = 0; if (!lance) for (int i = 0; i < 46; i++) { F a = rnd() * P2, wide = powf(rnd(), .75f) * (i < 30 ? .62f : 1.15f); V d = {cosf(wide), sinf(wide) * cosf(a) * .7f, sinf(wide) * sinf(a)}; F big = rnd(); big *= big * (1.15f - .6f * wide); ro[nr++] = (Rope){d, rn(.35f, 1.0f) * (1.12f - .35f * wide), rn(.03f, .30f), .0055f + .010f * big + .002f * rnd(), rn(.22f, .55f), rn(0, .10f), rn(.05f, .32f), rnd() * P2, 3 + (int)(rnd() * 4)}; }
+    F *buf = malloc(sizeof(F) * W * H * 4);
+    for (int f = 0; f < frames; f++) { ns = 0; F t = f / (F)frames; F cy = NY * .5f, cz = NZ * .5f;
+        if (lance) { F tip = .955f, len = .86f; int M = 150;
+            /* the heart of it: one long point */
+            for (int m = 0; m < 70; m++) { F s0 = m / 70.f * .50f, s1 = (m + 1) / 70.f * .50f; F r[2]; for (int e = 0; e < 2; e++) { F s = e ? s1 : s0; r[e] = N * .0170f * powf(st(0, .22f, s), .85f) * (1 - st(.20f, .50f, s)) + N * .0012f * st(0, .02f, s); }
+                F w0 = N * .0035f * s0 * 2, w1 = N * .0035f * s1 * 2; seg((V){N * (tip - s0 * len), cy + w0 * sinf(s0 * 20 - t * P2), cz + w0 * cosf(s0 * 17 - t * P2)}, (V){N * (tip - s1 * len), cy + w1 * sinf(s1 * 20 - t * P2), cz + w1 * cosf(s1 * 17 - t * P2)}, r[0], r[1]); }
+            /* ropes that wind round it, let go of it and break */
+            for (int i = 0; i < 5; i++) { F from = i < 3 ? .035f + .02f * i : .16f + .06f * i, to = i < 3 ? 1.0f - .10f * i : .82f + .06f * (i - 3); V last; F lr = 0; for (int m = 0; m <= M; m++) { F q = m / (F)M, s = from + (to - from) * q; F wind = 9.5f - 4.5f * s, a = ph[i] * .15f + P2 * i / (i < 3 ? 3.f : 2.f) + (i < 3 ? 0 : .7f) + wind * s * 2.2f - t * P2;
+                    F out = N * (.0155f * st(0, .16f, s) + .030f * powf(cl(s - .30f, 0, 1), 1.35f)) * (1 + .20f * sinf(s * 13 + ph[i + 8] - t * P2)); F swing = N * .018f * st(.35f, 1, s); F yy = out * cosf(a) + swing * sinf(s * 7.5f + ph[i + 16] - t * P2), zz = out * sinf(a) + swing * sinf(s * 6.2f + ph[i + 24] - t * P2);
+                    F r = N * (i < 3 ? .0094f : .0062f) * powf(st(0, .22f, q), .8f) * powf(1 - q, .55f); F bead = st(.38f, .85f, s); r *= 1 + bead * (1.15f * sinf(P2 * (s * (9 + i) + ph[i] - t * 2)) + .25f * sinf(P2 * (s * 17 + ph[i + 3] - t * 3))) - .30f * bead; r = fmaxf(r, bead > .75f ? 0 : N * .0007f); V at1 = {N * (tip - s * len), cy + yy, cz + zz}; if (m) seg(last, at1, lr, r); last = at1; lr = r; } }
+            for (int i = 0; i < nd; i++) { Drop *d = dr + i; F s = d->x + t * d->v; s -= floorf(s); s = .18f + s * .86f; F grow_ = st(.18f, .30f, s) * (1 - st(.90f, 1.03f, s)); F out = N * (.012f + d->r * .75f * powf(cl(s - .10f, 0, 1), .8f)); F r = N * d->s * grow_, l = r * 1.3f; V a = {N * (tip - s * len) + l, cy + out * cosf(d->a), cz + out * sinf(d->a)}, b = a; b.x -= 2 * l; seg(a, b, r, r * .55f); } }
+        else { F T = (f + .35f) / frames; static V web[96][41]; static F wr[96]; for (int i = 0; i < nr; i++) { Rope *q = ro + i; wr[i] = 0; F tt = T - q->lag * .5f; if (tt <= 0) continue; F e = 1 - expf(-2.6f * tt); F head = .98f * q->head * e, foot = .95f * q->foot * e * st(.03f, .5f, tt); F down = .40f * tt * tt; int M = 40; V last; F lr = 0; F stretch = fmaxf(head - foot, .01f); F thin = q->r * powf(cl(.10f / stretch, .02f, 1.5f), .45f); F fade_ = 1 - st(.62f, 1.0f, tt) * .75f; wr[i] = thin;
+                V s1 = {-q->d.y, q->d.x, 0}, s2; F l = sqrtf(s1.x * s1.x + s1.y * s1.y) + 1e-5f; s1.x /= l; s1.y /= l; s2 = (V){q->d.y * s1.z - q->d.z * s1.y, q->d.z * s1.x - q->d.x * s1.z, q->d.x * s1.y - q->d.y * s1.x};
+                for (int m = 0; m <= M; m++) { F u = m / (F)M, s = foot + (head - foot) * u; F sway = .030f * st(0, .5f, tt) * u; F o1 = q->bend * s * s * 1.6f * cosf(q->turn) + sway * sinf(u * 5.5f + ph[i % 64] + tt * 3), o2 = q->bend * s * s * 1.6f * sinf(q->turn) + sway * sinf(u * 4.3f + ph[(i + 9) % 64] - tt * 2);
+                    F r = N * thin * (.50f + .60f * u) * (1 + 1.0f * st(.82f, 1, u)) * powf(cl(u * 7, 0, 1), .5f) * powf(cl((1.02f - u) * 14, 0, 1), .5f);
+                    F wv = .62f * sinf(P2 * (u * q->beads + ph[i % 64])) + .45f * sinf(P2 * (u * (q->beads * 1.7f + 1) + ph[(i + 5) % 64])) + .25f * sinf(P2 * (u * q->beads * 3.1f + ph[(i + 21) % 64])); F br = st(q->cut + .22f * sinf(u * 9 + i), q->cut + .30f + .22f * sinf(u * 9 + i), tt); r *= 1 + (.22f + 1.55f * br) * wv - 1.05f * br; r = fminf(fmaxf(r * fade_, 0), N * .0155f);
+                    V at1 = {N * (.085f + q->d.x * s + s1.x * o1 + s2.x * o2), cy + N * (q->d.y * s + s1.y * o1 + s2.y * o2), cz + N * (q->d.z * s + s1.z * o1 + s2.z * o2 - down * (.4f + .6f * u))}; web[i][m] = at1; if (m) seg(last, at1, lr, r); last = at1; lr = r; } }
+            /* skins between neighbours, while they last */
+            F skin_ = 1 - st(.10f, .34f, T); if (skin_ > 0) for (int i = 0; i < nr; i++) for (int j = i + 1; j < nr; j++) { F c1 = ro[i].d.x * ro[j].d.x + ro[i].d.y * ro[j].d.y + ro[i].d.z * ro[j].d.z; if (c1 < .955f || wr[i] <= 0 || wr[j] <= 0) continue; int top = (int)((10 + 22 * (c1 - .955f) / .045f) * (.4f + .6f * skin_)); for (int m = 0; m < top; m++) { V p = web[i][m], q = web[j][m]; F w = N * .0030f * skin_ * (1 - .5f * m / top); V mid = {(p.x + q.x) * .5f - N * .006f, (p.y + q.y) * .5f, (p.z + q.z) * .5f}; seg(p, mid, w, w * .7f); seg(mid, q, w * .7f, w); } }
+            F core = 1 - st(.05f, .55f, T); if (core > 0) for (int i = 0; i < 9; i++) { F a = i * .7f, s = .02f + .012f * i * (1 + 3 * T); V a1 = {N * (.085f + s * .3f), cy, cz}, b1 = {N * (.085f + s), cy + N * .012f * cosf(a), cz + N * .014f * sinf(a)}; seg(a1, b1, N * .016f * core, N * .012f * core); }
+            unsigned keep = rs; rs = 991 * seed + 5; for (int i = 0; i < 20; i++) rnd(); for (int i = 0; i < 260; i++) { F a = rnd() * P2, wide = powf(rnd(), .8f) * 1.05f, sp = rn(.20f, 1.08f), r = rn(.0009f, .0030f) * (rnd() < .15f ? 1.8f : 1), lag = rnd() * .22f; F tt = T - lag; V d = {cosf(wide), sinf(wide) * cosf(a) * .7f, sinf(wide) * sinf(a)}; if (tt <= 0) continue; F e = 1 - expf(-2.4f * tt), s = sp * e; F vel = sp * 2.4f * expf(-2.4f * tt); F l = N * .014f * vel; V p = {N * (.085f + d.x * s), cy + N * d.y * s, cz + N * (d.z * s - .40f * tt * tt)}, q = {p.x - d.x * l, p.y - d.y * l, p.z - (d.z - .5f * tt) * l}; if (fabsf(p.y - cy) > NY * .5f - 5) continue; F rr = N * r * st(0, .06f, tt) * (1 - .6f * st(.7f, 1, T)); seg(p, q, rr, rr * .35f); } rs = keep; }
+        build(); const int SS = 3; F scale = N / W;
+#pragma omp parallel for schedule(dynamic, 4)
+        for (int py = 0; py < H; py++) for (int px = 0; px < W; px++) { F acc[4] = {0}; for (int sy = 0; sy < SS; sy++) for (int sx = 0; sx < SS; sx++) { F x = (px + (sx + .5f) / SS) * scale, z = (H - py - (sy + .5f) / SS) * scale; F y = 0, d = 0; int in = 0; F deep = 0, y0 = 0; V n0 = {0}; int hit = 0;
+                    while (y < NY - 1) { d = at(x, y, z); if (d < 0) { if (!in) { in = 1; if (!hit) { F a = y - 1, b = y; for (int i = 0; i < 5; i++) { F m = .5f * (a + b); if (at(x, m, z) < 0) b = m; else a = m; } y0 = b; n0 = b < 2 ? (V){0, -1, 0} : slope(x, b, z); hit = 1; } } deep += .8f; y += .8f; } else { in = 0; y += cl(d * .8f, .5f, 5); } }
+                    if (!hit) continue; F nv = cl(-n0.y, 0, 1), fr = .035f + .965f * powf(1 - nv, 5); fr = fminf(fr, .55f); V r = {-2 * n0.y * n0.x, 1 - 2 * n0.y * n0.y, -2 * n0.y * n0.z}; F mir = around(r); F thick = deep / N * 100; F through = expf(-thick * .62f) * (.55f + .45f * st(-1, 1, n0.z)) + .10f * st(-.4f, 1, n0.z); acc[0] += through; acc[1] += mir * (fr + .012f); acc[2] += n0.z * .5f + .5f; acc[3] += 1; }
+            F *O = buf + ((size_t)py * W + px) * 4; F m = acc[3] > 0 ? 1 / acc[3] : 0; O[0] = acc[0] * m; O[1] = acc[1] * m; O[2] = acc[2] * m; O[3] = acc[3] / (SS * SS); }
+        fwrite(buf, sizeof(F) * 4, (size_t)W * H, o); }
+    fclose(o); return 0; }

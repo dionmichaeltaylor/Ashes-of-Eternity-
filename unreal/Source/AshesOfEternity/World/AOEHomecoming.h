@@ -38,6 +38,9 @@ public:
 	/** 0 while the village is taken, 1 when every light is on. */
 	float GetHomely() const { return Homely; }
 
+	/** This part of the village is free before the rest: the lamps and the smoke this far round a place come on and stay on. */
+	void Keep(const FVector& Round, float Far, bool bSoftly);
+
 private:
 	void Turn(bool bNowFree, bool bAtOnce);
 	void Shine();
@@ -52,12 +55,16 @@ private:
 		float Share = 0.f;
 		/** The forge's fire has a master of its own: the bellows. It is only shown or hidden here. */
 		bool bForge = false;
+		/** It burns whatever happens, and has come this far with it. */
+		bool bKept = false;
+		float Come = 0.f;
 	};
 	struct FBreath
 	{
 		TWeakObjectPtr<AAOEAmbience> Air;
 		float Full = 1.f;
 		float Share = 0.f;
+		bool bKept = false;
 	};
 	TArray<FLamp> Lamps;
 	TArray<FBreath> Breaths;

@@ -818,6 +818,18 @@ void AAOEHUD::DrawStory()
 		DrawRect(FLinearColor(OldGold.R, OldGold.G, OldGold.B, ObjectiveShown), X - 14.f * Unit, Y, 2.5f * Unit, 32.f * Unit);
 		Script(LastObjective, X, Y, 27.f * Unit, FLinearColor(Pale.R, Pale.G, Pale.B, ObjectiveShown));
 	}
+	if (const float Door = Siege.IsValid() ? Siege->GetDoorShare() : -1.f; Door >= 0.f)
+	{
+		// What is left of the tavern's door: old wood, not blood.
+		const float Middle = Canvas->ClipX * 0.5f;
+		const float Y = 108.f * Unit;
+		const float Half = 210.f * Unit;
+		Script(TEXT("The tavern's door"), Middle, Y - 46.f * Unit, 26.f * Unit, Pale, EHold::Middle);
+		DrawRect(FLinearColor(0.035f, 0.032f, 0.033f, 1.f), Middle - Half - 3.f * Unit, Y - 3.f * Unit, Half * 2.f + 6.f * Unit, 16.f * Unit);
+		DrawRect(FLinearColor(0.006f, 0.005f, 0.005f, 1.f), Middle - Half, Y, Half * 2.f, 10.f * Unit);
+		DrawRect(FLinearColor(0.155f, 0.083f, 0.036f, 1.f), Middle - Half, Y, Half * 2.f * Door, 10.f * Unit);
+		DrawRect(FLinearColor(0.260f, 0.155f, 0.075f, 1.f), Middle - Half, Y + 1.f * Unit, Half * 2.f * Door, 3.f * Unit);
+	}
 	const AAOEEnemy* Leader = Siege.IsValid() ? Siege->GetLeader() : nullptr;
 	if (Leader && Leader->GetDefinition() && Leader->GetTimeSinceHurt() >= 0.f && (Leader->IsAlive() || LeaderTrail > 0.01f))
 	{

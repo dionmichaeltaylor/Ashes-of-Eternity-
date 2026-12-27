@@ -1,6 +1,6 @@
 # Review notes
 
-For anyone reviewing this branch, human or AI. Updated at every push. Last updated 27 December 2026, noon. **The owner's quality directive of 27 December (`ProductionStandard.md`) now stands above everything here: nothing below is finished, and nothing in it is approved unless it says so with a date.** What came before is further down and is kept as it was written.
+For anyone reviewing this branch, human or AI. Updated at every push. Last updated 27 December 2026, 13:00. **The owner's quality directive of 27 December (`ProductionStandard.md`) now stands above everything here: nothing below is finished, and nothing in it is approved unless it says so with a date.** What came before is further down and is kept as it was written.
 
 Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules and expected asset paths are in `Handoff.md`.
 
@@ -19,6 +19,15 @@ The effects documents, including `VFX_FRAMEWORK_1.0_HANDOFF.md` and the full cat
 Two different things are both called blood. **Wounds** are what happens when anything is hit: `Combat/Gore/`, see `BloodAndHits.md`. **Blood magic** is the second spell school, confirmed by the owner on 24 December. Its first spell, Blood Lance, runs in the game.
 
 `design/three-class-progression` was read and is design only. Nothing in it is built.
+
+## 27 December, afternoon: work on the four benchmarks
+
+State of each: `ProductionStandard.md`. **The code of this commit compiles and has not been run.** The version just before it was built, run and filmed at 12:39. What changed since then: colours of thin fire, the size of the charged blast, a film of its own for fire on the ground, darker blood with more mirrored light, smaller wound splashes, larger waves in the siege, the cinematic renderer. The known-good build below is still the one to go back to.
+
+- **Siege:** `World/AOESiege.*`, `World/AOEHomecoming.*`, `Enemies/AOEEnemy.*` (tasks, playing dead), `Residents/AOEResident.*` (running for the tavern). Design and five open questions for the owner: `SiegeMission.md`.
+- **Fire and blood:** `Tools/Art/fx/fire4.c`, `blood4.c`, `films4.py`; materials in `Tools/setup_project.py`; `FX/AOESpellVFX.cpp`.
+- **Cinematic:** `Testing/AOECineSubsystem.*`. `-AOECineFilm` reads shots from `Saved/Cine/film.txt`. No shot of the owner's film is in this repository.
+- **There is no approved picture for either spell.** They are judged against the overnight directive's words only. A picture for each would settle more than another round.
 
 ## 27 December, morning: the overnight directive
 

@@ -39,9 +39,11 @@ namespace
 		TEXT("/Game/FX/M_FxDust.M_FxDust"),
 		TEXT("/Game/FX/M_FxVeil.M_FxVeil"),
 		TEXT("/Game/FX/M_FxShaft.M_FxShaft"),
-		TEXT("/Game/FX/M_FxSweep.M_FxSweep") };
-	/** Where the ground lies in the film of a blast, as a share of the picture below its middle, along the world's up. gas3.c: look_z. */
-	constexpr double BlastMiddle = 0.24;
+		TEXT("/Game/FX/M_FxSweep.M_FxSweep"),
+		TEXT("/Game/FX/M_FxTongue.M_FxTongue"),
+		TEXT("/Game/FX/M_FxBed.M_FxBed") };
+	/** Where the ground lies in the film of a blast, as a share of the picture below its middle, along the world's up. fire4.c and gas3.c: look_z. */
+	constexpr double BlastMiddle = 0.133;
 	constexpr double DustMiddle = 0.10;
 	/** The film of a flame is this many times as tall as the flame, and this share of it lies below the root. */
 	constexpr double FlameFilm = 1.35;
@@ -219,7 +221,7 @@ void UAOEFxSubsystem::Show(EAOEFxKind Kind, const FVector& Location, const FVect
 	One.Velocity = FVector::ZeroVector;
 	One.Way = Way.GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
 	// Most of these bring their colour in their picture. Blood is given it, or it is white.
-	One.Colour = Kind == EAOEFxKind::Gout ? FLinearColor(0.190f, 0.0095f, 0.0090f, Power) : FLinearColor(1.f, 1.f, 1.f, Power);
+	One.Colour = Kind == EAOEFxKind::Gout ? FLinearColor(0.105f, 0.006f, 0.006f, Power) : FLinearColor(1.f, 1.f, 1.f, Power);
 	One.Age = 0.4f;
 	One.SizeStart = One.SizeEnd = Size;
 	One.Seed = FMath::Frac(Seed);
@@ -648,6 +650,27 @@ void UAOEFxSubsystem::Draw(int32 Kind, const FVector& Eye, const FVector& EyeUp)
 			Place += Flat.GetSafeNormal() * Size * 0.40 * Seen;
 			break;
 		}
+		case EAOEFxKind::Bed:
+		{
+			// Upright and half as high again as it is wide. Its foot is a tenth of the way up the picture.
+			Long = FVector::CrossProduct(Out, EyeUp).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector);
+			Place += FVector::CrossProduct(Long, Out).GetSafeNormal() * Size * 1.5 * 0.36;
+			Place += Out * 14.0;
+			Scale.Y *= 1.5;
+			Scale.X *= Particle.Seed > 0.5f ? -1.0 : 1.0;
+			break;
+		}
+		case EAOEFxKind::Tongue:
+		{
+			// Thrown from a tenth of the way across. Thrown at the eye it grows shorter, but never into a ball.
+			const FVector Flat = Particle.Way - Out * FVector::DotProduct(Particle.Way, Out);
+			const double Seen = FMath::Max(Flat.Length(), 0.5);
+			Long = Flat;
+			Scale.X *= Seen;
+			Scale.Y *= Particle.Seed > 0.5f ? -0.5 : 0.5;
+			Place += Flat.GetSafeNormal() * Size * 0.40 * Seen;
+			break;
+		}
 		case EAOEFxKind::Flame:
 		{
 			// Its tip leans the way it is carried, or streams out behind.
@@ -677,8 +700,9 @@ void UAOEFxSubsystem::Draw(int32 Kind, const FVector& Eye, const FVector& EyeUp)
 			const double Seen = FMath::Max(Flat.Length(), 0.55);
 			Long = Flat;
 			Scale.X *= Seen;
-			Scale.Y *= Particle.Seed > 0.5f ? -0.5 : 0.5;
-			Place -= Flat.GetSafeNormal() * Size * 0.36 * Seen;
+			// Four times as long as it is high, the nose close to the right edge.
+			Scale.Y *= Particle.Seed > 0.5f ? -0.25 : 0.25;
+			Place -= Flat.GetSafeNormal() * Size * 0.455 * Seen;
 			break;
 		}
 		case EAOEFxKind::Dust:

@@ -47,6 +47,9 @@ public:
 
 	bool IsSheltering() const { return bSheltering; }
 
+	/** Let out while there is still fighting: he comes out at the first of these places, runs along the rest, and is indoors again after the last. */
+	void RunFor(const TArray<FVector>& Along);
+
 private:
 	void Dress();
 	/** Nobody is out of doors while the village is being fought over. */
@@ -76,4 +79,7 @@ private:
 	FVector TroubleAt = FVector::ZeroVector;
 	float LastWork = 0.f;
 	bool bOut = true;
+	void TickRun(float DeltaTime);
+	TArray<FVector> Run;
+	FTransform Post;
 };

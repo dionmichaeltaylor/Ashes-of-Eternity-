@@ -262,7 +262,7 @@ void AAOEEnemy::MakeNoise(const UObject* WorldContext, const FVector& Where, AAc
 
 void AAOEEnemy::Hear(const FVector& Where)
 {
-	if (!Definition || !Definition->bNeedsNoise || !IsAlive() || FVector::DistSquared2D(Where, GetActorLocation()) > FMath::Square(Definition->HearingRange))
+	if (!Definition || !Definition->bNeedsNoise || !IsAlive() || bLying || FVector::DistSquared2D(Where, GetActorLocation()) > FMath::Square(Definition->HearingRange))
 	{
 		return;
 	}
@@ -371,6 +371,20 @@ void AAOEEnemy::Alert(APawn* Who)
 	{
 		return;
 	}
+	if (bLying)
+	{
+		// It only stirs: getting up takes it a moment.
+		RiseIn = RiseIn < 0.f ? 0.05f : RiseIn;
+		return;
+	}
+	if (TaskLands > 0.f)
+	{
+		TaskLands = -1.f;
+		if (UAOEAnimInstance* Animation = GetAnimation())
+		{
+			Animation->StopAction(0.2f);
+		}
+	}
 	Target = Who;
 	LastKnown = Who->GetActorLocation();
 	Unseen = 0.f;
@@ -406,8 +420,156 @@ void AAOEEnemy::Walk(const FVector& Direction, float Speed)
 	AddMovementInput(Direction.GetSafeNormal2D(), 1.f, true);
 }
 
+void AAOEEnemy::SetTask(const FVector& Stand, const FVector& At, TFunction<void()> OnBlow)
+{
+	bTask = true;
+	TaskStand = Stand;
+	TaskAt = At;
+	TaskBlow = MoveTemp(OnBlow);
+	TaskWait = FMath::FRandRange(0.2f, 1.2f);
+	TaskLands = -1.f;
+}
+
+void AAOEEnemy::DropTask()
+{
+	bTask = false;
+	TaskBlow = nullptr;
+	TaskLands = -1.f;
+}
+
+void AAOEEnemy::TickTask(float DeltaTime)
+{
+	const FVector Here = GetActorLocation();
+	if (FVector::Dist2D(Here, TaskStand) > (TaskLands > 0.f ? 90.0 : 45.0))
+	{
+		// On its way there, round what stands between.
+		DetourAge += DeltaTime;
+		LaneTick -= DeltaTime;
+		if (LaneTick <= 0.f)
+		{
+			LaneTick = 0.3f;
+			if (IsLaneClear(TaskStand))
+			{
+				Detour.Reset();
+			}
+			else if (DetourAge > (Detour.IsEmpty() ? 0.6f : 4.f) && AOEWays::TakeTurn())
+			{
+				DetourAge = 0.f;
+				Detour = AOEWays::Find(*GetWorld(), Here, TaskStand, 420);
+			}
+		}
+		while (!Detour.IsEmpty() && FVector::Dist2D(Detour[0], Here) < 60.0)
+		{
+			Detour.RemoveAt(0);
+		}
+		const FVector Mark = Detour.IsEmpty() ? TaskStand : Detour[0];
+		TurnTowards(Mark, Definition->TurnSpeed, DeltaTime);
+		const float Facing = static_cast<float>(FVector::DotProduct((Mark - Here).GetSafeNormal2D(), GetActorForwardVector()));
+		if (Facing > 0.2f)
+		{
+			Walk(GetActorForwardVector(), Definition->ChaseSpeed * 0.8f * FMath::Clamp(Facing, 0.3f, 1.f));
+		}
+		return;
+	}
+	TurnTowards(TaskAt, 200.f, DeltaTime);
+	if (TaskLands > 0.f)
+	{
+		TaskLands -= DeltaTime;
+		if (TaskLands <= 0.f)
+		{
+			if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
+			{
+				Audio->PlayAt(this, TEXT("wood"), TaskAt, 0.85f, FMath::FRandRange(0.75f, 1.05f));
+			}
+			if (TaskBlow)
+			{
+				TaskBlow();
+			}
+		}
+		return;
+	}
+	TaskWait -= DeltaTime;
+	if (TaskWait <= 0.f && Definition->Attacks.Num() > 0)
+	{
+		const FAOEEnemyAttack& Attack = Definition->Attacks[0];
+		if (UAOEAnimInstance* Animation = GetAnimation())
+		{
+			Animation->PlayAction(Attack.Motion, Attack.MotionHit / Attack.WindUp, 0.12f, 0.25f, EAOEBodyMask::Full);
+		}
+		TaskLands = Attack.WindUp;
+		TaskWait = FMath::FRandRange(1.1f, 2.1f);
+	}
+}
+
+void AAOEEnemy::PlayDead(float Notices)
+{
+	bLying = true;
+	bRising = false;
+	RiseIn = -1.f;
+	LyingNotices = Notices;
+	// One steps over the dead.
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	if (UAOEAnimInstance* Animation = GetAnimation())
+	{
+		Animation->PlayAction(FMath::RandBool() ? TEXT("FallForward") : TEXT("FallBack"), 60.f, 0.f, 0.3f, EAOEBodyMask::Full, 1.f, 0.05f, true);
+	}
+	GetMesh()->SetScalarParameterValueOnMaterials(TEXT("EyeGlow"), 0.f);
+}
+
+void AAOEEnemy::TickLying(float DeltaTime)
+{
+	APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0);
+	const IAOEDamageable* Living = Cast<IAOEDamageable>(Player);
+	UAOEAnimInstance* Animation = GetAnimation();
+	if (!bRising)
+	{
+		const bool bNear = Player && (!Living || Living->IsAlive()) && FVector::Dist2D(Player->GetActorLocation(), GetActorLocation()) < LyingNotices;
+		if (RiseIn < 0.f)
+		{
+			if (!bNear)
+			{
+				return;
+			}
+			RiseIn = FMath::FRandRange(0.05f, 0.55f);
+		}
+		RiseIn -= DeltaTime;
+		if (RiseIn > 0.f)
+		{
+			return;
+		}
+		// The fall, backwards: it is pulled up rather than getting up.
+		bRising = true;
+		StateTime = 0.f;
+		if (Animation)
+		{
+			Animation->SetActionRate(-1.15f);
+		}
+		Voice(0.8f, 0.8f);
+		return;
+	}
+	GetMesh()->SetScalarParameterValueOnMaterials(TEXT("EyeGlow"), 9.f * FMath::Clamp(StateTime / 0.7f, 0.f, 1.f));
+	if (!Animation || Animation->GetActionTime() < 0.12f || StateTime > 3.f)
+	{
+		bLying = bRising = false;
+		if (Animation)
+		{
+			Animation->StopAction(0.25f);
+		}
+		GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+		if (Player)
+		{
+			Alert(Player);
+		}
+	}
+}
+
 void AAOEEnemy::TickIdle(float DeltaTime)
 {
+	if (bLying)
+	{
+		TickLying(DeltaTime);
+		return;
+	}
 	if (APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0); Player && CanSee(Player))
 	{
 		const IAOEDamageable* Living = Cast<IAOEDamageable>(Player);
@@ -416,6 +578,11 @@ void AAOEEnemy::TickIdle(float DeltaTime)
 			Alert(Player);
 			return;
 		}
+	}
+	if (bTask)
+	{
+		TickTask(DeltaTime);
+		return;
 	}
 	Boredom -= DeltaTime;
 	if (Boredom < 0.f)
@@ -890,7 +1057,7 @@ void AAOEEnemy::ReceiveHit(const FAOEHit& Hit)
 	}
 	// Once a committed blow is on its way, nothing short of death stops it.
 	const bool bCommitted = State == EAOEEnemyState::Strike && Definition->Attacks[AttackIndex].bCommits && StateTime < Definition->Attacks[AttackIndex].Active;
-	if (Steady <= 0.f && !bCommitted && (Hit.bStagger || Hit.Damage >= Definition->Poise))
+	if (Steady <= 0.f && !bCommitted && !bLying && (Hit.bStagger || Hit.Damage >= Definition->Poise))
 	{
 		// Away from the blow, whichever way that is for the body.
 		const bool bFromBehind = FVector::DotProduct(Hit.Direction, GetActorForwardVector()) > 0.2;
@@ -1002,7 +1169,12 @@ void AAOEEnemy::Die(const FAOEHit& Hit, bool bContactBloodAlreadyShown)
 		StandIn->SetRelativeLocationAndRotation(FVector(0.0, 0.0, -70.0), FRotator(88.0, 0.0, 0.0));
 	}
 	const bool bForwards = FVector::DotProduct(Hit.Direction, GetActorForwardVector()) > 0.0;
-	if (UAOEAnimInstance* Animation = GetAnimation())
+	if (UAOEAnimInstance* Animation = bLying ? GetAnimation() : nullptr)
+	{
+		// Killed where it lay: it only sinks back.
+		Animation->SetActionRate(3.f);
+	}
+	else if ((Animation = GetAnimation()) != nullptr)
 	{
 		Animation->PlayAction(bForwards ? TEXT("FallForward") : TEXT("FallBack"), Definition->FallRate, 0.10f, 0.2f, EAOEBodyMask::Full, 1.f, 0.05f, true);
 		Animation->SetHands(FAOEHandTarget(), FAOEHandTarget());

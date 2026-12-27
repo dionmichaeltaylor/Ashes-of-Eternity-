@@ -157,6 +157,12 @@ void UAOEFilmSubsystem::Deinitialize()
 
 void UAOEFilmSubsystem::OnPicture(int32 Width, int32 Height, const TArray<FColor>& Pixels)
 {
+	// A whole mission would fill the disk. -AOESparse keeps one picture in five: enough to see what happened, and when.
+	static const bool bSparse = FParse::Param(FCommandLine::Get(), TEXT("AOESparse"));
+	if (bSparse && ++Passed % 5 != 0)
+	{
+		return;
+	}
 	TArray64<uint8> Packed;
 	if ((bMoves || bCreature) && !bWhole && Film && Width > MiddleWidth && Height > MiddleHeight)
 	{
@@ -1205,7 +1211,7 @@ bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
 	{
 		Siege = *It;
 	}
-	if (!HUD || !Siege || StepTime > 420.f)
+	if (!HUD || !Siege || StepTime > 1200.f)
 	{
 		Say(TEXT("Gave up"));
 		return false;
@@ -1294,7 +1300,8 @@ bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
 		Crowd.Reset();
 		for (TActorIterator<AAOEEnemy> It(GetWorld()); It; ++It)
 		{
-			if (It->IsAlive())
+			// He does not know better than a player would which of the dead are not dead.
+			if (It->IsAlive() && !It->IsLying())
 			{
 				Crowd.Add(*It);
 				const double Away = FVector::Dist2D(It->GetActorLocation(), Knight->GetActorLocation());
@@ -1319,7 +1326,7 @@ bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
 		const bool bNear = Knight->GetStaff()->GetWeapon() == EAOEWeaponKind::Sword;
 		if (!Closest)
 		{
-			Head(Marked(TEXT("well"), Arena));
+			Head(Siege->GetNextPlace(Knight->GetActorLocation()));
 			break;
 		}
 		PointAt(Closest->GetAimPoint(), DeltaTime);

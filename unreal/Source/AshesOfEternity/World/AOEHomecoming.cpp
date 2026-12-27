@@ -57,7 +57,12 @@ void AAOEHomecoming::BeginPlay()
 	UE_LOG(LogAOE, Display, TEXT("Homecoming: %d lamps, %d breaths, %d and %d pieces, %d and %d solids"), Lamps.Num(), Breaths.Num(), Taken.Num(), Back.Num(), TakenSolids.Num(), BackSolids.Num());
 	if (UAOEWorldStateSubsystem* State = GetGameInstance() ? GetGameInstance()->GetSubsystem<UAOEWorldStateSubsystem>() : nullptr)
 	{
-		Replaced = State->OnReplaced.AddWeakLambda(this, [this] { Turn(AOEStory::LooksFree(this), true); });
+		Replaced = State->OnReplaced.AddWeakLambda(this, [this]
+		{
+			for (FLamp& One : Lamps) { One.bKept = false; One.Come = 0.f; }
+			for (FBreath& One : Breaths) { One.bKept = false; }
+			Turn(AOEStory::LooksFree(this), true);
+		});
 	}
 	Turn(AOEStory::LooksFree(this), true);
 }
@@ -138,13 +143,30 @@ float AAOEHomecoming::LitAt(float Share) const
 	return FMath::SmoothStep(Share, Share + Rising, Homely);
 }
 
+void AAOEHomecoming::Keep(const FVector& Round, float Far, bool bSoftly)
+{
+	for (FLamp& One : Lamps)
+	{
+		if (!One.bKept && One.Lamp.IsValid() && FVector::Dist2D(One.Lamp->GetActorLocation(), Round) < Far)
+		{
+			One.bKept = true;
+			One.Come = bSoftly ? 0.f : 1.f;
+		}
+	}
+	for (FBreath& One : Breaths)
+	{
+		One.bKept |= One.Air.IsValid() && FVector::Dist2D(One.Air->GetActorLocation(), Round) < Far;
+	}
+	Shine();
+}
+
 void AAOEHomecoming::Shine()
 {
 	for (const FLamp& One : Lamps)
 	{
 		if (APointLight* Lamp = One.Lamp.Get())
 		{
-			const float Lit = LitAt(One.Share);
+			const float Lit = FMath::Max(LitAt(One.Share), One.bKept ? One.Come : 0.f);
 			ULightComponent* Light = Lamp->GetLightComponent();
 			// A lamp that is out costs nothing.
 			Light->SetVisibility(Lit > 0.01f);
@@ -158,7 +180,7 @@ void AAOEHomecoming::Shine()
 	{
 		if (One.Air.IsValid())
 		{
-			One.Air->Amount = One.Full * LitAt(One.Share);
+			One.Air->Amount = One.Full * (One.bKept ? 1.f : LitAt(One.Share));
 		}
 	}
 	if (UMaterialParameterCollection* Shared = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/World/MPC_View.MPC_View"), nullptr, LOAD_NoWarn | LOAD_Quiet))
@@ -180,6 +202,20 @@ void AAOEHomecoming::Tick(float DeltaTime)
 	if (const bool bNow = AOEStory::LooksFree(this); bNow != bFree)
 	{
 		Turn(bNow, false);
+	}
+	bool bComing = false;
+	for (FLamp& One : Lamps)
+	{
+		if (One.bKept && One.Come < 1.f)
+		{
+			// A wick takes a moment, and flickers before it stands.
+			One.Come = FMath::Min(1.f, One.Come + DeltaTime * 0.55f);
+			bComing = true;
+		}
+	}
+	if (bComing && !(bFree && Homely < 1.f))
+	{
+		Shine();
 	}
 	if (bFree && Homely < 1.f)
 	{

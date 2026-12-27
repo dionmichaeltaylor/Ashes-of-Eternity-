@@ -141,7 +141,7 @@ void UAOEGoreSubsystem::Wound(const UAOEGoreProfile* Profile, const FVector& Loc
 	Splash.Drag = 3.f;
 	Splash.Rise = -90.f;
 	Splash.Radius = 2.f;
-	Splash.SizeStart = Splash.SizeEnd = (bFull ? 105.f : 62.f) + 95.f * Hard;
+	Splash.SizeStart = Splash.SizeEnd = (bFull ? 84.f : 54.f) + 76.f * Hard;
 	Splash.Life = 0.40f + 0.16f * Hard;
 	Splash.Colour = Colour;
 	Fx->Burst(Location, Splash);

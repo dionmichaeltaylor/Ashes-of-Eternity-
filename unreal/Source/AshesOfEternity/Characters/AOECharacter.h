@@ -62,6 +62,8 @@ public:
 	void OnInterrupted();
 	void SetWeapon(EAOEWeaponKind Kind);
 
+	/** Freed ground: if he falls he gets up here, and not where the game began. */
+	void SetStart(const FTransform& Where) { Start = Where; }
 	int32 GetCoins() const { return Coins; }
 	void AddCoins(int32 More);
 

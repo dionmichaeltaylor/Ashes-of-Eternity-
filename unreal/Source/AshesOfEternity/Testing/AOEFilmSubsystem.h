@@ -114,6 +114,8 @@ private:
 	bool bFell = false;
 	int32 Pictures = 0;
 	FString FilmName;
+	/** Pictures left out so far, see -AOESparse. */
+	int32 Passed = 0;
 	int32 Reel = 1;
 	bool bWhole = false;
 	float SinceWarned = 0.f;
