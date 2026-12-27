@@ -358,6 +358,7 @@ def stage(config, out):
     bones = rig.data.bones
     require(len([b for b in bones if not b.parent]) == 1, 'single root required')
     bind = {b.name: dict(parent=b.parent.name if b.parent else None, deform=b.use_deform,
+                         connected=b.use_connect, length=b.length,
                          rest=[x for row in b.matrix_local for x in row]) for b in bones}
     if 'referenceBind' in config:
         bind_contract(config['referenceBind'], bind, config.get('extensions', {}))

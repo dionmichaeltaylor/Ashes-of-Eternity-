@@ -44,6 +44,11 @@ def bind_contract(reference, candidate, extensions):
         actual = candidate[name]
         if row['parent'] != actual['parent'] or row['deform'] != actual['deform']:
             raise ValueError('incompatible hierarchy ' + name)
+        if 'connected' in row and row['connected'] is not actual.get('connected'):
+            raise ValueError('changed connection mode ' + name)
+        if 'length' in row and ('length' not in actual or not
+                abs(row['length']-actual['length']) <= 1e-5):
+            raise ValueError('changed rest length ' + name)
         if len(row['rest']) != 16 or len(actual['rest']) != 16 or any(
                 not abs(a-b) <= 1e-5 for a, b in zip(row['rest'], actual['rest'])):
             raise ValueError('changed rest transform ' + name)

@@ -77,9 +77,10 @@ and reinforcement logic. No damage, positioning or combat code is patched.
 ## Rig continuity
 
 Use a pristine, trusted run's stage.json bind object as referenceBind in a new
-config. This locks bone names, parent links, deform flags and 4x4 armature-local
+config. This locks bone names, parent links, connection mode, length, deform flags and 4x4 armature-local
 rest matrices (component tolerance 1e-5 in source coordinates). Keep source units
-identical. New extension bones require explicit child-to-parent entries under
+identical. Legacy locks without length or connected still check matrices and
+hierarchy only. Refresh from the trusted original rig for full checks. New extension bones require explicit child-to-parent entries under
 extensions. A structurally compatible result still requires deformation review.
 Do not set the reference from the candidate being evaluated.
 

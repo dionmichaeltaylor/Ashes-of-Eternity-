@@ -23,3 +23,14 @@ class Quality(unittest.TestCase):
         for field in [dict(parent='Tip'), dict(deform=False), dict(rest=[.1]*16)]:
             with self.assertRaises(ValueError):
                 bind_contract(lock, {'Root': dict(row, **field)}, {})
+
+    def test_branch_tip_and_link_lock(self):
+        original = {'parent':'Hub', 'deform':True, 'rest':[0.]*16,
+                    'length':.8, 'connected':False}
+        for change in [dict(length=.7), dict(connected=True), dict(length=float('nan'))]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                bind_contract({'A':original}, {'A':dict(original, **change)}, {})
+        with self.assertRaises(ValueError):
+            bind_contract({'A':original}, {'A':original, 'B':original}, {'B':'A'})
+        with self.assertRaises(ValueError):
+            bind_contract({'A':original}, {'a':original}, {})
