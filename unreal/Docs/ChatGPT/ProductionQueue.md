@@ -6,6 +6,8 @@
 **Design branch:** `chatgpt/ashen-hollow-design-review`
 
 ## Priority reconciliation (26 December 2026)
+- [Aether ledger candidate](AetherLedgerIntegration.md): standalone C++ accounting prototype; 33 assertions passed, UE integration pending.
+- [UI art direction trials](UIArtDirectionTrials.md): three visual concepts, no implementation before owner approval.
 - [Corrective patch 01 handoff](CorrectiveImplementationHandoff01.md): guarded source edits, 21 reference-model cases, Aether/shop integration blockers; not yet applied or UE-tested.
 - [Independent design audit](IndependentDesignAudit_2026-12-26.md): review findings and evidence limits.
 - [Approved magic rules](ApprovedMagicRules.md): authoritative baseline for Aether, ten reactions and three Convergences; unresolved tuning marked. Reconcile before new spells and balance.
