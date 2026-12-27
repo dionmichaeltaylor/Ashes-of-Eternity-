@@ -1,0 +1,104 @@
+{
+  "version": 2,
+  "safety": "Film modes may alter local saves and capture files. Use isolated test profile/checkout, back up saves, confirm existing test slot behavior. No auto-launch or deletion.",
+  "tests": [
+    {
+      "id": "opening",
+      "existingFlags": [
+        "-AOEStoryFilm",
+        "-AOEClass=Warrior|Archer|Archmage"
+      ],
+      "checks": [
+        "waking",
+        "class choice",
+        "starter weapon",
+        "four groups",
+        "leader",
+        "Freed",
+        "trade"
+      ],
+      "limitation": "Scripted film refills health; separately play normally"
+    },
+    {
+      "id": "town",
+      "existingFlags": [
+        "-AOETownFilm"
+      ],
+      "checks": [
+        "walkthrough",
+        "safe and attacked states",
+        "resident and service gating"
+      ],
+      "limitation": "Verify what film actually covers; manually test gaps"
+    },
+    {
+      "id": "movement",
+      "existingFlags": [
+        "-AOEMoveFilm"
+      ],
+      "checks": [
+        "idle",
+        "walk",
+        "turn",
+        "dodge",
+        "clipping"
+      ]
+    },
+    {
+      "id": "characters",
+      "existingFlags": [
+        "-AOEPeopleFilm",
+        "-AOECreatureFilm"
+      ],
+      "checks": [
+        "NPC",
+        "enemy",
+        "rig and equipment"
+      ]
+    },
+    {
+      "id": "schools",
+      "existingFlags": [
+        "-AOESchoolFilm"
+      ],
+      "checks": [
+        "five school visuals",
+        "charged effect",
+        "readability"
+      ],
+      "limitation": "Demonstration does not prove all gameplay abilities implemented"
+    },
+    {
+      "id": "runtime",
+      "console": [
+        "AOE.Benchmark 30 <label>"
+      ],
+      "checks": [
+        "matched scene/settings",
+        "3 runs",
+        "P95/P99",
+        "CPU/GPU times",
+        "missed frame budget"
+      ]
+    },
+    {
+      "id": "stress",
+      "checks": [
+        "3/8/15 concurrent effects",
+        "gore options",
+        "reduced flash",
+        "cancellation and cleanup"
+      ]
+    },
+    {
+      "id": "manual_save",
+      "checks": [
+        "mid-siege reload",
+        "Freed reload",
+        "no duplicate residents",
+        "preserved inventory"
+      ],
+      "limitation": "Use isolated save; do not overwrite owner save"
+    }
+  ]
+}

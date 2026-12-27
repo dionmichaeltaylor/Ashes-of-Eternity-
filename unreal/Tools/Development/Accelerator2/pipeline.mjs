@@ -27,11 +27,17 @@ try{
   const executable=t.tool==='node'?process.execPath:(process.env.AOE_PYTHON||'python');
   const version=spawnSync(executable,['--version'],{encoding:'utf8',windowsHide:true});
   if(version.status!==0)throw Error('Required tool unavailable: '+executable);
-  const fingerprint=hash(JSON.stringify({task:t,inputs:records(root,t.inputs),dependencyKeys:(t.deps||[]).map(id=>fingerprints[id]),tool:version.stdout+version.stderr,runner:hash(fs.readFileSync(fileURLToPath(import.meta.url))),pythonEnv:process.env.AOE_PYTHON_ENV_ID||'untracked'}));
+  let pythonEnv=null;
+  if(t.tool==='python'){
+   const versions=spawnSync(executable,['-c','import sys, numpy, PIL; print(sys.executable, numpy.__version__, PIL.__version__)'],{encoding:'utf8',windowsHide:true});
+   if(versions.status!==0)throw Error('Install Python generator requirements first');
+   pythonEnv=versions.stdout.trim()+' '+(process.env.AOE_PYTHON_ENV_ID||'default');
+  }
+  const fingerprint=hash(JSON.stringify({task:t,inputs:records(root,t.inputs),dependencyKeys:(t.deps||[]).map(id=>fingerprints[id]),tool:version.stdout+version.stderr,runner:hash(fs.readFileSync(fileURLToPath(import.meta.url))),core:hash(fs.readFileSync(path.join(here,'core.mjs'))),pythonEnv}));
   fingerprints[t.id]=fingerprint;
   const dest=path.join(store,'artifacts',t.id,fingerprint);
   const outputRecords=allOutputs(dest);
-  const previous=state[t.id];
+  const previous=state[t.id+'@'+fingerprint]||state[t.id];
   const hit=cacheHit(previous,fingerprint,outputRecords);
   console.log(t.id+' '+(hit?'CACHE HIT':'NEEDS WORK')+' '+dest);
   if(mode==='plan'||hit)continue;
@@ -47,7 +53,7 @@ try{
   if(!outputs.length)throw Error('No outputs');
   if(t.expect&&outputs.filter(o=>o.path.endsWith(t.expect.extension)).length!==t.expect.count)throw Error('Unexpected generated file count; staging retained '+tmp);
   fs.renameSync(tmp,dest);
-  state[t.id]={key:fingerprint,outputs,seconds,completed:new Date().toISOString(),path:dest};
+  state[t.id+'@'+fingerprint]={key:fingerprint,outputs,seconds,completed:new Date().toISOString(),path:dest};
   let next=stateFile+'.'+process.pid+'.tmp';fs.writeFileSync(next,JSON.stringify(state,null,2));fs.renameSync(next,stateFile);
   fs.appendFileSync(path.join(store,'task-times.jsonl'),JSON.stringify({task:t.id,key:fingerprint,seconds,date:new Date().toISOString()})+'\n');
  }

@@ -1,0 +1,93 @@
+{
+  "version": 2,
+  "rule": "Separate workstreams, stage in isolation, integrate one at a time on owner PC. Queue is proposed; no automatic approval.",
+  "workstreams": [
+    {
+      "id": "baseline",
+      "deps": [],
+      "priority": 0,
+      "gate": "Record current UBT/import/shader/ready and runtime metrics with matched settings"
+    },
+    {
+      "id": "asset_inventory",
+      "deps": [],
+      "priority": 0,
+      "gate": "Native asset paths, source provenance, referencers, protected production content"
+    },
+    {
+      "id": "greyhaven_ground_props",
+      "deps": [
+        "asset_inventory"
+      ],
+      "priority": 1,
+      "gate": "R2/R3 comparison; material UVs, LOD, collision, frame time, before/after"
+    },
+    {
+      "id": "character_library",
+      "deps": [
+        "asset_inventory"
+      ],
+      "priority": 1,
+      "gate": "Vessel, residents, Hollow and leader; properly sculpted/licensed bases; rig and modular gear; leader concept approval"
+    },
+    {
+      "id": "premium_vfx",
+      "deps": [
+        "asset_inventory"
+      ],
+      "priority": 1,
+      "gate": "Owner rejected current visual quality; five benchmark effects, each visually approved; no new mechanics"
+    },
+    {
+      "id": "opening_regression",
+      "deps": [
+        "greyhaven_ground_props"
+      ],
+      "priority": 1,
+      "gate": "Three classes, starter pickup, siege, leader, Freed, first trade, save/reload, resident unavailable during attack"
+    },
+    {
+      "id": "world_kit",
+      "deps": [
+        "asset_inventory"
+      ],
+      "priority": 2,
+      "gate": "Reusable modular environment recipes; preserve story geography and meaningful dressing"
+    },
+    {
+      "id": "data_driven_content",
+      "deps": [],
+      "priority": 2,
+      "gate": "Extend existing spell/enemy/item/quest data systems; validate references and save IDs, no parallel systems"
+    },
+    {
+      "id": "integration_review",
+      "deps": [
+        "baseline",
+        "character_library",
+        "premium_vfx",
+        "opening_regression",
+        "world_kit",
+        "data_driven_content"
+      ],
+      "priority": 3,
+      "gate": "Measured results, owner art approval, no regressions, no main merge"
+    }
+  ],
+  "approval_states": [
+    "proposed",
+    "source_ready",
+    "staged",
+    "verified_in_engine",
+    "owner_approved"
+  ],
+  "evidence_required": [
+    "commit",
+    "exact asset paths",
+    "source and license",
+    "before_after",
+    "test results",
+    "performance",
+    "remaining issues"
+  ]
+}
