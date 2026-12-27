@@ -105,6 +105,8 @@ private:
 	int32 NextStop = 0;
 	int32 Shown = INDEX_NONE;
 	int32 Blows = 0;
+	/** The hero is down, in the run through the opening. */
+	bool bFell = false;
 	int32 Pictures = 0;
 	FString FilmName;
 	int32 Reel = 1;

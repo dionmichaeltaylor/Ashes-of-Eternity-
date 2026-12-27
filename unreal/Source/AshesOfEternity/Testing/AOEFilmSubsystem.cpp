@@ -1212,10 +1212,11 @@ bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
 			Next(TEXT("Freed"));
 			break;
 		}
-		if (Knight->GetAttributes()->GetHealth() < 25.f)
+		// Nothing is given to him here. If he falls he falls, and gets up where the game puts him, as anybody would.
+		if (const bool bDown = Knight->GetAttributes()->GetHealth() <= 0.f; bDown != bFell)
 		{
-			Knight->GetAbilitySystemComponent()->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), Knight->GetAttributes()->GetMaxHealth());
-			Say(TEXT("Would have died"));
+			bFell = bDown;
+			Say(bDown ? TEXT("Died") : TEXT("Back on his feet"));
 		}
 		const bool bNear = Knight->GetStaff()->GetWeapon() == EAOEWeaponKind::Sword;
 		if (!Closest)

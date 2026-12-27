@@ -54,7 +54,8 @@ del "%~dp0Tools\run_setup.txt"
 :opengame
 echo.
 echo Step 3 of 3: starting the game.
-set "MAP="
+rem Until the art is imported there is no Greyhaven, so start in the empty map.
+set "MAP=/Engine/Maps/Templates/Template_Default"
 if exist "%~dp0Content\Maps\Greyhaven.umap" set "MAP=/Game/Maps/Greyhaven"
 if exist "%~dp0Content\Maps\Greyhaven_Lane.umap" set "MAP=/Game/Maps/Greyhaven_Lane"
 rem Tools\run_queue.txt: one line for each film or test, done one after another without anybody at the keyboard. The log of each is kept as Logs\Run1.txt and so on.
@@ -65,6 +66,8 @@ if exist "%~dp0Tools\run_queue.txt" (
   del "%~dp0Tools\run_queue.now"
   goto :queuedone
 )
+rem Tools\run_package.txt: make a copy of the game that runs without Unreal, in Packaged\Windows. It takes long the first time.
+if exist "%~dp0Tools\run_package.txt" goto package
 set "EXTRA="
 if exist "%~dp0Tools\run_compare.txt" set /p EXTRA=<"%~dp0Tools\run_compare.txt"
 del "%~dp0Tools\run_compare.txt" 2>nul
@@ -74,6 +77,16 @@ exit /b 0
 
 :queuedone
 echo %DATE% %TIME%,queue ends>>"%STEPS%"
+if exist "%~dp0Tools\run_package.txt" goto package
+exit /b 0
+
+:package
+del "%~dp0Tools\run_package.txt"
+echo.
+echo Making a copy of the game that runs without Unreal. This can take an hour the first time. Leave this window open.
+echo %DATE% %TIME%,package begins>>"%STEPS%"
+call "%UE%\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun -project="%~dp0AshesOfEternity.uproject" -noP4 -utf8output -unattended -platform=Win64 -clientconfig=Development -build -cook -stage -pak -iostore -compressed -archive -archivedirectory="%~dp0Packaged" > "%~dp0PackageLog.txt" 2>&1
+if errorlevel 1 (echo %DATE% %TIME%,package failed>>"%STEPS%") else (echo %DATE% %TIME%,package ends>>"%STEPS%")
 exit /b 0
 
 :play
