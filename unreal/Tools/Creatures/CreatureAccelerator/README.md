@@ -113,3 +113,46 @@ integer frames, transfers rotation deltas in armature space, preserves marker
 frames and leaves extra chains at rest. No automatic foot pinning, IK, twist
 distribution, anatomical inference, extra limb motion or root stride scaling.
 Author missing controls separately. Reject mismatched contacts and drift.
+
+## Optional custom skeleton and module preparation
+
+    blender -b --factory-startup --disable-autoexec -t 2 --python-exit-code 1 --python prepare_smoke.py
+    blender -b --factory-startup --disable-autoexec /private/art.blend --python-exit-code 1 --python prepare.py -- /private/prep.json /private/new
+
+Use a rest-pose mesh with applied transforms and existing artist weights. The
+tool duplicates the armature and modules, binds only the copies and renames
+declared source vertex groups. It never estimates anatomy or weights. Example
+input (synthetic coordinates, replace with measured local joint positions):
+
+    {
+      "rig":"Rig", "exportRig":"ExportRig", "maxInfluences":4,
+      "extensions":[
+        {"name":"Offset","parent":"Root","head":[1,0,0.5],"tail":[1,0,1],
+         "connected":false,"rollRadians":0.1,"deform":true}
+      ],
+      "parts":[
+        {"source":"PanelA","output":"LowA","groups":{"Anchor":"Root"},
+         "allowOpen":true,"padding":0.02},
+        {"source":"PanelB","output":"LowB","groups":{},"allowOpen":true}
+      ],
+      "joins":[
+        {"left":"LowA","right":"LowB","leftGroup":"Join","rightGroup":"Join",
+         "gapCm":0.01,"weightDelta":0.001}
+      ]
+    }
+
+List parents before children. No bone count, symmetry or connected-only
+assumption. Set connected only when head equals parent tail. Use independent
+roots under the common rig root for offset limbs. Omit padding to keep existing
+UVs. Providing it rebuilds the duplicate's UVs using marked seams and repacks
+islands with fractional spacing. Repaint or rebake after UV changes. Inspect
+the copy's seam pairing and deformation rather than welding nearby anatomy.
+Join groups use membership weight >= 0.5. The audit requires one-to-one rest
+positions within gapCm and checks all deform influences across each pair.
+Repeat seam inspection after simplification. Automatic independent decimation
+can break module boundaries. Supply artist-authored LODs when seams drift.
+
+The output is prepared.blend plus preflight.json. Keep original objects as a
+private backup. Exclude them from capture and use the export names in stage.py.
+Linked libraries with a read-only Armature object may require a localized
+backup name before export.

@@ -172,8 +172,10 @@ def export_copy(obj, rig, path):
     clone.animation_data_clear()
     obj.animation_data_clear()
     old_name = rig.name
-    require('Armature' not in bpy.data.objects or old_name == 'Armature',
-            'reserve Armature for FBX export')
+    backup = bpy.data.objects.get('Armature')
+    if backup and backup != rig:
+        backup.name = 'ReservedSource'
+        require(backup.name != 'Armature', 'rename linked Armature backup before export')
     rig.name = 'SourceRig'
     clone.name = 'Armature'
     for modifier in obj.modifiers:
@@ -200,6 +202,8 @@ def export_copy(obj, rig, path):
     scene.unit_settings.scale_length = original
     bpy.data.objects.remove(clone, do_unlink=True)
     rig.name = old_name
+    if backup and backup != rig:
+        backup.name = 'Armature'
 
 
 def measure(config):

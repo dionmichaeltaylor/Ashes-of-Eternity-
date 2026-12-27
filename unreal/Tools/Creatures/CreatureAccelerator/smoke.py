@@ -14,6 +14,9 @@ from motion import preview
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.object.armature_add(enter_editmode=True)
 rig = bpy.context.object
+rig.name = 'FixtureRig'
+backup = bpy.data.objects.new('Armature', None)
+bpy.context.scene.collection.objects.link(backup)
 root = rig.data.edit_bones[0]
 root.name = 'Root'
 tip = rig.data.edit_bones.new('Tip')
@@ -98,6 +101,7 @@ with tempfile.TemporaryDirectory() as folder:
     assert abs(target.pose.bones['Mapped'].rotation_quaternion.angle-.2) < .0001
     bpy.data.objects.remove(target, do_unlink=True)
     stage(config, output)
+    assert backup.name == 'Armature'
     row = json.loads((output / 'stage.json').read_text())['parts']['Swatch']
     assert row['lods'][0]['motion'][0]['maxRatio'] > 1.001
     print(json.dumps(row))
