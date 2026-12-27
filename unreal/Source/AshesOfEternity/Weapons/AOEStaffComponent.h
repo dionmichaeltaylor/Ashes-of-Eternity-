@@ -92,7 +92,7 @@ private:
 	/** Everyone in front of him, within reach of the blade. */
 	void Cut();
 	void Shoot(const FVector& Aim);
-	void UpdateSteel();
+	void UpdateSteel(float DeltaTime);
 	void UpdateBow(float DeltaTime);
 	FName GetChargeMove() const;
 	void UpdateStaff(float DeltaTime);
@@ -142,6 +142,14 @@ private:
 	/** Where it is held, before his chest carries it. */
 	FAOEStaffKey Plain;
 	FVector LastTip = FVector::ZeroVector;
+	/** Which way the blade pointed a moment ago, for the air it leaves behind. */
+	struct FSwept
+	{
+		FVector Blade;
+		float Age;
+	};
+	TArray<FSwept, TInlineAllocator<16>> Swept;
+	float Slash = 0.f;
 	float MoveTime = 0.f;
 	float Pace = 1.f;
 	float Blend = 1.f;

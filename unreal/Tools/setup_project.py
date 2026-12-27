@@ -875,6 +875,15 @@ float light = body * (0.35 + 1.15 * veil) * (0.55 + 0.9 * streak) + heart * (0.5
     g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_OPACITY, "Body"); g.out(g.node(unreal.MaterialExpressionConstant, r=1.0), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.0), P.MP_SPECULAR)
     g.done()
 
+    # The air behind a blade: a thin fan, thickest at the edge and gone within a blink. It has no light of its own. How far back it reaches comes in the seed.
+    g = Graph("/Game/FX/M_FxSweep", blend=see, two_sided=True, usage=INSTANCED)
+    g.m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    c = g.code(START + """float back = atan2(-u.y, u.x); back = back < 0.0 ? back + 6.2832 : back; float s = back / max(seed * 6.2832, 0.01); float band = smoothstep(0.38, 0.93, r) * smoothstep(1.0, 0.965, r); float lines = Texture2DSample(Cloud, CloudSampler, float2(r * 2.3, 0.013 * back)).r * 0.6 + Texture2DSample(Cloud, CloudSampler, float2(r * 6.1 + 0.37, 0.021 * back)).g * 0.4;
+float left = s < 1.0 ? pow(1.0 - s, 1.5) * smoothstep(0.0, 0.03, s) : 0.0; float edge = exp(-pow((r - 0.93) / 0.035, 2.0)); Body = saturate(left * (band * smoothstep(0.30, 0.75, lines) * 0.42 + edge * 0.38) * power); Seen = Tint * Body * 0.05; return Tint;""", 3,
+               basics(g) + [("Cloud", g.tex(pic["Smoke"], "data"))], [("Body", 1), ("Seen", 3)])
+    g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Seen"); g.out(c, P.MP_OPACITY, "Body"); g.out(g.node(unreal.MaterialExpressionConstant, r=1.0), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.0), P.MP_SPECULAR)
+    g.done()
+
     # Silk of light: brightest where the folds lie one behind another.
     g = Graph("/Game/FX/M_FxVeil", blend=add, unlit=True, two_sided=True, usage=INSTANCED)
     c = g.code(START + reel(4, 8, True, 22.0).split("float3 fire")[0] + "float there = s.r * s.r; float born = age < 0.0 ? 1.0 : smoothstep(0.0, 0.18, age) * (1.0 - smoothstep(0.40, 1.0, age)); float3 e = Tint * there * 1.5 + lerp(Tint, 1.0, 0.55) * there * there * there * 5.0; return e * power * born * Soft;", 3,

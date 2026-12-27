@@ -52,6 +52,8 @@ enum class EAOEFxKind : uint8
 	Veil,
 	/** A shaft of light with the dust of the air turning in it. Asked for with Shaft. */
 	Shaft,
+	/** The air a blade has just cut: a thin fan behind the edge, lit by whatever stands near. Asked for with Sweep. */
+	Sweep,
 	Count UMETA(Hidden)
 };
 
@@ -165,6 +167,11 @@ public:
 	 * A stroke from one point to another that lives by itself for a moment. Jag is how far it strays, as a share of its length: none for a shaft
 	 * of light. Lightning finds a new way many times a second and throws out side branches.
 	 */
+	/**
+	 * For one frame: the fan a blade leaves behind it, round Root, from where the blade is now back through Span (radians). Normal is the axis it turns about.
+	 */
+	void Sweep(const FVector& Root, const FVector& Blade, const FVector& Normal, float Length, float Span, float Power);
+
 	void Strike(const FVector& From, const FVector& To, float Width, float Jag, float Seconds, EAOERibbon Made, int32 Branches = 0, float Delay = 0.f);
 
 	/** A soft shaft of light that opens from a thread, stands and thins away. Way: from its foot upwards. */

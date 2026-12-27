@@ -491,7 +491,7 @@ void UAOEStaffComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	}
 	else if (Kind == EAOEWeaponKind::Sword)
 	{
-		UpdateSteel();
+		UpdateSteel(DeltaTime);
 	}
 }
 
@@ -690,35 +690,37 @@ void UAOEStaffComponent::UpdateBow(float DeltaTime)
 	}
 }
 
-void UAOEStaffComponent::UpdateSteel()
+void UAOEStaffComponent::UpdateSteel(float DeltaTime)
 {
 	// The air it cuts, for as long as a blink. The blade itself is too quick to be seen whole.
 	const FVector Tip = GetTip();
-	const double Quick = (Tip - LastTip).Size();
-	UAOEFxSubsystem* Fx = UAOEFxSubsystem::Get(this);
-	if (Fx && Move && !bCharging && Quick > 9.0)
+	const FVector Root = Body->GetComponentTransform().TransformPosition(Now.Middle);
+	const FVector Blade = (Tip - Root).GetSafeNormal();
+	constexpr float Lasts = 0.13f;
+	for (FSwept& One : Swept)
 	{
-		const FVector Root = Body->GetComponentTransform().TransformPosition(Now.Middle);
-		FAOEFxBurst Air;
-		Air.Kind = EAOEFxKind::Smoke;
-		Air.Count = 1;
-		Air.Direction = Tip - LastTip;
-		Air.ConeDegrees = 3.f;
-		Air.Speed = 60.f;
-		Air.Drag = 4.f;
-		Air.SizeEnd = 15.f;
-		Air.SizeStart = 9.f;
-		Air.Life = 0.13f;
-		const int32 Steps = FMath::Clamp(FMath::CeilToInt32(Quick / 7.0), 2, 14);
-		for (int32 Index = 0; Index < Steps; ++Index)
+		One.Age += DeltaTime;
+	}
+	Swept.RemoveAll([](const FSwept& One) { return One.Age > Lasts; });
+	const double Quick = (Tip - LastTip).Size() / FMath::Max(DeltaTime, 0.001f);
+	// Only a cut leaves anything behind it: not a step, not a turn, not the arm coming back.
+	Slash = FMath::FInterpTo(Slash, Move && !bCharging ? FMath::Clamp(static_cast<float>((Quick - 420.0) / 900.0), 0.f, 1.f) : 0.f, DeltaTime, Move && Quick > 420.0 ? 40.f : 16.f);
+	if (UAOEFxSubsystem* Fx = Slash > 0.03f && Swept.Num() > 0 ? UAOEFxSubsystem::Get(this) : nullptr)
+	{
+		// Turned about the axis of its last stretch, and as far back as it came round that axis.
+		const FVector Before = Swept.Last().Blade;
+		const FVector Axis = FVector::CrossProduct(Swept.Num() > 1 ? Swept[Swept.Num() - 2].Blade : Before, Blade).GetSafeNormal();
+		double Span = FMath::Acos(FMath::Clamp(FVector::DotProduct(Before, Blade), -1.0, 1.0));
+		for (int32 Index = Swept.Num() - 1; Index > 0; --Index)
 		{
-			const FVector At = FMath::Lerp(LastTip, Tip, (Index + 0.5) / Steps);
-			Air.Colour = FLinearColor(0.26f, 0.27f, 0.29f, 0.16f);
-			Fx->Burst(At, Air);
-			Air.Colour.A = 0.07f;
-			Fx->Burst(FMath::Lerp(At, Root, 0.28), Air);
+			Span += FMath::Acos(FMath::Clamp(FVector::DotProduct(Swept[Index - 1].Blade, Swept[Index].Blade), -1.0, 1.0));
+		}
+		if (!Axis.IsNearlyZero() && Span > 0.12)
+		{
+			Fx->Sweep(Root, Blade, Axis, static_cast<float>((Tip - Root).Size()) * 1.03f, static_cast<float>(FMath::Min(Span, 2.7)), Slash * (0.75f + 0.45f * Loaded));
 		}
 	}
+	Swept.Add({ Blade, 0.f });
 	LastTip = Tip;
 }
 

@@ -17,7 +17,7 @@
 
 namespace
 {
-	constexpr int32 MaxParticles[] = { 260, 700, 200, 24, 36, 320, 150, 24, 40, 6, 24, 90, 16, 40, 24 };
+	constexpr int32 MaxParticles[] = { 260, 700, 200, 24, 36, 320, 150, 24, 40, 6, 24, 90, 16, 40, 24, 12 };
 	constexpr int32 MaxPieces = 420;
 	constexpr int32 MaxStrokes = 28;
 	constexpr int32 MaxLights = 4;
@@ -38,7 +38,8 @@ namespace
 		TEXT("/Game/FX/M_FxLightning.M_FxLightning"),
 		TEXT("/Game/FX/M_FxDust.M_FxDust"),
 		TEXT("/Game/FX/M_FxVeil.M_FxVeil"),
-		TEXT("/Game/FX/M_FxShaft.M_FxShaft") };
+		TEXT("/Game/FX/M_FxShaft.M_FxShaft"),
+		TEXT("/Game/FX/M_FxSweep.M_FxSweep") };
 	/** Where the ground lies in the film of a blast, as a share of the picture below its middle, along the world's up. gas3.c: look_z. */
 	constexpr double BlastMiddle = 0.24;
 	constexpr double DustMiddle = 0.10;
@@ -222,6 +223,24 @@ void UAOEFxSubsystem::Show(EAOEFxKind Kind, const FVector& Location, const FVect
 	One.Age = 0.4f;
 	One.SizeStart = One.SizeEnd = Size;
 	One.Seed = FMath::Frac(Seed);
+	One.bShown = true;
+}
+
+void UAOEFxSubsystem::Sweep(const FVector& Root, const FVector& Blade, const FVector& Normal, float Length, float Span, float Power)
+{
+	TArray<FParticle>& Asked = Guests[static_cast<int32>(EAOEFxKind::Sweep)];
+	if (Length <= 0.f || Asked.Num() >= 12 || !EnsureStage())
+	{
+		return;
+	}
+	FParticle& One = Asked.AddDefaulted_GetRef();
+	One.Location = Root;
+	One.Way = Blade;
+	One.Velocity = Normal;
+	One.Colour = FLinearColor(0.60f, 0.62f, 0.66f, Power);
+	One.Age = 0.4f;
+	One.SizeStart = One.SizeEnd = Length * 2.f;
+	One.Seed = FMath::Clamp(Span / UE_TWO_PI, 0.f, 0.96f);
 	One.bShown = true;
 }
 
@@ -605,6 +624,12 @@ void UAOEFxSubsystem::Draw(int32 Kind, const FVector& Eye, const FVector& EyeUp)
 		// Long is the way across the picture. The engine's plane faces up its own Z axis and is one metre wide.
 		FVector Long;
 		FVector Scale(Size * 0.01);
+		if (What == EAOEFxKind::Sweep)
+		{
+			// It lies in the plane the blade turns in, not towards the eye.
+			Transforms.Emplace(FRotationMatrix::MakeFromZX(Particle.Velocity, Particle.Way).Rotator(), Place, Scale);
+			continue;
+		}
 		switch (What)
 		{
 		case EAOEFxKind::Ember:
