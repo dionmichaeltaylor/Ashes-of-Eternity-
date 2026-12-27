@@ -1,0 +1,13 @@
+{
+  "id": "LOCAL-001",
+  "date": "YYYY-MM-DD",
+  "status": "open",
+  "observed": "Describe what was actually observed.",
+  "source": "Private exact evidence reference and reviewer",
+  "cause_hypothesis": "Unverified diagnosis",
+  "corrective_action": "Concrete operation",
+  "candidate_revision": "Revision",
+  "retest_evidence": [],
+  "owner_decision": "pending",
+  "supersedes": null
+}

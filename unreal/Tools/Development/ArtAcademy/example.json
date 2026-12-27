@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "job_id": "EXAMPLE-NOT-APPROVED",
+  "category": "creature",
+  "revision": "r1",
+  "candidate": {
+    "path": "candidate.fbx",
+    "sha256": ""
+  },
+  "target": {
+    "id": "owner-reference",
+    "revision": "unknown",
+    "path": "target.png",
+    "sha256": "",
+    "approval": {
+      "decision": "pending",
+      "reviewer": "",
+      "date": "",
+      "path": "target_approval.txt",
+      "sha256": ""
+    }
+  },
+  "evidence": [],
+  "tests": [
+    {
+      "id": "UE-local",
+      "result": "not_run",
+      "notes": "Requires local UE"
+    }
+  ],
+  "defects": [
+    {
+      "id": "D1",
+      "severity": "major",
+      "status": "open",
+      "description": "Replace with actual observed defect",
+      "action": "Correct and retest"
+    }
+  ],
+  "deviations": [],
+  "review": {
+    "decision": "pending",
+    "reviewer": "",
+    "date": "",
+    "candidate_sha256": "",
+    "scores": {},
+    "path": "review.txt",
+    "sha256": ""
+  },
+  "owner": {
+    "decision": "pending",
+    "reviewer": "",
+    "date": "",
+    "candidate_sha256": "",
+    "path": "owner_approval.txt",
+    "sha256": ""
+  }
+}

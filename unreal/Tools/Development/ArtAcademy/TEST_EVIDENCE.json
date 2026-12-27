@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-27",
+  "execution": "Pure JavaScript validator and identical fixture suite executed in assistant V8 isolate before commit",
+  "tests": 25,
+  "passed": [
+    "valid creature",
+    "valid material",
+    "valid environment",
+    "valid animation",
+    "valid vfx",
+    "valid cinematic",
+    "valid ui",
+    "valid audio",
+    "valid encounter",
+    "review without final decisions",
+    "missing reference",
+    "target hash mismatch",
+    "missing evidence",
+    "wrong candidate evidence",
+    "duplicate evidence",
+    "path escape",
+    "missing file",
+    "unrun test",
+    "open defect",
+    "pending deviation",
+    "low review score",
+    "approval revision mismatch",
+    "same reviewer",
+    "invalid date",
+    "unknown category"
+  ],
+  "limitations": [
+    "Node CLI filesystem wrapper not executed in this environment",
+    "Synthetic fixtures; no visual judgment, owner approval, Claude Code discovery, Unreal execution or performance verified",
+    "Local test.mjs rerun required before adoption"
+  ]
+}

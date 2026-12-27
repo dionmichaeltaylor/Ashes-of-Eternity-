@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "thresholds": {
+    "creature": {
+      "fidelity": 9,
+      "anatomy": 8,
+      "materials": 8,
+      "animation": 8,
+      "gameplay_readability": 8
+    },
+    "material": {
+      "fidelity": 9,
+      "materials": 8,
+      "gameplay_readability": 8
+    },
+    "environment": {
+      "fidelity": 9,
+      "composition": 8,
+      "materials": 8,
+      "gameplay_readability": 8
+    },
+    "animation": {
+      "fidelity": 9,
+      "animation": 8,
+      "gameplay_readability": 8
+    },
+    "vfx": {
+      "fidelity": 9,
+      "materials": 8,
+      "motion": 8,
+      "gameplay_readability": 8
+    },
+    "cinematic": {
+      "fidelity": 9,
+      "cinematic": 9,
+      "animation": 8,
+      "audio": 8
+    },
+    "ui": {
+      "fidelity": 9,
+      "legibility": 8,
+      "cohesion": 8
+    },
+    "audio": {
+      "fidelity": 9,
+      "audio": 8,
+      "clarity": 8
+    },
+    "encounter": {
+      "fidelity": 9,
+      "pacing": 8,
+      "readability": 8,
+      "player_experience": 8
+    }
+  },
+  "evidence": {
+    "creature": [
+      "comparison",
+      "clay_views",
+      "material_views",
+      "gameplay_view",
+      "motion",
+      "rig_lod",
+      "runtime"
+    ],
+    "material": [
+      "comparison",
+      "channels",
+      "neutral_dusk",
+      "gameplay_view",
+      "runtime"
+    ],
+    "environment": [
+      "comparison",
+      "layout",
+      "gameplay_view",
+      "lighting_views",
+      "route_test",
+      "runtime"
+    ],
+    "animation": [
+      "comparison",
+      "pose_strip",
+      "motion",
+      "event_trace",
+      "runtime"
+    ],
+    "vfx": [
+      "comparison",
+      "storyboard",
+      "motion",
+      "event_trace",
+      "accessibility",
+      "concurrency",
+      "runtime"
+    ],
+    "cinematic": [
+      "comparison",
+      "storyboard",
+      "proof_motion",
+      "final_motion",
+      "audio_review",
+      "timing",
+      "packaged_playback"
+    ],
+    "ui": [
+      "comparison",
+      "states",
+      "input_test",
+      "accessibility",
+      "runtime"
+    ],
+    "audio": [
+      "comparison",
+      "audio_review",
+      "mix_test",
+      "rights",
+      "packaged_playback"
+    ],
+    "encounter": [
+      "comparison",
+      "sector_plan",
+      "normal_play",
+      "human_review",
+      "save_test",
+      "runtime"
+    ]
+  }
+}
