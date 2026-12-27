@@ -44,3 +44,24 @@ names. No file here loads a private mesh into Unreal.
   passing checks. Review it with the existing dry-run path. The FBX inventory
   is for manual skeletal review. Accelerator2 static_fbx would lose the rig.
   Never promote on a green report alone.
+
+## Runtime evidence on the target PC
+
+Use separate labels for the same fixed-camera route on the same machine and
+build settings. Ensure native 1920x1080 with screen percentage 100 and no
+dynamic scaling, upscaler or editor session. In a development game console
+run AOE.Benchmark 30 Baseline three times and AOE.Benchmark 30 Candidate
+three times with the staged variant. The subsystem warms for two seconds and
+temporarily removes frame limits. Repeat separately for quiet, crowd, close
+combat and streaming cases. Keep labels unique per case. From this directory:
+
+    python performance.py ../../../Saved/Benchmarks/benchmarks.csv Baseline Candidate
+
+Accelerator2 already compares medians. This adds native resolution and run
+count requirements plus individual run checks to catch hitches hidden by a
+median. Exit 1 flags observed candidate misses or unavailable GPU data, 2
+means invalid evidence. 0 means no observed flags, never a performance
+guarantee. Worst and p99 values have 0.01 ms source precision. Miss rates
+are rounded to one decimal. MemoryMB is process memory, not GPU residency.
+Review actual texture streaming and GPU traces separately. No synthetic
+timing fixture represents game performance.
