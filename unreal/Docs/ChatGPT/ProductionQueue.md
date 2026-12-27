@@ -9,7 +9,7 @@
 - [Independent design audit](IndependentDesignAudit_2026-12-26.md): review findings and evidence limits.
 - [Approved magic rules](ApprovedMagicRules.md): authoritative baseline for Aether, ten reactions and three Convergences; unresolved tuning marked. Reconcile before new spells and balance.
 - [Revised interface specification](DesignSpecification_2.6_Interface.md): earlier visual prototype withdrawn; benchmark art routes and owner approval before rollout.
-- Packet 010 requirements repaired. Further conversational packets are not yet delivered in this index. No claim of runtime completion.
+- Packets 006–015 requirements repaired; links 012, 013 and 015 corrected. Further conversational packets are not yet delivered in this index. No claim of runtime completion.
 
 ## Execution order
 
@@ -35,10 +35,10 @@
 | 009 | [Weather and world response](ProductionPacket_009_WeatherWorldResponse.md) | NPC shelter, foliage, smoke and puddle response | Depends on 008 |
 | 010 | [Starting-area layout](ProductionPacket_010_GreyhavenStartingAreaLayout.md) | Landmarks and navigation clarity in current footprint | Can run alongside 006/008 |
 | 011 | [World interactables](ProductionPacket_011_InteractablesAndWorldProps.md) | Well, board, bellows and tactile props | Reuse existing interaction system |
-| 012 | [Greyhaven soundscape](ProductionPacket_012_StartingAreaAudio.md) | Village, shop, forge and weather audio | Coordinate with 008 |
-| 013 | [Dusk lighting mood](ProductionPacket_013_StartingAreaLightingAndTimeOfDay.md) | Coherent practical lighting and wet-surface response | Can run alongside 008 |
+| 012 | [Greyhaven soundscape](ProductionPacket_012_GreyhavenSoundscape.md) | Village, shop, forge and weather audio | Coordinate with 008 |
+| 013 | [Dusk lighting mood](ProductionPacket_013_GreyhavenLightingMood.md) | Coherent practical lighting and wet-surface response | Can run alongside 008 |
 | 014 | [Starting-area onboarding](ProductionPacket_014_StartingAreaOnboarding.md) | Optional functional player guidance | Depends on interaction/shop UI |
-| 015 | [Starting-area integration gate](ProductionPacket_015_StartingAreaIntegrationAndPolish.md) | Integrate and verify the complete opening area | Initial opening-area gate; coordinate with 016 |
+| 015 | [Starting-area integration gate](ProductionPacket_015_StartingAreaIntegrationGate.md) | Integrate and verify the complete opening area | Initial opening-area gate; coordinate with 016 |
 | 016 | [Greyhaven liberated village and permanent hub](ProductionPacket_016_GreyhavenLiberatedHub.md) | Make Greyhaven the persistent central hub after the opening threat is cleared; support milestone-driven evolution | Architecture inspection after / alongside 006–015; coordinate with existing world-state, progression and save systems |
 | 017 | [Greyhaven tavern square and village layout](ProductionPacket_017_Greyhaven_TavernSquareAndVillageLayout.md) | Establish the central tavern square and dense, atmospheric medieval village layout using the supplied visual reference | Inspect current level footprint first; coordinate with 010, 013, 015 and 016 |
 
