@@ -9,7 +9,10 @@
 Depends on Packet 008; extend its shared weather state rather than reimplementing weather. Residents seek shelter in heavy rain and resume routines after clearing; birds/insects subtly change activity; forge smoke and exposed smoke bend with wind; awnings, hanging signs and cloth respond with damped motion; puddle ripples track rain and settle after it; footsteps may use wet/dry surface audio only if existing routing supports it. No cold/wet damage, stealth modifiers, lightning hits, combat balance changes or camera shake. Verify no physics jitter, oscillation, clipping, audio spam or AI path congestion.
 
 ## Requirements
-undefined
+- Subscribe to Packet 008 shared state; do not create competing weather logic.
+- Shelter and resume resident routines safely; damp cloth/sign motion and coherent smoke response.
+- Puddle ripples settle after rain; wet footsteps only if existing surface routing supports them.
+- Test congestion, clipping, jitter, audio spam and repeated transitions.
 
 ## Shared constraints
 - Preserve the permanent isometric camera and current map bounds.
