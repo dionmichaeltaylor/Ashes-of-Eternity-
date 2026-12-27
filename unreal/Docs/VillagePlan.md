@@ -1,6 +1,6 @@
 # Packet 017: Greyhaven round its tavern square
 
-**Agreed by the owner on 26 December 2026. Laid out in the level's source files the same day. Not yet imported, built or run in Unreal.**
+**Agreed by the owner on 26 December 2026. Built, imported and filmed in Unreal the same evening.**
 
 The owner's aerial picture is the reference for character only: he called it neither a map nor a list of buildings. **Left out, by his instruction:** every other building and district in it, fast travel, new facilities and new lore.
 
@@ -47,7 +47,5 @@ Order to rebuild from nothing: `lane.py export`, `lane_more.py export`, `lane_in
 
 ## Not known yet
 
-- **Frame time.** About 390,000 triangles and twelve lights more than before, two of the lights with shadows.
-- Whether fighting between the porch posts feels cramped.
-- How the new slate, cloth and glass look in Unreal. Only their shader code has been compiled.
-- How the change from taken to freed plays. See `Opening.md`.
+- Whether fighting between the porch posts feels cramped. Nobody has played it.
+- Frame time in the freed village after the villagers' shadows were made cheaper.

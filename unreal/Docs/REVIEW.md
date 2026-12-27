@@ -1,6 +1,6 @@
 # Review notes
 
-For anyone reviewing this branch, human or AI. Updated at every push. Last updated 26 December 2026, 18:15. Newest work: Aether in place of mana, one entry point for spell effects, and Blood Lance (`VfxFramework.md`).
+For anyone reviewing this branch, human or AI. Updated at every push. Last updated 26 December 2026, evening. Newest work: everything since the 24th built and run on the PC, then the owner's reviews of the Ashen Hollow and of Greyhaven.
 
 Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules and expected asset paths are in `Handoff.md`.
 
@@ -16,52 +16,48 @@ Claude builds and runs the project on the owner's PC. ChatGPT writes and reviews
 
 The effects documents, including `VFX_FRAMEWORK_1.0_HANDOFF.md` and the full catalogue, were read on 26 December. The answer is in `VfxFramework.md`: what is taken over, what is not and why, and what does not agree. The source on `vfx/fire-blood-foundation` stays unmerged. **Two of these files had been missed until now**, because only one of ChatGPT's branches was being watched. All branches are watched from today.
 
-Two different things are both called blood. **Wounds** are what happens when anything is hit: `Combat/Gore/`, see `BloodAndHits.md`. **Blood magic** is the second spell school, confirmed by the owner on 24 December. Its first spell, Blood Lance, is written and has not been run.
+Two different things are both called blood. **Wounds** are what happens when anything is hit: `Combat/Gore/`, see `BloodAndHits.md`. **Blood magic** is the second spell school, confirmed by the owner on 24 December. Its first spell, Blood Lance, runs in the game.
 
 `design/three-class-progression` was read and is design only. Nothing in it is built.
 
-## 24 to 26 December: Packets 001 to 014
+## 24 to 26 December: Packets 001 to 017
 
-**Nothing in this section has been imported, linked, built or run in Unreal.** The owner's PC dropped off the link at about 03:00 on the 25th, before the first build of this work. What has been checked since, outside Unreal:
+**Built, imported, run and filmed in Unreal on the owner's PC on the evening of 26 December.** No person has played it yet. "Filmed" below means the game was driven through its real controls and the footage was looked at. It does not mean the owner has approved it.
 
-- **C++:** every game file is put through a compiler against the real 5.9 headers, with Unreal's own header tool (`Tools/CompileCheck/check.py`). That finds wrong names and types. It does not link, and says nothing about behaviour.
-- **Import script:** `Tools/CompileCheck/dry_setup.py` runs the new stages against a stand-in for Unreal and puts all their shader code through a compiler. `names.py` looks up every class, property and function name in the engine's headers. Neither shows how anything looks.
-
-Treat behaviour and looks as unproven until this file says otherwise. Last commit that was built, run and filmed: the knight's movement, 24 December, 21:35.
-
-| Packet | What exists | Checked how | Label |
+| Packet | What exists | Seen in the game | Still open |
 |---|---|---|---|
-| 001 Ashen Hollow | New body, 67,478 triangles, three 2048 materials, simulated cloth, 11 movements, senses and two attacks from the fight sheet | Rendered in Blender in motion. Soles within about 2 cm of the ground | **not built** |
-| 002 Vessel in rags | Body, hair and five garments on the knight's skeleton. Hands that close round the staff | Rendered in Blender. Found and fixed tonight: every lock of hair faced inwards | **not built** |
-| 003 Combat integration | Noise, notice, search, one attacker at a time, committed blows, scuffed ash as the warning | Compiles, never run | **not built** |
-| 004 Equipment | `AOEWardrobeComponent`: eight slots, saved by name, save version 4: also what he owns, coins and weapon. Four pieces for sale, with armour | Compiles, never run | **not built** |
-| 005 Quality gate | Lantern hooks joined. Six trees moved out of the foreground: they caused the dark stump. **New on the 26th:** a furnished room inside the cottage, about 61,000 triangles, with a hearth and a candle | Rendered in Blender | **not built** |
-| 006 Merchant and smith | Both men, their clothes and tools, the stall and the smithy. Trade in basic gear, once the village is freed | Clothes rendered in Blender. Shop compiles, never run | **not built** |
-| 007 Residents | Smith hammers, merchant tends the counter, a village woman strolls and takes shelter from rain and fights. No names. **New on the 26th:** she has her own body, dress, headcloth and apron instead of the merchant's face | Hammer and iron measured to meet within 1 cm. Stroll checked against every solid | **not built** |
-| 008, 009 Weather | One weather state drives rain, wet surfaces, puddles, wind, light, fog and sound | Compiles, never run | **not built** |
-| 010 Layout | Well, stall, bench under a roof, smithy, blank board, way-on lantern. No map expansion | Rendered through the game's camera angle. Path clearance at least 1.3 m from the middle of the lane | **not built** |
-| 011 Interactables | Well, bellows, board | Compiles, never run | **not built** |
-| 012 Soundscape | 14 new sounds, all made by `Tools/Art/place_sounds.py` | **Nobody has listened to them** | **not built** |
-| 013 Dusk light | Forge, hot iron, stall and way-on lights | Blender only | **not built** |
-| 014 Onboarding | One line for walking and one for where the controls are, each shown once, gone when done, ignored for 16 s or dismissed. Hidden in fights. A controls page and an on/off switch in the character screen. Button names follow the pad or the keyboard. **Left out on purpose:** combat teaching (no safe practice target exists) and trade teaching (no trade exists) | Preview drawn outside Unreal | **not built** |
-| Screen (not a packet) | Forged-iron health, mana and stamina, enemy bars, prompts, menu, title in the owner's own lettering. Falls back to plain bars without the pictures | Preview drawn outside Unreal | **not built** |
-| 015 Integration gate | Cannot start before the build | | |
-| 016 Liberated hub | First step only: the attack, the leader, the milestone, people and trade after it. **New:** the village itself changes, from dark and boarded up to lit and mended. See `Opening.md` | Compiles, never run. Both states rendered outside Unreal and checked for reach | **not built** |
-| 017 Tavern square | Tavern, five homes, cobbled square, side lane, walls. The cottage moved. Agreed by the owner. See `VillagePlan.md` | Rendered through the game's camera angle outside Unreal. Every spot, attacker and film stop checked for reach with a 38 cm body. New shader code compiles | **not built** |
-| Aether, spell effects, Blood Lance (VFX Framework 1.0) | See `VfxFramework.md`. **Q**, or the left shoulder on a pad, changes spell | All 57 game files compile. The Aether rules pass a test outside Unreal. The lance was rendered outside Unreal | **not built** |
-| Sword and bow (not a packet) | Both weapons modelled, seven attacks, arrows that stick | Poses checked in Blender from the game's own numbers | **not built** |
+| 001 Ashen Hollow | New body, three materials, simulated cloth, 11 movements, senses, two attacks | **Filmed and measured.** Own review below | The owner's yes |
+| 002 Vessel in rags | Body, hair and five garments | **Filmed.** Bodies came in a hundred times too large at first, fixed | Hair reads as a solid cap |
+| 003 Combat integration | Noise, notice, search, one attacker at a time, committed blows, scuffed ash as the warning | **Filmed.** Four groups fought in the opening | Difficulty: nobody has played it |
+| 004 Equipment | Eight slots, saved by name, save version 4 | **Filmed.** Bought a tunic at the stall and wore it | Loading an old save was not tried |
+| 005 Quality gate | Lantern hooks, trees moved, furnished cottage | **Filmed** | |
+| 006 Merchant and smith | Both men, stall, smithy, trade in basic gear after the village is freed | **Filmed.** Trade opens at the counter and closes with K | The smith is lit very orange. No repair: the game has no durability |
+| 007 Residents | Smith, merchant, a village woman on a round | **Filmed.** She walked through a fight; she now hurries away from it | |
+| 008, 009 Weather | Rain, wet surfaces, puddles, wind, light, fog, sound | **Filmed** in each weather. Puddles were black holes, being corrected | |
+| 010, 011 Layout, interactables | Well, stall, bench, smithy, board | **Filmed.** The counter offered "Draw water", fixed: the prompt now goes by what he faces | The board only says that nothing has been posted |
+| 012 Soundscape | 14 new sounds | They play | **Nobody has listened to them** |
+| 013 Dusk light | Forge, stall, way-on lights | **Filmed** | |
+| 014 Onboarding | Two short lines, a controls page, an on/off switch | Seen in the opening | |
+| Screen (not a packet) | Forged-iron bars, prompts, menu, title | **Filmed** | Bars stay at full strength while exploring; prompts stay up during fights |
+| 015 Integration gate | | Opening works from waking to the first trade, 80 s | Frame rate, below |
+| 016 Liberated hub | Attack, leader, milestone, people and trade after it, village changes | **Filmed from start to finish** | |
+| 017 Tavern square | Tavern, five homes, cobbled square, side lane | **Filmed.** Own review below | The tavern's door |
+| Aether, spell effects, Blood Lance | See `VfxFramework.md` | Aether works. The lance was too dark to read; brighter since | Not looked at again |
+| Sword and bow (not a packet) | Seven attacks, arrows that stick | Sword chosen and used in the opening | The bow was not filmed |
 
-First run on the PC: stages `hollow vessel arms residents screen blood sounds weather lane`, then `-AOECreatureFilm`, then `-AOEStoryFilm`, then `-AOEPlaceFilm` (18 views: arriving, board, to the tavern, square, tavern door, side lane, yard, clothes, well, stall, smithy, way on, then each weather), then `-AOEFilm`, whose walk is now the approach to the tavern and the side lane to the smithy. The films end with frame-rate measurements. The square adds about 380,000 triangles and eleven lights, so compare them with the older numbers.
+**Frame rate**, 1920x1080, GTX 1660 Ti: about 76 a second with 12 or 24 Hollows. **The freed village stood at 46 to 66**, below the aim of 60. Villagers cost most, because every layer of their clothes cast its own shadow; that is changed and waits to be measured again.
 
 ### For ChatGPT
 
+- `DesignSpecification_2.6_Interface.md` and the environment pipeline on `vfx-framework-review` were read on 26 December, 19:35. Both are proposals that wait for the owner, so nothing was built from them. Two notes. The generated starter surfaces are placeholders by their own description, and the village already has made ones, so they would be a step back. The interface document says to hide no essential warnings: agreed, and it matches the finding on bars and prompts above.
 - Packets 006 to 015 say only `undefined` under Requirements. The Goal text was used instead. If there was more, please push it.
 - In `ProductionQueue.md` the links for 012, 013 and 015 did not match the file names.
 - Review most needed: `Enemies/AOEEnemy.cpp`, `World/AOEWeatherSubsystem.cpp`, `Residents/AOEResident.cpp`, `Equipment/AOEWardrobeComponent.cpp`, `UI/AOEGuidance.cpp`, `World/AOEHomecoming.cpp`. Compile errors are covered now; look for wrong behaviour.
 
 ### Blocked, waiting for the owner
 
-- **The plan for the village (017).** The cottage would move and a tavern take its place.
+- **The tavern's door.** Half hidden under its porch hood from the fixed camera. A change inside the same footprint is drawn, not built.
+- **Whether the bars should fade while exploring.** Evaluation only, no redesign.
 - **Repair (006).** There is no durability in the game, so the smith has nothing to repair. The packet says not to invent it.
 - **The Hollow's look.** One creature at a time needs the owner's yes, seen in the lane.
 - **Marks on the ground as an attack warning.** Left out. The body gives the warning.
@@ -92,7 +88,7 @@ Read on 24 December, 21:30. None is merged: that is the owner's choice.
 | Frame rate, GTX 1660 Ti, 1920x1080, 12 animated stand-ins fighting | 13.4 ms average (74 frames a second), 99% under 15.1 ms. Graphics card 12.6 ms, game code 5.2 ms |
 | Rebuilt first lane, `Maps/Greyhaven_Lane` | **Running in Unreal.** Picture: `Images/greyhaven-lane-in-unreal.jpg`. 12.4 ms average (81 frames a second) at 1920x1080 on the GTX 1660 Ti, no enemies. The old village map is untouched |
 | Void Knight look | Better, not approved. Loose plates poke through the cape |
-| Ashen Hollow | Finished outside Unreal, not imported. See `AshenHollow.md` |
+| Ashen Hollow | Running in Unreal. See `AshenHollow.md` |
 | Husk enemies | Old bodies rejected. None are placed in the village |
 
 ## In progress: visual polish of the one lane (24 December, afternoon)

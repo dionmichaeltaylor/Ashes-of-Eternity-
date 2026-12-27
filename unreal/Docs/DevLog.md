@@ -202,3 +202,16 @@ The owner approved Aether in place of mana, with the reactions and Convergences,
 - The staff carries two spells. **Q** changes between them, and the choice is saved.
 
 Compiles. Not imported, built or run in Unreal.
+
+## 26 December 2026, 17:45 to 20:00: everything since the 24th, on the PC
+
+The PC came back at 17:44. Three days of work were built, imported, run and filmed. What the footage showed that nothing outside Unreal could:
+
+- **Bodies a hundred times too large.** The player, the residents and the lance came in in the wrong unit. A sleeve filled the screen.
+- **Names that clash with the engine.** Three, found by Microsoft's compiler and not by ours. `Tools/CompileCheck/clashes.py` looks for them now.
+- **"Draw water" at the merchant's counter.** The nearest thing won, whichever way he faced. What he looks at counts now.
+- **A black tavern cloth, windows like printed paper, puddles like holes.** All three materials changed.
+- **A villager who walked through a fight,** because her shelter lay on the other side of it.
+- **Clothes cost more than walls.** Every layer of every villager cast its own shadow. Only the ones that shape the shadow do now.
+
+Then two reviews by the owner's briefs: the Ashen Hollow (`AshenHollow.md`) and Greyhaven (`VillagePlan.md`).

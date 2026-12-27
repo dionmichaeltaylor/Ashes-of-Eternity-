@@ -2,7 +2,7 @@
 
 Owner's words, 26 December 2026: he wakes in a field with no memory of how he got there. Greyhaven is under attack. He clears the attackers and then their leader, which begins the freeing of the village. Greyhaven becomes the central hub, and starts run down. The merchant sells basic gear for now. Whatever class is chosen, starter weapons lie there to be picked up.
 
-**Compiled against the 5.9 headers. Not built, not run, not balanced.**
+**Built and filmed from start to finish on the owner's PC, 26 December 2026:** waking, choosing a class, taking the weapon, all four groups, the leader, the village set free, and the first trade, in 80 seconds. **Not balanced:** the film refills his health and nobody has played it.
 
 | Moment | What happens | Where |
 |---|---|---|

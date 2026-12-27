@@ -2,7 +2,7 @@
 
 Read on 26 December 2026, in full: `docs/VFX_FRAMEWORK_1.0_HANDOFF.md` on `vfx-framework-review`, and on `vfx/fire-blood-foundation` the foundation note, the Niagara blueprint, the full catalogue and the source. The handoff asks for five answers before anything is built. These are they.
 
-**The owner has answered, 26 December 2026, 17:20.** The ten reactions, the three Convergences and Aether are his, and Aether takes the place of mana. Blood Lance is the first Blood spell. Steps 1 to 4 of the order below were written the same evening. **They compile and have not been run in Unreal.**
+**The owner has answered, 26 December 2026, 17:20.** The ten reactions, the three Convergences and Aether are his, and Aether takes the place of mana. Blood Lance is the first Blood spell. Steps 1 to 4 of the order below were written the same evening. Built and run in Unreal the same evening. Aether and the fire work through the new entry point. Blood Lance flies and wounds, but was too dark to read from the game's camera; it is brighter and slower since, and has not been looked at again.
 
 ## The five answers
 
