@@ -25,6 +25,9 @@ def commands(temp):
     yield 'prepare', CREATURE, [os.environ.get('BLENDER','blender'), '-b', '--factory-startup',
                                 '--disable-autoexec', '-t', '2', '--python-exit-code', '1',
                                 '--python', str(CREATURE/'prepare_smoke.py')]
+    yield 'guards', CREATURE, [os.environ.get('BLENDER','blender'), '-b', '--factory-startup',
+                               '--disable-autoexec', '-t', '2', '--python-exit-code', '1',
+                               '--python', str(CREATURE/'guard_smoke.py')]
     executable = temp/('session.exe' if os.name == 'nt' else 'session')
     yield 'compile', ENCOUNTER, ['g++', '-std=c++17', '-Wall', '-Wextra', '-Werror',
                                  '-pedantic', 'test_encounter.cpp', '-o', str(executable)]

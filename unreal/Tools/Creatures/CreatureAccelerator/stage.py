@@ -32,7 +32,19 @@ def duplicate(obj, name):
     return copy
 
 
+def check_transform(obj):
+    axes = obj.matrix_world.to_3x3()
+    require(all(math.isfinite(v) for row in obj.matrix_world for v in row)
+            and axes.determinant() > 0 and axes.is_orthogonal
+            and all(abs(axis.length-1) < 1.e-5 for axis in axes.col),
+            f'{obj.name}: apply scale and resolve reflection or shear on the export copy')
+
+
 def topology(obj, rig, limit, allow_open):
+    require(type(allow_open) is bool, 'allow_open must be boolean')
+    require(type(limit) is int and limit > 0, 'expected positive influence limit')
+    check_transform(obj)
+    check_transform(rig)
     mesh = obj.data
     mesh.calc_loop_triangles()
     require(len(mesh.loop_triangles) > 0, 'empty mesh')
@@ -43,7 +55,7 @@ def topology(obj, rig, limit, allow_open):
     boundary = sum(e.is_boundary for e in bm.edges)
     invalid = sum(not e.is_boundary and (not e.is_manifold or not e.is_contiguous)
                   for e in bm.edges)
-    loose = sum(not v.link_faces for v in bm.verts)
+    loose = sum(not v.link_faces or not v.is_manifold for v in bm.verts)
     bm.free()
     require(not invalid and not loose, 'nonmanifold, flipped adjacency or loose geometry')
     require(allow_open or not boundary, 'unexpected open seams')
@@ -278,6 +290,12 @@ def measure(config):
     result = {'sourceCm': source}
     if 'scaleCheck' in config:
         check = config['scaleCheck']
+        for key in ('bodyScale','targetCm','toleranceCm'):
+            value = check[key]
+            require(type(value) in (int,float) and math.isfinite(value)
+                    and (value >= 0 if key == 'toleranceCm' else value > 0),
+                    f'invalid scaleCheck.{key}')
+        require(check['toleranceCm'] < check['targetCm'], 'tolerance covers zero height')
         actual = source * check['bodyScale']
         require(abs(actual-check['targetCm']) <= check['toleranceCm'],
                 f'gameplay height mismatch: {actual:.3f} cm')
@@ -383,6 +401,7 @@ def stage(config, out):
         low = bpy.data.objects[part['low']]
         high = bpy.data.objects[part['high']]
         require(low != high and low.type == high.type == 'MESH', 'expected high/low pair')
+        check_transform(high)
         require(not low.data.shape_keys and all(m.type == 'ARMATURE' for m in low.modifiers),
                 'supply applied export copy without shape keys or live modeling modifiers')
         require([s.material.name for s in low.material_slots] == part['materials']

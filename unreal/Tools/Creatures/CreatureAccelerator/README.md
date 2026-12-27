@@ -169,3 +169,16 @@ Where an automatic reduction breaks a seam replace its entry with
 with the same UV layout, armature and ordered material references. The ratio
 of 1 means preserve the authored geometry. Each successive mesh must still
 have fewer triangles. Verify transition regions on moving, lit geometry.
+
+## Geometry guard test
+
+    blender -b --factory-startup --disable-autoexec -t 2 --python-exit-code 1 --python guard_smoke.py
+
+The synthetic skinned fork round-trips two independent offset branches.
+The audit rejects disconnected face fans even when intentional borders are
+allowed. Apply scale on private mesh and armature copies, check parent world
+transforms and inspect winding before export. Mirrored, singular, sheared or
+unapplied scales are rejected. If a mirror modifier is needed for construction,
+resolve it on a copy and verify actual asymmetry before binding. Use JSON
+booleans and a finite tolerance smaller than the target height. The 0.913
+source multiplier belongs in scaleCheck and in native code, never baked twice.
