@@ -77,3 +77,24 @@ chains. Inspect shoulder and elbow extremes separately. For fused quadrupeds
 provide a custom single root with independent head, jaw, leg and tendril chains.
 Preserve antler clearance, gait phasing, mouth deformation and fused weight
 transitions. Never assume a humanoid retarget is valid for those chains.
+
+## Material swatches
+
+Use a separate private studio file with reviewed swatches, identical surface
+curvature, UV scale and a fixed pose. The views template includes a neutral and
+a cooler low-light setup. Keep light direction, energy, world color, exposure,
+view transform and framing identical across revisions. Disable scene animation
+of lighting. Replace example regions with measured fully opaque rectangles on
+each material. Add the following field to one or more view entries (coordinates
+are left, top, exclusive right and bottom in output pixels):
+
+    "regions": {"skin":[20,20,60,60], "bone":[80,20,120,60], "fabric":[140,20,180,60]}
+
+Run capture.py then python swatch.py /private/run1. Compare median luminance,
+5th and 95th percentiles, black fraction, any-channel clipping and pairwise
+median differences across surface renders. Readings are from sRGB-decoded
+display PNGs, not physical reflectance. Inspect the images at matching zoom.
+Similar bone and skin brightness may require distinct roughness, pore scale,
+subsurface treatment or color variation. Check that folds remain legible at
+dusk before increasing albedo. Do not optimize a numeric separation target
+or declare a material approved because a metric changed.

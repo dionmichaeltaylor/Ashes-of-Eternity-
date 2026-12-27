@@ -9,6 +9,7 @@ import unittest
 from PIL import Image
 
 from compare import compare
+from swatch import report
 
 
 ROOT = Path(__file__).resolve().parent
@@ -41,15 +42,22 @@ class Studio(unittest.TestCase):
                 {'id': name, 'from': direction, 'center': [0, 0, 0],
                  'span': 4, 'size': [64, 64], 'frames': [1]}
                 for name, direction in [('front', [0, -1, 0]), ('angle', [1, -1, 1])]])
+            capture['lighting'] = json.loads((ROOT/'views.template.json').read_text())['lighting']
+            capture['views'][0]['regions'] = {'left':[20,20,30,30], 'right':[34,20,44,30]}
             spec.write_text(json.dumps(capture))
             blender(root/'work/artist.blend', '--python', ROOT/'capture.py', '--',
                     spec, root/'renders')
             paths = sorted((root/'renders').glob('*.png'))
-            self.assertEqual(len(paths), 4)
+            self.assertEqual(len(paths), 8)
+            rows = report(root/'renders')
+            self.assertEqual(len(rows), 2)
+            values = [r['regions']['left']['median'] for r in rows.values()]
+            self.assertGreater(values[0], values[1])
+            self.assertEqual(len(next(iter(rows.values()))['pairs']), 1)
             for p in paths:
                 with Image.open(p) as image:
                     self.assertEqual(image.getchannel('A').getextrema(), (0, 255))
-            compare(paths, root/'proof.png')
+            compare(paths[:4], root/'proof.png')
             with self.assertRaises(ValueError):
                 compare(paths[:3], root/'absent.png')
             self.assertFalse((root/'absent.png').exists())

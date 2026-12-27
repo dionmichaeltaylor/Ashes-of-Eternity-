@@ -1,6 +1,6 @@
 """Fixed framing evidence. Run in a fresh background Blender process."""
 import json
-from math import pi
+from math import radians
 from pathlib import Path
 import sys
 
@@ -31,7 +31,8 @@ def capture(spec, out):
     scene.render.use_border = False
     scene.view_settings.view_transform = 'Standard'
     scene.world = bpy.data.worlds.new('Studio')
-    scene.world.color = (.35, .35, .35)
+    scene.view_settings.exposure = 0
+    scene.view_settings.gamma = 1
     camera = bpy.data.objects.new('Matched', bpy.data.cameras.new('Orthographic'))
     scene.collection.objects.link(camera)
     scene.camera = camera
@@ -43,8 +44,10 @@ def capture(spec, out):
     clay.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.45,)*3 + (1,)
     sun = bpy.data.objects.new('Key', bpy.data.lights.new('Key', 'SUN'))
     scene.collection.objects.link(sun)
-    sun.data.energy = 2
-    sun.rotation_euler = (pi/4, -pi/6, -pi/4)
+    lighting = spec.get('lighting', [dict(id='key', world=[.35]*3, color=[1]*3,
+                                          energy=2, rotation=[45, -30, -45])])
+    if not lighting:
+        raise ValueError('empty lighting list')
     for view in spec['views']:
         direction = Vector(view['from'])
         if direction.length == 0:
@@ -62,12 +65,19 @@ def capture(spec, out):
                 name = view['id']
                 if not name.isidentifier():
                     raise ValueError('bad view name')
-                file = out / f'{name}_{frame}_{style}.png'
-                if file.exists():
-                    raise ValueError('duplicate capture')
-                scene.render.filepath = str(file)
-                if 'FINISHED' not in bpy.ops.render.render(write_still=True):
-                    raise RuntimeError('render failed')
+                for light in lighting:
+                    if not light['id'].isidentifier():
+                        raise ValueError('invalid lighting id')
+                    sun.data.color = light['color']
+                    sun.data.energy = light['energy']
+                    sun.rotation_euler = [radians(x) for x in light['rotation']]
+                    scene.world.color = light['world']
+                    file = out / f"{name}_{frame}_{style}_{light['id']}.png"
+                    if file.exists():
+                        raise ValueError('duplicate capture')
+                    scene.render.filepath = str(file)
+                    if 'FINISHED' not in bpy.ops.render.render(write_still=True):
+                        raise RuntimeError('render failed')
     (out / 'capture.json').write_text(json.dumps(spec, indent=2))
 
 
