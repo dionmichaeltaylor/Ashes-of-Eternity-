@@ -441,6 +441,7 @@ void AAOECharacter::LieDown()
 		bLying = true;
 		// Flat on his back, as somebody lies who fell and stayed where he was: the end of a fall, held.
 		Animation->PlayAction(TEXT("FallBack"), 1.f, 0.f, 0.6f, EAOEBodyMask::Full, 1.f, 30.f, true);
+		Animation->GoLimp(0, 0.f);
 	}
 }
 
@@ -450,6 +451,7 @@ void AAOECharacter::ComeTo()
 	{
 		// He draws his legs in first; that is what the long joining is for.
 		Animation->PlayAction(TEXT("GetUp"), 0.62f, 0.85f, 0.6f, EAOEBodyMask::Full, 1.f, 0.02f);
+		Animation->WakeUp(0.85f);
 	}
 	bLying = false;
 }
@@ -828,6 +830,7 @@ void AAOECharacter::Die()
 	if (UAOEAnimInstance* Animation = Cast<UAOEAnimInstance>(GetMesh()->GetAnimInstance()))
 	{
 		Animation->PlayAction(TEXT("FallBack"), 0.95f, 0.10f, 0.3f, EAOEBodyMask::Full, 1.f, 0.05f, true);
+		Animation->GoLimp(FMath::RandRange(1, 9999), 0.4f);
 	}
 	GetWorldTimerManager().SetTimer(RespawnTimer, this, &AAOECharacter::Respawn, RespawnSeconds, false);
 }
@@ -847,6 +850,7 @@ void AAOECharacter::Respawn()
 	if (UAOEAnimInstance* Animation = Cast<UAOEAnimInstance>(GetMesh()->GetAnimInstance()))
 	{
 		Animation->PlayAction(TEXT("GetUp"), 1.4f, 0.f, 0.35f, EAOEBodyMask::Full);
+		Animation->WakeUp(0.f);
 	}
 	VoidCore->Surge(5.f);
 }

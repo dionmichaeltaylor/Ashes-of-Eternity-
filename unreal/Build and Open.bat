@@ -85,7 +85,14 @@ del "%~dp0Tools\run_package.txt"
 echo.
 echo Making a copy of the game that runs without Unreal. This can take an hour the first time. Leave this window open.
 echo %DATE% %TIME%,package begins>>"%STEPS%"
-call "%UE%\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun -project="%~dp0AshesOfEternity.uproject" -noP4 -utf8output -unattended -platform=Win64 -clientconfig=Development -build -cook -stage -pak -iostore -compressed -archive -archivedirectory="%~dp0Packaged" > "%~dp0PackageLog.txt" 2>&1
+rem Built on its own first: an Unreal editor left open for another project would otherwise stop the packaging.
+call "%UE%\Engine\Build\BatchFiles\Build.bat" AshesOfEternity Win64 Development -Project="%~dp0AshesOfEternity.uproject" -WaitMutex -NoHotReloadFromIDE -Log="%~dp0PackageBuildLog.txt"
+if errorlevel 1 (
+  echo %DATE% %TIME%,package failed>>"%STEPS%"
+  exit /b 1
+)
+echo %DATE% %TIME%,package is built>>"%STEPS%"
+call "%UE%\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun -project="%~dp0AshesOfEternity.uproject" -noP4 -utf8output -unattended -platform=Win64 -clientconfig=Development -nocompile -nocompileeditor -skipbuildeditor -cook -stage -pak -iostore -compressed -archive -archivedirectory="%~dp0Packaged" > "%~dp0PackageLog.txt" 2>&1
 if errorlevel 1 (echo %DATE% %TIME%,package failed>>"%STEPS%") else (echo %DATE% %TIME%,package ends>>"%STEPS%")
 exit /b 0
 
@@ -93,6 +100,13 @@ exit /b 0
 set /a RUN+=1
 echo Run %RUN%: %~1
 echo %DATE% %TIME%,run %RUN% begins %~1>>"%STEPS%"
+rem -AOEPackaged in the line plays the packaged copy instead, which keeps its films in its own Saved folder.
+echo %~1 | find "-AOEPackaged" >nul
+if not errorlevel 1 (
+  start "" /wait "%~dp0Packaged\Windows\AshesOfEternity.exe" %~1 -windowed -ResX=1920 -ResY=1080 -abslog="%~dp0Saved\Logs\Run%RUN%.txt"
+  echo %DATE% %TIME%,run %RUN% ends>>"%STEPS%"
+  exit /b 0
+)
 start "" /wait "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0AshesOfEternity.uproject" %MAP% %~1 -game -windowed -ResX=1920 -ResY=1080 -EnableHighDPI -abslog="%~dp0Saved\Logs\Run%RUN%.txt"
 echo %DATE% %TIME%,run %RUN% ends>>"%STEPS%"
 goto :eof

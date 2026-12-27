@@ -139,6 +139,7 @@ void AAOEResident::BeginPlay()
 		const UAOEMotionSet* Trades = UAOEMotionSet::LoadFolder(this, TEXT("/Game/Characters/Residents/Anims"), TEXT("A_Res_"), TArray<FName>{ Trade });
 		Motions->Motions.Append(Trades->Motions);
 		Animation->SetMotions(Motions);
+		Animation->SetSkirtGive(Work == EAOEResidentRole::Villager || Work == EAOEResidentRole::Keeper ? 0.58f : 1.f);
 		if (Motions->Find(Trade))
 		{
 			Animation->IdleName = Trade;

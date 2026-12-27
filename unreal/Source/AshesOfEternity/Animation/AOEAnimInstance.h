@@ -50,6 +50,8 @@ struct FAOEBodyRequest
 {
 	/** Only the loose cloth: for bodies that walk by the older recordings. Delta, ToWorld and Wind are enough for it. */
 	bool bCloth = false;
+	/** How much of the thigh's swing the skirts take over. A gown to the ankles hangs down from the knee, so it takes less than a tunic. */
+	float SkirtGive = 1.f;
 	/** Feet that stay where they land, for the same bodies. */
 	bool bFeet = false;
 	bool bOn = false;
@@ -88,6 +90,9 @@ struct FAOEPoseRequest
 	float FootOffset[2] = { 0.f, 0.f };
 	float HipDrop = 0.f;
 	float FootWeight = 0.f;
+	/** How far all strength has gone out of it, and what makes this one lie differently from the next. */
+	float Limp = 0.f;
+	int32 LimpSeed = 0;
 
 	FAOEBodyRequest Body;
 };
@@ -136,6 +141,7 @@ private:
 	void PlantFeet(FAOERig& Rig, const FBoneContainer& Bones, const FVector (&Ankles)[2], const FQuat (&Soles)[2], const FVector (&Knees)[2], const bool (&bDown)[2], bool bLock);
 	/** The same for a body that walks by a cycle. False when it is falling or down. */
 	bool HoldFeet(FAOERig& Rig, const FBoneContainer& Bones);
+	void LetGo(FAOERig& Rig, const FBoneContainer& Bones) const;
 	void MoveCloth(FAOERig& Rig, const FBoneContainer& Bones);
 
 	/** Last frame's pose and the one before it, and how far the present recording still is from them. */
@@ -211,6 +217,12 @@ public:
 	/** Turns the head and, a little, the shoulders towards something: radians to the left, and down. It gets there in its own time. */
 	void SetLook(float Left, float Down) { LookWanted = FVector2f(Left, Down); }
 	void SetFloating(TArrayView<const TPair<FName, FTransform>> Pieces);
+	/** Arms, legs and head sink to the ground once the body is down, never twice the same way. After is how long until it begins; none at all means it lies like that already. */
+	void GoLimp(int32 Seed, float After);
+	/** For a gown to the ankles: less than one. */
+	void SetSkirtGive(float Give) { Pending.Body.SkirtGive = Give; }
+	/** Strength comes back over this many seconds. */
+	void WakeUp(float Seconds);
 
 	/**
 	 * Gives the body weight: it chooses its own steps from this set, keeps its feet where they land and
@@ -334,4 +346,9 @@ private:
 	float HipDrop = 0.f;
 	bool bFootDown[2] = { true, true };
 	bool bStarted = false;
+	bool bLimp = false;
+	float LimpWait = 0.f;
+	float LimpNow = 0.f;
+	float LimpRate = 2.5f;
+	int32 LimpSeed = 0;
 };

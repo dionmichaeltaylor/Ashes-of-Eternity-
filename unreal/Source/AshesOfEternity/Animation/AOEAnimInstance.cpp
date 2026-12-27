@@ -343,6 +343,10 @@ bool FAOEAnimInstanceProxy::Evaluate(FPoseContext& Output)
 		Rig.Refresh(Bone);
 	}
 
+	if (Request.Limp > 0.001f)
+	{
+		LetGo(Rig, Bones);
+	}
 	if (bBody || Request.Body.bCloth)
 	{
 		MoveCloth(Rig, Bones);
@@ -593,6 +597,64 @@ void FAOEAnimInstanceProxy::PlantFeet(FAOERig& Rig, const FBoneContainer& Bones,
 	}
 }
 
+void FAOEAnimInstanceProxy::LetGo(FAOERig& Rig, const FBoneContainer& Bones) const
+{
+	// The recordings end with an actor holding still: hands in the air, always the same. What has no strength in it lies on the ground.
+	const int32 Hips = FindBone(Bones, TEXT("pelvis"));
+	const int32 Chest = FindBone(Bones, TEXT("spine_03"));
+	if (Hips == INDEX_NONE || Chest == INDEX_NONE)
+	{
+		return;
+	}
+	const double Weight = Request.Limp * (1.0 - FMath::SmoothStep(30.0, 62.0, Rig.World[Hips].GetLocation().Z));
+	if (Weight <= 0.001)
+	{
+		return;
+	}
+	const FRandomStream Luck(Request.LimpSeed);
+	const auto Drop = [&](const TCHAR* From, const TCHAR* To, double Floor, float Spread, double Outwards)
+	{
+		const double Aside = Luck.FRandRange(-Spread, Spread);
+		const int32 Upper = FindBone(Bones, From);
+		const int32 Lower = FindBone(Bones, To);
+		if (Upper == INDEX_NONE || Lower == INDEX_NONE)
+		{
+			return;
+		}
+		const FVector At = Rig.World[Upper].GetLocation();
+		const FVector Bone = Rig.World[Lower].GetLocation() - At;
+		const double Length = FMath::Max(Bone.Length(), 1.0);
+		const FVector Out = (At - Rig.World[Chest].GetLocation()).GetSafeNormal2D();
+		const FVector Flat = FQuat(AxisUp, Aside).RotateVector((FVector(Bone.X, Bone.Y, 0.0) + Out * Length * Outwards).GetSafeNormal());
+		if (Flat.IsNearlyZero())
+		{
+			return;
+		}
+		const double Fall = FMath::Clamp((Floor - At.Z) / Length, -0.94, 0.94);
+		const FVector Wanted = Flat * FMath::Sqrt(1.0 - Fall * Fall) + AxisUp * Fall;
+		Rig.Turn(Upper, FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenNormals(Bone / Length, Wanted), Weight));
+	};
+	// Heights of the joints above the ground, in cm, when the flesh round them rests on it.
+	Drop(TEXT("upperarm_l"), TEXT("lowerarm_l"), 6.0, 0.35f, 0.25);
+	Drop(TEXT("upperarm_r"), TEXT("lowerarm_r"), 6.0, 0.35f, 0.25);
+	Drop(TEXT("lowerarm_l"), TEXT("hand_l"), 4.5, 0.55f, 0.45);
+	Drop(TEXT("lowerarm_r"), TEXT("hand_r"), 4.5, 0.55f, 0.45);
+	Drop(TEXT("hand_l"), TEXT("middle_01_l"), 3.0, 0.30f, 0.0);
+	Drop(TEXT("hand_r"), TEXT("middle_01_r"), 3.0, 0.30f, 0.0);
+	Drop(TEXT("thigh_l"), TEXT("calf_l"), 10.0, 0.14f, 0.0);
+	Drop(TEXT("thigh_r"), TEXT("calf_r"), 10.0, 0.14f, 0.0);
+	Drop(TEXT("calf_l"), TEXT("foot_l"), 8.0, 0.22f, 0.0);
+	Drop(TEXT("calf_r"), TEXT("foot_r"), 8.0, 0.22f, 0.0);
+	const int32 Neck = FindBone(Bones, TEXT("neck_01"));
+	const int32 Skull = FindBone(Bones, TEXT("head"));
+	if (Neck != INDEX_NONE && Skull != INDEX_NONE)
+	{
+		// The head rolls to one side.
+		const float Roll = Luck.FRandRange(0.35f, 0.85f) * (Luck.FRand() < 0.5f ? -1.f : 1.f);
+		Rig.Turn(Skull, FQuat((Rig.World[Skull].GetLocation() - Rig.World[Neck].GetLocation()).GetSafeNormal(), Roll * Weight));
+	}
+}
+
 void FAOEAnimInstanceProxy::MoveCloth(FAOERig& Rig, const FBoneContainer& Bones)
 {
 	const FAOEBodyRequest& Body = Request.Body;
@@ -753,12 +815,12 @@ void FAOEAnimInstanceProxy::MoveCloth(FAOERig& Rig, const FBoneContainer& Bones)
 	}
 	const FVector Going = Body.ToWorld.InverseTransformVectorNoScale(Body.Wind) - Body.ToWorld.InverseTransformVectorNoScale((Cloth[0].bReady ? Cloth[0].Speed[0] : FVector::ZeroVector));
 	const float Drag = FMath::Clamp(static_cast<float>(Going.Y) * 0.00035f, -0.22f, 0.12f);
-	const FVector4f Want(
+	const FVector4f Want = FVector4f(
 		// Sitting, it lies along the thighs; walking, it lags behind them.
 		FMath::Max(FMath::Max(Swing[0], Swing[1]) * (0.78f + 0.22f * FMath::Clamp((FMath::Min(Swing[0], Swing[1]) - 0.7f) * 3.f, 0.f, 1.f)), 0.f) + FMath::Min(Drag, 0.f) * 0.2f,
 		FMath::Min(FMath::Min(Swing[0], Swing[1]) * 0.80f, 0.f) + Drag,
 		(Swing[0] + Drag) * 0.55f,
-		(Swing[1] + Drag) * 0.55f);
+		(Swing[1] + Drag) * 0.55f) * Body.SkirtGive;
 	RobeSpeed += ((Want - Robe) * 210.f - RobeSpeed * 19.f) * Body.Delta;
 	Robe += RobeSpeed * Body.Delta;
 	const auto Turn = [&Rig, &Bones, &Down](const TCHAR* Name, const FQuat& By) { Rig.Turn(FindBone(Bones, Name), Down * By * Down.Inverse()); };
@@ -860,6 +922,21 @@ void UAOEAnimInstance::SetFloating(TArrayView<const TPair<FName, FTransform>> Pi
 {
 	Pending.Floating.Reset();
 	Pending.Floating.Append(Pieces.GetData(), Pieces.Num());
+}
+
+void UAOEAnimInstance::GoLimp(int32 Seed, float After)
+{
+	bLimp = true;
+	LimpSeed = Seed;
+	LimpWait = After;
+	LimpRate = 2.4f;
+	LimpNow = After > 0.f ? LimpNow : 1.f;
+}
+
+void UAOEAnimInstance::WakeUp(float Seconds)
+{
+	bLimp = false;
+	LimpRate = 1.f / FMath::Max(Seconds, 0.001f);
 }
 
 void UAOEAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
@@ -966,7 +1043,12 @@ void UAOEAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		Add(TEXT("thigh_l"), Bow(PartSway[Legs].X * 0.35f));
 		Add(TEXT("thigh_r"), Bow(PartSway[Legs].X * 0.20f));
 	}
-	const float Breath = FMath::Sin(Life * (1.5f + 1.2f * RunAlpha)) * (1.f - 0.5f * Gait);
+	LimpWait -= Step;
+	LimpNow = FMath::FInterpConstantTo(LimpNow, bLimp && LimpWait <= 0.f ? 1.f : (bLimp ? LimpNow : 0.f), Step, LimpRate);
+	Pending.Limp = Ease(LimpNow);
+	Pending.LimpSeed = LimpSeed;
+	// The dead do not breathe. A sleeper does.
+	const float Breath = FMath::Sin(Life * (1.5f + 1.2f * RunAlpha)) * (1.f - 0.5f * Gait) * (bLimp && LimpSeed != 0 ? 1.f - LimpNow : 1.f);
 	// Under plate a breath shows in the shoulders before it shows in the chest.
 	const float Deep = Library ? 1.7f : 1.f;
 	Add(TEXT("spine_02"), Bow(-0.012f * Deep * Breath));

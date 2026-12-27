@@ -948,8 +948,13 @@ void AAOEEnemy::TickDead(float DeltaTime)
 		bPooled = true;
 		if (UAOEGoreSubsystem* Gore = GetWorld()->GetSubsystem<UAOEGoreSubsystem>())
 		{
-			Gore->Pool(StandIn ? GetActorLocation() : GetMesh()->GetBoneLocation(TEXT("spine_02")), FMath::FRandRange(62.f, 88.f));
+			Gore->Pool(StandIn ? GetActorLocation() : GetMesh()->GetBoneLocation(TEXT("spine_02")), FMath::FRandRange(92.f, 124.f));
 		}
+	}
+	if (StateTime > 0.5f && StateTime < 3.f)
+	{
+		// The light goes out of its eyes. A glimmer stays for a moment, so that the ground does not swallow it at once.
+		GetMesh()->SetScalarParameterValueOnMaterials(TEXT("EyeGlow"), 9.f * FMath::Square(FMath::Clamp((2.6f - StateTime) / 2.1f, 0.f, 1.f)));
 	}
 	if (GetLifeSpan() < SinkSeconds)
 	{
@@ -1001,6 +1006,7 @@ void AAOEEnemy::Die(const FAOEHit& Hit, bool bContactBloodAlreadyShown)
 	{
 		Animation->PlayAction(bForwards ? TEXT("FallForward") : TEXT("FallBack"), Definition->FallRate, 0.10f, 0.2f, EAOEBodyMask::Full, 1.f, 0.05f, true);
 		Animation->SetHands(FAOEHandTarget(), FAOEHandTarget());
+		Animation->GoLimp(FMath::RandRange(1, 9999), 0.35f);
 	}
 	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
 	{
@@ -1016,7 +1022,7 @@ void AAOEEnemy::Die(const FAOEHit& Hit, bool bContactBloodAlreadyShown)
 	// Never far, or it spins like a top; and what burns or bleeds to death was pushed by nobody.
 	const float Facing = static_cast<float>(GetActorRotation().Yaw);
 	const float Turned = Flat.IsNearlyZero() ? 0.f : FMath::FindDeltaAngleDegrees(Facing, static_cast<float>((Flat * (bForwards ? 1.0 : -1.0)).Rotation().Yaw));
-	FallYaw = Facing + FMath::Clamp(Turned, -38.f, 38.f) + FMath::FRandRange(-14.f, 14.f);
+	FallYaw = Facing + FMath::Clamp(Turned, -38.f, 38.f) + FMath::FRandRange(-22.f, 22.f);
 	GetCharacterMovement()->BrakingDecelerationWalking = 620.f;
 	Hold(0.09f);
 	SetLifeSpan(Definition->CorpseSeconds + SinkSeconds);
