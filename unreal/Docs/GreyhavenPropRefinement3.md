@@ -1,0 +1,8 @@
+# Claude — R3 prop review and integration
+Pull latest unreal/phase-1. Read unreal/Tools/Art/GreyhavenOpeningKit/Refinement3/README.md and manifests. This responds to owner's screenshot of R2 asset renders: harsh inconsistent wood grain, angular sacks, unnatural log ends, generic anvil/tool details. Preserve existing approved art and original R2 assets; no overwrite.
+1. Render R2 vs R3 side by side at same lighting and camera. Correct individual plank/stave grain directions, scale, edge bevels, cap mapping, shade normals and surface roughness; R3 PCA heuristic is not a guarantee (barrel lids, square pieces especially).
+2. R3 sacks: inspect gathered neck, rope tie, folds and soft normals; author seam stitches or fabric detail if needed. LOD/reduce mesh cost for background.
+3. R3 firewood: inspect irregular split polygon shape, closed end faces, separate bark/split/end-grain materials and stack intersections. Refine arrangement and texture if necessary.
+4. R3 workstation geometry remains R2: replace or sculpt anvil and tool silhouette if current asset looks like blocks, maintain authentic construction. Basket R2 retained; optimize if needed.
+5. Use actual PNGs as previews, generate 1024 or 2048 only where justified. Use existing approved textures if better. Match PBR normal convention, compression and sRGB. No aggressive grain stretching or uniform gloss. Preserve correct material metalness.
+6. Validate Unreal native assets on actual isometric camera, LODs, lighting, collisions and performance; no change to opening encounter, NPC safety state, story or main. Report asset IDs, before/after footage, chosen revisions, rejected assets, measured frame time, remaining issues. Continue previous consolidated Claude_Greyhaven_Opening_Integration.md.

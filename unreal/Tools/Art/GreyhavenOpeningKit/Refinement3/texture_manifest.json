@@ -1,0 +1,85 @@
+{
+  "status": "Original procedural material candidates, not scans; 256px sources included, regenerate to higher resolution",
+  "maps": [
+    {
+      "name": "T_AOE_R3_Timber_BaseColor.png",
+      "kind": "Timber",
+      "resolution": 256
+    },
+    {
+      "name": "T_AOE_R3_Timber_NormalGL.png",
+      "kind": "Timber",
+      "resolution": 256
+    },
+    {
+      "name": "T_AOE_R3_Timber_ORM.png",
+      "kind": "Timber",
+      "resolution": 256
+    },
+    {
+      "name": "T_AOE_R3_EndGrain_BaseColor.png",
+      "kind": "EndGrain",
+      "resolution": 256
+    },
+    {
+      "name": "T_AOE_R3_EndGrain_NormalGL.png",
+      "kind": "EndGrain",
+      "resolution": 256
+    },
+    {
+      "name": "T_AOE_R3_EndGrain_ORM.png",
+      "kind": "EndGrain",
+      "resolution": 256
+    },
+    {
+      "name": "T_AOE_R3_Bark_BaseColor.png",
+      "kind": "Bark",
+      "resolution": 256
+    },
+    {
+      "name": "T_AOE_R3_Bark_NormalGL.png",
+      "kind": "Bark",
+      "resolution": 256
+    },
+    {
+      "name": "T_AOE_R3_Bark_ORM.png",
+      "kind": "Bark",
+      "resolution": 256
+    },
+    {
+      "name": "T_AOE_R3_Burlap_BaseColor.png",
+      "kind": "Burlap",
+      "resolution": 256
+    },
+    {
+      "name": "T_AOE_R3_Burlap_NormalGL.png",
+      "kind": "Burlap",
+      "resolution": 256
+    },
+    {
+      "name": "T_AOE_R3_Burlap_ORM.png",
+      "kind": "Burlap",
+      "resolution": 256
+    },
+    {
+      "name": "T_AOE_R3_ForgedIron_BaseColor.png",
+      "kind": "ForgedIron",
+      "resolution": 256
+    },
+    {
+      "name": "T_AOE_R3_ForgedIron_NormalGL.png",
+      "kind": "ForgedIron",
+      "resolution": 256
+    },
+    {
+      "name": "T_AOE_R3_ForgedIron_ORM.png",
+      "kind": "ForgedIron",
+      "resolution": 256
+    }
+  ],
+  "normal": "OpenGL +Y; verify green flip",
+  "base_color": "sRGB",
+  "orm": "R white AO, G roughness, B metallic",
+  "wood_grain": "V longitudinal, U across; nominal .5m x 1m tile; check scale",
+  "endgrain": "radial non-seamless cap-specific map; do not tile large surfaces"
+}
