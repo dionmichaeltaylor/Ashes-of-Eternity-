@@ -58,6 +58,7 @@ if not os.path.exists(PCH+'.pch') or not os.path.exists(OUT+'/pch.key') or open(
     if r.returncode: sys.exit(1)
     open(OUT+'/pch.key','w').write(key)
 args+=['-fsyntax-only','-include-pch',PCH+'.pch']
+HIDDEN = ('Role', 'RemoteRole', 'Owner', 'Instigator', 'OwnedComponents', 'ReplicatedMovement', 'AttachmentReplication', 'ComponentTags') # private in AActor: clang is silent about these, the compiler on the PC is not
 if '--shadow' in sys.argv: args=[a for a in args if a!='-w']+['-Wno-everything','-Wshadow-all'] # Unreal's build stops at a name that hides another
 def one(p): r=subprocess.run(args+[p],capture_output=True,text=True); return p,r.returncode,r.stderr
 fs=[os.path.abspath(a) for a in sys.argv[2:] if not a.startswith('--')] or sorted(glob.glob(P+'/Source/**/*.cpp',recursive=True))+sorted(glob.glob(f'{OUT}/{NAME}/*.gen.cpp'))
@@ -68,3 +69,9 @@ if '--nocc' not in sys.argv:
             L=[l for l in err.splitlines() if ' error: ' in l or ('--shadow' in sys.argv and 'warning:' in l and '/Source/'+NAME in l)]; (rc or '-v' in sys.argv) and print('ok  ' if rc==0 else 'FAIL',p.replace(P+'/Source/','').replace(OUT,'gen')); bad+=rc!=0
             for l in L[:int(os.environ.get('N','8'))]: print('     ',l.replace(E,'E').replace(P,'P')[:300])
     print(len(fs)-bad,'of',len(fs),'files compile')
+if '--shadow' in sys.argv:
+    import re
+    for p in [f for f in sys.argv[1:] if f.endswith('.cpp') and os.path.exists(f)]:
+        for n, l in enumerate(open(p, encoding='utf-8'), 1):
+            m = re.search(r'\b[A-Z]\w*[\s*&>]+(%s)\s*(=|;|\{|:)' % '|'.join(HIDDEN), l)
+            if m and not re.search(r'(->|\.|::|return)\s*%s' % m.group(1), l): print('HIDES a member of AActor:', os.path.basename(p), n, l.strip()[:120])

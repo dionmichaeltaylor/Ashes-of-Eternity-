@@ -1112,7 +1112,7 @@ bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
 	{
 		Siege = *It;
 	}
-	if (!HUD || !Siege || StepTime > 300.f)
+	if (!HUD || !Siege || StepTime > 420.f)
 	{
 		Say(TEXT("Gave up"));
 		return false;

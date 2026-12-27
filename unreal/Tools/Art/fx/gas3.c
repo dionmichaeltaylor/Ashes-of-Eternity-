@@ -71,7 +71,8 @@ int main(int c, char **g) {
     if (comet) { s.up = .5f; s.cz = .25f; s.wind = .036f; s.buoy = .0004f; s.grow = .10f; s.cool = .060f; s.sub = 3; s.smoke = 12; s.soot = .45f; s.curl = .004f; }
     if (veil) { s.wind = .022f; s.curl = .0052f; s.conf = .10f; s.detail = 0; s.smoke = 9; s.fade = .982f; s.buoy = 0; }
     if (flame) { s.up = 1.5f; s.cz = .12f; s.buoy = .0098f; s.grow = .10f; s.cool = .034f; s.smoke = 9; s.soot = .45f; s.curl = .0042f; s.sub = 4; s.detail = .10f; s.conf = .06f; }
-    if (dust) { s.up = .45f; s.cz = .02f; s.buoy = -.0002f; s.fade = .995f; s.smoke = 20; s.drag = .965f; }
+    /* ground thrown up: pushed out by the same swelling as a blast, but low, cold and heavy. Its fire is not shown. */
+    if (dust) { s.up = .55f; s.cz = .035f; s.buoy = .00012f; s.cool = .20f; s.soot = 1.5f; s.fade = .982f; s.smoke = 30; s.drag = .962f; s.grow = 1.35f; s.curl = .0060f; s.conf = .42f; s.detail = .85f; blast = 1; }
     NX = N; NY = comet ? N / 2 : N; NZ = ((int)(N * s.up) + 15) / 16 * 16; if (NZ < 16) NZ = 16; NN = (size_t)NX * NY * NZ; solid_floor = !comet; F **all[] = {&u, &v, &w, &T, &S, &Q, &dv, &a1, &a2, &rx, &ry, &rz, &sky, &glow, &vx, &vy, &vz, &ca, &cb, &cc}; for (int i = 0; i < 20; i++) *all[i] = fld();
     levels = 0; for (int nx = NX, ny = NY, nz = NZ; levels < LV; levels++) { X[levels] = nx; Y[levels] = ny; Zn[levels] = nz; P[levels] = calloc((size_t)nx * ny * nz, sizeof(F)); R[levels] = calloc((size_t)nx * ny * nz, sizeof(F)); if (nx % 2 || ny % 2 || nz % 2 || nz <= 8 || ny <= 8) { levels++; break; } nx /= 2; ny /= 2; nz /= 2; }
     for (int i = 0; i < 1024; i++) hot(i / 1023.f * 1.25f, ramp[i]);
@@ -79,9 +80,8 @@ int main(int c, char **g) {
     ALL { size_t k = I(x, y, z); rx[k] = x; ry[k] = y; rz[k] = z; }
     if (blast || ground) ALL { size_t k = I(x, y, z); F X1 = (x - cx) / N, Y1 = (y - cy) / N, Z1 = (z - cz) / N, r = sqrtf(X1 * X1 + Y1 * Y1 + Z1 * Z1) + 1e-6f, dx = X1 / r, dy = Y1 / r, dz = Z1 / r; F e = .140f * (.42f + 1.25f * fb(dx * 2.3f + ox, dy * 2.3f + oy, dz * 2.3f + oz)); F q = cl((e - r) * N / 2.2f, 0, 1);
         Q[k] = q * (.9f + 1.5f * fb2(x * 13.f / N + oy, y * 13.f / N, z * 13.f / N + ox)); T[k] = q * (.8f + .7f * fb2(x * 17.f / N, y * 17.f / N + ox, z * 17.f / N)); S[k] = q * .5f; F kick = .036f * N * q * (.4f + 1.3f * fb(dx * 3.1f + oz, dy * 3.1f, dz * 3.1f + ox)); u[k] = dx * kick; v[k] = dy * kick; w[k] = dz * kick + .006f * N * q; }
-    if (dust) ALL { size_t k = I(x, y, z); F X1 = (x - cx) / N, Y1 = (y - cy) / N, r = sqrtf(X1 * X1 + Y1 * Y1) + 1e-6f, an = atan2f(Y1, X1), h = z / (F)N; F e = .10f * (.6f + .8f * fb(cosf(an) * 3 + ox, sinf(an) * 3 + oy, h * 20)); F q = cl((e - r) * N / 3, 0, 1) * cl((.045f - h) * N / 2, 0, 1); S[k] = q * (.6f + .9f * fb(x * 18.f / N, y * 18.f / N, z * 18.f / N)); F kick = .034f * N * q * (.35f + 1.3f * fb(cosf(an) * 4 + oz, sinf(an) * 4, h * 10)); u[k] = X1 / r * kick; v[k] = Y1 / r * kick; w[k] = kick * .28f; }
     /* where the camera stands: 50 degrees up. A film of something flying is taken square from the side. */
-    F pitch = comet ? 0 : flame ? 28 * M_PI / 180 : 50 * M_PI / 180; F sp = sinf(pitch), cp = cosf(pitch); F fy = cp, fz = -sp /* into the picture */, uy = sp, uz = cp /* up the picture */; F look_z = flame ? NZ * .47f : comet ? cz : blast ? N * .24f : N * .10f;
+    F pitch = comet ? 0 : flame ? 28 * M_PI / 180 : 50 * M_PI / 180; F sp = sinf(pitch), cp = cosf(pitch); F fy = cp, fz = -sp /* into the picture */, uy = sp, uz = cp /* up the picture */; F look_z = flame ? NZ * .47f : comet ? cz : dust ? N * .10f : blast ? N * .24f : N * .10f;
     int before = comet || flame ? 70 : 0; F *buf = malloc(sizeof(F) * CW * CH * 8); size_t A = (size_t)NX * NY;
     for (int f = -before; f < frames; f++) {
         for (int sub = 0; sub < s.sub; sub++) { F t = (f * s.sub + sub) / (F)s.sub, dt = 1.f / s.sub;

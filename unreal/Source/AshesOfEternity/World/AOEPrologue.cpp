@@ -200,11 +200,11 @@ void AAOEPrologue::EndPlay(const EEndPlayReason::Type Reason)
 bool AAOEPrologue::FindPlace(FName At, FTransform& Out) const
 {
 	static const TMap<FName, EAOEResidentRole> People = { { TEXT("Smith"), EAOEResidentRole::Smith }, { TEXT("Merchant"), EAOEResidentRole::Merchant }, { TEXT("Keeper"), EAOEResidentRole::Keeper }, { TEXT("Labourer"), EAOEResidentRole::Labourer } };
-	if (const EAOEResidentRole* Role = People.Find(At))
+	if (const EAOEResidentRole* Trade = People.Find(At))
 	{
 		for (TActorIterator<AAOEResident> It(GetWorld()); It; ++It)
 		{
-			if (It->Work == *Role)
+			if (It->Work == *Trade)
 			{
 				// From the ground under him.
 				Out = FTransform(FRotator(0.0, It->GetActorRotation().Yaw, 0.0), It->GetActorLocation() - FVector(0.0, 0.0, It->GetSimpleCollisionHalfHeight()));

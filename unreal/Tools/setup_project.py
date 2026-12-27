@@ -1042,6 +1042,37 @@ def sounds():
     note("sounds: " + ", ".join(done))
 
 
+def cinematic():
+    """What the film before the game is made of, as far as it is there: recordings, painted distance, pieces for the dark stage (Tools/Cinematic/README.md). It belongs to the owner and is not in the repository."""
+    src, to = os.path.join(ART, "Cinematic"), "/Game/Cinematic"
+    if not os.path.isdir(src):
+        note("no film: %s is not there" % src)
+        return
+    files = sorted(os.listdir(src))
+    for file in [f for f in files if f.endswith(".wav")]:
+        wave = run_import(os.path.join(src, file), to, file[:-4], recipe="voice")
+        if receipts.is_new(wave):
+            EAL.save_loaded_asset(wave)
+    for file in [f for f in files if f.startswith("T_Cine_Plate")]:
+        plate = texture(os.path.join(src, file), to, "film", whole=True)
+        if receipts.is_new(plate):
+            plate.set_editor_property("srgb", True); plate.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS); plate.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP); plate.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+            EAL.save_loaded_asset(plate)
+    for file in [f for f in files if f.startswith("SM_Cine") and f.endswith(".fbx")]:
+        name = file[7:-4]
+        t = {k: texture(os.path.join(src, "T_Cine%s_%s.png" % (name, k)), to, kind, whole=True) for k, kind in (("BaseColor", "color"), ("Normal", "normal"), ("ORM", "data"))}
+        g = Graph(to + "/M_Cine" + name)
+        c = g.code(NOISE + """float3 a = Texture2DSample(Base, BaseSampler, Uv).rgb, orm = Texture2DSample(Orm, OrmSampler, Uv).rgb; float2 t = Texture2DSample(Relief, ReliefSampler, Uv).xy * 2.0 - 1.0; float3 p = World.xyz * 0.9; const float e = 0.25;
+float grit = fn.b(p), gy = fn.b(p + float3(0, e, 0)), gz = fn.b(p + float3(0, 0, e)); float2 fine = float2(grit - gy, gz - grit) * 0.9; Bump = normalize(float3(t + fine, sqrt(saturate(1.0 - dot(t, t))) + 0.02)); Rough = saturate(orm.g + (grit - 0.5) * 0.2); Ao = orm.r; return a * (0.72 + 0.56 * grit);""", 3,
+                   [("Uv", g.node(unreal.MaterialExpressionTextureCoordinate)), ("Base", g.tex(t["BaseColor"])), ("Orm", g.tex(t["ORM"], "data")), ("Relief", g.tex(t["Normal"], "normal")), ("World", g.node(unreal.MaterialExpressionWorldPosition))], [("Bump", 3), ("Rough", 1), ("Ao", 1)])
+        g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Ao"); g.out(g.node(unreal.MaterialExpressionConstant, r=0.25), P.MP_SPECULAR)
+        look = g.done()
+        mesh = fbx(os.path.join(src, file), to, file[:-4])
+        if assign(mesh, {"M_Cine" + name: look}) or receipts.is_new(mesh):
+            EAL.save_loaded_asset(mesh)
+    note("film: " + ", ".join(files))
+
+
 def greyhaven():
     src, to = os.path.join(ART, "World", "Greyhaven"), "/Game/World/Greyhaven"
     tex = {}
@@ -1851,7 +1882,7 @@ def gait():
         note(line)
 
 
-STAGES = [knight, rig, gait, hollow, hollow3, vessel, arms, residents, screen, staff, effects, blood, schools, sounds, greyhaven, scans, weather, lane, standins]
+STAGES = [knight, rig, gait, hollow, hollow3, vessel, arms, residents, screen, staff, effects, blood, schools, sounds, cinematic, greyhaven, scans, weather, lane, standins]
 HUSKS_READY = False
 # Superseded, and kept only so that old work can be looked at. They run only when asked for as "legacy:name", so that nothing old is ever laid over what replaced it.
 LEGACY = {"greyhaven": "the first village; lane makes the one that is used", "standins": "plain ash copies of the knight, for tests without creatures"}
