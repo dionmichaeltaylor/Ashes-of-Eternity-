@@ -69,7 +69,7 @@ int main(int c, char **g) {
     /* lengths are shares of the picture's width; speeds are widths a frame */
     Set s = {.wide = 1, .up = .8f, .cz = .20f, .curl = .0034f, .conf = .30f, .buoy = .0011f, .cool = .021f, .burn = .085f, .heat = 1.0f, .soot = .9f, .grow = 1.7f, .drag = .975f, .fade = .968f, .smoke = 64, .ember = 52, .detail = .55f, .ign = .12f, .sub = 3};
     if (comet) { s.up = .5f; s.cz = .25f; s.wind = .036f; s.buoy = .0004f; s.grow = .10f; s.cool = .060f; s.sub = 3; s.smoke = 12; s.soot = .45f; s.curl = .004f; }
-    if (flame) { s.up = 1.5f; s.cz = .10f; s.buoy = .0042f; s.grow = .05f; s.cool = .050f; s.smoke = 7; s.soot = .35f; s.curl = .0030f; s.sub = 3; s.detail = .35f; }
+    if (flame) { s.up = 1.5f; s.cz = .12f; s.buoy = .0098f; s.grow = .10f; s.cool = .034f; s.smoke = 9; s.soot = .45f; s.curl = .0042f; s.sub = 4; s.detail = .22f; s.conf = .10f; }
     if (dust) { s.up = .45f; s.cz = .02f; s.buoy = -.0002f; s.fade = .995f; s.smoke = 20; s.drag = .965f; }
     NX = N; NY = comet ? N / 2 : N; NZ = ((int)(N * s.up) + 15) / 16 * 16; if (NZ < 16) NZ = 16; NN = (size_t)NX * NY * NZ; solid_floor = !comet; F **all[] = {&u, &v, &w, &T, &S, &Q, &dv, &a1, &a2, &rx, &ry, &rz, &sky, &glow, &vx, &vy, &vz, &ca, &cb, &cc}; for (int i = 0; i < 20; i++) *all[i] = fld();
     levels = 0; for (int nx = NX, ny = NY, nz = NZ; levels < LV; levels++) { X[levels] = nx; Y[levels] = ny; Zn[levels] = nz; P[levels] = calloc((size_t)nx * ny * nz, sizeof(F)); R[levels] = calloc((size_t)nx * ny * nz, sizeof(F)); if (nx % 2 || ny % 2 || nz % 2 || nz <= 8 || ny <= 8) { levels++; break; } nx /= 2; ny /= 2; nz /= 2; }
@@ -86,8 +86,8 @@ int main(int c, char **g) {
         for (int sub = 0; sub < s.sub; sub++) { F t = (f * s.sub + sub) / (F)s.sub, dt = 1.f / s.sub;
             F early = expf(-t * .16f), mix = .012f + (blast || ground ? .16f * expf(-t * .30f) : 0); /* while it swells, the creases of the grid are ironed out */
             ALL { size_t k = I(x, y, z); F X1 = (x - cx) / N, Y1 = (y - cy) / N, Z1 = (z - cz) / N;
-                if (comet || flame) { F wob = .016f * sinf(t * .31f) + .010f * sinf(t * .83f + 2); F e = comet ? (X1 * X1 + (Y1) * (Y1) + Z1 * Z1) / (.066f * .066f) : ((X1 - wob) * (X1 - wob) + (Y1 - wob * .6f) * (Y1 - wob * .6f)) / (.090f * .090f) + Z1 * Z1 / (.045f * .045f);
-                    F src = expf(-e) * (.35f + 1.3f * fb(x * 16.f / N + (comet ? t * .35f : 0), y * 16.f / N, z * 16.f / N - t * .30f)); Q[k] = fmaxf(Q[k], src * (comet ? 1.5f : 1.1f)); T[k] = fmaxf(T[k], src * (comet ? 1.25f : .95f)); }
+                if (comet || flame) { F wob = .016f * sinf(t * .31f) + .010f * sinf(t * .83f + 2); F e = comet ? (X1 * X1 + (Y1) * (Y1) + Z1 * Z1) / (.066f * .066f) : ((X1 - wob) * (X1 - wob) + (Y1 - wob * .6f) * (Y1 - wob * .6f)) / (.150f * .150f) + Z1 * Z1 / (.055f * .055f);
+                    if (e < 7.5f) { F src = expf(-e) * (.35f + 1.3f * fb(x * (comet ? 16.f : 7.f) / N + (comet ? t * .35f : 0), y * (comet ? 16.f : 7.f) / N, z * (comet ? 16.f : 7.f) / N - t * (comet ? .30f : .16f))); Q[k] = fmaxf(Q[k], src * (comet ? 1.5f : 1.1f)); T[k] = fmaxf(T[k], src * (comet ? 1.25f : .95f)); } }
                 F r = Q[k] > 0 && T[k] > s.ign ? fminf(Q[k], s.burn * dt * (.4f + T[k])) : 0; Q[k] -= r; T[k] += r * s.heat; S[k] += r * s.soot; dv[k] = r * s.grow * (blast || ground ? .35f + 1.9f * early : 1);
                 F lap = 0, lap2 = 0; if (x && y && z && x < NX - 1 && y < NY - 1 && z < NZ - 1) { lap = T[k - 1] + T[k + 1] + T[k - NX] + T[k + NX] + T[k - A] + T[k + A] - 6 * T[k]; lap2 = S[k - 1] + S[k + 1] + S[k - NX] + S[k + NX] + S[k - A] + S[k + A] - 6 * S[k]; }
                 F q = T[k]; a2[k] = fmaxf(0, q + dt * (mix * lap - s.cool * (.18f + q * q * q * 1.6f))); a1[k] = fmaxf(0, S[k] * powf(s.fade, dt) + dt * mix * lap2); }

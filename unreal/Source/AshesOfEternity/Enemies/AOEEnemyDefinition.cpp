@@ -1,6 +1,8 @@
 #include "Enemies/AOEEnemyDefinition.h"
 
 #include "Engine/SkeletalMesh.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 UAOEEnemyDefinition* UAOEEnemyDefinition::CreateHusk(UObject* Outer)
 {
@@ -42,6 +44,16 @@ UAOEEnemyDefinition* UAOEEnemyDefinition::CreateAshenHollow(UObject* Outer)
 	UAOEEnemyDefinition* Hollow = NewObject<UAOEEnemyDefinition>(Outer);
 	Hollow->DisplayName = NSLOCTEXT("AOE", "AshenHollow", "Ashen Hollow");
 	Hollow->Mesh = TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Characters/AshenHollow/SK_AshenHollow.SK_AshenHollow")));
+	// A new sculpt waiting for the owner's yes is looked at with -AOEHollow=3. It has the same bones, so it moves and fights as the present one does.
+	FString Sculpt;
+	if (FParse::Value(FCommandLine::Get(), TEXT("AOEHollow="), Sculpt))
+	{
+		const FString Path = FString::Printf(TEXT("/Game/Characters/AshenHollow%s/SK_AshenHollow.SK_AshenHollow"), *Sculpt);
+		if (LoadObject<USkeletalMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet))
+		{
+			Hollow->Mesh = TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(Path));
+		}
+	}
 	Hollow->MotionFolder = TEXT("/Game/Characters/AshenHollow/Anims");
 	Hollow->MotionPrefix = TEXT("A_Hollow_");
 	Hollow->Voices = { TEXT("moan0"), TEXT("moan1"), TEXT("moan2") };

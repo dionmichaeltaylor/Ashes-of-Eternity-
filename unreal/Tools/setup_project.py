@@ -130,14 +130,14 @@ def run_import(file, folder, name, options=None, factory=None, recipe=""):
 
 
 def texture(file, folder, kind="color", size=0, name=None, whole=False):
-    """kind: color, normal, data (several greys in one picture), or grey."""
+    """kind: color, normal, data (several greys in one picture), grey, or film (light and cover, kept with care)."""
     name = name or os.path.splitext(os.path.basename(file))[0]
     asset = run_import(file, folder, name, recipe="texture %s %s %s" % (kind, size, whole))
     if not receipts.is_new(asset):
         return asset
     settings = unreal.TextureCompressionSettings
     asset.set_editor_property("srgb", kind == "color")
-    asset.set_editor_property("compression_settings", {"color": settings.TC_DEFAULT, "normal": settings.TC_NORMALMAP, "data": settings.TC_MASKS, "grey": settings.TC_GRAYSCALE}[kind])
+    asset.set_editor_property("compression_settings", {"color": settings.TC_DEFAULT, "normal": settings.TC_NORMALMAP, "data": settings.TC_MASKS, "grey": settings.TC_GRAYSCALE, "film": settings.TC_BC7}[kind])
     if kind == "normal":
         asset.set_editor_property("flip_green_channel", False)
     if size:
@@ -259,7 +259,7 @@ class Graph:
 
     def tex(self, asset, kind="color"):
         kinds = unreal.MaterialSamplerType
-        return self.node(unreal.MaterialExpressionTextureObject, texture=asset, sampler_type={"color": kinds.SAMPLERTYPE_COLOR, "normal": kinds.SAMPLERTYPE_NORMAL, "data": kinds.SAMPLERTYPE_MASKS, "grey": kinds.SAMPLERTYPE_LINEAR_GRAYSCALE}[kind])
+        return self.node(unreal.MaterialExpressionTextureObject, texture=asset, sampler_type={"color": kinds.SAMPLERTYPE_COLOR, "normal": kinds.SAMPLERTYPE_NORMAL, "data": kinds.SAMPLERTYPE_MASKS, "grey": kinds.SAMPLERTYPE_LINEAR_GRAYSCALE, "film": kinds.SAMPLERTYPE_LINEAR_COLOR}[kind])
 
     def number(self, name, value):
         return self.node(unreal.MaterialExpressionScalarParameter, parameter_name=name, default_value=value)
@@ -547,9 +547,19 @@ e = Burn > 0.001 ? float3(1.0, 0.20, 0.02) * 22.0 * smoothstep(0.10, 0.0, abs(a 
     EAL.save_directory(to)
 
 
-def hollow():
+def hollow3():
+    """The third sculpt of the Hollow, a candidate. It has a folder of its own and moves on the skeleton of the one that is used; nothing of that one is touched. Seen with -AOEHollow=3."""
+    hollow("3")
+
+
+def hollow(version=""):
     """The Ashen Hollow: three materials of its own (skin, bone, torn cloth), its body, lighter copies for a distance, its movements."""
-    src, to = os.path.join(ART, "Characters", "AshenHollow"), "/Game/Characters/AshenHollow"
+    src, to = os.path.join(ART, "Characters", "AshenHollow" + version), "/Game/Characters/AshenHollow" + version
+    # The third sculpt has its light and dark in its colours already (material_review.json of R2, "game_readability"), so nothing is lifted here to make it seen.
+    lift, rim, ashen = (dict(Skin=1.12, Bone=1.05, Cloth=1.08), 0.05, dict(Skin="0.12)", Bone="0.05)", Cloth="0.15)")) if version else (dict(Skin=1.70, Bone=1.55, Cloth=1.35), 0.12, dict(Skin="0.55)", Bone="0.15)", Cloth="0.30)"))
+    eyes_at = [[-4.7, 51.3, 188.9], [0.3, 51.1, 188.8]]
+    if os.path.exists(os.path.join(src, "eyes.json")):
+        eyes_at = json.load(open(os.path.join(src, "eyes.json")))
     made = {}
     for part in ("Skin", "Bone", "Cloth"):
         t = {k: texture(os.path.join(src, "T_AshenHollow_%s_%s.png" % (part, k)), to, kind) for k, kind in (("BaseColor", "color"), ("Normal", "normal"), ("ORM", "data"))}
@@ -562,7 +572,7 @@ def hollow():
         # Blood soaks into cloth and lies wet on skin. Fire eats at him from patches outwards and leaves coals.
         text = NOISE + """
 float3 a = Texture2DSample(Base, BaseSampler, Uv).rgb * Lift; a = lerp(a, dot(a, float3(0.33, 0.40, 0.27)) * float3(1.0, 0.985, 0.95), ASH); float3 orm = Texture2DSample(Orm, OrmSampler, Uv).rgb; float n = fn.b(Place * 0.09), m = fn.b(Place * 0.42 + 3.0); float rough = orm.g; float blood = 0, deep = 0;
-float3 e1 = Place - float3(-4.7, 51.3, 188.9), e2 = Place - float3(0.3, 51.1, 188.8); float eye = min(dot(e1, e1), dot(e2, e2));  // the eyes are two centimetres wide: from the game's camera, what shows is the brow and the cheek they light
+float3 e1 = Place - float3(EYE1), e2 = Place - float3(EYE2); float eye = min(dot(e1, e1), dot(e2, e2));  // the eyes are two centimetres wide: from the game's camera, what shows is the brow and the cheek they light
 float4 w[4] = { float4(W0, S0), float4(W1, S1), float4(W2, S2), float4(W3, S3) };
 for (int i = 0; i < 4; ++i) { float3 d = Place - w[i].xyz; d.z *= d.z < 0 ? 0.42 : 1.0; float r = length(d) / max(w[i].w, 1.0) + (m - 0.5) * 1.3; blood = max(blood, smoothstep(1.15, 0.65, r)); deep = max(deep, smoothstep(0.55, 0.25, r)); }
 a = lerp(a, float3(0.046, 0.0045, 0.0040), blood * SOAK); a = lerp(a, float3(0.012, 0.0016, 0.0016), deep * OPEN); rough = lerp(rough, 0.22 + 0.25 * m, blood * WET);
@@ -571,7 +581,7 @@ float edge = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(N)))), 3.0);
 Emit = float3(0.32, 0.10, 1.0) * EyeGlow * (exp(-eye / 4.0) * 0.10 + exp(-eye / 11.0) * 0.0035) * (1.0 - saturate(Burn)) + float3(0.50, 0.49, 0.47) * edge * saturate(normalize(N).z * 0.6 + 0.5) * orm.r * Rim + lerp(float3(0.8, 0.055, 0.004), float3(1.0, 0.26, 0.03), coal) * coal * saturate(Burn) * 1.7 + float3(0.42, 0.34, 0.30) * HitFlash * 0.022 + EYES;
 float wet_ = saturate(Wet) * SOAKS * saturate(normalize(N).z * 0.6 + 0.55); a *= lerp(1.0, 0.58, wet_); rough = lerp(rough, rough * 0.45, wet_); Rough = rough; Shade = orm.r; Solid = orm.b; return a;"""
         soak, open_, wet, eyes = dict(Skin=("0.92", "1.0", "0.9", "0"), Bone=("0.80", "0.5", "0.6", "float3(0.30, 0.10, 1.0) * orm.b * EyeGlow"), Cloth=("0.75", "0.6", "0.35", "0"))[part]
-        text = text.replace("ASH)", dict(Skin="0.55)", Bone="0.15)", Cloth="0.30)")[part]).replace("SOAKS", dict(Skin="0.75", Bone="0.6", Cloth="1.0")[part]).replace("SOAK", soak).replace("OPEN", open_).replace("WET", wet).replace("EYES", eyes)
+        text = text.replace("ASH)", ashen[part]).replace("EYE1", "%.2f, %.2f, %.2f" % tuple(eyes_at[0])).replace("EYE2", "%.2f, %.2f, %.2f" % tuple(eyes_at[1])).replace("SOAKS", dict(Skin="0.75", Bone="0.6", Cloth="1.0")[part]).replace("SOAK", soak).replace("OPEN", open_).replace("WET", wet).replace("EYES", eyes)
         c = g.code(text, 3, [("Uv", uv), ("Base", g.tex(t["BaseColor"])), ("Orm", g.tex(t["ORM"], "data")), ("Place", g.to_pixel(g.node(unreal.MaterialExpressionPreSkinnedPosition))), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)),
                              ("T", g.node(unreal.MaterialExpressionTime)), ("Burn", g.number("Burn", 0.0)), ("HitFlash", g.number("HitFlash", 0.0)), ("Lift", g.number("Lift", 1.0)), ("Rim", g.number("Rim", 0.05)), ("EyeGlow", g.number("EyeGlow", 9.0)), ("Wet", told(g, "Wet"))] + cuts, [("Emit", 3), ("Rough", 1), ("Shade", 1), ("Solid", 1)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Emit"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Shade")
@@ -586,15 +596,17 @@ float wet_ = saturate(Wet) * SOAKS * saturate(normalize(N).z * 0.6 + 0.55); a *=
         path = to + "/MI_AshenHollow_" + part
         one = EAL.load_asset(path) if EAL.does_asset_exist(path) else TOOLS.create_asset("MI_AshenHollow_" + part, to, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(one, g.m)
-        MEL.set_material_instance_scalar_parameter_value(one, "Lift", dict(Skin=1.70, Bone=1.55, Cloth=1.35)[part]); MEL.set_material_instance_scalar_parameter_value(one, "Rim", 0.12)  # dark on dark, he was lost at dusk
+        MEL.set_material_instance_scalar_parameter_value(one, "Lift", lift[part]); MEL.set_material_instance_scalar_parameter_value(one, "Rim", rim)  # dark on dark, he was lost at dusk
         EAL.save_loaded_asset(one)
         made["M_AshenHollow_" + part] = one
-    mesh = fbx(os.path.join(src, "SK_AshenHollow.fbx"), to, "SK_AshenHollow", skeletal=True)
+    bones = EAL.load_asset("/Game/Characters/AshenHollow/SK_AshenHollow").get_editor_property("skeleton") if version else None
+    mesh = fbx(os.path.join(src, "SK_AshenHollow.fbx"), to, "SK_AshenHollow", skeletal=True, **(dict(skeleton=bones) if version else {}))
     changed = assign(mesh, made)
     if not receipts.is_new(mesh):
         if changed:
             EAL.save_loaded_asset(mesh)
-        moves(mesh, os.path.join(src, "Anims"), to + "/Anims")
+        if not version:
+            moves(mesh, os.path.join(src, "Anims"), to + "/Anims")
         return
     try:
         library = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem) if hasattr(unreal, "SkeletalMeshEditorSubsystem") else unreal.EditorSkeletalMeshLibrary
@@ -604,7 +616,8 @@ float wet_ = saturate(Wet) * SOAKS * saturate(normalize(N).z * 0.6 + 0.55); a *=
         note("Hollow has one detail level only: %s" % error)
     EAL.save_loaded_asset(mesh)
     note("Hollow is %.0f cm tall" % (mesh.get_bounds().box_extent.z * 2))
-    moves(mesh, os.path.join(src, "Anims"), to + "/Anims")
+    if not version:
+        moves(mesh, os.path.join(src, "Anims"), to + "/Anims")
     EAL.save_directory(to)
 
 
@@ -740,7 +753,7 @@ float3 c = t.rgb * (1.0 + 0.75 * sweep * (0.4 + n)) + t.rgb * violet * (1.1 + 1.
 
 def effects():
     src, to = os.path.join(ART, "FX"), "/Game/FX"
-    pic = {k: texture(os.path.join(src, "T_Fx_%s.png" % k), to + "/Textures", kind, whole=True) for k, kind in (("Burst", "data"), ("Lick", "data"), ("Splash", "data"), ("Marks", "data"))}
+    pic = {k: texture(os.path.join(src, "T_Fx_%s.png" % k), to + "/Textures", kind, whole=True) for k, kind in (("Splash", "data"), ("Marks", "data"), ("FireBlast", "film"), ("FireFlame", "film"), ("FireComet", "film"), ("FireShade", "grey"))}
 
     def basics(g):
         """Age, seed and strength, and the colour, as every particle carries them."""
@@ -772,15 +785,44 @@ def effects():
         g.done()
 
     add, see, both = unreal.BlendMode.BLEND_ADDITIVE, unreal.BlendMode.BLEND_TRANSLUCENT, unreal.BlendMode.BLEND_ALPHA_COMPOSITE
-    # Fire that also hides what is behind it: one flame over another stays orange instead of adding up to white.
-    HEAT = """float2 s = lerp(Texture2DSample(Pic, PicSampler, g0).rg, Texture2DSample(Pic, PicSampler, g1).rg, frac(at)); float h = s.r * GAIN, soot = s.g;
-col = float3(0.55, 0.030, 0.002) * smoothstep(0.04, 0.30, h) + float3(1.9, 0.42, 0.035) * smoothstep(0.24, 0.60, h) + float3(3.4, 1.75, 0.38) * smoothstep(0.58, 0.95, h) + float3(2.6, 2.2, 1.3) * smoothstep(0.92, 1.25, h);
-float edge = smoothstep(1.0, 0.80, r); col *= power * edge * HOT; alpha = saturate(smoothstep(0.03, 0.42, h) * 0.75 + soot * SMOKE) * edge * power * smoothstep(1.0, 0.75, age); col *= smoothstep(1.0, 0.8, age);"""
-    sheet("M_FxFlame", both, HEAT.replace("GAIN", "1.15").replace("SMOKE", "0.15").replace("HOT", "1.25"), pic["Lick"], (4, 16))
-    sheet("M_FxBlast", both, HEAT.replace("GAIN", "lerp(0.74, 1.22, smoothstep(0.0, 0.22, age))").replace("SMOKE", "0.75").replace("HOT", "1.2"), pic["Burst"], (2, 32))
-    sheet("M_FxEmber", add, "float2 q = u * float2(1.0, 2.4); float core = exp(-dot(q, q) * 7.0); alpha = core * (1.0 - age * age) * power * smoothstep(1.0, 0.8, r); col = lerp(Tint, 1.0, core * 0.45) * 26.0 * (1.15 - age);")
-    sheet("M_FxSmoke", see, """
-float3 s = float3(u * 1.5, seed * 41.0 + T * 0.12); float3 bend = sin(s.yzx * 2.6 + seed * 17.0) * 0.38; float d = fn.b(s * 1.25 + bend + bend.zxy * 0.6); alpha = smoothstep(0.30, 0.75, d + (1.0 - r) * 0.55 - 0.28) * smoothstep(1.0, 0.45, r) * power * smoothstep(0.0, 0.12, age) * (1.0 - age); col = Tint * (0.5 + d) * 1.2;""")
+    # Fire and smoke are films of burning gas (Tools/Art/fx/gas3.c, gas_pack.py). The picture holds the root of the light as a share of RANGE, and how much is hidden.
+    # ACROSS, DOWN: how the pictures lie. RING: it runs round for ever, each one from its own moment; otherwise once, over the life of the thing.
+    def reel(across, down, ring, speed=30.0):
+        return ("float many = ACROSS * DOWN; float at = %s; float p0 = floor(at), p1 = %s; float2 lie = float2(ACROSS, DOWN), g0 = (float2(fmod(p0, ACROSS), floor(p0 / ACROSS)) + Uv) / lie, g1 = (float2(fmod(p1, ACROSS), floor(p1 / ACROSS)) + Uv) / lie; float mixed = frac(at);\n"
+                "float4 s = lerp(Texture2DSample(Pic, PicSampler, g0), Texture2DSample(Pic, PicSampler, g1), mixed); float3 fire = s.rgb * s.rgb * RANGE; float hidden = s.a;\n"
+                % (("frac(seed * 7.31 + T * %.1f / many) * many" % speed, "fmod(p0 + 1.0, many)") if ring else ("saturate(age) * 0.999 * (many - 1.0)", "min(p0 + 1.0, many - 1.0)"))).replace("ACROSS", "%.1f" % across).replace("DOWN", "%.1f" % down).replace("RANGE", "6.0")
+
+    def fire(name, film, across, down, ring, code, soft, lit=False):
+        """Light added, smoke laid over what is behind. Smoke is lit by the lanterns and the sky like everything else."""
+        g = Graph("/Game/FX/" + name, blend=both, unlit=not lit, two_sided=True, usage=INSTANCED)
+        if lit:
+            g.m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+        c = g.code(START + reel(across, down, ring) + code + "\nBody = saturate(hidden) * Soft * Near; Skin = tone * Body; return fire * Soft * Near;", 3,
+                   basics(g) + [("Pic", g.tex(film, "film")), ("Soft", g.node(unreal.MaterialExpressionDepthFade, fade_distance_default=soft)), ("Eye", g.node(unreal.MaterialExpressionPixelDepth))] + ([("Shade", g.tex(pic["FireShade"], "grey"))] if lit else []), [("Body", 1), ("Skin", 3)])
+        g.out(c, P.MP_EMISSIVE_COLOR); g.out(c, P.MP_OPACITY, "Body")
+        if lit:
+            g.out(c, P.MP_BASE_COLOR, "Skin"); g.out(g.node(unreal.MaterialExpressionConstant, r=1.0), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.0), P.MP_SPECULAR)
+        g.done()
+    NEAR = "float Near = smoothstep(60.0, 160.0, Eye); float3 tone = 0;\n"
+    BORN = "float born = age < 0.0 ? 1.0 : smoothstep(0.0, 0.10, age) * (1.0 - smoothstep(0.50, 1.0, age)); "
+    # A flame eats itself from its thin places when it goes out, instead of fading like a picture.
+    fire("M_FxFlame", pic["FireFlame"], 8, 4, True, NEAR + BORN + "float bright = max(fire.r, 0.001); float left = saturate((bright - (1.0 - born) * 2.2) / bright); fire *= left * power * 1.35; hidden *= left * min(power, 1.0) * 0.8;", 12.0)
+    fire("M_FxComet", pic["FireComet"], 4, 8, True, NEAR + "fire *= power * 1.25; hidden *= min(power, 1.0);", 10.0)
+    SHADE = "float shade = lerp(Texture2DSample(Shade, ShadeSampler, g0).r, Texture2DSample(Shade, ShadeSampler, g1).r, mixed);\n"
+    fire("M_FxBlast", pic["FireBlast"], 8, 8, False, NEAR + SHADE + "float gone = 1.0 - smoothstep(0.62, 1.0, age); fire *= power * 1.25 * gone; hidden *= gone * gone * min(power, 1.0); tone = float3(0.30, 0.275, 0.255) * (0.25 + 0.75 * shade);", 30.0, lit=True)
+    # Loose smoke: the later half of the same film, turned any way up.
+    fire("M_FxSmoke", pic["FireBlast"], 8, 8, False, (NEAR + SHADE + "float thin = smoothstep(0.0, 0.14, age) * (1.0 - smoothstep(0.35, 1.0, age)) * smoothstep(1.0, 0.62, r); hidden *= thin * min(power * 1.5, 1.0); tone = Tint * (0.35 + 0.65 * shade) * 5.0; fire = Tint * hidden * (0.4 + 0.6 * shade) * 0.35;"), 26.0, lit=True)
+    sheet("M_FxEmber", add, "float2 q = u * float2(1.0, 2.4); float core = exp(-dot(q, q) * 7.0); alpha = core * (1.0 - age * age) * power * smoothstep(1.0, 0.8, r); float3 cool = pow(max(Tint, 0.0001), 1.0 + 1.5 * max(age, 0.0)); /* as it cools it goes from yellow to a deep red */ col = lerp(cool, 1.0, core * 0.45 * (1.0 - age)) * 26.0 * (1.15 - age);")
+    # Hot air and the push of a blast. They give no light: they only bend what is behind them.
+    def bend(name, code):
+        g = Graph("/Game/FX/" + name, blend=see, unlit=True, two_sided=True, usage=INSTANCED)
+        modes = unreal.RefractionMode
+        g.m.set_editor_property("refraction_method", next((getattr(modes, n) for n in dir(modes) if n.replace("_", "").upper() == "RM2DOFFSET"), None) or modes.RM_2D_OFFSET)
+        c = g.code(NOISE + START + "float2 push = 0;\n" + code + "\nreturn push * Soft;", 2, basics(g) + [("Soft", g.node(unreal.MaterialExpressionDepthFade, fade_distance_default=20.0))])
+        g.out(c, P.MP_REFRACTION); none = g.node(unreal.MaterialExpressionConstant, r=0.0); g.out(none, P.MP_EMISSIVE_COLOR); g.out(none, P.MP_OPACITY)
+        g.done()
+    bend("M_FxHaze", "float rise = T * 1.6 + seed * 31.0; float here = smoothstep(1.0, 0.25, r) * power * (age < 0.0 ? 1.0 : smoothstep(0.0, 0.15, age) * (1.0 - age)); float2 w = float2(fn.n(float3(u * 3.4 + float2(0, rise), seed * 9.0)) - fn.n(float3(u * 3.4 + float2(3.7, rise), seed * 9.0)), fn.n(float3(u * 3.4 + float2(9.1, rise * 1.2), seed * 5.0)) - 0.5); push = w * here * 0.030;")
+    bend("M_FxShock", "float ring = 0.12 + 0.86 * sqrt(max(age, 0.0)); float w = (r - ring) / 0.10; push = u / max(r, 0.01) * w * exp(-w * w * 2.0) * (1.0 - age) * (1.0 - age) * power * smoothstep(1.0, 0.94, r) * 0.055;")
 
     # Liquid is solid, not a glow: it is lit by the lanterns and the moon like everything else, and shines where it is wet.
     def liquid(name, code, film=None, films=(1, 1)):
@@ -1772,7 +1814,7 @@ def gait():
         note(line)
 
 
-STAGES = [knight, rig, gait, hollow, vessel, arms, residents, screen, staff, effects, blood, schools, sounds, greyhaven, scans, weather, lane, standins]
+STAGES = [knight, rig, gait, hollow, hollow3, vessel, arms, residents, screen, staff, effects, blood, schools, sounds, greyhaven, scans, weather, lane, standins]
 HUSKS_READY = False
 # Superseded, and kept only so that old work can be looked at. They run only when asked for as "legacy:name", so that nothing old is ever laid over what replaced it.
 LEGACY = {"greyhaven": "the first village; lane makes the one that is used", "standins": "plain ash copies of the knight, for tests without creatures"}

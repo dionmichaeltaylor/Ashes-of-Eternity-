@@ -191,6 +191,11 @@ void UAOEFilmSubsystem::OpenFilm(const TCHAR* Name)
 {
 	FilmName = Name;
 	Reel = 1;
+	// The later parts of an older film with this name would be taken for parts of this one, and each is a third of a gigabyte.
+	for (int32 Old = 1; Old < 40; ++Old)
+	{
+		IFileManager::Get().Delete(*(Folder() / (Old == 1 ? FString::Printf(TEXT("%s.mjpeg"), Name) : FString::Printf(TEXT("%s_%d.mjpeg"), Name, Old))), false, true, true);
+	}
 	Film = TUniquePtr<FArchive>(IFileManager::Get().CreateFileWriter(*(Folder() / FString::Printf(TEXT("%s.mjpeg"), Name))));
 	Pictures = 0;
 }
@@ -1029,7 +1034,7 @@ bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
 	{
 		Siege = *It;
 	}
-	if (!HUD || !Siege || StepTime > 420.f)
+	if (!HUD || !Siege || StepTime > 300.f)
 	{
 		Say(TEXT("Gave up"));
 		return false;
@@ -1124,7 +1129,10 @@ bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
 		}
 		PointAt(Closest->GetAimPoint(), DeltaTime);
 		const double Wanted = bNear ? 150.0 : 620.0;
-		if (Best > Wanted)
+		// Shooting at a wall helps nobody: with something solid in between he walks on until he can see it.
+		FHitResult Wall;
+		const bool bHidden = GetWorld()->LineTraceSingleByObjectType(Wall, Knight->GetActorLocation() + FVector(0.0, 0.0, 30.0), Closest->GetActorLocation() + FVector(0.0, 0.0, 30.0), FCollisionObjectQueryParams(ECC_WorldStatic));
+		if (Best > Wanted || (bHidden && Best > 150.0))
 		{
 			Head(Closest->GetActorLocation());
 		}
@@ -1132,7 +1140,7 @@ bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
 		{
 			Walk((Knight->GetActorLocation() - Closest->GetActorLocation()).GetSafeNormal2D());
 		}
-		Press(Keys->Attack, Best < (bNear ? 200.0 : 900.0));
+		Press(Keys->Attack, !bHidden && Best < (bNear ? 200.0 : 900.0));
 		// Out of the way of a blow that is on its way, more often than not.
 		if (Closest->GetState() == EAOEEnemyState::WindUp && Best < 260.0 && FMath::Frac(StepTime * 0.61) < 0.12)
 		{

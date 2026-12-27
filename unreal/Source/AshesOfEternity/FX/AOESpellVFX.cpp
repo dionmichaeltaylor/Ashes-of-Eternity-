@@ -9,209 +9,211 @@
 #include "Magic/AOESpellDefinition.h"
 #include "World/AOESurface.h"
 
-/** Fire: tongues, embers, a rolling blast. Two flames wound round each other on the way. */
+/**
+ * Fire. The owner's note of 26 December: it must burn as fire burns, not as a drawing of it. So the flame on the staff, the ball in flight and the
+ * blast are films of simulated gas, and each cast has its four moments: the fire gathers, leaves, strikes, and what it struck goes on burning.
+ */
 namespace AOEFireLook
 {
+	void Sparks(UAOEFxSubsystem& Fx, const FVector& At, const FVector& Way, int32 Count, float Cone, float Speed, float Life, float Rise, float Swirl, float Size = 2.1f)
+	{
+		FAOEFxBurst Hot;
+		Hot.Count = Count;
+		Hot.Direction = Way;
+		Hot.ConeDegrees = Cone;
+		Hot.Speed = Speed;
+		Hot.Drag = Rise < 0.f ? 1.1f : 1.8f;
+		Hot.Rise = Rise;
+		Hot.SizeStart = Size;
+		Hot.SizeEnd = Size * 0.35f;
+		Hot.Life = Life;
+		Hot.Swirl = Swirl;
+		Fx.Burst(At, Hot);
+	}
+
+	void Smoke(UAOEFxSubsystem& Fx, const FVector& At, const FVector& Way, int32 Count, float Speed, float From, float To, float Life, float Thick)
+	{
+		FAOEFxBurst Puff;
+		Puff.Kind = EAOEFxKind::Smoke;
+		Puff.Count = Count;
+		Puff.Direction = Way;
+		Puff.ConeDegrees = 40.f;
+		Puff.Speed = Speed;
+		Puff.Drag = 1.8f;
+		Puff.Rise = 60.f;
+		Puff.SizeStart = From;
+		Puff.SizeEnd = To;
+		Puff.Life = Life;
+		Puff.Radius = From * 0.25f;
+		Puff.Colour = FLinearColor(0.040f, 0.036f, 0.033f, Thick);
+		Fx.Burst(At, Puff);
+	}
+
+	void Heat(UAOEFxSubsystem& Fx, const FVector& At, float Size, float Life, float Rise)
+	{
+		FAOEFxBurst Air;
+		Air.Kind = EAOEFxKind::Haze;
+		Air.Count = 1;
+		Air.Speed = 0.f;
+		Air.Rise = Rise;
+		Air.SizeStart = Size * 0.8f;
+		Air.SizeEnd = Size * 1.2f;
+		Air.Life = Life;
+		Fx.Burst(At, Air);
+	}
+
 	void Gather(UAOEFxSubsystem& Fx, const FAOESpellMoment& M, FAOESpellTrace& Trace)
 	{
-		Trace.Debt += M.Step * (14.f + 60.f * M.Held + FMath::Min(M.Speed * 0.05f, 45.f));
+		// One standing flame, never put together out of puffs. Swung about, it lies back along the way it came.
+		const FVector Lean = FVector(0.0, 0.0, 330.0) - M.Direction.GetClampedToMaxSize(1500.0);
+		const float Tall = 46.f + 74.f * M.Held;
+		const float Breath = M.bCharging ? 1.f + 0.07f * FMath::Sin(M.Age * 9.f) : 1.f;
+		Fx.Show(EAOEFxKind::Flame, M.At - FVector(0.0, 0.0, 4.0), Lean, Tall * Breath, 0.31f, 1.f + 0.5f * M.Held);
+		if (M.Held > 0.08f)
+		{
+			// The spell comes together: two more round the first, turning, and the air over them starts to swim.
+			for (int32 Side = 0; Side < 2; ++Side)
+			{
+				const float Around = M.Age * 5.f + Side * UE_PI;
+				const FVector Out(FMath::Cos(Around), FMath::Sin(Around), 0.0);
+				Fx.Show(EAOEFxKind::Flame, M.At + Out * (4.0 + 7.0 * M.Held), Lean + Out * 170.0, Tall * 0.72f * FMath::Min(1.f, M.Held * 2.f), 0.62f + 0.23f * Side, M.Held);
+			}
+			Fx.Show(EAOEFxKind::Haze, M.At + FVector(0.0, 0.0, Tall * 0.75), FVector::UpVector, 130.f * M.Held + 50.f, 0.2f, FMath::Min(1.f, M.Held * 1.4f));
+			Trace.Debt += M.Step * (18.f + 60.f * M.Held);
+		}
+		else
+		{
+			Trace.Debt += M.Step * 3.f;
+		}
 		while (Trace.Debt >= 1.f)
 		{
 			Trace.Debt -= 1.f;
-			// Laid along the path since the last frame, so a fast sweep draws an unbroken line.
-			const FVector At = FMath::Lerp(M.Before, M.At, FMath::FRand());
-			FAOEFxBurst Lick;
-			Lick.Kind = EAOEFxKind::Flame;
-			Lick.Count = 1;
-			Lick.ConeDegrees = 24.f;
-			Lick.Speed = 70.f;
-			Lick.Rise = 90.f;
-			Lick.Radius = 3.f + 5.f * M.Held;
-			Lick.SizeStart = 26.f + 34.f * M.Held;
-			Lick.SizeEnd = 22.f + 26.f * M.Held;
-			Lick.Life = 0.34f + 0.12f * M.Held;
-			if (M.Direction.Length() > 260.0)
+			if (M.Held < 0.05f)
 			{
-				// Swung through the air, the fire is dragged along and streams back off the crystal.
-				Lick.Direction = M.Direction;
-				Lick.bTrailing = true;
-				Lick.ConeDegrees = 6.f;
-				Lick.Speed = FMath::Min(static_cast<float>(M.Direction.Length()) * 0.8f, 900.f);
-				Lick.Drag = 5.f;
-				Lick.SizeStart *= 1.5f;
-				Lick.Life *= 0.75f;
+				Sparks(Fx, FMath::Lerp(M.Before, M.At, FMath::FRand()) + FVector(0.0, 0.0, 14.0), FVector::UpVector, 1, 25.f, 70.f, 0.9f, 60.f, 240.f, 1.3f);
+				continue;
 			}
-			Fx.Burst(At, Lick);
-			if (M.Held > 0.05f)
-			{
-				// Drawn in from the air round him, turning as it comes.
-				const float Around = M.Age * 7.f + FMath::FRand() * UE_TWO_PI;
-				const float Far = (M.bCharging ? 105.f : 60.f) * FMath::FRandRange(0.5f, 1.f);
-				const FVector Out = FVector(FMath::Cos(Around), FMath::Sin(Around), FMath::FRandRange(-0.7f, 0.5f)) * Far;
-				const FVector Across = FVector::CrossProduct(FVector::UpVector, Out).GetSafeNormal();
-				FAOEFxBurst Drawn;
-				Drawn.Count = 1;
-				Drawn.Direction = -Out.GetSafeNormal() + Across * 0.55;
-				Drawn.ConeDegrees = 5.f;
-				Drawn.Speed = Far * 4.6f;
-				Drawn.Drag = 0.6f;
-				Drawn.SizeStart = 2.2f;
-				Drawn.SizeEnd = 1.6f;
-				Drawn.Life = 0.30f;
-				Drawn.Radius = 1.f;
-				Fx.Burst(M.At + Out, Drawn);
-			}
+			// Embers are drawn in out of the air round him, turning as they come.
+			const float Around = M.Age * 7.f + FMath::FRand() * UE_TWO_PI;
+			const float Far = (M.bCharging ? 130.f : 70.f) * FMath::FRandRange(0.5f, 1.f);
+			FAOEFxBurst Drawn;
+			Drawn.Count = 1;
+			Drawn.bHoming = true;
+			Drawn.Home = M.At + FVector(0.0, 0.0, 8.0);
+			Drawn.Bend = Far * 0.5f;
+			Drawn.SizeStart = 1.9f;
+			Drawn.SizeEnd = 1.3f;
+			Drawn.Life = 0.42f;
+			Drawn.Radius = 1.f;
+			Fx.Burst(M.At + FVector(FMath::Cos(Around), FMath::Sin(Around), FMath::FRandRange(-0.8f, 0.4f)) * Far, Drawn);
 		}
 	}
 
 	void Release(UAOEFxSubsystem& Fx, const UAOESpellDefinition& Spell, const FAOESpellMoment& M)
 	{
-		// The fire lets go of the staff: a tongue forwards, sparks round it, light on everything near.
-		FAOEFxBurst Tongue;
-		Tongue.Kind = EAOEFxKind::Flame;
-		Tongue.Count = 3 + FMath::RoundToInt(6.f * M.Charge);
-		Tongue.Direction = M.Direction;
-		Tongue.ConeDegrees = 22.f;
-		Tongue.Speed = 480.f;
-		Tongue.Drag = 5.f;
-		Tongue.SizeStart = 40.f;
-		Tongue.SizeEnd = 74.f + 60.f * M.Charge;
-		Tongue.Life = 0.36f;
-		Fx.Burst(M.At, Tongue);
-		FAOEFxBurst Sparks;
-		Sparks.Count = 18 + FMath::RoundToInt(40.f * M.Charge);
-		Sparks.Direction = M.Direction;
-		Sparks.ConeDegrees = 38.f;
-		Sparks.Speed = 850.f;
-		Sparks.Drag = 2.4f;
-		Sparks.Rise = -260.f;
-		Sparks.SizeStart = 2.1f;
-		Sparks.SizeEnd = 0.8f;
-		Sparks.Life = 0.55f;
-		Sparks.Swirl = 500.f;
-		Fx.Burst(M.At, Sparks);
-		Fx.Flash(M.At + FVector(0.0, 0.0, 70.0), Spell.Colour, 9.f + 34.f * M.Charge, 900.f, 0.28f + 0.2f * M.Charge);
+		// It lets go of the staff: a jet the way it is thrown, that is over almost before it is seen.
+		FAOEFxBurst Jet;
+		Jet.Kind = EAOEFxKind::Comet;
+		Jet.Count = 1;
+		Jet.Direction = M.Direction;
+		Jet.ConeDegrees = 1.f;
+		Jet.Speed = 520.f;
+		Jet.Drag = 4.f;
+		Jet.Radius = 0.f;
+		Jet.SizeStart = 120.f + 90.f * M.Charge;
+		Jet.SizeEnd = 210.f + 150.f * M.Charge;
+		Jet.Life = 0.20f + 0.05f * M.Charge;
+		Fx.Burst(M.At + M.Direction * 34.0, Jet);
+		Sparks(Fx, M.At, M.Direction, 16 + FMath::RoundToInt(34.f * M.Charge), 30.f, 900.f, 0.55f, -260.f, 420.f);
+		Smoke(Fx, M.At + M.Direction * 20.0, M.Direction, 1 + FMath::RoundToInt(2.f * M.Charge), 120.f, 26.f, 90.f + 50.f * M.Charge, 1.1f, 0.30f);
+		Heat(Fx, M.At + FVector(0.0, 0.0, 20.0), 130.f + 110.f * M.Charge, 0.7f, 60.f);
+		Fx.Flash(M.At + FVector(0.0, 0.0, 60.0), Spell.Colour, 10.f + 34.f * M.Charge, 900.f, 0.26f + 0.18f * M.Charge);
 	}
 
 	void Travel(UAOEFxSubsystem& Fx, const FAOESpellMoment& M, FAOESpellTrace& Trace)
 	{
-		const FVector Ahead = M.Direction;
-		const FVector Right = FVector::CrossProduct(FVector::UpVector, Ahead).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector);
-		const FVector Up = FVector::CrossProduct(Ahead, Right);
-		const float Spread = FMath::Min(1.f, M.Age * 6.f) * (9.f + 5.f * M.Charge);
-		Trace.Debt += M.Step * (62.f + 40.f * M.Charge);
-		const int32 Puffs = FMath::FloorToInt(Trace.Debt);
-		Trace.Debt -= static_cast<float>(Puffs);
-		for (int32 Strand = 0; Strand < 2; ++Strand)
+		// One body of fire with its own head and tail, and a second in it that burns otherwise, so that it never looks like a picture sliding by.
+		const float Lit = FMath::Min(1.f, 0.35f + M.Age * 9.f);
+		const float Long = (178.f + 150.f * M.Charge) * Lit;
+		Fx.Show(EAOEFxKind::Comet, M.At + M.Direction * 14.0, M.Direction, Long, 0.27f, 1.15f);
+		Fx.Show(EAOEFxKind::Comet, M.At + M.Direction * 8.0, M.Direction, Long * 0.72f, 0.81f, 0.9f);
+		Fx.Show(EAOEFxKind::Haze, M.At - M.Direction * (Long * 0.45), FVector::UpVector, Long * 0.8f, 0.4f, 0.8f);
+		Trace.Debt += M.Step * (46.f + 60.f * M.Charge);
+		while (Trace.Debt >= 1.f)
 		{
-			const float Angle = M.Age * 17.f + Strand * UE_PI;
-			const FVector At = M.At + (Right * FMath::Cos(Angle) + Up * FMath::Sin(Angle)) * Spread;
-			for (int32 Puff = 0; Puff < Puffs; ++Puff)
+			Trace.Debt -= 1.f;
+			const FVector From = FMath::Lerp(M.Before, M.At, FMath::FRand());
+			Sparks(Fx, From, -M.Direction * 0.7 + FVector(0.0, 0.0, 0.2), 1, 42.f, 330.f, 0.8f, -150.f, 380.f, 1.9f);
+			if (FMath::FRand() < 0.30f)
 			{
-				FAOEFxBurst Flame;
-				Flame.Kind = EAOEFxKind::Flame;
-				Flame.Count = 1;
-				// Carried along with the bolt, each at its own pace, so together they are one body of fire with a ragged tail.
-				Flame.Direction = Ahead;
-				Flame.bTrailing = true;
-				Flame.ConeDegrees = 2.f;
-				Flame.Speed = M.Speed * 0.4f; // Any faster and it flies on through whatever the bolt hits.
-				Flame.Drag = 6.f;
-				Flame.Rise = 60.f;
-				Flame.Radius = 3.f + 9.f * M.Charge;
-				Flame.SizeStart = 84.f + 80.f * M.Charge;
-				Flame.SizeEnd = 52.f + 60.f * M.Charge;
-				Flame.Life = 0.17f + 0.09f * M.Charge;
-				Fx.Burst(FMath::Lerp(Trace.Strand[Strand], At, (Puff + 0.5) / Puffs), Flame);
+				Smoke(Fx, From - M.Direction * (Long * 0.55), M.Direction, 1, 60.f, 18.f + 14.f * M.Charge, 62.f + 50.f * M.Charge, 0.85f, 0.22f);
 			}
-			Trace.Strand[Strand] = At;
 		}
-		FAOEFxBurst Ember;
-		Ember.Count = 1 + FMath::RoundToInt(2.f * M.Charge);
-		Ember.Direction = -Ahead;
-		Ember.ConeDegrees = 55.f;
-		Ember.Speed = 420.f;
-		Ember.Drag = 1.6f;
-		Ember.Rise = -120.f;
-		Ember.SizeStart = 1.9f;
-		Ember.SizeEnd = 0.6f;
-		Ember.Life = 0.7f;
-		Ember.Radius = 12.f;
-		Ember.Swirl = 420.f;
-		Fx.Burst(M.At, Ember);
 	}
 
 	void Impact(const UObject* World, UAOEFxSubsystem& Fx, const UAOESpellDefinition& Spell, const FAOESpellMoment& M)
 	{
 		const FVector Away = M.Normal.IsNearlyZero() ? -M.Direction : M.Normal;
-		const float Big = 1.f + 1.7f * M.Charge;
-		// One ball of fire that opens, with a few tongues torn off it. Fewer, larger and better than many small.
-		FAOEFxBurst Fire;
-		Fire.Kind = EAOEFxKind::Blast;
-		// Large enough to be proud of, gone soon enough to see what it did.
-		const float Ball = 1.f + 0.75f * M.Charge;
-		Fire.Count = M.Charge > 0.4f ? 2 : 1;
-		Fire.Speed = 60.f * Big;
-		Fire.Drag = 4.f;
-		Fire.Rise = 60.f;
-		Fire.SizeStart = 58.f * Ball;
-		Fire.SizeEnd = 175.f * Ball;
-		Fire.Life = 0.50f + 0.06f * M.Charge;
-		Fire.Radius = M.Charge > 0.4f ? 34.f : 6.f;
-		Fx.Burst(M.At + Away * 14.0, Fire);
-		FAOEFxBurst Tongues;
-		Tongues.Kind = EAOEFxKind::Flame;
-		Tongues.Count = 5 + FMath::RoundToInt(9.f * M.Charge);
-		Tongues.Direction = Away + FVector(0.0, 0.0, 0.5);
-		Tongues.ConeDegrees = 80.f;
-		Tongues.Speed = 330.f * Big;
-		Tongues.Drag = 4.5f;
-		Tongues.Rise = 90.f;
-		Tongues.SizeStart = 62.f * Big;
-		Tongues.SizeEnd = 105.f * Big;
-		Tongues.Life = 0.45f + 0.10f * M.Charge;
-		Tongues.Radius = 12.f * Big;
-		Fx.Burst(M.At + Away * 8.0, Tongues);
-		FAOEFxBurst Sparks;
-		Sparks.Count = 22 + FMath::RoundToInt(60.f * M.Charge);
-		Sparks.Direction = Away + FVector(0.0, 0.0, 0.6);
-		Sparks.ConeDegrees = 72.f;
-		Sparks.Speed = 900.f * FMath::Sqrt(Big);
-		Sparks.Drag = 1.3f;
-		Sparks.Rise = -980.f;
-		Sparks.SizeStart = 2.2f;
-		Sparks.SizeEnd = 0.8f;
-		Sparks.Life = 0.9f;
-		Fx.Burst(M.At, Sparks);
-		FAOEFxBurst Drift = Sparks; // A few that do not fall, and take their time going out.
-		Drift.Count = 12 + FMath::RoundToInt(20.f * M.Charge);
-		Drift.Speed = 160.f;
-		Drift.Rise = 70.f;
-		Drift.Swirl = 380.f;
-		Drift.Life = 2.4f;
-		Drift.SizeStart = 1.7f;
-		Fx.Burst(M.At, Drift);
-		FAOEFxBurst Smoke;
-		Smoke.Kind = EAOEFxKind::Smoke;
-		Smoke.Count = 5 + FMath::RoundToInt(8.f * M.Charge);
-		Smoke.Direction = Away;
-		Smoke.ConeDegrees = 80.f;
-		Smoke.Speed = 160.f * Big;
-		Smoke.Drag = 2.2f;
-		Smoke.Rise = 80.f;
-		Smoke.SizeStart = 46.f * Big;
-		Smoke.SizeEnd = 150.f * Big;
-		Smoke.Life = 1.5f;
-		Smoke.Radius = 20.f;
-		Smoke.Colour = FLinearColor(0.035f, 0.030f, 0.028f, 0.42f);
-		Fx.Burst(M.At + Away * 12.0, Smoke);
-		// Held above the ground: seen from high up, a light lying on it only burns a white hole.
-		Fx.Flash(M.At + Away * 25.0 + FVector(0.0, 0.0, 120.0), Spell.Colour, 15.f + 24.f * M.Charge, 900.f * Big, 0.32f + 0.2f * M.Charge);
-		// The ground under it is burnt, whether it met a body or the earth.
 		FHitResult Ground;
-		if (UAOEMarksSubsystem* Marks = UAOEMarksSubsystem::Get(World); Marks && World->GetWorld()->LineTraceSingleByObjectType(Ground, M.At + FVector(0.0, 0.0, 20.0), M.At - FVector(0.0, 0.0, 170.0), FCollisionObjectQueryParams(ECC_WorldStatic)))
+		const bool bGround = World->GetWorld()->LineTraceSingleByObjectType(Ground, M.At + FVector(0.0, 0.0, 20.0), M.At - FVector(0.0, 0.0, 190.0), FCollisionObjectQueryParams(ECC_WorldStatic));
+		const FVector Foot = bGround ? FVector(Ground.ImpactPoint) : M.At - FVector(0.0, 0.0, 90.0);
+		// As wide as what it burns: the ball fills about six tenths of its picture.
+		const float Reach = Spell.BlastRadius * (1.f + 1.4f * M.Charge);
+		FAOEFxBurst Ball;
+		Ball.Kind = EAOEFxKind::Blast;
+		Ball.Count = 1;
+		Ball.Speed = 0.f;
+		Ball.Radius = 0.f;
+		Ball.SizeStart = Ball.SizeEnd = Reach * 2.f / 0.62f * (M.Charge > 0.4f ? 0.80f : 1.05f);
+		Ball.Life = 1.9f + 0.4f * M.Charge;
+		Fx.Burst(Foot, Ball);
+		if (M.Charge > 0.4f)
 		{
-			Marks->Add(EAOEMark::Scorch, Ground.ImpactPoint, Ground.ImpactNormal, M.Direction, 58.f * (1.f + 1.7f * M.Charge), AAOESurfaceMap::At(Ground), 0.12f, 26.f);
+			// A full charge is not one picture blown up. A second goes off beside the first.
+			const FVector Side = FVector::CrossProduct(FVector::UpVector, M.Direction).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector);
+			Ball.SizeStart = Ball.SizeEnd = Ball.SizeStart * 0.78f;
+			Fx.Burst(Foot + Side * Reach * (FMath::FRand() < 0.5f ? 0.42 : -0.42) + M.Direction * Reach * 0.25, Ball);
+		}
+		FAOEFxBurst Push;
+		Push.Kind = EAOEFxKind::Shock;
+		Push.Count = 1;
+		Push.Speed = 0.f;
+		Push.Radius = 0.f;
+		Push.SizeStart = Push.SizeEnd = Reach * 4.4f;
+		Push.Life = 0.34f;
+		Fx.Burst(Foot + FVector(0.0, 0.0, 60.0), Push);
+		// Burning crumbs that fly out, fall and lie, and light ones that hang about and take their time going out.
+		Sparks(Fx, M.At, Away + FVector(0.0, 0.0, 0.8), 26 + FMath::RoundToInt(60.f * M.Charge), 74.f, 880.f * (1.f + 0.35f * M.Charge), 1.0f, -980.f, 0.f, 2.4f);
+		Sparks(Fx, Foot + FVector(0.0, 0.0, 70.0), FVector::UpVector, 14 + FMath::RoundToInt(22.f * M.Charge), 70.f, 210.f, 2.8f, 65.f, 420.f, 1.7f);
+		Smoke(Fx, Foot + FVector(0.0, 0.0, 90.0), FVector::UpVector, 2 + FMath::RoundToInt(3.f * M.Charge), 70.f, Reach * 0.7f, Reach * 1.7f, 3.2f, 0.26f);
+		Heat(Fx, Foot + FVector(0.0, 0.0, 110.0), Reach * 3.f, 2.2f, 40.f);
+		// Two lights: the white crack of it, and the red that rolls after. Held above the ground, or they only burn a hole in the picture.
+		const FVector Over = M.At + Away * 25.0 + FVector(0.0, 0.0, 130.0);
+		Fx.Flash(Over, FLinearColor(1.f, 0.72f, 0.42f), 30.f + 34.f * M.Charge, 1000.f + 700.f * M.Charge, 0.12f);
+		Fx.Flash(Over, Spell.Colour, 15.f + 22.f * M.Charge, 900.f + 900.f * M.Charge, 0.60f + 0.35f * M.Charge);
+		if (!bGround)
+		{
+			return;
+		}
+		// What it struck goes on burning for a little: small flames where the ground is black.
+		const int32 Left = 4 + FMath::RoundToInt(6.f * M.Charge);
+		for (int32 Index = 0; Index < Left; ++Index)
+		{
+			const float Around = (Index + FMath::FRand() * 0.7f) * UE_TWO_PI / Left;
+			const float Far = Reach * FMath::FRandRange(0.12f, 0.62f);
+			FAOEFxBurst Lick;
+			Lick.Kind = EAOEFxKind::Flame;
+			Lick.Count = 1;
+			Lick.Speed = 0.f;
+			Lick.Radius = 0.f;
+			Lick.SizeStart = FMath::FRandRange(34.f, 62.f) * (1.f + 0.35f * M.Charge);
+			Lick.SizeEnd = Lick.SizeStart * 0.55f;
+			Lick.Life = FMath::FRandRange(1.5f, 2.9f);
+			Fx.Burst(Foot + FVector(FMath::Cos(Around) * Far, FMath::Sin(Around) * Far, 2.0), Lick);
+		}
+		if (UAOEMarksSubsystem* Marks = UAOEMarksSubsystem::Get(World))
+		{
+			Marks->Add(EAOEMark::Scorch, Ground.ImpactPoint, Ground.ImpactNormal, M.Direction, Reach * 0.60f, AAOESurfaceMap::At(Ground), 0.10f, 26.f);
 		}
 	}
 }
