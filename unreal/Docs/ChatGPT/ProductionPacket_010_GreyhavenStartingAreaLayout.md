@@ -9,7 +9,12 @@
 Improve spatial clarity inside the existing Greyhaven lane without expanding map bounds. Establish a clear arrival threshold, uncluttered central path, merchant stall, recognisable smithy, optional communal well, blank notice board, sheltered rest point and clear exit direction. Keep combat sightlines, interaction reach and safe movement space. Use non-verbal environmental detail: repaired shutters, firewood, rain barrels, muddy footprints, patched awnings, tools, baskets and worn thresholds. Do not add readable lore text, quest text or glowing waypoint arrows. Avoid tall props that trigger excessive camera cutaway. Capture a fixed-camera overview and traversal route; check collision, camera occlusion and path width.
 
 ## Requirements
-undefined
+- Annotate the existing fixed-camera layout before moving major props; keep the current footprint.
+- Establish readable entry, main lane, merchant, smithy, optional well, blank board, sheltered rest point and exit using existing approved locations.
+- Preserve clear combat sightlines, traversal, interaction reach, collision and NPC navigation. Test player movement and camera occlusion along the complete route.
+- Use environmental details listed in Goal; no new lore, map expansion or quest indicators.
+- Coordinate tavern-square placement with Packet 017; do not invent locations.
+- Capture fixed-camera overview and continuous approach footage. Report observed defects and untested areas.
 
 ## Shared constraints
 - Preserve the permanent isometric camera and current map bounds.
