@@ -32,3 +32,24 @@ time, step, x, y, health, left, coins, what
 93.33, 5, 1936, 191, 108, 0, 86, Trading
 95.37, 6, 1936, 191, 108, 0, 54, Bought a tunic
 97.87, 6, 1936, 191, 108, 0, 54, Done
+
+Archmage, without the film, saved and loaded twice on the way, last build
+time, step, x, y, health, left, coins, what
+0.03, 0, -420, 1120, 100, 0, 0, Asleep
+12.17, 1, -420, 1120, 116, 0, 0, Chose a class
+14.07, 2, -451, 970, 116, 0, 0, Armed
+18.77, 3, -215, 448, 116, 7, 7, Saving in the attack: 7 creatures standing; 0 of them doubled; 0 residents out; 0 lamps of theirs lit; 7 coins
+18.77, 3, -215, 448, 116, 7, 7, Saved
+25.80, 3, -232, 470, 116, 2, 19, Before loading: 2 creatures standing; 0 of them doubled; 0 residents out; 0 lamps of theirs lit; 19 coins
+25.80, 3, -215, 448, 116, 2, 7, Loaded
+26.83, 3, -113, 284, 116, 7, 7, After loading: 7 creatures standing; 0 of them doubled; 0 residents out; 0 lamps of theirs lit; 7 coins
+62.67, 3, 1614, 182, 116, 0, 95, Freed
+70.70, 4, 896, 19, 116, 0, 95, Saving in the freed village: 0 creatures standing; 0 of them doubled; 5 residents out; 13 lamps of theirs lit; 95 coins
+70.70, 4, 896, 19, 116, 0, 95, Saved
+72.73, 4, 896, 19, 116, 0, 95, Before loading: 0 creatures standing; 0 of them doubled; 5 residents out; 18 lamps of theirs lit; 95 coins
+72.73, 4, 896, 19, 116, 0, 95, Loaded
+73.77, 4, 896, 19, 116, 0, 95, After loading: 0 creatures standing; 0 of them doubled; 5 residents out; 18 lamps of theirs lit; 95 coins
+83.77, 4, 1870, 180, 116, 0, 95, At the counter
+85.13, 5, 1935, 191, 116, 0, 95, Trading
+87.17, 6, 1935, 191, 116, 0, 63, Bought a tunic
+89.67, 6, 1935, 191, 116, 0, 63, Done
