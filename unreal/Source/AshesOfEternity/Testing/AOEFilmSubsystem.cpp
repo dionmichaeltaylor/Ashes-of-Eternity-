@@ -26,6 +26,11 @@
 #include "EngineUtils.h"
 #include "EnhancedInputSubsystems.h"
 #include "Equipment/AOEWardrobeComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Engine/GameInstance.h"
+#include "Kismet/GameplayStatics.h"
+#include "Engine/PointLight.h"
+#include "SaveSystem/AOESaveSubsystem.h"
 #include "Magic/AOESpellDefinition.h"
 #include "FX/AOEMarksSubsystem.h"
 #include "HAL/FileManager.h"
@@ -902,6 +907,79 @@ bool UAOEFilmSubsystem::PlayPlace(float DeltaTime)
 	return true;
 }
 
+void UAOEFilmSubsystem::CheckReload(TFunctionRef<void(const TCHAR*)> Say)
+{
+	// Saved in the middle of the attack, played on for a while, and loaded again; the same once more when the village is free.
+	static const TCHAR* const Slot = TEXT("AOEReloadTest");
+	UAOESaveSubsystem* Saves = GetWorld()->GetGameInstance()->GetSubsystem<UAOESaveSubsystem>();
+	const auto Count = [this, &Say](const TCHAR* When)
+	{
+		TArray<FVector> Standing;
+		int32 Doubled = 0, Out = 0, Lit = 0;
+		for (TActorIterator<AAOEEnemy> It(GetWorld()); It; ++It)
+		{
+			if (It->IsAlive())
+			{
+				Doubled += Standing.ContainsByPredicate([&It](const FVector& Other) { return FVector::Dist2D(Other, It->GetActorLocation()) < 25.0; }) ? 1 : 0;
+				Standing.Add(It->GetActorLocation());
+			}
+		}
+		for (TActorIterator<AAOEResident> It(GetWorld()); It; ++It)
+		{
+			Out += It->IsHidden() ? 0 : 1;
+		}
+		for (TActorIterator<APointLight> It(GetWorld()); It; ++It)
+		{
+			Lit += It->ActorHasTag(TEXT("Homely")) && It->GetLightComponent()->IsVisible() ? 1 : 0;
+		}
+		Say(*FString::Printf(TEXT("%s: %d creatures standing; %d of them doubled; %d residents out; %d lamps of theirs lit; %d coins"), When, Standing.Num(), Doubled, Out, Lit, Knight->GetCoins()));
+	};
+	const double Since = StepTime - ReloadAt;
+	const auto Go_ = [this] { ++Reload; ReloadAt = StepTime; };
+	switch (Reload)
+	{
+	case 0:
+		if (Deeds == 3 && Crowd.Num() > 0 && Crowd.Num() <= 7)
+		{
+			Count(TEXT("Saving in the attack"));
+			Say(Saves->SaveToSlot(Slot) ? TEXT("Saved") : TEXT("COULD NOT SAVE"));
+			Go_();
+		}
+		break;
+	case 1:
+	case 4:
+		if (Since > (Reload == 1 ? 7.0 : 2.0))
+		{
+			Count(TEXT("Before loading"));
+			Say(Saves->LoadFromSlot(Slot) ? TEXT("Loaded") : TEXT("COULD NOT LOAD"));
+			Go_();
+		}
+		break;
+	case 2:
+	case 5:
+		if (Since > 1.0)
+		{
+			Count(TEXT("After loading"));
+			Go_();
+		}
+		break;
+	case 3:
+		if (Deeds == 4 && StepTime - Began > 8.0)
+		{
+			Count(TEXT("Saving in the freed village"));
+			Say(Saves->SaveToSlot(Slot) ? TEXT("Saved") : TEXT("COULD NOT SAVE"));
+			Go_();
+		}
+		break;
+	case 6:
+		UGameplayStatics::DeleteGameInSlot(Slot, 0);
+		Go_();
+		break;
+	default:
+		break;
+	}
+}
+
 bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
 {
 	const UAOEInputConfig* Keys = Player->GetInputConfig();
@@ -945,6 +1023,10 @@ bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
 		Walk(Stuck < 0.f ? Way.RotateAngleAxis(80.0 * Around, FVector::UpVector) : Way);
 		return FVector::Dist2D(Here, To);
 	};
+	if (FParse::Param(FCommandLine::Get(), TEXT("AOEReloadTest")))
+	{
+		CheckReload(Say);
+	}
 	switch (Deeds)
 	{
 	case 0:

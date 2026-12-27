@@ -1,8 +1,8 @@
 """Brings the art into Unreal: textures, models, movements, sounds, materials and the Greyhaven map.
 
 Build and Open.bat runs this by itself. By hand: Tools > Execute Python Script.
-Safe to run again: everything is replaced. What happened is written to SetupResult.json.
-To run only some stages, put their names in Tools/run_setup.txt, for example: knight effects
+Named stages only: put their names in Tools/run_setup.txt, for example: knight effects. With no name, or "all", nothing is run, so that
+nothing approved is laid over by accident. What a stage makes it replaces. What happened is written to SetupResult.json.
 """
 import json
 import math
@@ -1623,16 +1623,27 @@ def gait():
 
 STAGES = [knight, rig, gait, hollow, vessel, arms, residents, screen, staff, effects, blood, schools, sounds, greyhaven, scans, weather, lane, standins]
 HUSKS_READY = False
+# Superseded, and kept only so that old work can be looked at. They run only when asked for as "legacy:name", so that nothing old is ever laid over what replaced it.
+LEGACY = {"greyhaven": "the first village; lane makes the one that is used", "standins": "plain ash copies of the knight, for tests without creatures"}
 
 
 def main():
     unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
     order = os.path.join(ROOT, "Tools", "run_setup.txt")  # which stages to run, or "all"
     wanted = open(order).read().split() if os.path.exists(order) else sys.argv[1:]
-    wanted = [w for w in wanted if w != "all" and not w.startswith("-")]
+    wanted = [w for w in wanted if not w.startswith("-")]
     result = {}
+    if not wanted or "all" in wanted:
+        # Running everything would import every asset again, approved or not. Whoever means to replace something names it.
+        note("Nothing was run. Name the stages in Tools/run_setup.txt: " + ", ".join(s.__name__ for s in STAGES if s.__name__ not in LEGACY))
+        with open(os.path.join(ROOT, "SetupResult.json"), "w") as f:
+            json.dump(dict(result=result, notes=notes), f, indent=1)
+        return
     for stage in STAGES:
-        if wanted and stage.__name__ not in wanted:
+        named = "legacy:" + stage.__name__ if stage.__name__ in LEGACY else stage.__name__
+        if named not in wanted:
+            if stage.__name__ in wanted:
+                note("%s was left out: %s. Ask for legacy:%s to run it all the same." % (stage.__name__, LEGACY[stage.__name__], stage.__name__))
             continue
         begun = time.time()
         try:

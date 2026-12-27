@@ -72,6 +72,8 @@ private:
 	void StandAside(bool bAside);
 	/** False when it is over. */
 	bool PlayStory(float DeltaTime);
+	/** With -AOEReloadTest beside -AOEStoryFilm: what a saved game brings back, during the attack and after it. */
+	void CheckReload(TFunctionRef<void(const TCHAR*)> Say);
 	FVector Marked(const TCHAR* Name, const FVector& Otherwise) const;
 	AAOEEnemy* Raise(const FVector& From, float Yaw, bool bAwake);
 	void ClearCrowd();
@@ -111,6 +113,8 @@ private:
 	float Around = 1.f;
 	FVector LastSeen = FVector::ZeroVector;
 	int32 Deeds = 0;
+	int32 Reload = 0;
+	double ReloadAt = 0.0;
 	/** Whole enemies to measure with: the Hollow, or the plain stand-ins. */
 	bool bHollows = false;
 	float StepTime = 0.f;
