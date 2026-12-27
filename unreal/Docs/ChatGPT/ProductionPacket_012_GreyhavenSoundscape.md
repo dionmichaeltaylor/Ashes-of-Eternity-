@@ -9,7 +9,10 @@
 Create a layered, distance-aware soundscape: low-level village bed, wind, birds, wood movement, merchant handling, forge roar/hammer/bellows/quench, rain on roof/awning/earth, gusts, post-rain drips, footsteps by surface if supported, and small interaction sounds. Smith hammer audio must match visible strikes. Crossfade weather layers using Packet 008 state. Keep ambience below dialogue/UI and combat feedback; attack telegraphs and spell/hit cues must remain clear. Avoid repetitive loops, excessive random layering and clipping. Use existing or owner-supplied licensed audio only; never commit Epic/Fab/Quixel audio. Capture clear, rain and heavy-rain audio passes.
 
 ## Requirements
-undefined
+- Use distance-aware licensed or original sound layers; sync hammer to visible strike.
+- Crossfade rain/wind/drips using shared weather state; preserve combat and dialogue priority.
+- No excessive overlapping loops, clipping or unlicensed assets.
+- Capture audible clear/light/heavy rain passes and verify cues in combat.
 
 ## Shared constraints
 - Preserve the permanent isometric camera and current map bounds.
