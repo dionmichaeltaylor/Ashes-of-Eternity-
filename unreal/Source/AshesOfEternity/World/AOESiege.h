@@ -41,6 +41,9 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaTime) override;
 
+	/** Writes down who has fallen so far. Called when somebody falls, and once more by whoever is about to save. */
+	void Remember();
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Siege")
 	TArray<FAOESiegePost> Posts;
 
@@ -87,7 +90,6 @@ private:
 	FDelegateHandle Replaced;
 	EStep Step = EStep::Waiting;
 	float StepTime = 0.f;
-	float CountTick = 0.f;
 	int32 Left = 0;
 	bool bCalled = false;
 	bool bTurned = false;

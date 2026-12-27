@@ -1,5 +1,5 @@
 {
- "commit": "58984e117a04bf976a53c7880d1792b1f0dd7987",
+ "commit": "0da2f16",
  "hardware": "i7-4770 / GTX 1660 Ti 6GB / 16GB",
  "engine": "5.9",
  "resolution": "1920x1080",
@@ -17,7 +17,9 @@
    "id": "baseline",
    "status": "local_verified",
    "summary": "Known-good build named in Docs/REVIEW.md with its commit",
-   "evidence": [],
+   "evidence": [
+    "speed.txt"
+   ],
    "blocker": ""
   },
   {
@@ -33,49 +35,71 @@
    "id": "hollow",
    "status": "in_progress",
    "summary": "Third sculpt in the game, filmed near and in fights, measured with 12 and 24. Not finished until the owner says so",
-   "evidence": [],
+   "evidence": [
+    "hollow.jpg",
+    "deaths.jpg"
+   ],
    "blocker": ""
   },
   {
    "id": "fire_blood",
    "status": "local_verified",
    "summary": "Both run as spells, filmed with 3, 8 and 15 at once",
-   "evidence": [],
+   "evidence": [
+    "schools.jpg",
+    "speed.txt"
+   ],
    "blocker": ""
   },
   {
    "id": "combat_fluidity_blood",
    "status": "local_verified",
    "summary": "18 of 18 kinds of death right; feet measured; no pose dips",
-   "evidence": [],
+   "evidence": [
+    "deaths.jpg",
+    "deaths.csv"
+   ],
    "blocker": ""
   },
   {
    "id": "other_schools",
    "status": "in_progress",
    "summary": "Looks for Earth, Storm and Celestial, no rules",
-   "evidence": [],
+   "evidence": [
+    "schools.jpg"
+   ],
    "blocker": ""
   },
   {
    "id": "vessel_residents",
    "status": "local_verified",
    "summary": "Clothes the right way out, six people at work",
-   "evidence": [],
+   "evidence": [
+    "people.jpg"
+   ],
    "blocker": ""
   },
   {
    "id": "greyhaven",
    "status": "local_verified",
    "summary": "Taken and freed, same spot, same camera",
-   "evidence": [],
+   "evidence": [
+    "village_taken.jpg",
+    "village_free.jpg",
+    "tavern.jpg"
+   ],
    "blocker": ""
   },
   {
    "id": "opening",
    "status": "local_verified",
    "summary": "Three classes from waking to the first trade without help, with a save and a load",
-   "evidence": [],
+   "evidence": [
+    "warrior.jpg",
+    "archer.jpg",
+    "archmage.jpg",
+    "runs.txt"
+   ],
    "blocker": ""
   },
   {

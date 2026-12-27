@@ -4,9 +4,11 @@
 #include "Core/AshesOfEternity.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "SaveSystem/AOESaveGame.h"
+#include "World/AOESiege.h"
 #include "World/AOEWorldStateSubsystem.h"
 
 const FString UAOESaveSubsystem::QuickSaveSlot = TEXT("QuickSave");
@@ -34,6 +36,11 @@ bool UAOESaveSubsystem::SaveToSlot(const FString& SlotName)
 	Save->Version = UAOESaveGame::CurrentVersion;
 	Save->MapName = UGameplayStatics::GetCurrentLevelName(Player);
 	Save->SavedAt = FDateTime::UtcNow();
+	// A creature that fell in this very moment is dead in the save as well.
+	for (TActorIterator<AAOESiege> It(Player->GetWorld()); It; ++It)
+	{
+		It->Remember();
+	}
 	Save->Regions = GameInstance->GetSubsystem<UAOEWorldStateSubsystem>()->GetRegions();
 	Player->WriteSaveRecord(Save->Player);
 

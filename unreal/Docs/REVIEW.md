@@ -28,12 +28,12 @@ Built, imported, run and filmed in Unreal on the owner's PC, at 1920x1080, on an
 
 | What | Evidence |
 |---|---|
-| **The opening, start to finish, as Warrior, Archer and Archmage:** wake in the field, say who you were, take up the weapon, nine Hollows, their leader, the village comes home, the square lights up, the first trade | Three runs without a death and without any rescue: @@RUNS@@ |
+| **The opening, start to finish, as Warrior, Archer and Archmage:** wake in the field, say who you were, take up the weapon, nine Hollows, their leader, the village comes home, the square lights up, the first trade | Three runs without a death and without any rescue: Warrior 37 s from taking up the sword to the leader's death, Archer 57 s, Archmage 42 s, all at full health at the end |
 | **Saving and loading** in the middle of the attack and in the freed village | Nothing doubled, nobody out too early, coins right. New: each fallen attacker stays fallen after loading. Before, a half-beaten group stood up again |
 | **Every way to die** with blood full, reduced and off: a blow, a charged blow, fire, bleeding, its head, three at once | 18 of 18 right: one death each, 14 experience once, 2 to 5 coins once, blood only when it is on, nothing for hitting the dead |
 | **A film before the game,** made with the village itself, with captions, skipped by pressing Space twice, never shown again after dying or loading | Plays, skips and ends in one and the same place. The text, shot list and recordings are the owner's and are not in this repository |
 | **A copy of the game that runs without Unreal** | Made by the script (`Tools/run_package.txt`), started, measured |
-| **Options:** blood, guidance, flashes, captions; new: loudness of music and of sounds, Escape, and a way to leave the game | @@OPTIONS@@ |
+| **Options:** blood, guidance, flashes, captions; new: loudness of music and of sounds, Escape, and a way to leave the game | A test presses the real keys from the title through the film, waking, choosing, fighting, options, saving and loading to leaving the game: every step right (`Evidence/2026-12-27/keys.csv`) |
 
 ### Works, and waits for the owner's eye
 
@@ -53,7 +53,16 @@ The Ashen Hollow's third sculpt (`AshenHollow.md`). The looks of all five school
 
 ### Speed
 
-@@SPEED@@
+The copy that runs without Unreal, full screen, everything on, no limit, 1080p drawn (`Evidence/2026-12-27/speed.txt`):
+
+| Where | Mean | P99 | Frames over 16.7 ms |
+|---|---|---|---|
+| The square, six people about | 13.05 ms (77 a second) | 14.4 | 0 % |
+| By the stall | 13.08 ms | 14.4 | 0 % |
+| 3 / 8 / 15 spells at once | 13.8 / 14.6 / 15.2 ms | 15.3 / 16.6 / 16.9 | 0 / 0.7 / 1.8 % |
+| 12 / 24 Hollows, through Unreal | @@FIGHTS@@ | | |
+
+**Slow readings of the night, about 17 to 19 ms, had one cause:** the game had opened behind another window, and Windows then takes about 5 ms of every frame. The test now comes to the front and writes down whether it is there.
 
 ### Changed under the bonnet, for whoever reviews the code
 
@@ -62,6 +71,8 @@ The Ashen Hollow's third sculpt (`AshenHollow.md`). The looks of all five school
 - `Audio/AOEAudioSubsystem`: heard from where the hero stands and no longer from the camera, eighteen metres up. `KeepScore` writes down every sound during a film; `Tools/Audio/film_sound.py` puts the sound under the film from that list.
 - `Characters/AOECharacter`: the two lamps that follow the hero hang out of reach now. A creature's crown could stand beside one and burn out white.
 - `Combat/Gore`: `ClearAway` carries the dead off in the dark moment before the village comes home.
+- `UI/AOEHUD`: no prompt for a thing to use while a creature is fighting within ten metres, unless he has no weapon yet.
+- `Tools/Art/beyond.py`: the land past the walls nobody can cross. The camera used to see the end of the world from the field.
 - `Build and Open.bat`: packaging, a clean-up of its own test files, and the free space on the disk in `steps.csv`. **The disk ran full during the night** and Unreal stopped keeping its shader cache, so everything was slow until the test films were cleared away.
 
 Review most wanted: `World/AOEWays.cpp`, `Enemies/AOEEnemy.cpp` (`TickChase`), `World/AOEPrologue.cpp`, `World/AOESiege.cpp`.

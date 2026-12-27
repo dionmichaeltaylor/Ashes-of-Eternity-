@@ -136,6 +136,33 @@ int32 AAOESiege::CountLeft() const
 	return Count;
 }
 
+void AAOESiege::Remember()
+{
+	TSet<int32> Standing;
+	TSet<int32> Known;
+	for (FAttacker& One : Attackers)
+	{
+		Known.Add(One.Group);
+		if (One.Who.IsValid() && One.Who->IsAlive())
+		{
+			Standing.Add(One.Group);
+		}
+		else if (!One.bCounted)
+		{
+			// Each of the dead is remembered, so that nobody has to be killed twice after loading.
+			One.bCounted = true;
+			AOEStory::Set(this, PostName(One.Post));
+		}
+	}
+	for (const int32 Group : Known)
+	{
+		if (!Standing.Contains(Group))
+		{
+			AOEStory::Set(this, GroupName(Group));
+		}
+	}
+}
+
 FText AAOESiege::GetObjective() const
 {
 	switch (Step)
@@ -168,35 +195,10 @@ void AAOESiege::Tick(float DeltaTime)
 	}
 	if (Step == EStep::Attackers)
 	{
-		CountTick -= DeltaTime;
-		if (CountTick > 0.f)
+		if (const int32 Now = CountLeft(); Now != Left)
 		{
-			return;
-		}
-		CountTick = 0.25f;
-		Left = CountLeft();
-		TSet<int32> Standing;
-		TSet<int32> Known;
-		for (FAttacker& One : Attackers)
-		{
-			Known.Add(One.Group);
-			if (One.Who.IsValid() && One.Who->IsAlive())
-			{
-				Standing.Add(One.Group);
-			}
-			else if (!One.bCounted)
-			{
-				// Each of the dead is remembered, so that nobody has to be killed twice after loading.
-				One.bCounted = true;
-				AOEStory::Set(this, PostName(One.Post));
-			}
-		}
-		for (const int32 Group : Known)
-		{
-			if (!Standing.Contains(Group))
-			{
-				AOEStory::Set(this, GroupName(Group));
-			}
+			Left = Now;
+			Remember();
 		}
 		if (Left == 0)
 		{
