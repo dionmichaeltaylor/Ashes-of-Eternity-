@@ -254,7 +254,7 @@ The owner's order was quality before quantity, no invented designs, the known-go
 - **Blood on the ground was lilac** for the same reason as blood in the air: it mirrored the dusk. It is dark red now and shines only where it stands deep.
 - **A full charge of fire was one picture blown up,** and a blur. It breaks out in six places.
 - **Nobody comes home to a street full of the dead.** They are gone when the dark lifts.
-- **Loading brought back creatures that were already dead,** if the rest of their group still stood. Each one is remembered now.
+- **Loading brought back creatures that were already dead,** if the rest of their group still stood. Each one is remembered now, in the moment he falls and once more before a save: the last test caught one that had died a quarter of a second too late to be written down.
 - **There was no way to leave the game** and none to change its loudness. Escape opens the options, and both are there. On a screen finer than 1080 lines the game fills it without drawing more.
 - **Packaging works.** Two people would have been missing from it, and an Unreal editor left open for another project stopped it; both fixed. It takes ten minutes.
 - **A test presses the keys a person presses** (`-AOEKeysTest`), from the title to leaving the game, where Windows hands them to the engine.
