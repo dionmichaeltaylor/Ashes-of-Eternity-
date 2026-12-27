@@ -489,7 +489,7 @@ a *= lerp(1.0, 0.55, wet * (0.45 + 0.55 * up));
 Emit = float3(0.42, 0.50, 0.72) * edge * up * orm.r * Rim + EYES; Rough = lerp(orm.g, orm.g * 0.42, wet * up); Shade = orm.r; Solid = orm.b; return a;"""
         text = text.replace("SOAK", {"Body": "0.35", "Hair": "0.8", "Boots": "0.7", "Apron": "0.6"}.get(part, "1.0")).replace("EYES", "0")
         c = g.code(text, 3, [("Uv", uv), ("Base", g.tex(t["BaseColor"])), ("Orm", g.tex(t["ORM"], "data")), ("Eye", g.node(unreal.MaterialExpressionCameraVectorWS)), ("N", g.node(unreal.MaterialExpressionPixelNormalWS)),
-                             ("Lift", g.number("Lift", 1.0)), ("Rim", g.number("Rim", 0.05)), ("Wet", told(g, "Wet"))], [("Emit", 3), ("Rough", 1), ("Shade", 1), ("Solid", 1)])
+                             ("Lift", g.number("Lift", 1.22)), ("Rim", g.number("Rim", 0.09)), ("Wet", told(g, "Wet"))], [("Emit", 3), ("Rough", 1), ("Shade", 1), ("Solid", 1)])
         g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_EMISSIVE_COLOR, "Emit"); g.out(c, P.MP_ROUGHNESS, "Rough"); g.out(c, P.MP_AMBIENT_OCCLUSION, "Shade")
         if cloth:
             g.m.set_editor_property("opacity_mask_clip_value", 0.40)
@@ -499,7 +499,7 @@ Emit = float3(0.42, 0.50, 0.72) * edge * up * orm.r * Rim + EYES; Rough = lerp(o
         g.out(n, P.MP_NORMAL, "RGB")
         made["M_%s_%s" % (who, part)] = g.done()
     if "Tools" in parts:
-        for name, rgb, rough, metal in (("Wood", (.10, .06, .035), .75, 0.0), ("Steel", (.10, .10, .105), .42, 1.0), ("Hot", (.03, .015, .01), .9, 0.0)):
+        for name, rgb, rough, metal in dict(Keeper=(("Wood", (.13, .085, .050), .8, 0.0), ("Straw", (.150, .105, .055), .92, 0.0)), Labourer=(("Clay", (.150, .078, .045), .55, 0.0), ("Ale", (.060, .028, .008), .12, 0.0))).get(who, (("Wood", (.10, .06, .035), .75, 0.0), ("Steel", (.10, .10, .105), .42, 1.0), ("Hot", (.03, .015, .01), .9, 0.0))):
             g = Graph(to + "/M_%s_%s" % (who, name), usage=SKIN)
             g.out(g.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*rgb, 1)), P.MP_BASE_COLOR); g.out(g.node(unreal.MaterialExpressionConstant, r=rough), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=metal), P.MP_METALLIC)
             if name == "Hot":  # bright at the end that lay in the coals; it never cools, for he has just drawn it out
@@ -545,9 +545,11 @@ def arms():
 
 def residents():
     """The people of the lane: a smith, a merchant, a woman of the village, and their work."""
-    dress("Smith", ["Body", "Hair", "Tunic", "Trousers", "Boots", "Apron", "Tools"])
+    dress("Smith", ["Body", "Hair", "Tunic", "Trousers", "Boots", "Wraps", "Apron", "Tools"])
     dress("Merchant", ["Body", "Hair", "Tunic", "Trousers", "Boots", "Hood"])
     dress("Villager", ["Body", "Tunic", "Boots", "Hood", "Apron"])
+    dress("Keeper", ["Body", "Tunic", "Boots", "Hood", "Apron", "Tools"])
+    dress("Labourer", ["Body", "Hair", "Tunic", "Trousers", "Boots", "Tools"])
     moves(EAL.load_asset("/Game/Characters/VoidKnight/SK_VoidKnight"), os.path.join(ART, "Characters", "Residents", "Anims"), "/Game/Characters/Residents/Anims")
 
 
@@ -1466,7 +1468,9 @@ def lane_map(layout, meshes, sky):
         note("nothing to use on the lane: %s, %s" % (fixture, [n for n in dir(unreal) if "ixture" in n]))
     someone, trade = unreal.load_class(None, "/Script/AshesOfEternity.AOEResident"), getattr(unreal, "AOEResidentRole", None)
     if someone and trade and "work" in spots:
-        for name, at, what, yaw in (("Smith", spots["work"], trade.SMITH, -90), ("Merchant", spots["merchant"], trade.MERCHANT, -90), ("Villager", spots["stroll2"], trade.VILLAGER, 0)):
+        for name, at, what, yaw in (("Smith", spots["work"], trade.SMITH, -90), ("Merchant", spots["merchant"], trade.MERCHANT, -90), ("Villager", spots["stroll2"], trade.VILLAGER, 0), ("Keeper", spots.get("sweep"), getattr(trade, "KEEPER", None), -90), ("Labourer", spots.get("seat"), getattr(trade, "LABOURER", None), -90 + 6.9)):
+            if not at or what is None:
+                continue
             put(someone, (at[0], at[1], at[2] + 91), (0, yaw), name, "Residents").set_editor_property("work", what)
     elif spots:
         note("nobody lives here: %s, %s" % (someone, [n for n in dir(unreal) if "Resident" in n]))

@@ -114,7 +114,7 @@ namespace
 
 bool UAOEFilmSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
-	return Super::ShouldCreateSubsystem(Outer) && (FParse::Param(FCommandLine::Get(), TEXT("AOEFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEMoveFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOECreatureFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPlaceFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEStoryFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOESpeedTest")) || FParse::Param(FCommandLine::Get(), TEXT("AOETownFilm")));
+	return Super::ShouldCreateSubsystem(Outer) && (FParse::Param(FCommandLine::Get(), TEXT("AOEFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEMoveFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOECreatureFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPlaceFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEStoryFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOESpeedTest")) || FParse::Param(FCommandLine::Get(), TEXT("AOETownFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPeopleFilm")));
 }
 
 TStatId UAOEFilmSubsystem::GetStatId() const
@@ -445,9 +445,9 @@ bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 	struct FShot { const TCHAR* Name; float Seconds; FVector From; float Yaw; bool bAwake; EDo Do; float Zoom; };
 	// The camera looks along 42 degrees. Yaw is the creature's, with 222 looking straight into it.
 	static const FShot Shots[] = {
-		{ TEXT("Front"), 4.f, { 60, -60, 0 }, 222.f, false, EDo::Stand, 700.f },
-		{ TEXT("Side"), 3.5f, { 60, -60, 0 }, 132.f, false, EDo::Stand, 700.f },
-		{ TEXT("Rear"), 3.5f, { 60, -60, 0 }, 42.f, false, EDo::Stand, 700.f },
+		{ TEXT("Front"), 4.f, { 0, 0, 0 }, 222.f, false, EDo::Stand, 700.f },
+		{ TEXT("Side"), 3.5f, { 0, 0, 0 }, 132.f, false, EDo::Stand, 700.f },
+		{ TEXT("Rear"), 3.5f, { 0, 0, 0 }, 42.f, false, EDo::Stand, 700.f },
 		{ TEXT("Idle"), 6.f, { 60, -60, 0 }, 182.f, false, EDo::Stand, 1100.f },
 		{ TEXT("Notices, walks, speeds up"), 9.f, { 330, 20, 0 }, 180.f, true, EDo::WalkAway, 1500.f },
 		{ TEXT("Basic attack"), 7.f, { 165, 0, 0 }, 180.f, true, EDo::TakeIt, 1100.f },
@@ -487,8 +487,10 @@ bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 			OpenFilm(TEXT("creature_fight"));
 			bWhole = true;
 		}
-		// Beside it for the portraits, so its size can be judged against his.
-		Knight->TeleportTo(Arena + (bPortrait ? FVector(-70.0, 60.0, 94.0) : FVector(0.0, 0.0, 94.0)), FRotator(0.0, bPortrait ? 222.0 : 0.0, 0.0), false, true);
+		const bool bAlone = bPortrait && Shots[Shown].Zoom < 1000.f;
+		StandAside(bAlone);
+		// Beside it for the last of the portraits, so its size can be judged against his.
+		Knight->TeleportTo(Arena + (bPortrait && !bAlone ? FVector(-70.0, 60.0, 94.0) : FVector(0.0, 0.0, 94.0)), FRotator(0.0, bPortrait ? 222.0 : 0.0, 0.0), false, true);
 		Knight->GetCharacterMovement()->StopMovementImmediately();
 		Knight->GetAbilitySystemComponent()->SetNumericAttributeBase(UAOEAttributeSet::GetHealthAttribute(), Knight->GetAttributes()->GetMaxHealth());
 		Knight->GetCamera()->AllowNear(FMath::Min(Shots[Shown].Zoom, 1300.f)); // To look at how it is made.
@@ -570,6 +572,66 @@ bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 		Enemy ? Enemy->GetVelocity().Size2D() : 0.0, FVector::Dist2D(It, Here), Enemy ? Enemy->GetHealthShare() : 0.f, Animation ? *Animation->GetActionName().ToString() : TEXT(""),
 		Joint(TEXT("foot_l")).X, Joint(TEXT("foot_l")).Y, Joint(TEXT("foot_r")).X, Joint(TEXT("foot_r")).Y, Joint(TEXT("head")).Z - It.Z, Joint(TEXT("foot_l")).Z - It.Z, Joint(TEXT("foot_r")).Z - It.Z, Knight->GetAttributes()->GetHealth(),
 		Joint(TEXT("ball_l")).X, Joint(TEXT("ball_l")).Y, Joint(TEXT("ball_l")).Z - It.Z, Joint(TEXT("ball_r")).X, Joint(TEXT("ball_r")).Y, Joint(TEXT("ball_r")).Z - It.Z);
+	return true;
+}
+
+void UAOEFilmSubsystem::StandAside(bool bAside)
+{
+	// The camera follows him, so whoever is to be looked at stands where he would, and he is not there.
+	Knight->SetActorEnableCollision(!bAside);
+	Knight->GetCharacterMovement()->SetMovementMode(bAside ? MOVE_None : MOVE_Walking);
+	Knight->GetCharacterMovement()->StopMovementImmediately();
+	TArray<AActor*> With;
+	Knight->GetAttachedActors(With, false, true);
+	With.Add(Knight.Get());
+	for (AActor* One : With)
+	{
+		One->SetActorHiddenInGame(bAside);
+	}
+}
+
+bool UAOEFilmSubsystem::PlayPeople(float DeltaTime)
+{
+	// The Vessel turned round in the light of the square, then everyone who lives here, at work, from close by. The game never comes this near.
+	struct FShot { const TCHAR* Name; float Seconds; float Yaw; float Zoom; int32 Who; };
+	static const FShot Shots[] = {
+		{ TEXT("Vessel, front"), 3.f, 222.f, 560.f, -1 }, { TEXT("Vessel, side"), 3.f, 132.f, 560.f, -1 }, { TEXT("Vessel, back"), 3.f, 42.f, 560.f, -1 },
+		{ TEXT("Smith"), 5.f, 0.f, 600.f, 0 }, { TEXT("Merchant"), 6.f, 0.f, 560.f, 1 }, { TEXT("Villager"), 6.f, 0.f, 640.f, 2 },
+		{ TEXT("Keeper"), 6.f, 0.f, 620.f, 3 }, { TEXT("Labourer"), 11.f, 0.f, 600.f, 4 }, { TEXT("Labourer and keeper, as the game shows them"), 5.f, 0.f, 1850.f, 4 } };
+	if (Shown == INDEX_NONE || StepTime >= Shots[Shown].Seconds)
+	{
+		if (++Shown >= static_cast<int32>(UE_ARRAY_COUNT(Shots)))
+		{
+			return false;
+		}
+		StepTime = 0.f;
+		UE_LOG(LogAOE, Display, TEXT("Film: people, %s, from picture %d"), Shots[Shown].Name, Pictures);
+		if (Shots[Shown].Who < 0)
+		{
+			Knight->TeleportTo(Marked(TEXT("square"), Arena) + FVector(-60.0, 60.0, 94.0), FRotator(0.0, Shots[Shown].Yaw, 0.0), false, true);
+		}
+		Knight->GetCamera()->AllowNear(FMath::Min(Shots[Shown].Zoom, 1300.f));
+		Knight->GetCamera()->SetZoom(Shots[Shown].Zoom);
+	}
+	const FShot& Shot = Shots[Shown];
+	bWhole = Shot.Zoom > 1300.f;
+	if (Shot.Who < 0)
+	{
+		PointAt(Knight->GetActorLocation() + FRotator(0.0, Shot.Yaw, 0.0).Vector() * 300.0, DeltaTime);
+		return true;
+	}
+	for (TActorIterator<AAOEResident> It(GetWorld()); It; ++It)
+	{
+		if (static_cast<int32>(It->Work) == Shot.Who)
+		{
+			StandAside(true);
+			Knight->SetActorLocation(It->GetActorLocation(), false, nullptr, ETeleportType::TeleportPhysics);
+			if (StepTime <= 0.f)
+			{
+				Knight->GetCamera()->Snap();
+			}
+		}
+	}
 	return true;
 }
 
@@ -1110,6 +1172,16 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 			Go(EStep::Town);
 			return;
 		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("AOEPeopleFilm")))
+		{
+			bCreature = true; // The middle of the picture is enough.
+			Shown = INDEX_NONE;
+			FApp::SetFixedDeltaTime(1.0 / 30.0);
+			FApp::SetUseFixedTimeStep(true);
+			OpenFilm(TEXT("people"));
+			Go(EStep::People);
+			return;
+		}
 		if (FParse::Param(FCommandLine::Get(), TEXT("AOESpeedTest")))
 		{
 			Shown = INDEX_NONE;
@@ -1256,6 +1328,18 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 		}
 		Film.Reset();
 		FFileHelper::SaveStringToFile(Notes, *(Folder() / TEXT("town.csv")));
+		FApp::SetUseFixedTimeStep(false);
+		Go(EStep::Done);
+		UE_LOG(LogAOE, Display, TEXT("Film: finished"));
+		UKismetSystemLibrary::QuitGame(this, Player.Get(), EQuitPreference::Quit, false);
+		break;
+	case EStep::People:
+		if (PlayPeople(DeltaTime))
+		{
+			FScreenshotRequest::RequestScreenshot(FString(TEXT("film")), false, false);
+			break;
+		}
+		Film.Reset();
 		FApp::SetUseFixedTimeStep(false);
 		Go(EStep::Done);
 		UE_LOG(LogAOE, Display, TEXT("Film: finished"));

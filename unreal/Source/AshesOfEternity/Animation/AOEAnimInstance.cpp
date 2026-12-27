@@ -745,7 +745,8 @@ void FAOEAnimInstanceProxy::MoveCloth(FAOERig& Rig, const FBoneContainer& Bones)
 	const FVector Going = Body.ToWorld.InverseTransformVectorNoScale(Body.Wind) - Body.ToWorld.InverseTransformVectorNoScale((Cloth[0].bReady ? Cloth[0].Speed[0] : FVector::ZeroVector));
 	const float Drag = FMath::Clamp(static_cast<float>(Going.Y) * 0.00035f, -0.22f, 0.12f);
 	const FVector4f Want(
-		FMath::Max(FMath::Max(Swing[0], Swing[1]) * 0.78f, 0.f) + FMath::Min(Drag, 0.f) * 0.2f,
+		// Sitting, it lies along the thighs; walking, it lags behind them.
+		FMath::Max(FMath::Max(Swing[0], Swing[1]) * (0.78f + 0.22f * FMath::Clamp((FMath::Min(Swing[0], Swing[1]) - 0.7f) * 3.f, 0.f, 1.f)), 0.f) + FMath::Min(Drag, 0.f) * 0.2f,
 		FMath::Min(FMath::Min(Swing[0], Swing[1]) * 0.80f, 0.f) + Drag,
 		(Swing[0] + Drag) * 0.55f,
 		(Swing[1] + Drag) * 0.55f);

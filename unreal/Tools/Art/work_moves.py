@@ -69,9 +69,23 @@ def warm():
     n = 210; hold = curve([(0, (0, 0, 0)), (60, (0, -.05, .02)), (120, (0, .02, -.02)), (170, (0, -.03, .03))], n); rub = lambda f: .022*math.sin(f/n*2*math.pi*12)*(1 if 70 < f < 140 else 0)*math.sin(max(0, min(1, (f-70)/70))*math.pi) # hands held out to a fire, rubbed together, held out again
     def at(f): o = hold[f]; j = math.sin(max(0, min(1, (f-55)/100))*math.pi)**1.5; return dict(hip=A(.02*math.sin(f/n*2*math.pi), .015, -.02), bend=9+1*breath(f, n, 3), twist=0, look=(16+4*j, 5*math.sin(f/n*2*math.pi)), hand=dict(r=(A(-.13+.085*j, -.34+rub(f), 1.10)+o, (.55-.2*j, .15, .82), (.25, -.92, .1), (-1., .3, -.7)), l=(A(.13-.085*j, -.34-rub(f), 1.10)+o, (-.55+.2*j, .15, .82), (-.25, -.92, .1), (1., .3, -.7))), foot=dict(l=((.12, 0, m0['foot_l'][2]), 12), r=((-.13, .03, m0['foot_r'][2]), -12)))
     return n, at
+def sweep(): # three strokes to her left, the besom lifted back between them, and a look at what is left
+    n = 156; S_ = ((0, 26, 44), (44, 70, 88), (88, 114, 132)); K = []
+    for j, (a, b, c) in enumerate(S_): fwd = -.62-.05*j; K += [(a, (-.40, fwd+.06, .10)), (a+6, (-.36, fwd-.02, .005)), (b-6, (.26, fwd-.10, .005)), (b, (.36, fwd-.06, .09)), ((b+c)//2+3, (.0, fwd+.02, .15))]
+    K += [(134, (-.30, -.60, .02)), (150, (-.36, -.57, .03))]; br = curve(K, n); tw = curve([(0, -13), (26, 12), (44, -13), (70, 13), (88, -12), (114, 12), (134, -8)], n)[:, 0]; look = curve([(0, (24, -10)), (26, (25, 12)), (44, (24, -10)), (70, (25, 12)), (88, (24, -10)), (114, (22, 12)), (138, (6, 22))], n)
+    def at(f):
+        B_ = br[f]; top = A(.115+.05*math.sin(math.radians(tw[f]*4)), -.250, 1.215-.02*abs(tw[f])/13); d = norm1(B_-top); lo = B_-d*.955; hi = lo-d*.40 # the besom is held .955 from its tip in the right hand, and .40 above that in the left
+        return dict(hip=A(-.02+.0025*tw[f], .02, -.030), bend=15+.5*breath(f, n, 3), twist=tw[f], look=tuple(look[f]), hand=dict(r=(lo, -d, (.28, -.80, -.50), (-1., .35, -.55)), l=(hi, -d, (-.55, -.80, -.05), (1., .30, -.60))), foot=dict(l=((.125, .06, m0['foot_l'][2]), 14), r=((-.150, -.12, m0['foot_r'][2]), -10)))
+    return n, at
+def drink(): # on the bench, elbows on the boards: he talks to nobody, looks up the lane, takes a mouthful and puts it down again
+    n = 330; sit = .555-m0['pelvis'][2]; board = .768; top = m0['head']+A(0, 0, sit); rest_, mouth = A(-.17, -.42, board+.055), top+A(-.035, -.215, .012)
+    P = curve([(0, rest_), (112, rest_), (134, (-.13, -.34, board+.22)), (150, mouth+A(0, -.01, -.03)), (160, mouth), (182, mouth), (200, (-.14, -.35, board+.20)), (222, rest_), (300, rest_)], n); up = curve([(0, (0, 0, 1)), (112, (0, 0, 1)), (150, (0, .30, .95)), (164, (0, .72, .69)), (180, (0, .78, .62)), (200, (0, .15, 1)), (222, (0, 0, 1)), (300, (0, 0, 1))], n); kn = curve([(0, (.30, -.95, 0)), (112, (.30, -.95, 0)), (150, (.62, -.55, .30)), (182, (.66, -.45, .45)), (222, (.30, -.95, 0)), (300, (.30, -.95, 0))], n)
+    look = curve([(0, (14, -4)), (40, (8, -30)), (92, (10, -26)), (128, (15, 0)), (160, (-7, 0)), (182, (-10, 0)), (206, (12, 0)), (240, (16, 8)), (280, (7, 26)), (312, (10, 18))], n); bend = curve([(0, 19), (110, 18), (160, 10), (182, 9), (222, 18), (300, 20)], n)[:, 0]
+    def at(f): return dict(hip=A(.006*math.sin(f/n*2*math.pi), .02, sit), bend=bend[f]+.7*breath(f, n, 4), twist=3*math.sin(f/n*2*math.pi+1), look=tuple(look[f]), hand=dict(r=(P[f], up[f], kn[f], (-1., .55, -.75)), l=(A(.13, -.37, board+.035), (-.80, -.55, .05), (-.52, -.80, -.25), (1., .5, -.75))), foot=dict(l=((.165, -.47, m0['foot_l'][2]), 14), r=((-.150, -.36, m0['foot_r'][2]), -10)))
+    return n, at
 if __name__ == '__main__':
     m0 = Man().p0
-    for nm, fn in (('Hammer', hammer), ('Tend', tend), ('Warm', warm)):
+    for nm, fn in (('Hammer', hammer), ('Tend', tend), ('Warm', warm), ('Sweep', sweep), ('Drink', drink)):
         if sys.argv[1:] and nm not in sys.argv[1:]: continue
         n, at = fn(); m, tr = write(nm, n, at, None)
         if nm == 'Hammer':

@@ -15,7 +15,11 @@ enum class EAOEResidentRole : uint8
 	/** Stands behind the counter. */
 	Merchant,
 	/** Strolls the lane, stops, goes under a roof when it pours or when there is trouble. */
-	Villager
+	Villager,
+	/** Keeps the tavern's step swept. */
+	Keeper,
+	/** Sits at the table in the square over a mug. */
+	Labourer
 };
 
 /**
@@ -50,6 +54,8 @@ private:
 	void Wear(const TCHAR* Who, const TCHAR* Part);
 	void Regard(float DeltaTime);
 	void Strike();
+	/** The sounds of quieter work: the besom on the stones, the mug on the boards. */
+	void Murmur();
 	void Stroll(float DeltaTime);
 	bool IsThereTrouble();
 	UAOEAnimInstance* GetAnimation() const;

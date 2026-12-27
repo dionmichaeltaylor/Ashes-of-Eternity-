@@ -24,6 +24,9 @@ namespace
 	/** When the hammer meets the iron, in seconds into A_Res_Hammer, and how hard. From Tools/Art/work_moves.py. */
 	struct FBlow { float At; float Force; };
 	constexpr FBlow HammerBlows[] = { { 24.f / 30.f, 1.f }, { 58.f / 30.f, 0.9f }, { 72.f / 30.f, 0.4f } };
+	/** The middle of each stroke of the besom in A_Res_Sweep, and the mug leaving and meeting the table in A_Res_Drink. From the same file. */
+	constexpr float BroomStrokes[] = { 9.f / 30.f, 53.f / 30.f, 97.f / 30.f };
+	constexpr float MugPutDown = 219.f / 30.f;
 	constexpr float StrollSpeed = 95.f;
 }
 
@@ -72,7 +75,29 @@ void AAOEResident::Wear(const TCHAR* Who, const TCHAR* Part)
 
 void AAOEResident::Dress()
 {
-	const TCHAR* Own = Work == EAOEResidentRole::Smith ? TEXT("Smith") : (Work == EAOEResidentRole::Merchant ? TEXT("Merchant") : TEXT("Villager"));
+	const TCHAR* Own = TEXT("Villager");
+	TArray<const TCHAR*> Parts = { TEXT("Tunic"), TEXT("Boots"), TEXT("Hood"), TEXT("Apron") };
+	switch (Work)
+	{
+	case EAOEResidentRole::Smith:
+		Own = TEXT("Smith");
+		Parts = { TEXT("Hair"), TEXT("Tunic"), TEXT("Trousers"), TEXT("Boots"), TEXT("Wraps"), TEXT("Apron"), TEXT("Tools") };
+		break;
+	case EAOEResidentRole::Merchant:
+		Own = TEXT("Merchant");
+		Parts = { TEXT("Hair"), TEXT("Tunic"), TEXT("Trousers"), TEXT("Boots"), TEXT("Hood") };
+		break;
+	case EAOEResidentRole::Keeper:
+		Own = TEXT("Keeper");
+		Parts.Add(TEXT("Tools"));
+		break;
+	case EAOEResidentRole::Labourer:
+		Own = TEXT("Labourer");
+		Parts = { TEXT("Hair"), TEXT("Tunic"), TEXT("Trousers"), TEXT("Boots"), TEXT("Tools") };
+		break;
+	default:
+		break;
+	}
 	const FString Body = FString::Printf(TEXT("/Game/Characters/%s/SK_%s_Body.SK_%s_Body"), Own, Own, Own);
 	if (USkeletalMesh* Model = LoadObject<USkeletalMesh>(nullptr, *Body, nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
@@ -84,29 +109,14 @@ void AAOEResident::Dress()
 		SetActorHiddenInGame(true);
 		return;
 	}
-	if (Work == EAOEResidentRole::Villager)
+	if (Work == EAOEResidentRole::Villager || Work == EAOEResidentRole::Keeper)
 	{
-		// Everyone stands on the knight's skeleton, and he is a tall man. She is not.
-		GetMesh()->SetRelativeScale3D(FVector(0.92));
-		for (const TCHAR* Part : { TEXT("Tunic"), TEXT("Boots"), TEXT("Hood"), TEXT("Apron") })
-		{
-			Wear(Own, Part);
-		}
-		return;
+		// Everyone stands on the knight's skeleton, and he is a tall man. They are not.
+		GetMesh()->SetRelativeScale3D(FVector(Work == EAOEResidentRole::Villager ? 0.92 : 0.94));
 	}
-	Wear(Own, TEXT("Hair"));
-	for (const TCHAR* Part : { TEXT("Tunic"), TEXT("Trousers"), TEXT("Boots") })
+	for (const TCHAR* Part : Parts)
 	{
 		Wear(Own, Part);
-	}
-	if (Work == EAOEResidentRole::Smith)
-	{
-		Wear(Own, TEXT("Apron"));
-		Wear(Own, TEXT("Tools"));
-	}
-	else
-	{
-		Wear(Own, TEXT("Hood"));
 	}
 }
 
@@ -117,7 +127,15 @@ void AAOEResident::BeginPlay()
 	if (UAOEAnimInstance* Animation = GetAnimation())
 	{
 		UAOEMotionSet* Motions = UAOEMotionSet::LoadFolder(this, TEXT("/Game/Characters/VoidKnight/Anims"), TEXT("A_VK_"), TArray<FName>{ TEXT("Idle"), TEXT("Walk") });
-		const FName Trade = Work == EAOEResidentRole::Smith ? TEXT("Hammer") : (Work == EAOEResidentRole::Merchant ? TEXT("Tend") : TEXT("Warm"));
+		FName Trade = TEXT("Warm");
+		switch (Work)
+		{
+		case EAOEResidentRole::Smith: Trade = TEXT("Hammer"); break;
+		case EAOEResidentRole::Merchant: Trade = TEXT("Tend"); break;
+		case EAOEResidentRole::Keeper: Trade = TEXT("Sweep"); break;
+		case EAOEResidentRole::Labourer: Trade = TEXT("Drink"); break;
+		default: break;
+		}
 		const UAOEMotionSet* Trades = UAOEMotionSet::LoadFolder(this, TEXT("/Game/Characters/Residents/Anims"), TEXT("A_Res_"), TArray<FName>{ Trade });
 		Motions->Motions.Append(Trades->Motions);
 		Animation->SetMotions(Motions);
@@ -128,6 +146,11 @@ void AAOEResident::BeginPlay()
 	}
 	if (Work != EAOEResidentRole::Villager)
 	{
+		if (Work == EAOEResidentRole::Keeper)
+		{
+			// She works on the way to the door, and never stands in it.
+			GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+		}
 		// They keep to their places, whatever pushes them.
 		GetCharacterMovement()->DisableMovement();
 		return;
@@ -197,6 +220,10 @@ void AAOEResident::Tick(float DeltaTime)
 	{
 		Stroll(DeltaTime);
 	}
+	else
+	{
+		Murmur();
+	}
 }
 
 void AAOEResident::Regard(float DeltaTime)
@@ -252,6 +279,33 @@ void AAOEResident::Strike()
 				Fx->Burst(Iron, Scale);
 			}
 		}
+	}
+	LastWork = Now;
+}
+
+void AAOEResident::Murmur()
+{
+	const UAOEAnimInstance* Animation = GetAnimation();
+	UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this);
+	if (!Animation || !Audio)
+	{
+		return;
+	}
+	const float Now = Animation->GetIdleTime();
+	const FVector Hands = GetActorLocation() + GetActorForwardVector() * 60.0;
+	if (Work == EAOEResidentRole::Keeper && Animation->IdleName == TEXT("Sweep"))
+	{
+		for (const float At : BroomStrokes)
+		{
+			if (LastWork < At && Now >= At)
+			{
+				Audio->PlayAt(this, FMath::RandBool() ? TEXT("sweep0") : TEXT("sweep1"), Hands - FVector(0.0, 0.0, 85.0), 0.42f, 1.f, 0.08f);
+			}
+		}
+	}
+	else if (Work == EAOEResidentRole::Labourer && Animation->IdleName == TEXT("Drink") && LastWork < MugPutDown && Now >= MugPutDown)
+	{
+		Audio->PlayAt(this, TEXT("mug"), Hands, 0.5f, 1.f, 0.05f);
 	}
 	LastWork = Now;
 }

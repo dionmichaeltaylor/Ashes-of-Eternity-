@@ -141,7 +141,7 @@ def data(): # what the level has to know. Everything in centimetres
     lean = lane.HOUSE; a = lean['yaw']; c = np.array([COT[1], COT[2]])+np.array([math.cos(a), math.sin(a)])*(-3.7-.95); SOLIDS.append((*c, G(*c)+.9, 2.1, 4.4, 2.2, a)) # firewood under the cottage's pent roof. It closes the way between tavern and cottage
     stops = [(1.2, .3), (4.2, .5), (7.4, .1), (9.0, 1.4), (9.05, 3.6), (9.2, 1.5), (14.2, 1.7), (14.4, 4.5), (15.5, 4.8), (16.6, 5.4), (20.4, 5.7), (23.6, 5.2), (23.6, 3.1), (22.6, .9)]
     return dict(moved=cm(MOVED), lights=[cm(l[:3])+[l[3]] for l in LIGHTS], smoke=[cm(s) for s in SMOKE], solid=[deg(s) for s in SOLIDS], states=dict(taken=dict(mesh='SM_L_Taken', solid=[deg(s) for s in TAKEN]), back=dict(mesh='SM_L_Back', solid=[deg(s) for s in BACK])), feet=feet, paved=[[cm(p) for p in q] for q in PAVED], meshes=['SM_L_Tavern', *['SM_L_Home'+k for k in 'ABCDE'], 'SM_L_Yard'], film=[on(x, y, .95) for x, y in stops],
-        spots=dict(square=on(9.0, .2), door=on(9.1, 2.3), sidelane=on(19.4, 5.6), sidemouth=on(14.4, 4.5), yard=on(2.0, 5.6), porch=cm(T(0, -4.2, 1.2))), burning=cm(T(-4.3, -3.9, 2.35)), eaves=[cm((*T(x, -3.75, 4.55)[:2], 4.55))+[290] for x in (-4.4, 4.4)])
+        spots=dict(square=on(9.0, .2), door=on(9.1, 2.3), sweep=on(8.25, 2.35), seat=cm((8.226, -2.751, G(8.6, -3.35))), sidelane=on(19.4, 5.6), sidemouth=on(14.4, 4.5), yard=on(2.0, 5.6), porch=cm(T(0, -4.2, 1.2))), burning=cm(T(-4.3, -3.9, 2.35)), eaves=[cm((*T(x, -3.75, 4.55)[:2], 4.55))+[290] for x in (-4.4, 4.4)])
 def rot2(a): return lane.rot(a)
 
 if __name__ == '__main__' and JOB[0] in ('see', 'export'):

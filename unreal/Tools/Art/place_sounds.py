@@ -48,3 +48,6 @@ for n, f in (('coin', (3900, 5200, 6900)), ):
 if do('wood'): write('wood', knock(((190, 1., 28), (410, .6, 45), (730, .3, 70)), .35, .7), None, .6)
 if do('bucket'): t = np.arange(int(1.7*SR))/SR; s = np.r_[knock(((230, 1., 20), (520, .5, 40)), .4, .5), np.zeros(int(1.3*SR))][:len(t)]*.7; [np.add.at(s, np.clip(int(a*SR)+np.arange(2200), 0, len(t)-1), drop(260, 800, .05, .9)[:2200]*1.4) for a in .3+r.gamma(2., .16, 90)]; s += band(r.normal(0, 1, len(t)), 500, 4500, 1)*np.exp(-((t-.55)/.22)**2)*.35; write('bucket', s, None, .6)
 if do('cloth'): t = np.arange(int(.5*SR))/SR; write('cloth', band(r.normal(0, 1, len(t)), 900, 6000, 1)*np.sin(np.pi*t/.5)**2*(1+.6*np.sin(TAU*17*t)), None, .35)
+for i in range(2): # a besom over wet stones: a rush of small twigs, louder in the middle of the stroke
+    if do('sweep%d' % i): d_ = (.62, .74)[i]; t = np.arange(int(d_*SR))/SR; e = np.sin(np.pi*np.clip(t/d_, 0, 1))**1.6; twigs = np.zeros(len(t)); [np.add.at(twigs, np.clip(int(a*SR)+np.arange(260), 0, len(t)-1), r.normal(0, 1, 260)*np.exp(-np.arange(260)/60.)*r.uniform(.1, 1.)) for a in r.beta(2.2, 2.2, 420)*d_]; write('sweep%d' % i, band(r.normal(0, 1, len(t)), 1300, 6200, 1)*e*.8+band(twigs, 700, 5200, 1)*.9, None, .4)
+if do('mug'): write('mug', knock(((310, 1., 34), (640, .7, 52), (1290, .35, 80), (170, .6, 30)), .28, .6), None, .5)
