@@ -81,3 +81,32 @@ class QuestTests(unittest.TestCase):
         self.rule['to'] = 'Missing'
         with self.assertRaises(ValueError):
             Ledger(self.packet, self.data)
+
+    def test_tracking_snapshot_and_redelivery(self):
+        self.rule['count'] = 2
+        ledger = Ledger(self.packet, self.data)
+        first = event(1, 'boss', 'BossDone')
+        ledger.apply(first)
+        snapshot = ledger.status()
+        ledger.apply(event(2, 'boss', 'BossDone'))
+        self.assertEqual(snapshot['states']['TestGraph'], 'A')
+        self.assertEqual(snapshot['counts']['TestGraph'], {'0':1})
+        snapshot['states'].clear()
+        self.assertEqual(ledger.states['TestGraph'], 'B')
+        restored = Ledger(self.packet, self.data)
+        restored.restore(ledger.checkpoint())
+        self.assertEqual(restored.apply(first), [])
+        with self.assertRaises(ValueError):
+            restored.apply(event(1, 'boss', 'Other'))
+        self.assertEqual(restored.status(), ledger.status())
+
+    def test_world_effect_conflict_is_atomic(self):
+        self.packet['quests'].append(dict(self.packet['quests'][0], id='Second'))
+        other = dict(self.rule, set=[], clear=['TestFlag'])
+        self.data['bindings'].append(dict(self.binding, id='Second', rules=[other]))
+        ledger = Ledger(self.packet, self.data)
+        before = ledger.checkpoint()
+        with self.assertRaises(ValueError):
+            ledger.apply(event(1, 'boss', 'BossDone'))
+        self.assertEqual(before, ledger.checkpoint())
+        self.assertFalse(ledger.rewards or ledger.flags)

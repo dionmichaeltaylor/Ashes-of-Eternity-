@@ -128,7 +128,7 @@ class Ledger:
         self.__dict__.update(trial.__dict__)
 
     def status(self):
-        return dict(states=self.states, counts=self.progress, npcs=self.available(),
+        return dict(states=self.states.copy(), counts=deepcopy(self.progress), npcs=self.available(),
                     flags=sorted(self.flags), receipts=sorted(self.rewards))
 
 

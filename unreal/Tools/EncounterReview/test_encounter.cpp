@@ -67,6 +67,23 @@ int main() {
         Session completed(spec);
         assert(completed.restore(saved) && completed.start(0).empty());
     }
+    Session interrupt(spec);
+    interrupt.begin();
+    interrupt.start(0);
+    assert(interrupt.advance(.49).size() == 2);
+    assert(interrupt.cancel().front().kind == EventKind::Cancel);
+    assert(interrupt.cancel().empty() && interrupt.advance(1).empty());
+    assert(interrupt.start(0).front().id == "B");
+    auto death = interrupt.damageTo(0);
+    assert(death.size() == 3 && death.front().kind == EventKind::Cancel);
+    assert(interrupt.advance(3).empty() && interrupt.damageTo(0).empty());
+    State done;
+    assert(interrupt.checkpoint(done));
+    Session reload(spec);
+    done.finished = false;
+    assert(!reload.restore(done));
+    done.finished = true;
+    assert(reload.restore(done) && reload.begin().empty() && reload.damageTo(0).empty());
     spec.profile.attacks[0].active = spec.profile.attacks[0].recovery = 0;
     Session instant(spec);
     instant.begin();
