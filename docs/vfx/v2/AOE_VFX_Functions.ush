@@ -1,0 +1,28 @@
+// Reference HLSL for Custom material nodes; not a standalone UE shader.
+#ifndef AOE_VFX_FUNCTIONS
+#define AOE_VFX_FUNCTIONS
+float2 AOEAtlasUV(float2 UV, float Frame, float AtlasSize)
+{
+    float i = fmod(floor(max(Frame,0.0)),16.0);
+    float2 tile = float2(fmod(i,4.0),floor(i/4.0));
+    float s = max(AtlasSize,64.0);
+    // Pixel-center-safe UV inside the two-pixel gutter.
+    float tilePx = s * 0.25;
+    return (tile*tilePx + 2.5 + saturate(UV)*(tilePx-5.0))/s;
+}
+float AOEFade(float Age, float InEnd, float OutStart)
+{
+    float a=saturate(Age);
+    return smoothstep(0.0,max(InEnd,0.0001),a) *
+           (1.0-smoothstep(min(OutStart,0.9999),1.0,a));
+}
+float AOECore(float Mask,float Threshold,float Softness)
+{
+    float w=max(Softness,0.0001);
+    return smoothstep(Threshold-w,Threshold+w,Mask);
+}
+float3 AOEEmissive(float Core,float Detail,float3 Tint,float Intensity)
+{
+    return max(Tint,0.0)*max(Intensity,0.0)*saturate(Core)*(0.65+0.35*saturate(Detail));
+}
+#endif
