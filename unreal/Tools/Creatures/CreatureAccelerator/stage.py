@@ -7,6 +7,7 @@ import sys
 
 import bpy
 import bmesh
+from mathutils.kdtree import KDTree
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from quality import bind_contract, check_uv
 
@@ -74,7 +75,65 @@ def topology(obj, rig, limit, allow_open):
                 max_influences=max_count)
 
 
+def seam_points(obj, group, deform):
+    index = obj.vertex_groups[group].index
+    lookup = {g.index:g.name for g in obj.vertex_groups if g.name in deform}
+    points = []
+    for v in obj.data.vertices:
+        if any(g.group == index and g.weight >= .5 for g in v.groups):
+            weights = {lookup[g.group]:g.weight for g in v.groups if g.group in lookup}
+            points.append((obj.matrix_world @ v.co, weights))
+    require(points, f'empty seam {group}')
+    return points
+
+
+def match_seams(a, b, rule):
+    require(len(a) == len(b), 'unmatched seam counts')
+    tree = KDTree(len(b))
+    for i, (point, _) in enumerate(b):
+        tree.insert(point, i)
+    tree.balance()
+    used = set()
+    max_gap = max_weight = 0.
+    for point, weights in a:
+        _, index, distance = tree.find(point)
+        require(index not in used, 'ambiguous seam mapping')
+        used.add(index)
+        other = b[index][1]
+        max_gap = max(max_gap, distance * bpy.context.scene.unit_settings.scale_length * 100)
+        for key in weights.keys() | other.keys():
+            max_weight = max(max_weight, abs(weights.get(key, 0)-other.get(key, 0)))
+    require(max_gap <= rule['gapCm'], 'seam gap')
+    require(max_weight <= rule['weightDelta'], 'attachment weight discontinuity')
+    return dict(vertices=len(used), maxGapCm=max_gap, maxWeightDelta=max_weight)
+
+
+def snapshot_joins(store, rules, obj, rig, name, level):
+    deform = {bone.name for bone in rig.data.bones if bone.use_deform}
+    for i, rule in enumerate(rules):
+        for side in ('left', 'right'):
+            if rule[side] == name:
+                store.setdefault((i, level), {})[side] = seam_points(obj, rule[side+'Group'], deform)
+
+
+def verify_joins(store, rules):
+    results = []
+    for i, rule in enumerate(rules):
+        require(rule['left'] != rule['right'] and (i, 0) in store, 'invalid seam parts')
+    for (i, level), pair in sorted(store.items()):
+        require(set(pair) == {'left','right'}, 'seam missing a matching LOD')
+        results.append(dict(rule=i, level=level, **match_seams(pair['left'], pair['right'], rules[i])))
+    return results
+
+
 def prepare_lod(base, rig, level):
+    if 'authored' in level:
+        require(level['ratio'] == 1, 'do not automatically reduce an authored LOD')
+        candidate = bpy.data.objects[level['authored']]
+        require(not candidate.data.shape_keys and len(candidate.modifiers) == 1 and
+                [s.material for s in candidate.material_slots] == [s.material for s in base.material_slots],
+                'authored LOD requires matching slots and only an armature')
+        base = candidate
     obj = duplicate(base, 'CandidateLOD')
     active(obj)
     if level['ratio'] < 1:
@@ -315,6 +374,8 @@ def stage(config, out):
     report = dict(dependencies=sorted(dependencies), bind=bind, height=measure(config),
                   rig=rig.name, skeleton={b.name: b.parent.name if b.parent else None
                                         for b in bones}, clips=config['clips'], parts={})
+    joins = config.get('joins', [])
+    snapshots = {}
     for part in config['parts']:
         name = part['id']
         require(re.fullmatch('[A-Za-z][A-Za-z0-9_]{0,39}', name)
@@ -342,12 +403,14 @@ def stage(config, out):
             require(stats['triangles'] < previous, 'LOD failed to reduce')
             previous = stats['triangles']
             stats['motion'] = measure_motion(obj, rig, config['clips'])
+            snapshot_joins(snapshots, joins, obj, rig, name, i)
             active(obj, rig)
             path = out / f'{name}_LOD{i}.fbx'
             export_copy(obj, rig, path)
             row['lods'].append(dict(stats, file=path.name))
             bpy.data.objects.remove(obj, do_unlink=True)
     require(report['parts'], 'empty build')
+    report['joins'] = verify_joins(snapshots, joins)
     (out / 'stage.json').write_text(json.dumps(report, indent=2, sort_keys=True))
 
 

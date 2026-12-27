@@ -156,3 +156,16 @@ The output is prepared.blend plus preflight.json. Keep original objects as a
 private backup. Exclude them from capture and use the export names in stage.py.
 Linked libraries with a read-only Armature object may require a localized
 backup name before export.
+
+To enforce matching seams in the bake/export worker too, add joins to the
+stage config. Use the same fields as prep.json but set left and right to
+**part IDs** instead of Blender object names. Every joined level must have
+both groups, coincident boundaries and compatible weights. A failed check
+leaves no stage.json. Discard the partial export. This assumes synchronized
+LOD switching. If modules switch independently, review mixed levels as well.
+
+Where an automatic reduction breaks a seam replace its entry with
+{"ratio":1,"authored":"ArtistLow1"}. Use a hand-built lower triangle mesh
+with the same UV layout, armature and ordered material references. The ratio
+of 1 means preserve the authored geometry. Each successive mesh must still
+have fewer triangles. Verify transition regions on moving, lit geometry.

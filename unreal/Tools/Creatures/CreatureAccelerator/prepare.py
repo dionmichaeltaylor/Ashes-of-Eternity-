@@ -5,10 +5,9 @@ import sys
 
 import bpy
 from mathutils import Vector
-from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from stage import active, duplicate, require, topology
+from stage import active, duplicate, require, topology, seam_points, match_seams
 
 
 def extend(rig, definitions):
@@ -56,41 +55,12 @@ def unwrap(obj, margin):
         bpy.ops.object.mode_set(mode='OBJECT')
 
 
-def seam_points(obj, group, deform):
-    index = obj.vertex_groups[group].index
-    lookup = {g.index:g.name for g in obj.vertex_groups if g.name in deform}
-    points = []
-    for v in obj.data.vertices:
-        if any(g.group == index and g.weight >= .5 for g in v.groups):
-            weights = {lookup[g.group]:g.weight for g in v.groups if g.group in lookup}
-            points.append((obj.matrix_world @ v.co, weights))
-    require(points, f'empty seam {group}')
-    return points
-
-
 def check_seam(left, right, rig, rule):
     """One-to-one boundary evidence only. Do not automatically weld or transfer."""
     deform = {b.name for b in rig.data.bones if b.use_deform}
     a = seam_points(left, rule['leftGroup'], deform)
     b = seam_points(right, rule['rightGroup'], deform)
-    require(len(a) == len(b), 'unmatched seam counts')
-    tree = KDTree(len(b))
-    for i, (point, _) in enumerate(b):
-        tree.insert(point, i)
-    tree.balance()
-    used = set()
-    max_gap = max_weight = 0.
-    for point, weights in a:
-        _, index, distance = tree.find(point)
-        require(index not in used, 'ambiguous seam mapping')
-        used.add(index)
-        other = b[index][1]
-        max_gap = max(max_gap, distance * bpy.context.scene.unit_settings.scale_length * 100)
-        for key in weights.keys() | other.keys():
-            max_weight = max(max_weight, abs(weights.get(key, 0)-other.get(key, 0)))
-    require(max_gap <= rule['gapCm'], 'seam gap')
-    require(max_weight <= rule['weightDelta'], 'attachment weight discontinuity')
-    return dict(vertices=len(used), maxGapCm=max_gap, maxWeightDelta=max_weight)
+    return match_seams(a, b, rule)
 
 
 def prepare(spec, out):

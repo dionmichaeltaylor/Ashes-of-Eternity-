@@ -7,6 +7,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from prepare import prepare, check_seam
+from stage import snapshot_joins, verify_joins, prepare_lod
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.object.armature_add()
@@ -48,6 +49,20 @@ with tempfile.TemporaryDirectory() as temp:
     assert not rig.data.bones['Offset1'].use_connect
     left, right = bpy.data.objects['ExportLeft'], bpy.data.objects['ExportRight']
     check_seam(left, right, rig, join)
+    store = {}
+    for level in (0, 1):
+        snapshot_joins(store, [join], left, rig, left.name, level)
+        if level == 1:
+            try:
+                verify_joins(store, [join])
+            except ValueError as failure:
+                assert 'matching LOD' in str(failure)
+            else:
+                raise AssertionError('accepted missing level')
+        snapshot_joins(store, [join], right, rig, right.name, level)
+    assert len(verify_joins(store, [join])) == 2
+    authored = prepare_lod(left, rig, {'ratio':1,'authored':left.name})
+    assert authored != left and authored.data != left.data
     right.vertex_groups['Root'].add(list(range(len(right.data.vertices))), .6, 'REPLACE')
     try:
         check_seam(left, right, rig, join)
