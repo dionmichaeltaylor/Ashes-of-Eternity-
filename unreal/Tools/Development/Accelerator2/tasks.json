@@ -1,0 +1,112 @@
+{
+  "version": 2,
+  "tasks": [
+    {
+      "id": "greyhaven-surfaces",
+      "description": "Generate Greyhaven 1.0 PBR maps",
+      "deps": [],
+      "inputs": [
+        "Tools/Art/GreyhavenOpeningKit/generate_surfaces.py",
+        "Tools/Art/GreyhavenOpeningKit/requirements.txt"
+      ],
+      "tool": "python",
+      "args": [
+        "Tools/Art/GreyhavenOpeningKit/generate_surfaces.py",
+        "--out",
+        "{out}/textures",
+        "--size",
+        "1024"
+      ],
+      "outputs": [
+        "textures/manifest.json"
+      ],
+      "expect": {
+        "extension": ".png",
+        "count": 44
+      }
+    },
+    {
+      "id": "r2-cobble",
+      "description": "Generate R2 cobblestone maps",
+      "deps": [],
+      "inputs": [
+        "Tools/Art/GreyhavenOpeningKit/Refinement2/generate_cobble.mjs"
+      ],
+      "tool": "node",
+      "args": [
+        "Tools/Art/GreyhavenOpeningKit/Refinement2/generate_cobble.mjs",
+        "{out}/textures",
+        "1024"
+      ],
+      "outputs": [
+        "textures/T_AOE_FlatCobble_R2_BaseColor.png",
+        "textures/T_AOE_FlatCobble_R2_NormalGL.png",
+        "textures/T_AOE_FlatCobble_R2_ORM.png",
+        "textures/T_AOE_FlatCobble_R2_Height.png"
+      ],
+      "expect": {
+        "extension": ".png",
+        "count": 4
+      }
+    },
+    {
+      "id": "r3-materials",
+      "description": "Generate R3 PBR materials",
+      "deps": [],
+      "inputs": [
+        "Tools/Art/GreyhavenOpeningKit/Refinement3/generate_materials.mjs"
+      ],
+      "tool": "node",
+      "args": [
+        "Tools/Art/GreyhavenOpeningKit/Refinement3/generate_materials.mjs",
+        "{out}/textures",
+        "1024"
+      ],
+      "outputs": [],
+      "expect": {
+        "extension": ".png",
+        "count": 15
+      }
+    },
+    {
+      "id": "r3-meshes",
+      "description": "Regenerate R3 prop sources",
+      "deps": [],
+      "inputs": [
+        "Tools/Art/GreyhavenOpeningKit/Refinement3/generate_meshes.mjs",
+        "Tools/Art/GreyhavenOpeningKit/Refinement2/Meshes"
+      ],
+      "tool": "node",
+      "args": [
+        "Tools/Art/GreyhavenOpeningKit/Refinement3/generate_meshes.mjs",
+        "Tools/Art/GreyhavenOpeningKit/Refinement2/Meshes",
+        "{out}/meshes"
+      ],
+      "outputs": [
+        "meshes/GreyhavenR3.mtl"
+      ],
+      "expect": {
+        "extension": ".obj",
+        "count": 6
+      }
+    },
+    {
+      "id": "vfx-source",
+      "description": "Regenerate VFX3 source masks (not approved premium visuals)",
+      "deps": [],
+      "inputs": [
+        "Tools/Art/fx/v3/generate.mjs"
+      ],
+      "tool": "node",
+      "args": [
+        "Tools/Art/fx/v3/generate.mjs",
+        "{out}/textures"
+      ],
+      "outputs": [],
+      "expect": {
+        "extension": ".png",
+        "count": 6
+      }
+    }
+  ]
+}

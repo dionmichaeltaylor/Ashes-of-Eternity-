@@ -1,0 +1,13 @@
+{
+  "status": "pure JavaScript core function assertions executed in authoring environment; not Windows/UE integration",
+  "passed": [
+    "dependency ordering",
+    "cycle rejected",
+    "unknown rejected",
+    "valid cache",
+    "missing and changed outputs invalidate",
+    "comparison",
+    "duplicate asset names rejected",
+    "valid import"
+  ]
+}
