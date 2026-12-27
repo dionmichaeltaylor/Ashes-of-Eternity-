@@ -1,5 +1,5 @@
 {
- "build_commit": "0da2f16",
+ "build_commit": "f2b735eaad958d0326f8ca2fe213b145fb9001e4",
  "scope": "Greyhaven opening, taken and freed, all three classes, effects demonstrations",
  "coverage_source": "every file under Content, sorted by hand-written rules in Tools/Review/make_manifests.py, and the footage of the night",
  "coverage_complete": true,

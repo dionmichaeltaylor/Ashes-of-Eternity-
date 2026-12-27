@@ -30,7 +30,6 @@ village  nobody  heavy rain                      13.97   15.11   16.74   18.37  
 
 Fights, through Unreal, last build, game in front, 05:55
 where                                             mean     P95     P99   worst    game    card over16.7
-Label                                            AvgMs   P95Ms   P99Ms WorstMs  GameMs   GpuMs MissedBudgetPercent%
 lane  1 Ashen Hollow                             12.26   13.05   13.63   14.69    3.71   11.38     0.0%
 lane fight  12 Ashen Hollows  full gore          13.57   14.65   15.43   39.61    6.67   12.64     0.1%
 lane fight  24 Ashen Hollows  full gore          13.89   15.74   17.11   18.72   12.08   12.86     2.0%

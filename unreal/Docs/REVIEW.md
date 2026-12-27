@@ -35,6 +35,10 @@ Built, imported, run and filmed in Unreal on the owner's PC, at 1920x1080, on an
 | **A copy of the game that runs without Unreal** | Made by the script (`Tools/run_package.txt`), started, measured |
 | **Options:** blood, guidance, flashes, captions; new: loudness of music and of sounds, Escape, and a way to leave the game | A test presses the real keys from the title through the film, waking, choosing, fighting, options, saving and loading to leaving the game: every step right (`Evidence/2026-12-27/keys.csv`) |
 
+### The known-good build
+
+Code of commit **`f2b735e`**. Built, imported, played from the title to the first trade, saved, loaded, left, packaged, and the packaged copy played too. To go back to it: `git checkout f2b735e`, then `Build and Open.bat`. The art is on the owner's PC and not in this repository. The build before it, also played from start to finish, is `ff43f93`.
+
 ### Works, and waits for the owner's eye
 
 The Ashen Hollow's third sculpt (`AshenHollow.md`). The looks of all five schools (`VfxFramework.md`). The sword's fan of cut air. The carved reliefs in the film. Quieter cobbles.
@@ -63,6 +67,10 @@ The copy that runs without Unreal, full screen, everything on, no limit, 1080p d
 | 12 / 24 Hollows, through Unreal | 13.6 / 13.9 ms | 15.4 / 17.1 | 0.1 / 2.0 % |
 
 **Slow readings of the night, about 17 to 19 ms, had one cause:** the game had opened behind another window, and Windows then takes about 5 ms of every frame. The test now comes to the front and writes down whether it is there.
+
+### The checkers
+
+`check_asset_quality.py` finds nothing missing. `review_evidence.py` names four dependencies and asks for a reason. Fire and blood, the people, and the village depend on the audit of design references, which stays open because only the Hollow and the five schools have a design record of their own; the rest follows `AssetAudit.md` and `VillagePlan.md`. The opening depends on the Hollow, which stays open for one reason only: the owner has not said yes.
 
 ### Changed under the bonnet, for whoever reviews the code
 
