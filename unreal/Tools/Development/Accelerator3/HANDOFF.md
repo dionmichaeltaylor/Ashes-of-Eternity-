@@ -52,22 +52,22 @@ before integration. The active branch moved during development.
 
 ## Reproducible evidence
 
-Tested source [2fb6976d](https://github.com/dionmichaeltaylor/Ashes-of-Eternity-/commit/2fb6976d0de81a85c9cb922acd7e630deab0ddc0)
+Tested source [fc159a50](https://github.com/dionmichaeltaylor/Ashes-of-Eternity-/commit/fc159a50db94ed7ba8994c9d9b69494ce61c140c)
 on Linux in a clean isolated tool tree with baseline A2 plan writer and FX
 sources. Python 3.12.16, jsonschema 4.26.0, Pillow 13.0.0, NumPy 2.3.5,
 Blender 4.3.2 CPU Cycles, g++ 14.2.0. From this directory run
 python regression.py /private/new-results after installing dependencies
-as described in README.md. The final run returned 0 on all nine steps.
+as described in README.md. The final run returned 0 on all ten steps.
 
 | Check | Actual result |
 | --- | --- |
-| Python discovery | 14 encounter, 7 texture, 4 studio and 4 accelerator tests passed |
+| Python discovery | 16 encounter, 7 texture, 6 studio and 4 accelerator tests passed |
 | C++17 | Strict compile and session driver passed with ten synthetic IDs |
 | Cycles | Synthetic 64×64 normal, diffuse and roughness maps baked |
 | Blender reimport | Two skeletal FBXs reopened with preserved width and bone names, 288 to 128 triangles, 2 to 1 weighted bones |
 | Custom fixture | UV packing, connected and offset branches, shared boundary and deliberate weight-error detection passed |
 | Reference fixture | Four-view placement, neutral/dusk images, numerical region and silhouette checks on synthetic data |
-| Accelerator | Synthetic cold build 3.379 s and cached 0.788 s for the reported work before A2 plan writing, one cloud run |
+| Accelerator | Synthetic cold build 4.381 s and cached 0.653 s for the reported work before A2 plan writing, one cloud run |
 | Guardrails | Missing dependency, cache damage, invalid budget, wrong inventory class, contact drift and duplicate receipt scenarios exercised |
 
 The timing is specific to a tiny swatch. Blender FBX import does not prove
@@ -75,3 +75,19 @@ UE 5.9 interoperability. No engine editor, local build headers, packaged
 game, target GPU or matched production benchmark was available here.
 No replacement claim, automatic art decision, 60 FPS claim or narrative
 content is included.
+
+## Hardening changes for the next artist run
+
+* Refresh referenceBind on the trusted source to include bone lengths and
+  connected flags. Old records lack those comparisons. The new fork test
+  exported and reimported two distinct offset branches under one root.
+* Apply object scale and repair disconnected face fans before binding.
+  Failed validation discards temporary exports. Keep treating an interrupted
+  final copy as incomplete until stage.json parses and all files verify.
+* Use explicit .blend scene and .json config roles, finite integer budgets,
+  unique JSON keys and a fresh output directory. Role changes invalidate the
+  Blender cache. Do not reuse a pre-hardening import plan.
+* Regression now checks independent quest snapshots, event redelivery,
+  world-effect collisions, cancelled cues, death during an attack, contradictory
+  frame evidence and malformed artist inputs. Inspect guards.log for the
+  skinned offset fork. All examples remain synthetic.
