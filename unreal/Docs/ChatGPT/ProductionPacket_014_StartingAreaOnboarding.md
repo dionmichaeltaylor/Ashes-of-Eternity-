@@ -9,7 +9,10 @@
 Add optional, concise, skippable functional guidance for movement, interaction, merchant and smith services, and basic combat only if a safe practice target exists. No intrusive quest arrows, lore exposition or forced tutorial gates. First movement prompt clears after movement; interaction prompt appears near a valid interactable. Reuse existing help/pause UI and save/settings conventions. Provide readable high-contrast text, controller navigation and no colour-only cues. Keep prompts clear of character/combat silhouettes. Test first launch, repeat launch, save/load, dismissal, keyboard/controller and multiple nearby interactables.
 
 ## Requirements
-undefined
+- Optional skippable guidance; no lore, quest arrows or forced gates.
+- Dismiss movement hint after movement; interaction hint only for valid target; combat teaching only with safe practice target.
+- Reuse settings/help and input glyphs; preserve silhouette visibility and readable contrast.
+- Test first/repeat launch, save/load, dismissal, keyboard/controller and competing prompts.
 
 ## Shared constraints
 - Preserve the permanent isometric camera and current map bounds.
