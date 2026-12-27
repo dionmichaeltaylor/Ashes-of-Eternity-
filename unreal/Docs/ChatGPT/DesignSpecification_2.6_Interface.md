@@ -1,12 +1,12 @@
 # Design Specification 2.6 — Interface and interaction design
 
-Status: owner rejected the initial visual prototype as basic/AI-like. Visual prototype WITHDRAWN; functional contracts retained. Revised art direction below is a proposal, not approved artwork or runtime implementation.
+Status: initial visual prototype withdrawn. Owner approved Ashen Archive (Option B) with live real-time character preview and future transmog readiness on 26 December 2026. See [Design Specification 2.7](DesignSpecification_2.7_AshenArchive.md) for authoritative UI direction; functional contracts below retained where compatible. No final artwork or runtime implementation approved.
 Engine: UE 5.9 C++; use existing Slate/UMG architecture after audit.
 Authority: owner decisions, current unreal/Docs/REVIEW.md and Handoff.md. Claude owns implementation. No changes to Claude-owned source.
 
 ## Revised art direction — internal working label The Ashen Archive
 Do not build from the earlier web-style mockup. Study professional production methods, not recognizable layouts or proprietary assets. World-derived material references: engraved iron, historical bookbinding, ink illustrations, aged vellum, etched diagrams. No mandatory rectangular frame, glowing orb, ubiquitous brass outline, generic vector icon pack or uniform dashboard cards. Restrained contrast and authored composition, distinct screen personalities. Palette from actual world materials rather than fixed hex colors; typography candidates licensed and tested at native resolution.
-- Inventory: render actual equipment models with controlled light and consistent crop; custom illustrations only where a model is unavailable. Real character preview or cached pose after profiling; rarity is subordinate to item silhouette, text and comparison.
+- Inventory: render actual equipment models with controlled light and consistent crop; custom illustrations only where a model is unavailable. Live real-time character preview required; profile resolution and update frequency, not static pose substitution; rarity is subordinate to item silhouette, text and comparison.
 - HUD: bespoke compact silhouette, sculpted/painted material treatment, original ability illustrations reflecting actual spell action; test on wet cobbles, dark interiors, bright impacts and crowded combat. Eight slots but no predetermined geometry. Preserve critical telegraphs.
 - Mastery: original diagrams and branch illustrations derived from each discipline's mechanics. 21 total nodes per branch INCLUDING keystone, not 21 plus keystone. Avoid decorative connections implying false prerequisites. Clear focus, locked, eligible, invested and preview states.
 - Journal/bestiary: editorial manuscript composition and original illustrations from actual world/enemy designs; no invented lore. Main menu: actual game scene and original title lettering, not concept art as gameplay. No camera changes.
