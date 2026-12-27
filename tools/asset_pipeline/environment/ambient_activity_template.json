@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "status": "illustrative data contract only; adapt existing UE systems; not active gameplay",
+  "slots": [
+    {
+      "id": "EXAMPLE_Workbench",
+      "activity_tags": [
+        "work",
+        "craft"
+      ],
+      "required_world_state": "existing authoritative state",
+      "max_occupants": 1,
+      "animation": "approved animation asset reference TBD",
+      "interrupt_on": [
+        "interaction",
+        "combat",
+        "story_override",
+        "unload"
+      ],
+      "props": "approved asset refs TBD"
+    },
+    {
+      "id": "EXAMPLE_Conversation",
+      "activity_tags": [
+        "social",
+        "idle"
+      ],
+      "max_occupants": 2,
+      "required_world_state": "existing authoritative state",
+      "animation": "TBD",
+      "interrupt_on": [
+        "interaction",
+        "combat",
+        "story_override",
+        "unload"
+      ]
+    }
+  ],
+  "activation": {
+    "distance": "profile on actual camera",
+    "stagger_phase": true,
+    "release_on_destroy": true
+  },
+  "rules": [
+    "no new lore",
+    "no collision changes",
+    "no new schedule or gameplay system without approval",
+    "use existing world state",
+    "examples are not placed actors"
+  ]
+}
