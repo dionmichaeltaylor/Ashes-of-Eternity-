@@ -17,7 +17,14 @@
 
 namespace
 {
-	constexpr int32 MaxParticles[] = { 260, 700, 200, 24, 72, 320, 150, 24, 40, 6, 24, 90, 16, 40, 24, 12 };
+	constexpr int32 MaxParticles[] = { 260, 700, 200, 24, 72, 320, 150, 24, 40, 6, 24, 90, 16, 40, 24, 12, 48, 40 };
+	static_assert(UE_ARRAY_COUNT(MaxParticles) == static_cast<int32>(EAOEFxKind::Count)); // Two kinds of fire had no limit of their own until 27 December: they read past the end.
+	/**
+	 * Which lies over which. Left to itself the engine sorts whole sheets by their middles, and the middles move: the same splash was thick and red in one picture
+	 * and washed out behind old smoke in the next. Smoke lies under everything, then dust and air, fire, blood, and what is bright and small.
+	 */
+	constexpr int32 Over[] = { 3, 5, 0, 2, 4, 4, 1, 3, 6, 6, 4, 5, 1, 1, 3, 3, 3, 3 };
+	static_assert(UE_ARRAY_COUNT(Over) == static_cast<int32>(EAOEFxKind::Count));
 	constexpr int32 MaxPieces = 420;
 	constexpr int32 MaxStrokes = 28;
 	constexpr int32 MaxLights = 4;
@@ -122,7 +129,11 @@ bool UAOEFxSubsystem::EnsureStage()
 	UStaticMesh* Shard = LoadObject<UStaticMesh>(nullptr, ShardPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	for (const TCHAR* Path : MaterialPaths)
 	{
-		Sheets.Add(Lay(Path, Sheets.Num() == static_cast<int32>(EAOEFxKind::Chip) ? Shard : Quad));
+		const int32 Kind = Sheets.Add(Lay(Path, Sheets.Num() == static_cast<int32>(EAOEFxKind::Chip) ? Shard : Quad));
+		if (Kind < static_cast<int32>(EAOEFxKind::Count))
+		{
+			Sheets[Kind]->SetTranslucentSortPriority(Over[Kind]);
+		}
 	}
 	Cords = Lay(CordPath, Quad);
 	Arcs = Lay(ArcPath, Quad);

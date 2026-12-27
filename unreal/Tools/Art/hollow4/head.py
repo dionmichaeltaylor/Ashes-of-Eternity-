@@ -27,7 +27,7 @@ def skull(grow=1.):
 def helm():
     "Cracked bark over the skull, open before the face, with a long torn plate hanging down each cheek. Its grain runs from the horns down into the plates."
     c=Wood((438,380,58),(642,522,240),.7,21); dx,dy,dz=c.x-CX,c.y-CY,c.z-CZ; dn=np.maximum(dz,0); rx=np.where(dx<0,41+.34*dn,41-.05*dn); ry=48-.10*dn; e=np.sqrt((dx/rx)**2+(dy/ry)**2+(np.minimum(dz,0)/50)**2); d=np.abs(e-1)*40-2.5
-    th=np.degrees(np.arctan2(dx,-dy)); th=np.broadcast_to(th,c.shape); A=[-180,-130,-105,-88,-72,-58,-47,-38,-28,-18,-8,0,8,18,28,38,47,56,68,85,105,130,180]; Zl=[128,136,150,172,200,214,184,148,133,120,108,101,106,112,120,144,190,228,230,198,158,136,128]
+    th=np.degrees(np.arctan2(dx,-dy)); th=np.broadcast_to(th,c.shape); A=[-180,-130,-105,-88,-72,-58,-47,-38,-28,-18,-8,0,8,18,28,38,47,56,68,85,105,130,180]; Zl=[128,138,160,196,224,234,222,184,142,122,108,101,106,112,122,158,214,238,240,214,166,138,128]
     a=np.arange(-180,181,.5); lim=np.interp(a,A,Zl); q=gaussian_filter(RNG.normal(size=len(a)),1.6); q2=gaussian_filter(RNG.normal(size=len(a)),6); lim=gaussian_filter(lim,2)+q/q.std()*5.*np.clip((np.abs(a)-12)/25,.25,1)+q2/q2.std()*6*np.clip((np.abs(a)-40)/20,0,1); low=np.interp(th,a,lim)
     # long ribs of bark that wander, and between them deep cracks; plates that lift at their lower ends
     n1=c.noise(7,(1,1,2.6)); n2=c.noise(2.6,(1,1,3.2)); n3=c.noise(3.2,(1.3,1.3,.7)); rib=1-np.abs(np.sin(np.radians(th)*7+n1*1.05)); rib2=1-np.abs(np.sin(np.radians(th)*19+n1*1.6+n2*.9)); plate=((c.z+n1*16)%31)/31; d=d+1.3-2.6*rib**1.6-1.3*rib2**2-1.6*plate*np.clip(.6+n3*.4,0,1)+1.2*np.clip(1-np.abs(n3)*4.5,0,1)*np.clip(n1+.4,0,1)

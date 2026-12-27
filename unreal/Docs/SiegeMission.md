@@ -39,7 +39,7 @@ Each asks for something different, so that the same creature makes four differen
 | Places that change before the end | none | 5, and the tavern's door |
 | Time for a first player | about 1 to 3 minutes | 8 to 12 minutes, to be measured with a person |
 
-A test hero who never hesitates needed 109 to 117 seconds for the version before the second beats (27 December, three classes, no deaths, the tavern's door never touched). That is why they were added. How long it takes a person is not known.
+A test hero who never hesitates needed 109 to 117 seconds for the version before the second beats (27 December, three classes, no deaths, the tavern's door never touched). That is why they were added. With them, later the same day: about 165 seconds as Warrior, 250 as Archer, 185 as Archmage, still without a death, and the door was struck each time but never in danger (0.88 at the lowest). How long it takes a person is not known.
 
 ## Rules
 

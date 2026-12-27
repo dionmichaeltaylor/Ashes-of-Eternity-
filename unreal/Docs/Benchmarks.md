@@ -14,7 +14,7 @@ Internal critique by the Academy's `art-reviewer`: benchmark 1, revision of 27 D
 | Why | The method could copy a silhouette and a surface, but not what no standing view shows |
 | Changed method | Body, limbs and skirt still come from the sheet's outline. Helm, face, horns, shoulder bone, spine horn, cowl, wrappings, cords and toes are now solid forms sculpted after the studies (`Tools/Art/hollow4/head.py`). Each stuff has its own colour; the painted light is left out |
 | Changed a second time | The same day, because the horns still looked like lumps of clay and the cowl like roof tiles. Horns are now bundles of fibres with roots, the cowl hangs in torn strips, cloth hangs over the skirt (`strands.py`) |
-| Seen since | All of it from six sides without colour, with colour, and in the game. In the game the cloth went black and Unreal's lighter copies turned the horns into splinters: cloth made lighter, and he is drawn whole at every distance. 66 to 74 pictures a second with that, before the fibre horns |
+| Seen since | All of it from six sides without colour, with colour, and in the game. In the game the cloth went black and Unreal's lighter copies turned the horns into splinters: cloth made lighter, and he is drawn whole at every distance. With that and the fibre horns: 12 of them fighting, 61 pictures a second; 24 of them, 51 |
 | Known faults | The jaw does not move. The horns are yellower and the cloth lighter than on the sheet. No pouch at the belt. The hips' side pieces are flat. He stoops more than the sheet in some movements |
 | State | In work. Not the game's default; seen with `-AOEHollow=4` |
 
@@ -27,7 +27,7 @@ Internal critique by the Academy's `art-reviewer`: benchmark 1, revision of 27 D
 | Why | Both were simulators written for the purpose, too coarse for the one thing that matters: how a flame tears and how a liquid skin breaks |
 | Changed method | Fire: films simulated in Houdini by Unity Labs, CC0. Blood: Blender's liquid solver. See `VfxFramework.md` |
 | Seen since | Fire in the game: a thrown tongue, a burst that rolls, tears and goes to soot, flames that stand on the ground. The first moment of a charged cast burned out to cream and was turned down. Blood in the game: glossy sheets that tear into ropes; its highlights were too white and its largest sheets too large, both turned down |
-| Changed since | The throw and the wound read as two stains with nothing between them: a torn stream now follows the lance. Not run yet |
+| Changed since | The throw and the wound read as two stains with nothing between them: a torn stream now follows the lance, seen in the game. It was washed out in some pictures because smoke was drawn over it; the order is fixed now, not run yet |
 | Known faults | The blood lance in flight is still the older film. The smoke of the staff's own flame is older than the rest. 15 at once in the square: 66 pictures a second |
 | State | In work |
 
@@ -50,6 +50,6 @@ Internal critique by the Academy's `art-reviewer`: benchmark 1, revision of 27 D
 | Target | A meaningful, village-wide clearance before the village is free; the exact plan needs the owner's review (`SiegeMission.md`) |
 | What was wrong | One fight in the square, then an objective line |
 | Changed method | A mission in stages: the road, four places in any order, the tavern's door in three waves, their leader. Each place now has a second beat, and near his end the leader goes for the door himself |
-| Seen since | Played by a test hero as all three classes, 27 December: 109, 117 and 181 seconds, no deaths, nobody lost or doubled over saving and loading in the middle and at the end, the merchant trades afterwards. **The door was never struck.** With the second beats, as Warrior: finished again without a death, the door struck once and at 0.92 when it was over, the leader went for the door |
+| Seen since | Played by a test hero as all three classes, 27 December: 109, 117 and 181 seconds, no deaths, nobody lost or doubled over saving and loading in the middle and at the end, the merchant trades afterwards. **The door was never struck.** With the second beats: finished again as all three classes without a death, the door struck each time and at 0.88 to 0.96 when it was over, the leader went for the door, saving and loading in the middle lost nobody |
 | Known faults | Too easy for the test hero. Not played by a person. The leader still wears a Hollow's body |
 | State | Design in review, playable version in work |

@@ -10,12 +10,12 @@ for i,nm in enumerate(names):
         W=m.astype('f4'); b=cv2.GaussianBlur(A*W,(0,0),1.1)/np.maximum(cv2.GaussianBlur(W,(0,0),1.1),1e-3); gx=cv2.Sobel(b,cv2.CV_32F,1,0,ksize=3)/8*(cv2.erode(m.astype('u1'),np.ones((5,5),'u1'))>0); gz=cv2.Sobel(b,cv2.CV_32F,0,1,ksize=3)/8*(cv2.erode(m.astype('u1'),np.ones((5,5),'u1'))>0); e=np.dstack([s*gx,-s*np.ones_like(gx),s*gz]); g.append(e/np.linalg.norm(e,axis=2,keepdims=True))
     f,b=[smp(q.astype('f4'),P[j,0],P[j,2],cv2.INTER_LINEAR) for q in g]; w1=np.clip((-ny[j]-.25)/.3,0,1)[:,None]; w2=np.clip((ny[j]-.25)/.3,0,1)[:,None]; r=f*w1+b*w2+Q[j]*(1-w1-w2); r/=np.maximum(np.linalg.norm(r,axis=1,keepdims=True),1e-6); ok=(r*Q[j]).sum(1)>.2; n[j]=np.where(ok[:,None],r,Q[j])
 from scipy.spatial import cKDTree
-wear=np.zeros(len(P),'f4') # stands out +1, lies deep -1
+grain=np.ones(len(P),'f4'); wear=np.zeros(len(P),'f4') # stands out +1, lies deep -1
 for i,nm in enumerate(names):
     if nm not in D['own']: continue
     j=np.nonzero(part==i)[0]; v,q=D[nm+'_V'],D[nm+'_Q']; f=np.cross(v[q[:,1]]-v[q[:,0]],v[q[:,2]]-v[q[:,0]]); vn=np.zeros_like(v); [np.add.at(vn,q[:,c],f) for c in range(3)]; vn/=np.maximum(np.linalg.norm(vn,axis=1,keepdims=True),1e-9); _,ix=cKDTree(v).query(P[j],k=6,workers=2); ee=np.concatenate([q[:,[0,1]],q[:,[1,2]],q[:,[2,0]]]); ee=np.concatenate([ee,ee[:,::-1]]); dg=np.bincount(ee[:,0],minlength=len(v)); av=lambda w: np.stack([np.bincount(ee[:,0],w[ee[:,1],c_],len(v)) for c_ in range(w.shape[1])],1)/np.maximum(dg,1)[:,None]; w_=v.copy()
-    for _ in range(14): w_=av(w_)
-    cv_=((v-w_)*vn).sum(1); s_=np.sign((vn[ix[:,0]]*Q[j]).sum(1).mean()); vn*=s_; cv_=cv_*s_; cv_=np.clip(cv_/(np.percentile(np.abs(cv_),92)+1e-6),-1,1); wear[j]=cv_[ix[:,0]]; dt=(vn[ix]*Q[j][:,None]).sum(2); w=np.maximum(dt,0)**2+1e-6; r=(vn[ix]*w[...,None]).sum(1); r/=np.maximum(np.linalg.norm(r,axis=1,keepdims=True),1e-6); r=r+(r-Q[j])*.35; r/=np.maximum(np.linalg.norm(r,axis=1,keepdims=True),1e-6); ok=(r*Q[j]).sum(1)>.15; n[j]=np.where(ok[:,None],r,Q[j])
+    for _ in range(34 if nm in('crown','antler','shoulderL','shoulderR','helm') else 14): w_=av(w_)
+    cv_=((v-w_)*vn).sum(1); s_=np.sign((vn[ix[:,0]]*Q[j]).sum(1).mean()); vn*=s_; cv_=cv_*s_; cv_=np.clip(cv_/(np.percentile(np.abs(cv_),92)+1e-6),-1,1); wear[j]=cv_[ix[:,0]]; grain[j]=(D[nm+'_G'][ix].mean(1) if nm+'_G' in D.files else 1.); dt=(vn[ix]*Q[j][:,None]).sum(2); w=np.maximum(dt,0)**2+1e-6; r=(vn[ix]*w[...,None]).sum(1); r/=np.maximum(np.linalg.norm(r,axis=1,keepdims=True),1e-6); r=r+(r-Q[j])*.35; r/=np.maximum(np.linalg.norm(r,axis=1,keepdims=True),1e-6); ok=(r*Q[j]).sum(1)>.15; n[j]=np.where(ok[:,None],r,Q[j])
 n=n+X['nrm']*np.where(np.isin(np.array(names)[part],D['own']),.34,.62)[:,None]; n/=np.linalg.norm(n,axis=1,keepdims=True); bad=(n*Q).sum(1)<.15; n[bad]=Q[bad]
 bpy.ops.wm.read_factory_settings(use_empty=True); me,T=make(M); me.calc_tangents(uvmap='UVMap'); nl=len(me.loops); tg=np.zeros(nl*3,'f4'); me.loops.foreach_get('tangent',tg); bs=np.zeros(nl,'f4'); me.loops.foreach_get('bitangent_sign',bs); ln=np.zeros(nl*3,'f4'); me.loops.foreach_get('normal',ln)
 uv=M['uv'][T.ravel()].astype('f4'); lib=ctypes.CDLL('./ras.so'); fp=ctypes.POINTER(ctypes.c_float); a=np.concatenate([tg.reshape(-1,3),ln.reshape(-1,3),bs[:,None]],1).astype('f4').copy(); out=np.zeros((N*N,7),'f4'); tri=np.full(N*N,-1,'i4'); u=np.ascontiguousarray(uv.reshape(-1,6)); lib.ras(N,len(T),u.ctypes.data_as(fp),a.ctypes.data_as(fp),7,out.ctypes.data_as(fp),tri.ctypes.data_as(ctypes.POINTER(ctypes.c_int)))
@@ -47,6 +47,7 @@ cb=cb*(1+.40*up_)*(1-.80*dn_**.8)*(1-dn_*bgr(.0,.10,.25)*.6); cm=cm*(1+.55*up_)*
 root=np.zeros(len(P),'f4'); ex=np.sqrt(((P[:,0]-541)/45)**2+((P[:,1]-452)/50)**2+((P[:,2]-126)/52)**2); root=np.where(isn('crown'),np.clip((1.62-ex)/.55,0,1),root)
 for nm_,sx_ in (('shoulderL',606),('shoulderR',408)): es=np.sqrt(((P[:,0]-sx_)/44)**2+((P[:,1]-534)/59)**2+((P[:,2]-240)/53)**2); root=np.where(isn(nm_),np.clip((1.5-es)/.7,0,1)*.6,root)
 root=(root*np.clip(.9+.25*n2,0,1.1))[:,None]*.80; cb=cb*(1-root)+root*bgr(.225,.180,.150)*(1+.5*up_)*(1-.75*dn_)*(1+.10*n2[:,None])
+deep_=(np.clip((.98-grain)/.26,0,1)**.8)[:,None]*own_bone[:,None]; cb=cb*(1-.82*deep_)+deep_*.82*bgr(.070,.046,.034)*(1+.2*n2[:,None]); cb=cb*(1+.22*np.clip((grain-1.02)/.15,0,1)[:,None])
 C=own_bone[:,None]*cb+mask[:,None]*cm+face[:,None]*cf+cloth[:,None]*cc+(skin*(1-face))[:,None]*cs; C=np.clip(C,0,.80).astype('f4')
 eyes=isn('face')*np.maximum(np.exp(-(((x-531.5)/3.4)**2+((z-130.5)/2.2)**2)),np.exp(-(((x-560.5)/3.2)**2+((z-134.5)/2.2)**2)))*(P[:,1]<470)
 def fill(im,ch):

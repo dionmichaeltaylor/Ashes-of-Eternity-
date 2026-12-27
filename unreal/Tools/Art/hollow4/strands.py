@@ -9,7 +9,7 @@ def frames(c):
     U=np.array(U); return t,U,np.cross(t,U)
 class Wood:
     "A block of clay with finer points than the sheet's own (h of them a unit)."
-    def __init__(s,lo,hi,h=.6,seed=5): s.h=h; s.lo=np.array(lo,'f4'); n=np.ceil((np.array(hi)-lo)/h).astype(int); s.shape=tuple(n); s.ax=[s.lo[j]+np.arange(n[j],dtype='f4')*h for j in range(3)]; s.x,s.y,s.z=[a.reshape([-1 if j==i else 1 for i in range(3)]) for j,a in enumerate(s.ax)]; s.d=np.full(s.shape,40.,'f4'); s.r=np.random.default_rng(seed); s.g=np.zeros(s.shape,'f4')
+    def __init__(s,lo,hi,h=.6,seed=5): s.h=h; s.lo=np.array(lo,'f4'); n=np.ceil((np.array(hi)-lo)/h).astype(int); s.shape=tuple(n); s.ax=[s.lo[j]+np.arange(n[j],dtype='f4')*h for j in range(3)]; s.x,s.y,s.z=[a.reshape([-1 if j==i else 1 for i in range(3)]) for j,a in enumerate(s.ax)]; s.d=np.full(s.shape,40.,'f4'); s.r=np.random.default_rng(seed); s.g=np.ones(s.shape,'f4')
     def noise(s,size,squash=(1,1,1)):
         "Coarse noise is made on a coarse block."
         from scipy.ndimage import zoom
@@ -42,10 +42,16 @@ class Wood:
         al=np.concatenate([l for l,_ in lines]); at0=s.box(al.min(0)-6,al.max(0)+6); at0=tuple(slice(q.start,min(q.stop,N_)) for q,N_ in zip(at0,s.shape)); D=np.full(tuple(q.stop-q.start for q in at0),40.,'f4')
         if 0 in D.shape: return
         for l,h in lines: s.tube(l,h,.75,D,at0)
-        s.add(D,k,at0)
+        # how deep between the fibres each point lies, and dark lines that run along the grain
+        X,Y,Z=s.x[at0[0]],s.y[:,at0[1]],s.z[:,:,at0[2]]; best=np.full(D.shape,1e9,'f4'); g=np.ones(D.shape,'f4'); ph=[gaussian_filter1d(s.r.normal(size=m),9)*9 for _ in range(3)]
+        for i in range(0,m-1,2):
+            a,b=c[i],c[min(i+2,m-1)]; R=r[i]*1.5+5; q=s.box(np.minimum(a,b)-R,np.maximum(a,b)+R); l=tuple(slice(max(w.start-o.start,0),max(min(w.stop,o.stop)-o.start,0)) for w,o in zip(q,at0))
+            if any(w.stop<=w.start for w in l): continue
+            d=b-a; x_,y_,z_=X[l[0]]-a[0],Y[:,l[1]]-a[1],Z[:,:,l[2]]-a[2]; h=np.clip((x_*d[0]+y_*d[1]+z_*d[2])/(d@d+1e-9),0,1); px,py,pz=x_-h*d[0],y_-h*d[1],z_-h*d[2]; e=np.sqrt(px*px+py*py+pz*pz)/r[i]; an=np.arctan2(px*W[i][0]+py*W[i][1]+pz*W[i][2],px*U[i][0]+py*U[i][1]+pz*U[i][2]); st=.45*np.sin(7*an+ph[0][i])+.35*np.sin(15*an+ph[1][i])+.30*np.sin(29*an+ph[2][i]); v=e+.16*st; B=best[l]; e=e[:B.shape[0],:B.shape[1],:B.shape[2]]; v=v[:B.shape[0],:B.shape[1],:B.shape[2]]; w=e<B; best[l]=np.where(w,e,B); g[l]=np.where(w,v,g[l])
+        near=(D<s.d[at0]+1.5)&(best<1.5); s.g[at0]=np.where(near,g,s.g[at0]); s.add(D,k,at0)
     def finish(s,PARTS,name,fine=.30,keep=1):
         from skimage.measure import marching_cubes,label
         s.d+=s.noise(1.5)*fine*.6+s.noise(4.)*fine*.7; V,T,_,_=marching_cubes(np.pad(s.d,1,constant_values=9.),0.)
         # crumbs away
         from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-        e=np.concatenate([T[:,:2],T[:,1:]]); nc,l=connected_components(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(len(V),len(V))),directed=False); b=np.bincount(l); ok=b>=(900 if keep else 1); f=ok[l[T[:,0]]]; T=T[f]; u,inv=np.unique(T,return_inverse=True); V=V[u]; T=inv.reshape(-1,3); V=(V-1)*s.h+s.lo; PARTS.append(dict(name=name,V=V.astype('f4'),Q=T.astype('i4'),src=np.full(len(V),2,'u1'),F=np.zeros((1,1),'f4'),B=np.zeros((1,1),'f4'),M=np.zeros((1,1),bool),own=1)); print(name,len(V),flush=True)
+        e=np.concatenate([T[:,:2],T[:,1:]]); nc,l=connected_components(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(len(V),len(V))),directed=False); b=np.bincount(l); ok=b>=(900 if keep else 1); f=ok[l[T[:,0]]]; T=T[f]; u,inv=np.unique(T,return_inverse=True); V=V[u]; T=inv.reshape(-1,3); W_=np.clip(np.round(V-1).astype(int),0,np.array(s.shape)-1); G_=s.g[W_[:,0],W_[:,1],W_[:,2]]; V=(V-1)*s.h+s.lo; PARTS.append(dict(name=name,G=G_.astype('f4'),V=V.astype('f4'),Q=T.astype('i4'),src=np.full(len(V),2,'u1'),F=np.zeros((1,1),'f4'),B=np.zeros((1,1),'f4'),M=np.zeros((1,1),bool),own=1)); print(name,len(V),flush=True)

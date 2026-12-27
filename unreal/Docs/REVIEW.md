@@ -1,6 +1,6 @@
 # Review notes
 
-For anyone reviewing this branch, human or AI. Updated at every push. Last updated 27 December 2026, 16:50. **The owner's quality directive of 27 December (`ProductionStandard.md`) now stands above everything here: nothing below is finished, and nothing in it is approved unless it says so with a date.** What came before is further down and is kept as it was written.
+For anyone reviewing this branch, human or AI. Updated at every push. Last updated 27 December 2026, 17:25. **The owner's quality directive of 27 December (`ProductionStandard.md`) now stands above everything here: nothing below is finished, and nothing in it is approved unless it says so with a date.** What came before is further down and is kept as it was written.
 
 Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules and expected asset paths are in `Handoff.md`.
 
@@ -26,15 +26,27 @@ One page per benchmark, with what was wrong, why, and what is left: **`Benchmark
 
 | | Run in Unreal today | Written, not run yet in this commit |
 |---|---|---|
-| **1. Ashen Hollow** | Fourth sculpt with fibre horns, in the game with `-AOEHollow=4`. Not the default | Strips of cloth over the skirt; horns that take the helm's colour at their roots; an outline by his shape and not by every pore, which glittered |
+| **1. Ashen Hollow** | Fourth sculpt with fibre horns and strips of cloth over the skirt, in the game with `-AOEHollow=4`; arms, horns and cloth can be told apart from the game's camera. Not the default | Broader cheek plates; dark grain between the fibres of the horns |
 | **2. Fire** | CC0 Houdini films in the game. The strongest of the effects | |
-| **2. Blood** | A real liquid solver's films in the game. Dark and wet, but the throw and the wound read as two stains with nothing between them | A torn stream behind the lance, a wider wound, clearer red where it is thin, less haze |
-| **3. Cinematic** | Three shots at 1920x1080 with 24 pictures added up for each one. The third shows his horns and eyes and too little of his face | Light on his face; more room above his horns |
-| **4. Siege** | The version with second beats was finished by a test hero as Warrior: 53 Hollows, four places, three waves (the door struck, 0.92 left), the leader goes for the door, the merchant trades. No deaths | |
+| **2. Blood** | A real liquid solver's films, a torn stream behind the lance, a wider wound. Thick and red in one picture and washed out in the next: old smoke was drawn now under it and now over it | A fixed order of what lies over what (`Over` in `FX/AOEFxSubsystem.cpp`) |
+| **3. Cinematic** | Three shots at 1920x1080 with 24 pictures added up for each one. The third shows his horns and eyes; his face stays black even with four times the light | Five tests of the light on his face |
+| **4. Siege** | The version with second beats was finished by a test hero as all three classes: 53 Hollows, four places in another order each time, three waves, the leader goes for the door, the merchant trades. The door was struck each time: 0.92 left as Warrior, 0.88 as Archer, 0.96 as Archmage. As Archmage with saving and loading in the middle and at the end: nobody lost or doubled. No deaths in any of them, so it is probably too easy | |
 
-**Speed with the fourth Hollow drawn whole at every distance,** 1920x1080, i7-4770, GTX 1660 Ti, before the fibre horns: 73.4 at the stall, 74.5 in the square, 71.6 with 3 spells at once, 68.2 with 8, 66.2 with 15. In the editor's build. To be measured again with the last sculpt, which has a fifth more triangles.
+**Speed,** 27 December, 16:40 to 16:52, 1920x1080, i7-4770, GTX 1660 Ti, the editor's build, the game in front:
+
+| | Average | Slowest 5 in 100 |
+|---|---|---|
+| By the stall / in the square, nobody fighting | 73.8 / 75.2 | 69.5 / 70.4 |
+| 3, 8, 15 spells at once in the square, no creatures | 71.8, 68.6, 67.0 | 66.3, 64.3, 62.7 |
+| One Hollow (fourth sculpt, fibre horns, drawn whole at every distance) | 77.7 | 72.6 |
+| **12 of them fighting, blood full** | **61.0** | **56.4** |
+| 24 of them | 51.0 | 47.2 |
+
+The attack on the village sets at most 6 on him at once. 6 together with spells has not been measured by itself. **Correction:** the version of this page of 16:46 gave the spells' numbers as if Hollows had been in the picture. They were not.
 
 **One fault to watch.** At 15:47 the graphics card stopped answering near the end of the film of all spells ("DXGI_ERROR_DEVICE_HUNG", breadcrumb at `VirtualTextureUpdate`, 1.2 of 5.2 GB in use, driver 621.14). It was the first time. The same film has run twice since without it. The cause is not known.
+
+**A fault found on the way.** Two kinds of fire (the thrown tongue and the bed of flames) had no entry in the table of limits and read past its end. Both have one now, and the compiler checks the table's length.
 
 - **Siege:** `World/AOESiege.*`, `World/AOEHomecoming.*`, `Enemies/AOEEnemy.*`, `Residents/AOEResident.*`. Design and six open questions for the owner: `SiegeMission.md`. A plan of the village with everything on it: `python3 Tools/Art/siege_plan.py OUT.jpg`.
 - **Fire and blood:** `Tools/Art/fx/films5.py`, `blood5.py`; materials in `Tools/setup_project.py`; `FX/AOESpellVFX.cpp`.
