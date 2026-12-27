@@ -753,7 +753,7 @@ float3 c = t.rgb * (1.0 + 0.75 * sweep * (0.4 + n)) + t.rgb * violet * (1.1 + 1.
 
 def effects():
     src, to = os.path.join(ART, "FX"), "/Game/FX"
-    pic = {k: texture(os.path.join(src, "T_Fx_%s.png" % k), to + "/Textures", kind, whole=True) for k, kind in (("Splash", "data"), ("Marks", "data"), ("FireBlast", "film"), ("FireFlame", "film"), ("FireComet", "film"), ("FireShade", "grey"))}
+    pic = {k: texture(os.path.join(src, "T_Fx_%s.png" % k), to + "/Textures", kind, whole=True) for k, kind in (("Splash", "film"), ("BloodFly", "film"), ("Bolt", "film"), ("Dust", "film"), ("Veil", "grey"), ("Marks", "data"), ("FireBlast", "film"), ("FireFlame", "film"), ("FireComet", "film"), ("FireShade", "grey"))}
 
     def basics(g):
         """Age, seed and strength, and the colour, as every particle carries them."""
@@ -825,17 +825,54 @@ def effects():
     bend("M_FxShock", "float ring = 0.12 + 0.86 * sqrt(max(age, 0.0)); float w = (r - ring) / 0.10; push = u / max(r, 0.01) * w * exp(-w * w * 2.0) * (1.0 - age) * (1.0 - age) * power * smoothstep(1.0, 0.94, r) * 0.055;")
 
     # Liquid is solid, not a glow: it is lit by the lanterns and the moon like everything else, and shines where it is wet.
-    def liquid(name, code, film=None, films=(1, 1)):
+    def liquid(name, code, film=None, films=(1, 1), ring=None):
         g = Graph("/Game/FX/" + name, blend=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True, usage=INSTANCED)
         g.m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
         g.m.set_editor_property("enable_responsive_aa", True)
         strip = STRIP.replace("FILMS", "%.1f" % films[0]).replace("LONG", "%.1f" % films[1]) if film else ""
-        c = g.code(START + strip + "float3 n = float3(0, 0, 1); float thick = 1;\n" + code + "\nBump = normalize(n); Cut = saturate(alpha) * lerp(0.90, 1.0, saturate(thick * 1.5)); return Tint * lerp(1.15, 0.38, saturate(thick * 1.3));", 3, basics(g) + ([("Pic", g.tex(film, "data"))] if film else []), [("Bump", 3), ("Cut", 1)])
-        g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_OPACITY, "Cut")
-        g.out(g.node(unreal.MaterialExpressionConstant, r=0.48), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.10), P.MP_SPECULAR)
+        strip = ring or strip
+        # Where it is thin the light goes through it and it is red; where it is deep it is nearly black. A little of its own red is always there, or it is lost against wet ground at dusk: far too little to glow.
+        c = g.code(START + strip + "float3 n = float3(0, 0, 1); float thick = 1;\n" + code + "\nBump = normalize(n); Cut = saturate(alpha) * lerp(0.80, 1.0, saturate(thick * 1.6)); float3 deep = Tint * lerp(1.9, 0.42, saturate(thick * 1.25)); Seen = deep * 0.10 * Cut; return deep;", 3, basics(g) + ([("Pic", g.tex(film, "film"))] if film else []), [("Bump", 3), ("Cut", 1), ("Seen", 3)])
+        g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_NORMAL, "Bump"); g.out(c, P.MP_OPACITY, "Cut"); g.out(c, P.MP_EMISSIVE_COLOR, "Seen")
+        g.out(g.node(unreal.MaterialExpressionConstant, r=0.24), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.34), P.MP_SPECULAR)
         g.done()
-    liquid("M_FxBlood", "float4 s = Texture2DSample(Pic, PicSampler, frac(at) < 0.5 ? g0 : g1); n = float3((s.rg * 2.0 - 1.0) * float2(1, 1) * 1.1, 0.75); thick = s.b * 1.6; alpha = s.a;", pic["Splash"], (4, 16))
+    liquid("M_FxBlood", "float4 s = Texture2DSample(Pic, PicSampler, frac(at) < 0.5 ? g0 : g1); float2 tilt = s.rg * 2.0 - 1.0; n = float3(tilt, sqrt(saturate(1.0 - dot(tilt, tilt))) + 0.05); thick = s.b * s.b * 3.0; alpha = s.a;", pic["Splash"], (4, 16))
+    liquid("M_FxGout", "float2 tilt = s.rg * 2.0 - 1.0; n = float3(tilt, sqrt(saturate(1.0 - dot(tilt, tilt))) + 0.05); thick = s.b * s.b * 3.0; alpha = s.a * power;", pic["BloodFly"],
+           ring="float many = 32.0; float p0 = floor(frac(seed * 7.31 + T * 46.0 / many) * many); float4 s = Texture2DSample(Pic, PicSampler, (float2(fmod(p0, 8.0), floor(p0 / 8.0)) + Uv) / float2(8.0, 4.0));\n")
     liquid("M_FxDrop", "float2 q = u + float2(0.12 * sin(u.y * 5.0 + seed * 40.0), 0.15 * sin(u.x * 4.0 + seed * 90.0)); r = length(q); n = float3(q * 0.9, sqrt(saturate(1.0 - r * r)) + 0.1); alpha = r < 0.55 + 0.4 * frac(seed * 31.0) ? 1.0 : 0.0; thick = 0.7;")
+
+    # A stroke of lightning: a leader feels its way across, then the whole channel lights at once and flickers out, the side channels first.
+    g = Graph("/Game/FX/M_FxLightning", blend=add, unlit=True, two_sided=True, usage=INSTANCED)
+    c = g.code(START + """float row = floor(frac(seed * 11.3) * 8.0); float4 s = Texture2DSample(Pic, PicSampler, float2(Uv.x, (row + Uv.y) / 8.0)); float when = s.b, much = s.a; float full = saturate(Tint.x / 5.0);
+float lead = 0.16, hit = max(age - lead, 0.0) / (1.0 - lead); float reach = smoothstep(when - 0.02, when + 0.10, age / lead); float h1 = frac(seed * 71.0), h2 = frac(seed * 133.0);
+float again = 0.55 * exp(-abs(hit - 0.26 - 0.12 * h1) * 26.0) + 0.38 * exp(-abs(hit - 0.52 - 0.18 * h2) * 22.0); float burn = age < lead ? 0.22 * reach : exp(-hit * 6.5) + again * step(0.15, hit);
+float left = pow(saturate(much), 0.35 + 5.0 * hit); float heart = s.r * (0.12 + 0.88 * left), halo = pow(s.g, 1.0 / 0.6) * 3.2; float wide = pow(saturate(halo * 0.62), 3.0) * full;
+float3 hot = lerp(float3(0.62, 0.72, 1.0), float3(0.95, 0.97, 1.0), saturate(burn)); float3 e = hot * (heart * 26.0 + wide * 34.0) * burn + float3(0.20, 0.27, 0.85) * halo * left * burn * (0.55 + 1.1 * full) + float3(0.34, 0.20, 0.42) * s.r * much * (1.0 - age) * 0.7 * step(lead, age); return e * power;""", 3, basics(g) + [("Pic", g.tex(pic["Bolt"], "film"))])
+    g.out(c, P.MP_EMISSIVE_COLOR)
+    g.done()
+
+    # A shaft of light: soft at its sides, uneven along its length because the air in it is, and thin at both ends of its life.
+    g = Graph("/Game/FX/M_FxShaft", blend=add, unlit=True, two_sided=True, usage=INSTANCED)
+    c = g.code(NOISE + START + """float up = Uv.x, across_ = abs(u.y); float open = 1.0 - pow(1.0 - saturate(age / 0.22), 3.0), shut = 1.0 - smoothstep(0.42, 1.0, age); float w = lerp(0.06, 0.55, open) * (0.75 + 0.25 * shut) * lerp(0.62, 1.0, up);
+float body = exp(-pow(across_ / w, 2.0) * 2.2), heart = exp(-pow(across_ / (w * 0.22), 2.0) * 1.6) * 0.8; float side = u.y / w; float veil = fn.b(float3(side * 1.7 + seed * 40.0, up * 2.2 - T * 0.10, seed * 9.0)), streak = fn.n(float3(side * 6.5 + seed * 70.0, up * 0.8, T * 0.12)); float speck = smoothstep(0.80, 0.92, fn.n(float3(side * 24.0, up * 64.0 + T * 1.1, seed * 31.0))) * body;
+float light = body * (0.35 + 1.15 * veil) * (0.55 + 0.9 * streak) + heart * (0.5 + 0.5 * open) + speck * 0.9; light *= shut * smoothstep(1.0, 0.45, up) * smoothstep(1.0, 0.80, across_) * (0.65 + 1.5 * exp(-up * 7.0)); return Tint * light * power * Soft;""", 3, basics(g) + [("Soft", g.node(unreal.MaterialExpressionDepthFade, fade_distance_default=45.0))])
+    g.out(c, P.MP_EMISSIVE_COLOR)
+    g.done()
+
+    # Thrown-up ground, lit by whatever stands near it.
+    g = Graph("/Game/FX/M_FxDust", blend=see, two_sided=True, usage=INSTANCED)
+    g.m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    c = g.code(START + reel(8, 8, False).split("float3 fire")[0] + "float gone = 1.0 - smoothstep(0.48, 1.0, age); Body = saturate(s.g * gone * power) * Soft * smoothstep(60.0, 160.0, Eye); return Tint * (0.30 + 0.85 * s.r);", 3,
+               basics(g) + [("Pic", g.tex(pic["Dust"], "film")), ("Soft", g.node(unreal.MaterialExpressionDepthFade, fade_distance_default=34.0)), ("Eye", g.node(unreal.MaterialExpressionPixelDepth))], [("Body", 1)])
+    g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_OPACITY, "Body"); g.out(g.node(unreal.MaterialExpressionConstant, r=1.0), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.0), P.MP_SPECULAR)
+    g.done()
+
+    # Silk of light: brightest where the folds lie one behind another.
+    g = Graph("/Game/FX/M_FxVeil", blend=add, unlit=True, two_sided=True, usage=INSTANCED)
+    c = g.code(START + reel(4, 8, True, 22.0).split("float3 fire")[0] + "float there = s.r * s.r; float born = age < 0.0 ? 1.0 : smoothstep(0.0, 0.18, age) * (1.0 - smoothstep(0.40, 1.0, age)); float3 e = Tint * there * 1.5 + lerp(Tint, 1.0, 0.55) * there * there * there * 5.0; return e * power * born * Soft;", 3,
+               basics(g) + [("Pic", g.tex(pic["Veil"], "grey")), ("Soft", g.node(unreal.MaterialExpressionDepthFade, fade_distance_default=12.0))])
+    g.out(c, P.MP_EMISSIVE_COLOR)
+    g.done()
 
     marks(pic["Marks"])
     remains(src, to)

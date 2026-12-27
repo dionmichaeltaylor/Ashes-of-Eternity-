@@ -203,7 +203,7 @@ void AAOEResident::Interact_Implementation(APawn* InstigatorPawn)
 void AAOEResident::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	if (const bool bSafe = AOEStory::Has(this, AOEStory::Freed); bSafe != bOut)
+	if (const bool bSafe = AOEStory::LooksFree(this); bSafe != bOut)
 	{
 		ComeOut(bSafe);
 	}

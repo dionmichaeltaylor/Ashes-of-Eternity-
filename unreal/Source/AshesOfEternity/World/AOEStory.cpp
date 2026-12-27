@@ -28,6 +28,17 @@ bool& AOEStory::IsHeld()
 	return bHeld;
 }
 
+TOptional<bool>& AOEStory::Stage()
+{
+	static TOptional<bool> Wanted;
+	return Wanted;
+}
+
+bool AOEStory::LooksFree(const UObject* WorldContext)
+{
+	return Stage().IsSet() ? Stage().GetValue() : Has(WorldContext, Freed);
+}
+
 bool AOEStory::Has(const UObject* WorldContext, FName Milestone)
 {
 	if (!IsTold())

@@ -30,7 +30,7 @@ enum class EAOEFxKind : uint8
 	 * the size is the width of the picture, about twice that of the ball, and it does not grow by itself. Give it the ground under the blast.
 	 */
 	Blast,
-	/** Liquid thrown one way: sheets, strings, beads. Solid and lit by the scene (Tools/Art/fx/splash.c). */
+	/** Liquid thrown one way: sheets, strings, beads. Solid and lit by the scene. Filmed from a simulated liquid (Tools/Art/fx/liquid.c). */
 	Blood,
 	/** One loose drop. */
 	Drop,
@@ -42,6 +42,16 @@ enum class EAOEFxKind : uint8
 	Haze,
 	/** The push of a blast: a ring in the air that bends what is seen through it, and is gone. */
 	Shock,
+	/** Blood in flight: a heavy mass that sheds tongues and strings behind it. Its nose is at the point it is given. The size is the length of the picture. */
+	Gout,
+	/** A stroke of lightning, whole, from one point to another: it reaches across, lights up, and flickers out branch by branch (Tools/Art/fx/bolts.py). Asked for with Strike. */
+	Lightning,
+	/** Broken ground thrown up and rolling outwards, filmed like a blast. The size is the width of the picture. Give it the ground. */
+	Dust,
+	/** Thin shining smoke, drawn out like silk: the head at the point it is given, the rest streaming behind. The colour is its light. */
+	Veil,
+	/** A shaft of light with the dust of the air turning in it. Asked for with Shaft. */
+	Shaft,
 	Count UMETA(Hidden)
 };
 
@@ -155,7 +165,13 @@ public:
 	 * A stroke from one point to another that lives by itself for a moment. Jag is how far it strays, as a share of its length: none for a shaft
 	 * of light. Lightning finds a new way many times a second and throws out side branches.
 	 */
-	void Strike(const FVector& From, const FVector& To, float Width, float Jag, float Seconds, EAOERibbon Made, int32 Branches = 0);
+	void Strike(const FVector& From, const FVector& To, float Width, float Jag, float Seconds, EAOERibbon Made, int32 Branches = 0, float Delay = 0.f);
+
+	/** A soft shaft of light that opens from a thread, stands and thins away. Way: from its foot upwards. */
+	void Shaft(const FVector& Foot, const FVector& Way, float Height, float Width, FLinearColor Colour, float Seconds, float Delay = 0.f);
+
+	/** The ground breaks: slabs of it are pushed up round this place, stand askew, and sink back. */
+	void Heave(const FVector& Ground, const FVector& Normal, float Radius, int32 Count, float Size, FLinearColor Colour, float Seconds);
 
 	/** Light that jumps up and dies away. Four at once; the weakest gives way. */
 	UFUNCTION(BlueprintCallable, Category = "FX")
@@ -186,6 +202,18 @@ private:
 		FVector Start = FVector::ZeroVector;
 		FVector Home = FVector::ZeroVector;
 		FVector Aside = FVector::ZeroVector;
+		/** Lightning: the other end. */
+		FVector End = FVector::ZeroVector;
+	};
+
+	/** A slab of the ground, pushed up. */
+	struct FSlab
+	{
+		FTransform Up;
+		FVector Down;
+		FLinearColor Colour;
+		float Age = 0.f;
+		float Seconds = 1.f;
 	};
 
 	/** From one point of a ribbon to the next. */
@@ -258,6 +286,7 @@ private:
 	TArray<FPiece> Pieces;
 	TArray<FStroke> Strokes;
 	TArray<FStone> Stones;
+	TArray<FSlab> Slabs;
 	TArray<FFlash> Flashes;
 	TArray<FTransform> Transforms;
 	FRandomStream Random = FRandomStream(7151);

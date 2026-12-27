@@ -7,7 +7,8 @@ import cv2, numpy as np
 RANGE = 6.0  # setup_project.py must say the same
 HERE = os.path.dirname(os.path.abspath(__file__))
 #        kind    grid  quick  pictures  ring  width height across  seed
-FILMS = {"blast": ("blast", 208, 112, 64, 0, 512, 512, 8, 2), "flame": ("flame", 112, 72, 32, 8, 256, 384, 8, 1), "comet": ("comet", 192, 112, 32, 8, 512, 256, 4, 1)}
+FILMS = {"blast": ("blast", 208, 112, 64, 0, 512, 512, 8, 2), "flame": ("flame", 112, 72, 32, 8, 256, 384, 8, 1), "comet": ("comet", 192, 112, 32, 8, 512, 256, 4, 1),
+         "dust": ("dust", 176, 96, 64, 0, 512, 512, 8, 3), "veil": ("veil", 176, 96, 32, 8, 512, 256, 4, 4)}
 
 
 def film(name, quick, work):
@@ -23,12 +24,23 @@ def lay(name, raw, out):
     a = np.fromfile(raw, np.float32).reshape(-1, h, w, 8)
     assert len(a) == count + ring, "%s has %d pictures" % (raw, len(a))
     a = np.concatenate([a[..., :4], a[..., 4:5]], -1)
+    if name == "flame":  # the finest lines in it are the grid's, not the fire's
+        a = np.stack([cv2.GaussianBlur(f, (0, 0), 1.1, sigmaY=1.4) for f in a])
     if ring:
         t = (np.arange(ring) / ring)[:, None, None, None]  # the last few, which come before the first, are melted into it
         a[:ring] = a[:ring] * t + a[count:count + ring] * (1 - t)
         a = a[:count]
     x, y = np.minimum(np.arange(w), np.arange(w)[::-1]) / (w * .05), np.minimum(np.arange(h), np.arange(h)[::-1]) / (h * .05)
     a = a * np.clip(np.minimum(x[None, :], y[:, None]), 0, 1)[None, ..., None]  # nothing may touch the edge of its picture
+    if name in ("dust", "veil"):  # these give no light of their own. Dust: how much light reaches it, and how much it hides. Veil: how much there is of it along the line of sight.
+        hidden = np.clip(a[..., 3], 0, 1); down = (count + across - 1) // across
+        def spread(q): return q.reshape(down, across, h, w).transpose(0, 2, 1, 3).reshape(down * h, across * w)
+        if name == "veil":
+            c = np.rint(np.sqrt(np.clip(spread(-np.log(1 - np.minimum(hidden, .985)) / 3.0), 0, 1)) * 255).astype(np.uint8)
+        else:
+            H1 = spread(hidden); L1 = spread(np.clip(a[..., 4], 0, 1)); W1, W2 = cv2.GaussianBlur(L1, (0, 0), 7), cv2.GaussianBlur(H1, (0, 0), 7)
+            shade = np.where(H1 > .05, L1 / np.maximum(H1, .02), W1 / np.maximum(W2, 1e-3)); c = np.rint(np.clip(np.dstack([0 * H1, H1, shade]), 0, 1) * 255).astype(np.uint8)
+        cv2.imwrite(os.path.join(out, "T_Fx_%s.png" % name.title()), c); print(name, c.shape); return
     peak = float(np.percentile(a[..., 0], 99.95))
     colour = np.sqrt(np.clip(a[..., :3] / RANGE, 0, 1)); hidden = np.clip(a[..., 3:4], 0, 1); lit = np.clip(a[..., 4:5] / np.maximum(hidden, .02), 0, 1)
     down = (count + across - 1) // across

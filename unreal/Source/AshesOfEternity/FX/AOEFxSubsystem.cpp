@@ -17,7 +17,7 @@
 
 namespace
 {
-	constexpr int32 MaxParticles[] = { 260, 700, 200, 24, 36, 320, 150, 24, 40, 6 };
+	constexpr int32 MaxParticles[] = { 260, 700, 200, 24, 36, 320, 150, 24, 40, 6, 24, 90, 16, 40, 24 };
 	constexpr int32 MaxPieces = 420;
 	constexpr int32 MaxStrokes = 28;
 	constexpr int32 MaxLights = 4;
@@ -33,9 +33,15 @@ namespace
 		TEXT("/Game/FX/M_FxChip.M_FxChip"),
 		TEXT("/Game/FX/M_FxComet.M_FxComet"),
 		TEXT("/Game/FX/M_FxHaze.M_FxHaze"),
-		TEXT("/Game/FX/M_FxShock.M_FxShock") };
+		TEXT("/Game/FX/M_FxShock.M_FxShock"),
+		TEXT("/Game/FX/M_FxGout.M_FxGout"),
+		TEXT("/Game/FX/M_FxLightning.M_FxLightning"),
+		TEXT("/Game/FX/M_FxDust.M_FxDust"),
+		TEXT("/Game/FX/M_FxVeil.M_FxVeil"),
+		TEXT("/Game/FX/M_FxShaft.M_FxShaft") };
 	/** Where the ground lies in the film of a blast, as a share of the picture below its middle, along the world's up. gas3.c: look_z. */
 	constexpr double BlastMiddle = 0.24;
+	constexpr double DustMiddle = 0.10;
 	/** The film of a flame is this many times as tall as the flame, and this share of it lies below the root. */
 	constexpr double FlameFilm = 1.35;
 	constexpr double FlameRoot = 0.08;
@@ -166,6 +172,7 @@ void UAOEFxSubsystem::Burst(const FVector& Location, const FAOEFxBurst& Burst)
 		Particle.Roll = Random.FRandRange(0.f, UE_TWO_PI);
 		Particle.bTrailing = Burst.bTrailing;
 		Particle.Floor = Burst.Floor;
+		Particle.End = Particle.Location + FVector(Burst.SizeStart, 0.0, 0.0);
 		if (Burst.bHoming)
 		{
 			Particle.bHoming = true;
@@ -225,10 +232,30 @@ void UAOEFxSubsystem::Stone(const FVector& Location, const FRotator& Turn, float
 	}
 }
 
-void UAOEFxSubsystem::Strike(const FVector& From, const FVector& To, float Width, float Jag, float Seconds, EAOERibbon Made, int32 Branches)
+void UAOEFxSubsystem::Strike(const FVector& From, const FVector& To, float Width, float Jag, float Seconds, EAOERibbon Made, int32 Branches, float Delay)
 {
 	if (!EnsureStage())
 	{
+		return;
+	}
+	if (Made == EAOERibbon::Storm)
+	{
+		// Filmed whole, side channels and all. Jag says how far it strays, and Width how much runs in it.
+		TArray<FParticle>& Pool = Particles[static_cast<int32>(EAOEFxKind::Lightning)];
+		if (Pool.Num() >= MaxParticles[static_cast<int32>(EAOEFxKind::Lightning)])
+		{
+			Pool.RemoveAt(0, EAllowShrinking::No);
+		}
+		FParticle& One = Pool.AddDefaulted_GetRef();
+		One.Location = From;
+		One.End = To;
+		One.Velocity = One.Way = FVector::ZeroVector;
+		One.Age = -Delay;
+		One.Life = FMath::Max(Seconds, 0.03f);
+		One.Seed = Random.FRand();
+		One.SizeStart = One.SizeEnd = FMath::Clamp(Jag * 9.f, 0.7f, 2.2f) * Random.FRandRange(0.8f, 1.2f);
+		const UAOEGameSettings* Settings = UAOEGameSettings::Get();
+		One.Colour = FLinearColor(Width, static_cast<float>(FVector::Dist(From, To)), 0.f, Settings && Settings->IsFlashReduced() ? 0.45f : 1.f);
 		return;
 	}
 	if (Strokes.Num() >= MaxStrokes)
@@ -244,6 +271,53 @@ void UAOEFxSubsystem::Strike(const FVector& From, const FVector& To, float Width
 	Stroke.Made = Made;
 	Stroke.Branches = Branches;
 	Stroke.Seed = Random.RandHelper(100000);
+}
+
+void UAOEFxSubsystem::Shaft(const FVector& Foot, const FVector& Way, float Height, float Width, FLinearColor Colour, float Seconds, float Delay)
+{
+	if (!EnsureStage())
+	{
+		return;
+	}
+	TArray<FParticle>& Pool = Particles[static_cast<int32>(EAOEFxKind::Shaft)];
+	if (Pool.Num() >= MaxParticles[static_cast<int32>(EAOEFxKind::Shaft)])
+	{
+		Pool.RemoveAt(0, EAllowShrinking::No);
+	}
+	FParticle& One = Pool.AddDefaulted_GetRef();
+	One.Location = Foot;
+	One.Velocity = FVector::ZeroVector;
+	One.Way = Way.GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
+	One.Colour = Colour;
+	One.Age = -Delay;
+	One.Life = FMath::Max(Seconds, 0.05f);
+	One.SizeStart = Height;
+	One.SizeEnd = Width;
+	One.Seed = Random.FRand();
+}
+
+void UAOEFxSubsystem::Heave(const FVector& Ground, const FVector& Normal, float Radius, int32 Count, float Size, FLinearColor Colour, float Seconds)
+{
+	if (!EnsureStage())
+	{
+		return;
+	}
+	const FQuat Lie = FQuat::FindBetweenNormals(FVector::UpVector, Normal.GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector));
+	for (int32 Index = 0; Index < Count && Slabs.Num() < 40; ++Index)
+	{
+		const float Angle = (Index + Random.FRandRange(-0.35f, 0.35f)) * UE_TWO_PI / Count;
+		const double Out = Radius * Random.FRandRange(0.55f, 1.f);
+		const FVector Way(FMath::Cos(Angle), FMath::Sin(Angle), 0.0);
+		const double Big = Size * Random.FRandRange(0.6f, 1.25f);
+		// Thrown back from the middle, like the lip of a wound in the ground.
+		const FQuat Lean = FQuat(FVector::CrossProduct(FVector::UpVector, Way), Random.FRandRange(0.25f, 0.75f)) * FQuat(FVector::UpVector, Random.FRandRange(0.f, UE_TWO_PI));
+		FSlab& Slab = Slabs.AddDefaulted_GetRef();
+		Slab.Up = FTransform(Lie * Lean, Ground + Lie.RotateVector(Way * Out + FVector(0.0, 0.0, Big * 0.16)), FVector(Big * 0.010, Big * 0.008, Big * 0.0065));
+		Slab.Down = Lie.RotateVector(FVector(Way.X * -6.0, Way.Y * -6.0, Big * -0.75));
+		Slab.Colour = Colour * Random.FRandRange(0.75f, 1.1f);
+		Slab.Age = Random.FRandRange(-0.05f, 0.f);
+		Slab.Seconds = Seconds * Random.FRandRange(0.8f, 1.15f);
+	}
 }
 
 void UAOEFxSubsystem::Bolt(const FStroke& Stroke, const FVector& From, const FVector& To, float Width, float Power, FRandomStream& Dice)
@@ -339,6 +413,25 @@ void UAOEFxSubsystem::Tick(float DeltaTime)
 		EyeUp = Camera->GetCameraRotation().Quaternion().GetUpVector();
 	}
 
+	for (int32 Index = Slabs.Num() - 1; Index >= 0; --Index)
+	{
+		FSlab& Slab = Slabs[Index];
+		Slab.Age += DeltaTime;
+		if (Slab.Age >= Slab.Seconds)
+		{
+			Slabs.RemoveAtSwap(Index, EAllowShrinking::No);
+			continue;
+		}
+		// Up in an instant, a breath too far and back, and at the end slowly down again.
+		const float Rise = FMath::Clamp(Slab.Age / 0.09f, 0.f, 1.f);
+		const float Settle = 1.f + 0.16f * FMath::Sin(FMath::Clamp((Slab.Age - 0.06f) / 0.16f, 0.f, 1.f) * UE_PI);
+		const float Sink = FMath::SmoothStep(0.62f, 1.f, Slab.Age / Slab.Seconds);
+		const double Hidden = 1.0 - FMath::Sqrt(Rise) * Settle * (1.f - Sink);
+		FTransform Place = Slab.Up;
+		Place.AddToTranslation(Slab.Down * Hidden);
+		Stones.Add({ Place, Slab.Colour });
+	}
+
 	for (int32 Kind = 0; Kind < static_cast<int32>(EAOEFxKind::Count); ++Kind)
 	{
 		TArray<FParticle>& Pool = Particles[Kind];
@@ -350,6 +443,11 @@ void UAOEFxSubsystem::Tick(float DeltaTime)
 			if (Particle.Age >= Particle.Life)
 			{
 				Pool.RemoveAtSwap(Index, EAllowShrinking::No);
+				continue;
+			}
+			if (Particle.Age < 0.f)
+			{
+				// Its time has not come.
 				continue;
 			}
 			if (Particle.bHoming)
@@ -481,6 +579,24 @@ void UAOEFxSubsystem::Draw(int32 Kind, const FVector& Eye, const FVector& EyeUp)
 	}
 	for (const FParticle& Particle : Pool)
 	{
+		if (Particle.Age < 0.f)
+		{
+			Transforms.Emplace(FQuat::Identity, FVector(0.0, 0.0, -100000.0), FVector::ZeroVector);
+			continue;
+		}
+		if (What == EAOEFxKind::Lightning || What == EAOEFxKind::Shaft)
+		{
+			// Laid exactly along the way it goes, and turned about that until it faces the eye.
+			const FVector End = What == EAOEFxKind::Lightning ? Particle.End : Particle.Location + Particle.Way * Particle.SizeStart;
+			const FVector Along = End - Particle.Location;
+			const double Far = FMath::Max(Along.Length(), 1.0);
+			const FVector Middle = (Particle.Location + End) * 0.5;
+			const FMatrix Lie = FRotationMatrix::MakeFromXZ(Along.IsNearlyZero() ? FVector::UpVector : Along, Eye - Middle);
+			// The channel begins and ends a little inside its picture, which is eight times as long as it is high.
+			const double Wide = What == EAOEFxKind::Lightning ? Far * 0.125 * Particle.SizeStart * (FMath::Frac(Particle.Seed * 57.f) > 0.5f ? -1.0 : 1.0) : Particle.SizeEnd;
+			Transforms.Emplace(Lie.Rotator(), Middle, FVector(Far * (What == EAOEFxKind::Lightning ? 0.01025 : 0.01), Wide * 0.01, 1.0));
+			continue;
+		}
 		const float Age = Particle.Age / Particle.Life;
 		const float Size = FMath::Lerp(Particle.SizeStart, Particle.SizeEnd, FMath::Sqrt(Age));
 		const FVector Out = (Eye - Particle.Location).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
@@ -517,6 +633,7 @@ void UAOEFxSubsystem::Draw(int32 Kind, const FVector& Eye, const FVector& EyeUp)
 			Scale.X *= (FMath::Frac(Particle.Seed * 7.f) > 0.5f ? -1.0 : 1.0) / 1.5;
 			break;
 		}
+		case EAOEFxKind::Veil:
 		case EAOEFxKind::Comet:
 		{
 			// Coming at the eye it grows shorter, but never so short that it is only a ball.
@@ -528,11 +645,22 @@ void UAOEFxSubsystem::Draw(int32 Kind, const FVector& Eye, const FVector& EyeUp)
 			Place -= Flat.GetSafeNormal() * Size * 0.30 * Seen;
 			break;
 		}
+		case EAOEFxKind::Gout:
+		{
+			const FVector Flat = Particle.Way - Out * FVector::DotProduct(Particle.Way, Out);
+			const double Seen = FMath::Max(Flat.Length(), 0.55);
+			Long = Flat;
+			Scale.X *= Seen;
+			Scale.Y *= Particle.Seed > 0.5f ? -0.5 : 0.5;
+			Place -= Flat.GetSafeNormal() * Size * 0.36 * Seen;
+			break;
+		}
+		case EAOEFxKind::Dust:
 		case EAOEFxKind::Blast:
 		{
 			// Upright, as it was filmed: the fire stands on the ground and the smoke rises. Drawn a little nearer the eye and as much smaller, so the ground does not cut it.
 			Long = FVector::CrossProduct(Out, EyeUp).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector);
-			Place.Z += Size * BlastMiddle;
+			Place.Z += Size * (What == EAOEFxKind::Dust ? DustMiddle : BlastMiddle);
 			const double Far = FMath::Max((Eye - Place).Length(), 1.0), Near = FMath::Min(Size * 0.34, Far * 0.5);
 			Place += (Eye - Place) / Far * Near;
 			Scale *= (Far - Near) / Far;

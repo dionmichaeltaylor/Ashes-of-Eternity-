@@ -290,31 +290,18 @@ namespace AOEBloodLook
 
 	void Gather(UAOEFxSubsystem& Fx, const FAOESpellMoment& M, FAOESpellTrace& Trace)
 	{
-		// One cord of it winds slowly round the crystal at rest. A second joins when a spell comes together, and both draw tight.
-		const int32 Cords = M.Held > 0.12f ? 2 : 1;
-		constexpr int32 Long = 15;
-		for (int32 Cord = 0; Cord < Cords; ++Cord)
+		// Liquid, not a glow: a mass of it turns slowly about the crystal at rest. A second joins when a spell comes together, and both swell and draw tight.
+		const int32 Masses = M.Held > 0.12f ? 2 : 1;
+		for (int32 Index = 0; Index < Masses; ++Index)
 		{
-			TArray<FVector> Points;
-			TArray<float> Widths;
-			Points.Reserve(Long);
-			Widths.Reserve(Long);
-			const float Radius = FMath::Lerp(8.5f, 12.5f, M.Held) * (M.bCharging ? 1.f + 0.10f * FMath::Sin(M.Age * 6.5f) : 1.f);
-			const float Sweep = FMath::Lerp(3.6f, 5.6f, M.Held);
-			const float Turn = M.Age * (1.5f + 5.5f * M.Held) * (Cord == 0 ? 1.f : -1.f) + Cord * 2.1f;
-			for (int32 Index = 0; Index < Long; ++Index)
-			{
-				const float Share = static_cast<float>(Index) / static_cast<float>(Long - 1);
-				const float Angle = Turn - Share * Sweep;
-				const float Out = Radius * (1.f + 0.22f * FMath::Sin(Angle * 2.f + M.Age * 1.3f + Cord));
-				const double Lift = (Share - 0.5f) * (17.f + 9.f * M.Held) * (Cord == 0 ? 1.f : -1.f) + 2.2f * FMath::Sin(M.Age * 2.1f + Share * 5.f);
-				// Swung about, the tail is left behind.
-				const FVector Drag = (M.Direction * -0.028 * static_cast<double>(Share)).GetClampedToMaxSize(38.0);
-				Points.Add(M.At + FVector(FMath::Cos(Angle) * Out, FMath::Sin(Angle) * Out, Lift) + Drag);
-				// Fat in the middle and drawn out to nothing at both ends.
-				Widths.Add((2.3f + 2.9f * M.Held) * FMath::Pow(FMath::Sin(UE_PI * FMath::Clamp(Share, 0.02f, 0.98f)), 0.7f));
-			}
-			Fx.Ribbon(Points, Widths, 1.f, 0.31f + 0.4f * Cord);
+			const float Side = Index == 0 ? 1.f : -1.f;
+			const float Angle = M.Age * (2.2f + 6.5f * M.Held) + Index * UE_PI;
+			const float Radius = FMath::Lerp(8.f, 11.5f, M.Held) * (M.bCharging ? 1.f + 0.10f * FMath::Sin(M.Age * 6.5f) : 1.f);
+			const FVector Out(FMath::Cos(Angle), FMath::Sin(Angle), 0.0);
+			const FVector Along(-FMath::Sin(Angle), FMath::Cos(Angle), 0.22 * Side * FMath::Sin(Angle * 1.3f));
+			// Swung about, it is left behind a little.
+			const FVector Drag = (M.Direction * -0.020).GetClampedToMaxSize(24.0);
+			Fx.Show(EAOEFxKind::Gout, M.At + Out * Radius + Along * 7.0 + FVector(0.0, 0.0, Side * 2.5 * M.Held) + Drag, Along, FMath::Lerp(30.f, 62.f, M.Held), Index == 0 ? 0.23f : 0.77f, 1.f);
 		}
 
 		Trace.Debt += M.Step * (1.1f + 34.f * M.Held);
@@ -358,38 +345,10 @@ namespace AOEBloodLook
 
 	void Travel(UAOEFxSubsystem& Fx, const FAOESpellMoment& M, FAOESpellTrace& Trace)
 	{
-		// Its tail: two cords that wind about each other and pull out thin behind.
-		constexpr int32 Longest = 12;
-		constexpr double Apart = 17.0;
-		if (Trace.Path.IsEmpty() || FVector::DistSquared(Trace.Path[0], M.At) > Apart * Apart)
-		{
-			// Fast as it is, a frame covers more than one step. Fill them all, or the cord has corners.
-			const FVector Last = Trace.Path.IsEmpty() ? M.Before : Trace.Path[0];
-			const int32 Steps = FMath::Clamp(FMath::FloorToInt32(FVector::Dist(Last, M.At) / Apart), 1, Longest);
-			for (int32 Step = 1; Step <= Steps; ++Step)
-			{
-				Trace.Path.Insert(FMath::Lerp(Last, M.At, static_cast<double>(Step) / Steps), 0);
-			}
-			Trace.Path.SetNum(FMath::Min(Trace.Path.Num(), Longest + FMath::RoundToInt(5.f * M.Charge)));
-		}
-		const FVector Right = FVector::CrossProduct(FVector::UpVector, M.Direction).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector);
-		const FVector Up = FVector::CrossProduct(M.Direction, Right);
 		const float Big = 1.f + 0.75f * M.Charge;
-		for (int32 Cord = 0; Cord < 2; ++Cord)
-		{
-			TArray<FVector> Points;
-			TArray<float> Widths;
-			for (int32 Index = 0; Index < Trace.Path.Num(); ++Index)
-			{
-				const float Share = static_cast<float>(Index) / static_cast<float>(FMath::Max(Trace.Path.Num() - 1, 1));
-				// Bound to the place, not to the clock: the cord hangs in the air and the lance runs out of it.
-				const float Angle = static_cast<float>(FVector::DotProduct(Trace.Path[Index], M.Direction)) * 0.045f + Cord * UE_PI;
-				const float Out = (2.6f + 11.f * Share) * Big;
-				Points.Add(Trace.Path[Index] + (Right * FMath::Cos(Angle) + Up * FMath::Sin(Angle)) * Out - FVector(0.0, 0.0, 9.0 * Share * Share));
-				Widths.Add((Cord == 0 ? 7.4f : 4.4f) * Big * (1.f - Share) * FMath::Min(1.f, 0.35f + Share * 5.5f) * (0.75f + 0.25f * FMath::Sin(Angle * 2.7f)));
-			}
-			Fx.Ribbon(Points, Widths, 1.f, 0.17f + 0.5f * Cord);
-		}
+		// Two of them, one within the other and each at its own moment: the outline never repeats and there is depth in it.
+		Fx.Show(EAOEFxKind::Gout, M.At + M.Direction * 20.0, M.Direction, 128.f * Big, 0.31f, 1.f);
+		Fx.Show(EAOEFxKind::Gout, M.At + M.Direction * 6.0, M.Direction, 168.f * Big, 0.83f, 1.f);
 		Trace.Debt += M.Step * (44.f + 40.f * M.Charge);
 		while (Trace.Debt >= 1.f)
 		{
@@ -410,6 +369,10 @@ namespace AOEBloodLook
 		if (M.bThrough)
 		{
 			// In at one side and out at the other. The body bleeds by its own rules; this is only what the lance drags with it.
+			if (IsBloodShown())
+			{
+				Splash(Fx, M.At + M.Direction * 18.0, M.Direction, 105.f * Big, 12.f);
+			}
 			Drops(Fx, M.At + M.Direction * 26.0, M.Direction + FVector(0.0, 0.0, 0.1), 7 + FMath::RoundToInt(8.f * M.Charge), 20.f, 520.f, 3.4f, 0.6f);
 			Fog(Fx, M.At + M.Direction * 20.0, M.Direction, 2, 120.f, 12.f, 46.f * Big, 0.7f, 0.9f);
 			return;
@@ -418,10 +381,14 @@ namespace AOEBloodLook
 		const FVector Back = (Away * 1.2 + M.Direction * 0.35 + FVector(0.0, 0.0, 0.25)).GetSafeNormal();
 		if (IsBloodShown())
 		{
-			Splash(Fx, M.At + Away * 4.0, Back, 78.f * Big, 24.f);
-			if (M.Charge > 0.4f)
+			// It opens like a crown: a tongue straight back, and others round it, each a different throw.
+			const FVector Side = FVector::CrossProduct(Back, FMath::Abs(Back.Z) > 0.8 ? FVector::ForwardVector : FVector::UpVector).GetSafeNormal();
+			Splash(Fx, M.At + Away * 4.0, Back, 128.f * Big, 10.f);
+			const int32 Round = M.Charge > 0.4f ? 5 : 4;
+			for (int32 Index = 0; Index < Round; ++Index)
 			{
-				Splash(Fx, M.At + Away * 4.0, Back, 70.f * Big, 70.f);
+				const FVector Lean = Side.RotateAngleAxis(360.0 * (Index + FMath::FRandRange(-0.25f, 0.25f)) / Round, Back);
+				Splash(Fx, M.At + Away * 4.0, (Back * 0.55 + Lean).GetSafeNormal(), FMath::FRandRange(78.f, 118.f) * Big, 8.f);
 			}
 		}
 		Drops(Fx, M.At + Away * 5.0, Back, 16 + FMath::RoundToInt(18.f * M.Charge), 62.f, 360.f * Big, 3.8f, 0.9f);

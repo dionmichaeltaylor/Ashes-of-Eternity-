@@ -7,10 +7,10 @@
 #include <string.h>
 #include <math.h>
 #include <omp.h>
-#define MAXN 90000
+#define MAXN 70000
 #define NB 48
 typedef float F; typedef struct { F x, y, z; } V;
-static V p[MAXN], q[MAXN], v[MAXN], dp[MAXN], nrm_[MAXN], w_[MAXN]; static F lam[MAXN], rho[MAXN], skin[MAXN], age[MAXN]; static int nb[MAXN][NB], nn[MAXN]; static unsigned char dead[MAXN];
+static V p[MAXN], q[MAXN], v[MAXN], dp[MAXN], nrm_[MAXN], w_[MAXN]; static F lam[MAXN], rho[MAXN], skin[MAXN], age[MAXN]; static int nb[MAXN][NB], nn[MAXN]; static unsigned char dead[MAXN], fix[MAXN];
 static int n; static unsigned rs = 1; static F rnd(void) { rs ^= rs<<13; rs ^= rs>>17; rs ^= rs<<5; return (rs&0xffffff)/(F)0x1000000; } static F gau(void) { return (rnd()+rnd()+rnd()+rnd()-2)*1.732f; }
 static F cl(F x, F a, F b) { return x < a ? a : x > b ? b : x; } static F sm(F x, F a, F b) { x = cl((x-a)/(b-a), 0, 1); return x*x*(3-2*x); }
 static V add(V a, V b) { return (V){a.x+b.x, a.y+b.y, a.z+b.z}; } static V sub(V a, V b) { return (V){a.x-b.x, a.y-b.y, a.z-b.z}; } static V mul(V a, F k) { return (V){a.x*k, a.y*k, a.z*k}; } static F dot(V a, V b) { return a.x*b.x+a.y*b.y+a.z*b.z; } static F len(V a) { return sqrtf(dot(a, a)+1e-12f); }
@@ -29,7 +29,7 @@ static void hash(void) {
 static F GR = 0, COH = 0, VIS = 0, DRAG = 0, FLOOR = -1e9f; static V WIND = {0, 0, 0}; static F now = 0;
 static void step(F dt) {
     #pragma omp parallel for
-    for (int i = 0; i < n; i++) { if (dead[i]) continue; F k = DRAG*skin[i]*dt; V a = add(WIND, mul(air(p[i], .055f, now*1.7f), WIND.x || WIND.y ? .16f*len(WIND) : 70.f)); a = add(a, mul(air(p[i], .16f, now*3), 26.f)); v[i] = add(v[i], mul(sub(a, v[i]), k/(1+k))); v[i].z -= GR*dt; q[i] = add(p[i], mul(v[i], dt)); }
+    for (int i = 0; i < n; i++) { if (dead[i]) continue; F k = DRAG*skin[i]*dt; V a = add(WIND, mul(air(p[i], .055f, now*1.7f), WIND.x || WIND.y ? .16f*len(WIND) : 70.f)); a = add(a, mul(air(p[i], .16f, now*3), 26.f)); v[i] = add(v[i], mul(sub(a, v[i]), k/(1+k))); v[i].z -= GR*dt; if (fix[i]) v[i] = (V){0, 0, 0}; q[i] = add(p[i], mul(v[i], dt)); }
     hash(); const F eps = .06f/(D0*D0);
     for (int it = 0; it < 3; it++) {
         #pragma omp parallel for schedule(static, 1024)
@@ -37,7 +37,7 @@ static void step(F dt) {
         #pragma omp parallel for schedule(static, 1024)
         for (int i = 0; i < n; i++) { if (dead[i]) continue; V s = {0, 0, 0}; for (int m = 0; m < nn[i]; m++) { int j = nb[i][m]; V d = sub(q[i], q[j]); F l = len(d), a = H-l; if (a <= 0) continue; F sc = W(l)/W0; sc = -.0008f*D0*D0*sc*sc*sc*sc; s = add(s, mul(d, (lam[i]+lam[j]+sc)*(-3*a*a/(H*H*H)/l*2.4f/D0*.10f))); } F L = len(s); if (L > .30f*D0) s = mul(s, .30f*D0/L); dp[i] = s; }
         #pragma omp parallel for
-        for (int i = 0; i < n; i++) if (!dead[i]) { q[i] = add(q[i], dp[i]); if (q[i].z < FLOOR+D0*.5f) q[i].z = FLOOR+D0*.5f; }
+        for (int i = 0; i < n; i++) if (!dead[i] && !fix[i]) { q[i] = add(q[i], dp[i]); if (q[i].z < FLOOR+D0*.5f) q[i].z = FLOOR+D0*.5f; }
     }
     /* which way out: for the skin, and to pull the skin in */
     #pragma omp parallel for schedule(static, 1024)
@@ -45,7 +45,7 @@ static void step(F dt) {
     #pragma omp parallel for schedule(static, 1024)
     for (int i = 0; i < n; i++) { if (dead[i]) continue; V a = {0, 0, 0}, x = {0, 0, 0}; F sw = 0; for (int m = 0; m < nn[i]; m++) { int j = nb[i][m]; V d = sub(q[j], q[i]); F l = len(d), r = l/H; if (r >= 1) continue; F c = r > .5f ? powf((1-r)*r, 3)*64 : 2*powf((1-r)*r, 3)*64-1; /* pulls when apart, pushes when close (Akinci) */ a = add(a, mul(d, COH*c/l)); a = add(a, mul(sub(nrm_[j], nrm_[i]), COH*.9f/(H*H))); F w = (1-r)*(1-r); x = add(x, mul(sub(v[j], v[i]), w)); sw += w; } F L = len(a), top = 9e4f; if (L > top) a = mul(a, top/L); w_[i] = add(mul(a, dt), sw > 0 ? mul(x, VIS/(sw+.8f)) : x); }
     #pragma omp parallel for
-    for (int i = 0; i < n; i++) { if (dead[i]) continue; v[i] = add(v[i], w_[i]); if (q[i].z < FLOOR+D0*.6f) { F k = expf(-14*dt); v[i].x *= k; v[i].y *= k; if (v[i].z < 0) v[i].z = 0; } p[i] = q[i]; age[i] += dt; }
+    for (int i = 0; i < n; i++) { if (dead[i]) continue; if (fix[i]) { v[i] = (V){0, 0, 0}; p[i] = q[i]; continue; } v[i] = add(v[i], w_[i]); if (q[i].z < FLOOR+D0*.6f) { F k = expf(-14*dt); v[i].x *= k; v[i].y *= k; if (v[i].z < 0) v[i].z = 0; } p[i] = q[i]; age[i] += dt; }
     now += dt;
 }
 /* ---- drawing: every drop is stretched along what it is part of, then the near surface is smoothed as one skin */
@@ -66,7 +66,7 @@ static void draw(FILE *o, int w, int h, V right, V up, V eye, F cx, F cy, F pxcm
 static int fill(V c, V r, V vel) { int a = n; for (F z = -r.z; z <= r.z; z += D0) for (F y = -r.y; y <= r.y; y += D0) for (F x = -r.x; x <= r.x; x += D0) { F u = x/r.x, w = y/r.y, s = z/r.z; if (u*u+w*w+s*s > 1 || n >= MAXN) continue; p[n] = add(c, (V){x+D0*.12f*gau(), y+D0*.12f*gau(), z+D0*.12f*gau()}); v[n] = vel; dead[n] = 0; age[n] = 0; skin[n] = .1f; n++; } return a; }
 int main(int c, char **g) {
     const char *K = g[1]; int seed = atoi(g[2]), frames = atoi(g[3]), w = atoi(g[4]), h = atoi(g[5]); FILE *o = fopen(g[6], "wb"); F fine = c > 7 ? atof(g[7]) : 1; rs = seed*104729+77; for (int i = 0; i < 9; i++) rnd();
-    D0 = .42f*fine; F life = .5f, px = w/110.f, cx = .10f, cy = .5f; V right = {1, 0, 0}, up = {0, 0, 1}, eye = {0, -1, 0}; F so = seed*17.3f, first = .010f, grow = 1.02f; int sub = 0;
+    D0 = .42f*fine; F life = .5f, px = w/110.f, cx = .10f, cy = .5f; V right = {1, 0, 0}, up = {0, 0, 1}, eye = {0, -1, 0}; F so = seed*17.3f, first = .010f, grow = 1.02f; int sub = 0, core = 0; F owed = 0; int spare = 0;
     #define SETUP H = D0*2.35f; { R0 = 0; for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) for (int k = -3; k <= 3; k++) R0 += W(D0*sqrtf(i*i+j*j+k*k)); W0 = W(.3f*H); }
     if (!strcmp(K, "burst")) { /* what a blade or a claw tears out: thrown one way, in tongues of different speed */
         SETUP; fill((V){0, 0, 0}, (V){4.6f, 3.1f, 3.4f}, (V){0, 0, 0}); COH = 9000; VIS = .16f; DRAG = 4.f; GR = 0;
@@ -74,16 +74,17 @@ int main(int c, char **g) {
         for (int i = 0; i < n; i++) { /* each tongue goes its own way as one; within it the front is faster than the root, and that draws it out into a string */ V a = p[i], s = {0, 0, 0}; F ws = 0; for (int t = 0; t < TG; t++) { F y = a.y-c_[t].y, z = a.z-c_[t].z, w = expf(-(y*y+z*z)/1.1f); s = add(s, mul(d_[t], w)); ws += w; } s = mul(s, hard/(ws+1e-9f)); F f = .16f+.92f*powf(sm(a.x, -4.9f, 4.9f), .8f)+.10f*ns(a.x*.5f+so, a.y*.7f, a.z*.7f); v[i] = mul(s, f); }
         life = .36f; first = .006f; px = w/64.f; cx = .085f; }
     else if (!strcmp(K, "fly")) { /* a heavy mass of it going through the air: seen from beside it, the air streams past and pulls tongues and drops off it */
-        SETUP; fill((V){0, 0, 0}, (V){7.6f, 4.6f, 4.6f}, (V){0, 0, 0}); COH = 6200; VIS = .10f; GR = 0; DRAG = 5; WIND = (V){-520, 0, 0}; life = .8f; first = .30f; px = w/88.f; cx = .80f; }
+        SETUP; fill((V){0, 0, 0}, (V){6.2f, 3.3f, 3.3f}, (V){0, 0, 0}); core = n; for (int i = 0; i < n; i++) fix[i] = 1; COH = 8200; VIS = .14f; GR = 0; DRAG = 6; WIND = (V){-460, 0, 0}; life = .44f; first = .20f; px = w/76.f; cx = .86f; }
     else { /* it bursts on something: thrown out all round and up, falls, and lies */
         D0 = .60f*fine; SETUP; FLOOR = 0; fill((V){0, 0, 7}, (V){7.4f, 7.4f, 6.2f}, (V){0, 0, 0}); COH = 5200; VIS = .08f; DRAG = 3.4f; GR = 981;
         for (int i = 0; i < n; i++) { V a = p[i]; F an = atan2f(a.y, a.x), r = sqrtf(a.x*a.x+a.y*a.y)/7.4f; F tong = ns(cosf(an)*2.6f+so, sinf(an)*2.6f, a.z*.16f)+.5f*ns(cosf(an)*6+so, sinf(an)*6, a.z*.3f); F s = 330*(.25f+.75f*r)*(1+.75f*tong); F u = 300*(.30f+.70f*sm(a.z, 0, 13))*(1+.55f*ns(a.x*.35f+so, a.y*.35f, a.z*.3f)); v[i] = (V){cosf(an)*s, sinf(an)*s, u*(1.05f-.35f*r)}; }
         life = 1.05f; first = .008f; F pitch = 50*3.14159f/180; right = (V){1, 0, 0}; eye = (V){0, -cosf(pitch), sinf(pitch)}; up = (V){0, sinf(pitch), cosf(pitch)}; px = w/150.f; cx = .5f; cy = .60f; }
-    F dt = .0011f*fine; for (F s = 0; s < first; s += dt) step(dt); F every = (life)/frames; (void)sub; fprintf(stderr, "%s %d: %d drops\n", K, seed, n);
+    F dt = .0011f*fine;
+    /* the flying mass: its heart is held, fresh blood wells out over the front of it and the air drags that back along the sides, into tongues and strings behind */
+    #define FEED(DT) if (core) { owed += 56000/(fine*fine*fine)*(DT); while (owed >= 1) { owed -= 1; int j = -1; if (n < MAXN && spare == 0) j = n++; else for (int k = 0; k < MAXN; k++) { spare = (spare+1)%n; if (dead[spare]) { j = spare; break; } if (k > 4000) break; } if (j < 0) continue; F a = 6.283f*rnd(), b = -.35f+1.35f*rnd(), r = sqrtf(fmaxf(1-b*b, 0)); F bump = 1.10f+.16f*ns(cosf(a)*2+so, sinf(a)*2, now*9); p[j] = (V){6.2f*b*bump, 3.3f*r*cosf(a)*bump, 3.3f*r*sinf(a)*bump}; F tong = .55f+1.1f*cl(ns(cosf(a)*2.2f+so, sinf(a)*2.2f, now*7+3)+.25f, 0, 1); v[j] = (V){-260*tong, 60*cosf(a)*r*tong, 60*sinf(a)*r*tong}; dead[j] = 0; fix[j] = 0; age[j] = 0; skin[j] = .3f; } for (int i = core; i < n; i++) if (!dead[i] && (p[i].x < -72 || fabsf(p[i].z) > 26)) dead[i] = 1; if (n >= MAXN-8 && !spare) spare = core; }
+    for (F s = 0; s < first; s += dt) { FEED(dt) step(dt); } F every = (life)/frames; (void)sub; fprintf(stderr, "%s %d: %d drops\n", K, seed, n);
     for (int f = 0; f < frames; f++) {
-        if (!strcmp(K, "fly")) { /* what is torn off is made up from within: the mass is held where it is */
-            V m = {0, 0, 0}; int k = 0; for (int i = 0; i < n; i++) if (!dead[i] && p[i].x > -9) { m = add(m, p[i]); k++; } (void)m; (void)k; for (int i = 0; i < n; i++) if (!dead[i] && p[i].x < -66) dead[i] = 1; }
         draw(o, w, h, right, up, eye, cx, cy, px, grow);
-        F t = f/(F)frames, de = strcmp(K, "burst") ? every : every*(.55f+.9f*t)*1.0f; int k = ceilf(de/dt); for (int s = 0; s < k; s++) { step(de/k); if (!strcmp(K, "fly")) { /* carried: a spring holds the heart of it */ for (int i = 0; i < n; i++) { if (dead[i] || p[i].x < -10) continue; F in = 1-sm(len((V){p[i].x/9, p[i].y/5, p[i].z/5}), .55f, 1.15f); v[i].x += -p[i].x*0+520*in*DRAG*.35f*de/k; v[i].x -= v[i].x*in*8*de/k; v[i].y -= (p[i].y*60*in+v[i].y*in*3)*de/k; v[i].z -= (p[i].z*60*in+v[i].z*in*3)*de/k; } } } }
+        F t = f/(F)frames, de = strcmp(K, "burst") ? every : every*(.55f+.9f*t)*1.0f; int k = ceilf(de/dt); for (int s = 0; s < k; s++) { FEED(de/k) step(de/k); } }
     fclose(o); return 0;
 }

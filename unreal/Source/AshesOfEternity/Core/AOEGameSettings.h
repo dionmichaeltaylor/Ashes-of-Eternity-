@@ -48,7 +48,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Settings")
 	void SetFlashReduced(bool bReduced);
 
+	/** What is said in a film is written under it too. */
+	UFUNCTION(BlueprintPure, Category = "Settings")
+	bool AreCaptionsShown() const { return bCaptions; }
+
+	UFUNCTION(BlueprintCallable, Category = "Settings")
+	void SetCaptionsShown(bool bShown);
+
 private:
+	UPROPERTY(Config)
+	bool bCaptions = true;
+
 	UPROPERTY(Config)
 	bool bReducedFlash = false;
 

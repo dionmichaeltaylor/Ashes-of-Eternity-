@@ -77,6 +77,10 @@ bool FAOECharacterMenu::Confirm(UAOEProgressionComponent& Progression)
 		{
 			Settings->SetFlashReduced(!Settings->IsFlashReduced());
 		}
+		else if (Settings && SelectedRow == 5)
+		{
+			Settings->SetCaptionsShown(!Settings->AreCaptionsShown());
+		}
 		else if (Settings)
 		{
 			Settings->SetGoreLevel(static_cast<EAOEGoreLevel>(2 - SelectedRow));
@@ -189,6 +193,12 @@ TArray<FAOECharacterMenu::FRow> FAOECharacterMenu::BuildRows(const UAOEProgressi
 		Flashes.Detail = LOCTEXT("FlashDetail", "How brightly spells light up everything round them.");
 		Flashes.bAvailable = true;
 		Flashes.Status = bSoft ? LOCTEXT("FlashToFull", "Enter for full") : LOCTEXT("FlashToSoft", "Enter to soften");
+		const bool bWritten = Settings && Settings->AreCaptionsShown();
+		FRow& Captions = Rows.AddDefaulted_GetRef();
+		Captions.Title = bWritten ? LOCTEXT("CaptionsOn", "Captions: on") : LOCTEXT("CaptionsOff", "Captions: off");
+		Captions.Detail = LOCTEXT("CaptionsDetail", "What is said in a film is written under it.");
+		Captions.bAvailable = true;
+		Captions.Status = bWritten ? LOCTEXT("TurnOff", "Enter to turn off") : LOCTEXT("TurnOn", "Enter to turn on");
 		return Rows;
 	}
 

@@ -50,3 +50,9 @@ void UAOEGameSettings::SetFlashReduced(bool bReduced)
 	bReducedFlash = bReduced;
 	SaveConfig();
 }
+
+void UAOEGameSettings::SetCaptionsShown(bool bShown)
+{
+	bCaptions = bShown;
+	SaveConfig();
+}

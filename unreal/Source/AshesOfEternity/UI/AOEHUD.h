@@ -37,11 +37,14 @@ public:
 
 	/** The whole picture to black, 1, or back, 0, over so many seconds. */
 	void Darken(float To, float Seconds);
+	/** While a film runs there is nothing on the screen but the film. */
+	bool IsFilmShown() const;
 
 	void ShowMessage(const FString& Message, float Seconds = 2.5f);
 
 private:
 	void DrawTitle();
+	void DrawFilm();
 	void DrawReticle(const FVector2D& At);
 	void DrawVitals(const AAOECharacter& Character);
 	void DrawEnemies(const AAOECharacter& Character);

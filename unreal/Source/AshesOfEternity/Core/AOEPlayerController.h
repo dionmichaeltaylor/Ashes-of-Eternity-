@@ -23,6 +23,8 @@ public:
 
 	/** Shows the title over the world and plays its music. Any button begins. */
 	void ShowTitle(FName MusicAfterwards);
+	/** What is heard while nothing else asks for music. */
+	void PlayLevelMusic();
 
 	/** Does nothing, on purpose: no input may ever turn the camera. */
 	virtual void UpdateRotation(float DeltaTime) override {}

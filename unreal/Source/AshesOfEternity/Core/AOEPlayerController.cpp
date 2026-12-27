@@ -67,6 +67,14 @@ void AAOEPlayerController::ShowTitle(FName MusicAfterwards)
 	}
 }
 
+void AAOEPlayerController::PlayLevelMusic()
+{
+	if (UAOEAudioSubsystem* Audio = AfterTitle.IsNone() ? nullptr : UAOEAudioSubsystem::Get(this))
+	{
+		Audio->PlayMusic(this, AfterTitle, 4.f);
+	}
+}
+
 void AAOEPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
@@ -142,7 +150,7 @@ void AAOEPlayerController::ToggleMenu()
 {
 	AAOEHUD* HUD = GetHUD<AAOEHUD>();
 	const UAOEProgressionComponent* Progression = GetProgression();
-	if (!HUD || !Progression)
+	if (!HUD || !Progression || HUD->IsFilmShown())
 	{
 		return;
 	}

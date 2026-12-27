@@ -35,6 +35,9 @@ public:
 	/** A looping bed under everything else, by name, eased towards this loudness. It starts when first heard and stops when silent. */
 	void SetLayer(const UObject* WorldContext, FName Name, float Volume);
 
+	/** Somebody speaks, close by and nowhere in particular. Music makes room for it. */
+	UAudioComponent* Speak(const UObject* WorldContext, USoundBase* Voice);
+
 	/** 0 to 1. Saved in the player's settings file. */
 	UFUNCTION(BlueprintCallable, Category = "Audio")
 	void SetMusicVolume(float Volume);

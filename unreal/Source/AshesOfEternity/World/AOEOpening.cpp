@@ -7,6 +7,7 @@
 #include "Progression/AOEProgressionComponent.h"
 #include "UI/AOEHUD.h"
 #include "Weapons/AOEStaffComponent.h"
+#include "World/AOEPrologue.h"
 #include "World/AOEStory.h"
 
 namespace
@@ -39,7 +40,11 @@ void AAOEOpening::Tick(float DeltaTime)
 	if (AOEStory::Has(this, AOEStory::Awake) && Step < EStep::Armed)
 	{
 		// A game that has been played before, or a film that begins later. A saved game may be loaded in the middle of this, too.
-		if (Step != EStep::Waiting)
+		if (Step == EStep::Film && Prologue)
+		{
+			Prologue->Finish();
+		}
+		else if (Step != EStep::Waiting)
 		{
 			Player->SetIgnoreMoveInput(false);
 		}
@@ -56,9 +61,32 @@ void AAOEOpening::Tick(float DeltaTime)
 		StepTime = AOEStory::IsHeld() ? 0.f : StepTime;
 		if (!HUD->IsTitleShown() && StepTime > 0.4f)
 		{
-			Player->SetIgnoreMoveInput(true);
 			Hero->SetWeapon(EAOEWeaponKind::None);
 			Hero->GetCamera()->SetZoom(NearZoom);
+			if (AAOEPrologue::IsWanted())
+			{
+				Prologue = GetWorld()->SpawnActor<AAOEPrologue>();
+				Go(EStep::Film);
+			}
+			else
+			{
+				Player->SetIgnoreMoveInput(true);
+				Go(EStep::Dark);
+			}
+		}
+		break;
+	case EStep::Film:
+		// However it ended, there is one way on from it. The screen stays black until he opens his eyes.
+		if (!Prologue || Prologue->IsOver())
+		{
+			if (Prologue)
+			{
+				Prologue->Destroy();
+				Prologue = nullptr;
+			}
+			Player->SetIgnoreMoveInput(true);
+			Hero->GetCamera()->Snap();
+			HUD->Darken(1.f, 0.f);
 			Go(EStep::Dark);
 		}
 		break;

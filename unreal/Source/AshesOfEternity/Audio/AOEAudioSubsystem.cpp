@@ -141,6 +141,25 @@ void UAOEAudioSubsystem::SetLayer(const UObject* WorldContext, FName Name, float
 	}
 }
 
+UAudioComponent* UAOEAudioSubsystem::Speak(const UObject* WorldContext, USoundBase* Voice)
+{
+	UAudioComponent* Heard = Voice ? UGameplayStatics::SpawnSound2D(WorldContext, Voice, FMath::Max(EffectsVolume, 0.001f)) : nullptr;
+	if (Heard && IsValid(Music))
+	{
+		// It comes back up by itself when the line is said.
+		Music->AdjustVolume(0.6f, FMath::Max(MusicVolume * 0.62f, 0.001f));
+		TWeakObjectPtr<UAudioComponent> Under = Music;
+		Heard->OnAudioFinishedNative.AddWeakLambda(this, [this, Under](UAudioComponent*)
+		{
+			if (Under.IsValid() && Under.Get() == Music)
+			{
+				Music->AdjustVolume(1.4f, FMath::Max(MusicVolume, 0.001f));
+			}
+		});
+	}
+	return Heard;
+}
+
 void UAOEAudioSubsystem::SetMusicVolume(float Volume)
 {
 	MusicVolume = FMath::Clamp(Volume, 0.f, 1.f);

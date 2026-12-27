@@ -74,6 +74,8 @@ private:
 	void StandAside(bool bAside);
 	/** False when it is over. */
 	bool PlayStory(float DeltaTime);
+	bool IsClear(const FVector& From, const FVector& To) const;
+	void FindRoute(const FVector& From, const FVector& To);
 	/** With -AOEReloadTest beside -AOEStoryFilm: what a saved game brings back, during the attack and after it. */
 	void CheckReload(TFunctionRef<void(const TCHAR*)> Say);
 	FVector Marked(const TCHAR* Name, const FVector& Otherwise) const;
@@ -115,6 +117,10 @@ private:
 	float Stuck = 0.f;
 	float Around = 1.f;
 	FVector LastSeen = FVector::ZeroVector;
+	/** The way round what is between him and where he wants to be, corner by corner. */
+	TArray<FVector> Route;
+	FVector RouteTo = FVector::ZeroVector;
+	float RouteAge = 0.f;
 	int32 Deeds = 0;
 	int32 Reload = 0;
 	int32 Casting = 0;

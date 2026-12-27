@@ -47,7 +47,11 @@ AAOEBloodLance* AAOEBloodLance::Throw(UWorld* World, AActor* Caster, const UAOES
 		One->BurstBonus = InBurstBonus;
 		// Grown by the charge, and from nothing in the first moments: it is still hardening as it leaves the staff.
 		One->SetActorScale3D(FVector(0.35 + 0.3 * InCharge));
-		One->Lance->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Magic/SM_BloodLance.SM_BloodLance"), nullptr, LOAD_NoWarn | LOAD_Quiet));
+		// It is a liquid now, drawn by the spell's own look (EAOEFxKind::Gout). The hard model it used to be shows only where that is missing.
+		if (!LoadObject<UObject>(nullptr, TEXT("/Game/FX/M_FxGout.M_FxGout"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+		{
+			One->Lance->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Magic/SM_BloodLance.SM_BloodLance"), nullptr, LOAD_NoWarn | LOAD_Quiet));
+		}
 	}
 	return One;
 }

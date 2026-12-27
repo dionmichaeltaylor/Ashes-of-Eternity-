@@ -56,9 +56,9 @@ void AAOEHomecoming::BeginPlay()
 	UE_LOG(LogAOE, Display, TEXT("Homecoming: %d lamps, %d breaths, %d and %d pieces, %d and %d solids"), Lamps.Num(), Breaths.Num(), Taken.Num(), Back.Num(), TakenSolids.Num(), BackSolids.Num());
 	if (UAOEWorldStateSubsystem* State = GetGameInstance() ? GetGameInstance()->GetSubsystem<UAOEWorldStateSubsystem>() : nullptr)
 	{
-		Replaced = State->OnReplaced.AddWeakLambda(this, [this] { Turn(AOEStory::Has(this, AOEStory::Freed), true); });
+		Replaced = State->OnReplaced.AddWeakLambda(this, [this] { Turn(AOEStory::LooksFree(this), true); });
 	}
-	Turn(AOEStory::Has(this, AOEStory::Freed), true);
+	Turn(AOEStory::LooksFree(this), true);
 }
 
 void AAOEHomecoming::EndPlay(const EEndPlayReason::Type Reason)
@@ -168,7 +168,7 @@ void AAOEHomecoming::Tick(float DeltaTime)
 	{
 		Settle();
 	}
-	if (const bool bNow = AOEStory::Has(this, AOEStory::Freed); bNow != bFree)
+	if (const bool bNow = AOEStory::LooksFree(this); bNow != bFree)
 	{
 		Turn(bNow, false);
 	}

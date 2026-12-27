@@ -18,6 +18,7 @@
 #include "Magic/AOESpellDefinition.h"
 #include "Weapons/AOEStaffComponent.h"
 #include "World/AOEOpening.h"
+#include "World/AOEPrologue.h"
 #include "World/AOESiege.h"
 
 namespace
@@ -215,6 +216,11 @@ void AAOEHUD::DrawHUD()
 		}
 	}
 	const bool bAsleep = Opening.IsValid() && Opening->IsAsleep();
+	if (!bTitle && IsFilmShown())
+	{
+		DrawFilm();
+		return;
+	}
 	if (Character && Shop.IsOpen())
 	{
 		DrawShop(*Character);
@@ -265,6 +271,70 @@ void AAOEHUD::DrawHUD()
 		// Fades as it leaves.
 		const float Left = static_cast<float>(MessageEndTime - GetWorld()->GetRealTimeSeconds());
 		DrawCentredText(CurrentMessage, Canvas->ClipY * 0.15f, FLinearColor(0.86f, 0.62f, 0.30f, FMath::Min(1.f, Left * 1.6f)), 34.f);
+	}
+}
+
+bool AAOEHUD::IsFilmShown() const
+{
+	return Opening.IsValid() && Opening->GetPrologue() != nullptr;
+}
+
+void AAOEHUD::DrawFilm()
+{
+	const FAOEPrologueScreen& Film = Opening->GetPrologue()->GetScreen();
+	const float Wide = Canvas->ClipX;
+	const float Tall = Canvas->ClipY;
+	const float Unit = GetUnit();
+	for (int32 Index = 0; Index < Film.Plates.Num(); ++Index)
+	{
+		if (UTexture2D* Plate = Film.Plates[Index].Get())
+		{
+			// We go slowly into the distance: what is near grows faster than what is far, and sinks a little out of the way.
+			const float Near = 1.f + (0.020f + 0.050f * Index) * Film.Push + 0.03f;
+			const float Share = 1.f / Near;
+			DrawTexture(Plate, 0.f, 0.f, Wide, Tall, (1.f - Share) * 0.5f, (1.f - Share) * FMath::Max(0.10f, 0.52f - 0.10f * Index), Share, Share, FLinearColor::White, Index == 0 ? BLEND_Opaque : BLEND_Translucent);
+		}
+	}
+	if (Film.Black > 0.001f)
+	{
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, Film.Black), 0.f, 0.f, Wide, Tall);
+	}
+	const float Bar = Tall * Film.Bars;
+	DrawRect(FLinearColor::Black, 0.f, 0.f, Wide, Bar);
+	DrawRect(FLinearColor::Black, 0.f, Tall - Bar, Wide, Bar + 1.f);
+	if (Film.LineShown > 0.f && !Film.Line.IsEmpty())
+	{
+		// In the bar under the picture, where nothing is behind it. Too long for one line, it is broken near its middle.
+		const float Size = 33.f * Unit;
+		const FLinearColor Ink(0.90f, 0.86f, 0.77f, Film.LineShown);
+		FString First = Film.Line;
+		FString Second;
+		if (ScriptWidth(First, Size) > Wide * 0.62f)
+		{
+			int32 Best = INDEX_NONE;
+			for (int32 Index = 0; Index < First.Len(); ++Index)
+			{
+				if (First[Index] == TEXT(' ') && (Best == INDEX_NONE || FMath::Abs(Index - First.Len() / 2) < FMath::Abs(Best - First.Len() / 2)))
+				{
+					Best = Index;
+				}
+			}
+			if (Best != INDEX_NONE)
+			{
+				Second = First.Mid(Best + 1);
+				First.LeftInline(Best);
+			}
+		}
+		const float Middle = Tall - Bar * 0.5f;
+		Script(First, Wide * 0.5f, Middle - (Second.IsEmpty() ? 0.60f : 1.16f) * Size, Size, Ink, EHold::Middle);
+		if (!Second.IsEmpty())
+		{
+			Script(Second, Wide * 0.5f, Middle - 0.02f * Size, Size, Ink, EHold::Middle);
+		}
+	}
+	if (Film.Hint > 0.f)
+	{
+		Script(bPad ? TEXT("A again to skip") : TEXT("Space again to skip"), Wide - 46.f * Unit, Bar * 0.5f - 14.f * Unit, 26.f * Unit, FLinearColor(0.80f, 0.70f, 0.50f, Film.Hint), EHold::Right);
 	}
 }
 
