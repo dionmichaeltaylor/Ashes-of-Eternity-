@@ -1,0 +1,12 @@
+{
+  "file": "candidate.png",
+  "width": 4,
+  "height": 4,
+  "role": "normal",
+  "space": "linear",
+  "tileable": true,
+  "creator": "Synthetic test suite",
+  "source": "test_texture.py flat vector fixture",
+  "license": "Fixture only",
+  "evidence": "test_texture.py"
+}
