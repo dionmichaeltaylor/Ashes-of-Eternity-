@@ -1820,6 +1820,31 @@ HUSKS_READY = False
 LEGACY = {"greyhaven": "the first village; lane makes the one that is used", "standins": "plain ash copies of the knight, for tests without creatures"}
 
 
+def accelerator(word):
+    """Accelerator 2 inside the editor (Tools/Development/Accelerator2): "inventory" lists every asset there is; "stage:Name" brings the files named in
+    Tools/Speed/plans/Name.list.json into /Game/AOE_Staging/Name, checked against their hashes before and after. It never replaces anything."""
+    import runpy
+    tools, out, stamp = os.path.join(ROOT, "Tools", "Development", "Accelerator2"), os.path.join(ROOT, "Saved", "Accelerator2"), time.strftime("%Y%m%d-%H%M%S")
+    os.makedirs(out, exist_ok=True)
+    if word == "inventory":
+        os.environ["AOE_INVENTORY_OUT"] = os.path.join(out, "inventory-%s.json" % stamp)
+        runpy.run_path(os.path.join(tools, "unreal_inventory.py"), run_name="__main__")
+        return "written to inventory-%s.json" % stamp
+    name = word.split(":", 1)[1]
+    plan, before = os.path.join(out, "%s-%s.plan.json" % (name, stamp)), list(sys.argv)
+    sys.argv = ["prepare_import.py", "--list", os.path.join(ROOT, "Tools", "Speed", "plans", name + ".list.json"), "--source-root", os.path.join(ROOT, "SourceArt", "Review", name), "--batch", name, "--out", plan]
+    try:
+        runpy.run_path(os.path.join(tools, "prepare_import.py"), run_name="__main__")
+    finally:
+        sys.argv = before
+    os.environ["AOE_IMPORT_PLAN"] = plan
+    for apply in ("NO", "YES"):  # looked through first, and only then done
+        os.environ["AOE_IMPORT_APPLY"], os.environ["AOE_IMPORT_RECEIPT"] = apply, os.path.join(out, "%s-%s-%s.json" % (name, stamp, "dry" if apply == "NO" else "applied"))
+        runpy.run_path(os.path.join(tools, "unreal_stage_import.py"), run_name="__main__")
+    os.environ["AOE_IMPORT_APPLY"] = "NO"
+    return json.load(open(os.environ["AOE_IMPORT_RECEIPT"]))["status"]
+
+
 def main():
     unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
     order = os.path.join(ROOT, "Tools", "run_setup.txt")  # which stages to run, or "all"
@@ -1850,6 +1875,15 @@ def main():
             unreal.log_error("AOE setup, %s: %s" % (stage.__name__, traceback.format_exc()))
         with open(os.path.join(ROOT, "SetupResult.json"), "w") as f:
             json.dump(dict(result=result, notes=notes), f, indent=1)
+    for word in wanted:
+        if word == "inventory" or word.startswith("stage:"):
+            begun = time.time()
+            try:
+                result[word] = "%s, %.1f s" % (accelerator(word), time.time() - begun)
+            except (Exception, SystemExit):
+                result[word] = "FAILED: " + traceback.format_exc()[-1800:]
+            with open(os.path.join(ROOT, "SetupResult.json"), "w") as f:
+                json.dump(dict(result=result, notes=notes), f, indent=1)
     unreal.log("AOE setup finished: " + json.dumps(result)[:1500])
 
 

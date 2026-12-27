@@ -1,0 +1,23 @@
+[
+ {
+  "source": "T_AOE_R3_Timber_BaseColor.png",
+  "name": "T_Timber_BaseColor",
+  "kind": "color"
+ },
+ {
+  "source": "T_AOE_R3_Timber_NormalGL.png",
+  "name": "T_Timber_Normal",
+  "kind": "normal",
+  "flip_green": true
+ },
+ {
+  "source": "T_AOE_R3_Timber_ORM.png",
+  "name": "T_Timber_ORM",
+  "kind": "orm"
+ },
+ {
+  "source": "SM_FxShard.fbx",
+  "name": "SM_ShardTest",
+  "kind": "static_fbx"
+ }
+]

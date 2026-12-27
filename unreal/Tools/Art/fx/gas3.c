@@ -69,7 +69,7 @@ int main(int c, char **g) {
     /* lengths are shares of the picture's width; speeds are widths a frame */
     Set s = {.wide = 1, .up = .8f, .cz = .20f, .curl = .0034f, .conf = .30f, .buoy = .0011f, .cool = .021f, .burn = .085f, .heat = 1.0f, .soot = .9f, .grow = 1.7f, .drag = .975f, .fade = .968f, .smoke = 64, .ember = 52, .detail = .55f, .ign = .12f, .sub = 3};
     if (comet) { s.up = .5f; s.cz = .25f; s.wind = .036f; s.buoy = .0004f; s.grow = .10f; s.cool = .060f; s.sub = 3; s.smoke = 12; s.soot = .45f; s.curl = .004f; }
-    if (flame) { s.up = 1.5f; s.cz = .12f; s.buoy = .0098f; s.grow = .10f; s.cool = .034f; s.smoke = 9; s.soot = .45f; s.curl = .0042f; s.sub = 4; s.detail = .22f; s.conf = .10f; }
+    if (flame) { s.up = 1.5f; s.cz = .12f; s.buoy = .0098f; s.grow = .10f; s.cool = .034f; s.smoke = 9; s.soot = .45f; s.curl = .0042f; s.sub = 4; s.detail = .10f; s.conf = .06f; }
     if (dust) { s.up = .45f; s.cz = .02f; s.buoy = -.0002f; s.fade = .995f; s.smoke = 20; s.drag = .965f; }
     NX = N; NY = comet ? N / 2 : N; NZ = ((int)(N * s.up) + 15) / 16 * 16; if (NZ < 16) NZ = 16; NN = (size_t)NX * NY * NZ; solid_floor = !comet; F **all[] = {&u, &v, &w, &T, &S, &Q, &dv, &a1, &a2, &rx, &ry, &rz, &sky, &glow, &vx, &vy, &vz, &ca, &cb, &cc}; for (int i = 0; i < 20; i++) *all[i] = fld();
     levels = 0; for (int nx = NX, ny = NY, nz = NZ; levels < LV; levels++) { X[levels] = nx; Y[levels] = ny; Zn[levels] = nz; P[levels] = calloc((size_t)nx * ny * nz, sizeof(F)); R[levels] = calloc((size_t)nx * ny * nz, sizeof(F)); if (nx % 2 || ny % 2 || nz % 2 || nz <= 8 || ny <= 8) { levels++; break; } nx /= 2; ny /= 2; nz /= 2; }
@@ -98,7 +98,7 @@ int main(int c, char **g) {
             INNER { size_t k = I(x, y, z); F in = cl((S[k] + T[k]) * 3, 0, 1); if (in < .002f) continue; F gx = a1[k + 1] - a1[k - 1], gy = a1[k + NX] - a1[k - NX], gz = a1[k + A] - a1[k - A], l = 1 / (sqrtf(gx * gx + gy * gy + gz * gz) + 1e-5f), e = s.conf * dt * in; gx *= l * e; gy *= l * e; gz *= l * e;
                 u[k] += gy * vz[k] - gz * vy[k]; v[k] += gz * vx[k] - gx * vz[k]; w[k] += gx * vy[k] - gy * vx[k];
                 F m = s.curl * N * dt * in * (blast || ground || dust ? .35f + 2.2f * early : 1), a = 11.f / N, b = t * .05f; F qx = x * a + ox, qy = y * a + oy, qz = z * a + b; /* gusts */
-                F n1 = ng(qx, qy + .31f, qz) - ng(qx, qy - .31f, qz), n2 = ng(qx + 9, qy, qz + .31f) - ng(qx + 9, qy, qz - .31f), n3 = ng(qx + .31f, qy + 9, qz) - ng(qx - .31f, qy + 9, qz); a *= 2.7f; qx = x * a + oz; qy = y * a; qz = z * a + b * 3;
+                F n1 = ng(qx, qy + .31f, qz) - ng(qx, qy - .31f, qz), n2 = ng(qx + 9, qy, qz + .31f) - ng(qx + 9, qy, qz - .31f), n3 = ng(qx + .31f, qy + 9, qz) - ng(qx - .31f, qy + 9, qz); a *= 1.9f; qx = x * a + oz; qy = y * a; qz = z * a + b * 3;
                 n1 += .6f * (ng(qx, qy + .31f, qz) - ng(qx, qy - .31f, qz)); n2 += .6f * (ng(qx + 9, qy, qz + .31f) - ng(qx + 9, qy, qz - .31f)); n3 += .6f * (ng(qx + .31f, qy + 9, qz) - ng(qx - .31f, qy + 9, qz)); u[k] += m * n1; v[k] += m * n2; w[k] += m * n3 + s.buoy * N * dt * (T[k] - .10f * S[k]); }
             F dr = powf(s.drag, dt); if (!comet && !flame) ALL { size_t k = I(x, y, z); u[k] *= dr; v[k] *= dr; w[k] *= dr; }
             project(); middles(-s.wind * N);

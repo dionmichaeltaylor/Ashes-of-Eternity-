@@ -63,14 +63,17 @@ if exist "%~dp0Tools\run_queue.txt" (
   set "RUN=0"
   for /f "usebackq delims=" %%L in ("%~dp0Tools\run_queue.now") do call :play "%%L"
   del "%~dp0Tools\run_queue.now"
-  echo %DATE% %TIME%,queue ends>>"%STEPS%"
-  exit /b 0
+  goto :queuedone
 )
 set "EXTRA="
 if exist "%~dp0Tools\run_compare.txt" set /p EXTRA=<"%~dp0Tools\run_compare.txt"
 del "%~dp0Tools\run_compare.txt" 2>nul
 echo %DATE% %TIME%,game is started>>"%STEPS%"
 start "" "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0AshesOfEternity.uproject" %MAP% %EXTRA% -game -windowed -ResX=1920 -ResY=1080 -EnableHighDPI -abslog="%~dp0GameLog.txt"
+exit /b 0
+
+:queuedone
+echo %DATE% %TIME%,queue ends>>"%STEPS%"
 exit /b 0
 
 :play
