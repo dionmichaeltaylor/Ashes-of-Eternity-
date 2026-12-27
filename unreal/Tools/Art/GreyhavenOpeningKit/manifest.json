@@ -1,0 +1,139 @@
+{
+  "version": "1.0",
+  "engine": "UE5.9",
+  "delivery": "regenerate from committed source; original ZIP binaries not committed",
+  "material_sets": [
+    {
+      "name": "Greyhaven_WeatheredAshlar",
+      "resolution": 1024,
+      "maps": [
+        "BaseColor",
+        "NormalGL",
+        "ORM",
+        "Height"
+      ],
+      "path": "Greyhaven_WeatheredAshlar/Greyhaven_WeatheredAshlar_<map>.png"
+    },
+    {
+      "name": "Greyhaven_IrregularCobble",
+      "resolution": 1024,
+      "maps": [
+        "BaseColor",
+        "NormalGL",
+        "ORM",
+        "Height"
+      ],
+      "path": "Greyhaven_IrregularCobble/Greyhaven_IrregularCobble_<map>.png"
+    },
+    {
+      "name": "Greyhaven_AgedTimber",
+      "resolution": 1024,
+      "maps": [
+        "BaseColor",
+        "NormalGL",
+        "ORM",
+        "Height"
+      ],
+      "path": "Greyhaven_AgedTimber/Greyhaven_AgedTimber_<map>.png"
+    },
+    {
+      "name": "Greyhaven_LimePlaster",
+      "resolution": 1024,
+      "maps": [
+        "BaseColor",
+        "NormalGL",
+        "ORM",
+        "Height"
+      ],
+      "path": "Greyhaven_LimePlaster/Greyhaven_LimePlaster_<map>.png"
+    },
+    {
+      "name": "Greyhaven_RoofShingles",
+      "resolution": 1024,
+      "maps": [
+        "BaseColor",
+        "NormalGL",
+        "ORM",
+        "Height"
+      ],
+      "path": "Greyhaven_RoofShingles/Greyhaven_RoofShingles_<map>.png"
+    },
+    {
+      "name": "Greyhaven_WroughtIron",
+      "resolution": 1024,
+      "maps": [
+        "BaseColor",
+        "NormalGL",
+        "ORM",
+        "Height"
+      ],
+      "path": "Greyhaven_WroughtIron/Greyhaven_WroughtIron_<map>.png"
+    },
+    {
+      "name": "Greyhaven_MarketCanvas",
+      "resolution": 1024,
+      "maps": [
+        "BaseColor",
+        "NormalGL",
+        "ORM",
+        "Height"
+      ],
+      "path": "Greyhaven_MarketCanvas/Greyhaven_MarketCanvas_<map>.png"
+    },
+    {
+      "name": "Opening_CompactedEarth",
+      "resolution": 1024,
+      "maps": [
+        "BaseColor",
+        "NormalGL",
+        "ORM",
+        "Height"
+      ],
+      "path": "Opening_CompactedEarth/Opening_CompactedEarth_<map>.png"
+    },
+    {
+      "name": "Opening_MudTrack",
+      "resolution": 1024,
+      "maps": [
+        "BaseColor",
+        "NormalGL",
+        "ORM",
+        "Height"
+      ],
+      "path": "Opening_MudTrack/Opening_MudTrack_<map>.png"
+    },
+    {
+      "name": "Opening_DryGrass",
+      "resolution": 1024,
+      "maps": [
+        "BaseColor",
+        "NormalGL",
+        "ORM",
+        "Height"
+      ],
+      "path": "Opening_DryGrass/Opening_DryGrass_<map>.png"
+    },
+    {
+      "name": "Opening_ScorchedGround",
+      "resolution": 1024,
+      "maps": [
+        "BaseColor",
+        "NormalGL",
+        "ORM",
+        "Height"
+      ],
+      "path": "Opening_ScorchedGround/Opening_ScorchedGround_<map>.png"
+    }
+  ],
+  "props": [
+    "SM_AOE_Barrel_Prototype",
+    "SM_AOE_Crate_Prototype",
+    "SM_AOE_Bench_Prototype",
+    "SM_AOE_MarketStall_Prototype",
+    "SM_AOE_Cart_Prototype",
+    "SM_AOE_Signpost_Prototype",
+    "SM_AOE_FenceSegment_Prototype",
+    "SM_AOE_Door_Prototype"
+  ],
+  "status": "source only; not native Unreal or Blender-validated"
+}
