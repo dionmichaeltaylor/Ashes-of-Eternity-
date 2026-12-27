@@ -1,0 +1,14 @@
+# Claude implementation brief
+Owner directs refined realistic models for all player characters, NPCs, enemies, bosses, gear and weapons. Preserve the Vessel as identity and dynamic visible gear. Build actual assets in the approved UE5.9 project; review branch historically has no .uproject. Locate it first. Do not alter approved combat or story.
+
+## Five benchmark models
+Vessel with interchangeable gear, Greyhaven civilian, humanoid enemy, nonhuman creature, boss. Use neutral IDs until canon is supplied. For each: anatomy reference, primary/secondary forms, high-poly sculpt, retopology with joint loops, UVs, tangent normal bake, PBR set, rig, animation test, LODs, import and camera-distance comparison. Choose licensed or original base mesh, not programmatic sphere anatomy. No model is approved without visual review.
+
+## Organic asset gates
+Defined anatomical landmarks and facial structure; no lumpy spheres, fused joints or indistinct forms. Sculpt with intentional planes and secondary forms. Preserve shoulder/hip/elbow/knee loops; verify extreme poses and weights. Separate skin, hair, eyes, fabrics and armor where needed; keep material count measured. Use real construction detail in silhouette and normal maps for microdetail. Avoid uniform smoothing and generic noise. Verify no UV overlap where unique bake is required; intentional mirrored islands must be documented. Bake with correct cage and tangent basis; inspect normal seams. Skin needs appropriate roughness and optional subsurface profile, not metallic or glossy plastic. PBR generator SkinBase is only a color/roughness starting point, not a human texture.
+
+## Unreal integration
+Use common humanoid skeleton where compatible and distinct skeletons for creatures. Establish socket/pivot conventions with existing rig (weapon grips, shield, cloak). Import test cube to confirm units and orientation. Use skeletal mesh import with consistent skeleton and tangent settings, verify root and animations. Choose Leader Pose, Copy Pose, or skeletal merge based on actual mesh/animation requirements and profile; no blanket choice. Hide underlying body regions where needed. Verify every equipment swap and material. Static prototypes require pivot adjustment and material assignment; separate construction parts may be joined in one mesh with material slots. Use collision only per existing gameplay.
+
+## Performance and review
+Provisional budgets in asset_contract.json; not guarantees. Compare actual camera screenshots, wireframe, normal/roughness buffers, movement and crowded combat. Profile GTX 1660 Ti 6GB / 16GB RAM at 1080p, target 60 FPS. Measure game/render/GPU times, skeletal cost, draw calls, texture residency. Tune LOD screen sizes and bones, texture streaming and material slots from measurements. Record exact files, license, build status, screenshots and blockers. No automatic merge or claim of completed characters. Tool code has not yet been executed in Blender or UE.

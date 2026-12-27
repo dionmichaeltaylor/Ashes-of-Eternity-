@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "engine": "Unreal 5.9",
+  "units": {
+    "source": "meters",
+    "unreal": "centimeters",
+    "verify_import_scale": true
+  },
+  "provisional_lod0_triangles": {
+    "vessel": [
+      50000,
+      80000
+    ],
+    "major_npc": [
+      25000,
+      45000
+    ],
+    "ordinary_enemy": [
+      15000,
+      30000
+    ],
+    "elite": [
+      30000,
+      60000
+    ],
+    "boss": [
+      60000,
+      100000
+    ],
+    "background_npc": [
+      8000,
+      20000
+    ]
+  },
+  "texture_sets": {
+    "hero": "2K initially; 4K only if justified",
+    "ordinary": "1K-2K",
+    "orm": "R AO G roughness B metallic",
+    "normal": "tangent-space; verify green convention"
+  },
+  "required_provenance": [
+    "asset_id",
+    "source",
+    "license",
+    "author",
+    "modifications"
+  ],
+  "gates": [
+    "silhouette",
+    "anatomy",
+    "topology",
+    "UV",
+    "bake",
+    "material",
+    "rig deformation",
+    "LOD",
+    "performance",
+    "license"
+  ],
+  "status": "proposed; measured budgets override"
+}
