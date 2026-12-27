@@ -36,7 +36,8 @@ del "%~dp0Tools\run_setup.txt"
 :opengame
 echo.
 echo Step 3 of 3: starting the game.
-set "MAP="
+rem Until the art is imported there is no Greyhaven map, so start in the empty one.
+set "MAP=/Engine/Maps/Templates/Template_Default"
 set "EXTRA="
 if exist "%~dp0Tools\run_compare.txt" set /p EXTRA=<"%~dp0Tools\run_compare.txt"
 del "%~dp0Tools\run_compare.txt" 2>nul
