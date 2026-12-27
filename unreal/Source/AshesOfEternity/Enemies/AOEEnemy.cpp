@@ -902,7 +902,7 @@ void AAOEEnemy::OpenWound(const FVector& Point, FName Bone, float Force)
 
 void AAOEEnemy::TickDead(float DeltaTime)
 {
-	SetActorRotation(FMath::RInterpTo(GetActorRotation(), FRotator(0.0, FallYaw, 0.0), DeltaTime, 5.f));
+	SetActorRotation(FMath::RInterpTo(GetActorRotation(), FRotator(0.0, FallYaw, 0.0), DeltaTime, 3.f));
 	if (!bPooled && StateTime > 1.25f)
 	{
 		bPooled = true;
@@ -956,7 +956,10 @@ void AAOEEnemy::Die(const FAOEHit& Hit)
 	}
 	// Turned by the blow as it goes down, so a crowd never falls like dominoes.
 	const FVector Flat = Hit.Direction.GetSafeNormal2D();
-	FallYaw = static_cast<float>(((Flat.IsNearlyZero() ? GetActorForwardVector() : Flat) * (bForwards ? 1.0 : -1.0)).Rotation().Yaw) + FMath::FRandRange(-22.f, 22.f);
+	// Never far, or it spins like a top; and what burns or bleeds to death was pushed by nobody.
+	const float Facing = static_cast<float>(GetActorRotation().Yaw);
+	const float Turned = Flat.IsNearlyZero() ? 0.f : FMath::FindDeltaAngleDegrees(Facing, static_cast<float>((Flat * (bForwards ? 1.0 : -1.0)).Rotation().Yaw));
+	FallYaw = Facing + FMath::Clamp(Turned, -38.f, 38.f) + FMath::FRandRange(-14.f, 14.f);
 	GetCharacterMovement()->BrakingDecelerationWalking = 620.f;
 	Hold(0.09f);
 	SetLifeSpan(Definition->CorpseSeconds + SinkSeconds);

@@ -36,6 +36,7 @@
 #include "Misc/Paths.h"
 #include "Characters/AOEAttributeSet.h"
 #include "Progression/AOEProgressionComponent.h"
+#include "Interaction/AOEInteractionComponent.h"
 #include "Residents/AOEResident.h"
 #include "Testing/AOEBenchmarkSubsystem.h"
 #include "UI/AOEHUD.h"
@@ -108,7 +109,7 @@ namespace
 
 bool UAOEFilmSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
-	return Super::ShouldCreateSubsystem(Outer) && (FParse::Param(FCommandLine::Get(), TEXT("AOEFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEMoveFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOECreatureFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPlaceFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEStoryFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOESpeedTest")));
+	return Super::ShouldCreateSubsystem(Outer) && (FParse::Param(FCommandLine::Get(), TEXT("AOEFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEMoveFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOECreatureFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEPlaceFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOEStoryFilm")) || FParse::Param(FCommandLine::Get(), TEXT("AOESpeedTest")) || FParse::Param(FCommandLine::Get(), TEXT("AOETownFilm")));
 }
 
 TStatId UAOEFilmSubsystem::GetStatId() const
@@ -541,9 +542,10 @@ bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 	const FString Name = FString(Shots[Shown].Name).Replace(TEXT(","), TEXT(";"));
 	const FVector It = Enemy ? Enemy->GetActorLocation() : FVector::ZeroVector;
 	const auto Joint = [Enemy](const TCHAR* Bone) { return Enemy ? Enemy->GetMesh()->GetBoneLocation(Bone) : FVector::ZeroVector; };
-	Notes += FString::Printf(TEXT("%s,%.3f,%d,%.1f,%.1f,%.1f,%.1f,%.1f,%.3f,%s,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\n"), *Name, StepTime, static_cast<int32>(Doing), It.X, It.Y, Enemy ? Enemy->GetActorRotation().Yaw : 0.0,
+	Notes += FString::Printf(TEXT("%s,%.3f,%d,%.1f,%.1f,%.1f,%.1f,%.1f,%.3f,%s,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\n"), *Name, StepTime, static_cast<int32>(Doing), It.X, It.Y, Enemy ? Enemy->GetActorRotation().Yaw : 0.0,
 		Enemy ? Enemy->GetVelocity().Size2D() : 0.0, FVector::Dist2D(It, Here), Enemy ? Enemy->GetHealthShare() : 0.f, Animation ? *Animation->GetActionName().ToString() : TEXT(""),
-		Joint(TEXT("foot_l")).X, Joint(TEXT("foot_l")).Y, Joint(TEXT("foot_r")).X, Joint(TEXT("foot_r")).Y, Joint(TEXT("head")).Z - It.Z, Joint(TEXT("foot_l")).Z - It.Z, Joint(TEXT("foot_r")).Z - It.Z, Knight->GetAttributes()->GetHealth());
+		Joint(TEXT("foot_l")).X, Joint(TEXT("foot_l")).Y, Joint(TEXT("foot_r")).X, Joint(TEXT("foot_r")).Y, Joint(TEXT("head")).Z - It.Z, Joint(TEXT("foot_l")).Z - It.Z, Joint(TEXT("foot_r")).Z - It.Z, Knight->GetAttributes()->GetHealth(),
+		Joint(TEXT("ball_l")).X, Joint(TEXT("ball_l")).Y, Joint(TEXT("ball_l")).Z - It.Z, Joint(TEXT("ball_r")).X, Joint(TEXT("ball_r")).Y, Joint(TEXT("ball_r")).Z - It.Z);
 	return true;
 }
 
@@ -558,6 +560,90 @@ FVector UAOEFilmSubsystem::Marked(const TCHAR* Name, const FVector& Otherwise) c
 		}
 	}
 	return Otherwise;
+}
+
+bool UAOEFilmSubsystem::PlayTown(float DeltaTime)
+{
+	// One walk from the field to the square, on his own feet the whole way. Nothing here moves him but the stick.
+	enum class EUse : uint8 { No, Use, Trade };
+	struct FLeg { const TCHAR* Name; FVector2D To; float Wait; const TCHAR* Look; EUse Use; float Zoom; };
+	static const FLeg Legs[] = {
+		{ TEXT("From the outskirts"), { -300, 10 }, 0.f, TEXT("board"), EUse::No, 1850.f },
+		{ TEXT("Notice board"), { 115, 95 }, 3.0f, TEXT("board"), EUse::Use, 1850.f },
+		{ TEXT("Along the square"), { 640, 10 }, 0.f, TEXT("door"), EUse::No, 1850.f },
+		{ TEXT("Along the square"), { 1260, 20 }, 0.f, TEXT("door"), EUse::No, 1850.f },
+		{ TEXT("Merchant"), { 1930, 175 }, 4.5f, TEXT("merchant"), EUse::Trade, 1850.f },
+		{ TEXT("Well"), { 1600, 185 }, 5.0f, TEXT("rope"), EUse::Use, 1850.f },
+		{ TEXT("Residential lane"), { 1420, 190 }, 0.f, TEXT("sidemouth"), EUse::No, 1850.f },
+		{ TEXT("Residential lane"), { 1440, 440 }, 0.f, TEXT("sidelane"), EUse::No, 1850.f },
+		{ TEXT("Residential lane"), { 1660, 540 }, 0.f, TEXT("sidelane"), EUse::No, 1850.f },
+		{ TEXT("Residential lane"), { 2040, 570 }, 0.f, TEXT("sidelane"), EUse::No, 1850.f },
+		{ TEXT("Residential lane"), { 2340, 530 }, 0.f, TEXT("sidelane"), EUse::No, 1850.f },
+		{ TEXT("Residential lane"), { 2350, 310 }, 0.f, TEXT("rest"), EUse::No, 1850.f },
+		{ TEXT("Past the north homes"), { 2200, 40 }, 0.f, TEXT("counter"), EUse::No, 1850.f },
+		{ TEXT("Past the north homes"), { 1600, -90 }, 0.f, TEXT("counter"), EUse::No, 1850.f },
+		{ TEXT("Tavern frontage"), { 930, -40 }, 4.0f, TEXT("door"), EUse::No, 1850.f },
+		{ TEXT("Tavern entrance"), { 905, 240 }, 4.0f, TEXT("porch"), EUse::No, 1850.f },
+		{ TEXT("Gathering area"), { 900, -20 }, 4.0f, TEXT("sidemouth"), EUse::No, 1850.f },
+		{ TEXT("Gathering area, highest camera"), { 910, -10 }, 5.0f, TEXT("sidemouth"), EUse::No, 2300.f },
+		{ TEXT("A villager on her round"), { 1290, -40 }, 14.0f, TEXT("stroll4"), EUse::No, 1500.f } };
+	if (Shown == INDEX_NONE)
+	{
+		Knight->TeleportTo(FVector(-800.0, 0.0, Knight->GetActorLocation().Z + 60.0), FRotator::ZeroRotator, false, true);
+		Knight->GetCamera()->Snap();
+	}
+	const FVector Here = Knight->GetActorLocation();
+	const bool bThere = Shown != INDEX_NONE && FVector2D::Distance(FVector2D(Here), Legs[Shown].To) < (Legs[Shown].Wait > 0.f ? 26.0 : 70.0);
+	Rested = bThere || Rested > 0.f ? Rested + DeltaTime : 0.f;
+	if (Shown == INDEX_NONE || (Rested > 0.f && Rested >= Legs[Shown].Wait) || StepTime > 26.f + Legs[Shown].Wait)
+	{
+		if (Shown != INDEX_NONE)
+		{
+			UE_LOG(LogAOE, Display, TEXT("Film: town, %s: %s after %.1f s, %.0f cm from it"), Legs[Shown].Name, Rested > 0.f ? TEXT("reached") : TEXT("NOT REACHED"), StepTime, FVector2D::Distance(FVector2D(Here), Legs[Shown].To));
+		}
+		if (++Shown >= static_cast<int32>(UE_ARRAY_COUNT(Legs)))
+		{
+			return false;
+		}
+		StepTime = 0.f;
+		Rested = 0.f;
+		Blows = 0;
+		Knight->GetCamera()->SetZoom(Legs[Shown].Zoom);
+	}
+	const FLeg& Leg = Legs[Shown];
+	const FVector To(Leg.To, Here.Z);
+	AAOEHUD* HUD = Cast<AAOEHUD>(Player->GetHUD());
+	if (Rested <= 0.f)
+	{
+		PointAt(To + (To - Here).GetSafeNormal2D() * 200.0, DeltaTime);
+		Walk((To - Here).GetSafeNormal2D() * 0.72);
+	}
+	else
+	{
+		PointAt(Marked(Leg.Look, To + FVector(-200.0, -200.0, 0.0)), DeltaTime);
+		if (Leg.Use != EUse::No && Blows == 0 && Rested > 0.9f)
+		{
+			Press(Player->GetInputConfig()->Interact, true);
+			Blows = 1;
+		}
+		if (Leg.Use == EUse::Trade && Blows == 1 && Rested > 3.4f && HUD && HUD->GetMenu().IsOpen())
+		{
+			Player->ToggleMenu();
+			Blows = 2;
+		}
+	}
+	FVector Hers = FVector::ZeroVector;
+	double Pace = 0.0;
+	for (TActorIterator<AAOEResident> It(GetWorld()); It; ++It)
+	{
+		if (It->Work == EAOEResidentRole::Villager)
+		{
+			Hers = It->GetActorLocation();
+			Pace = It->GetVelocity().Size2D();
+		}
+	}
+	Notes += FString::Printf(TEXT("%.2f,%s,%.0f,%.0f,%.0f,%.0f,%s,%.0f,%.0f,%.0f\n"), StepTime, *FString(Leg.Name).Replace(TEXT(","), TEXT(";")), Here.X, Here.Y, Knight->GetVelocity().Size2D(), FVector2D::Distance(FVector2D(Here), Leg.To), *Knight->GetInteraction()->GetFocusedPrompt().ToString(), Hers.X, Hers.Y, Pace);
+	return true;
 }
 
 bool UAOEFilmSubsystem::PlayPlace(float DeltaTime)
@@ -946,7 +1032,7 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 			bCreature = true;
 			bHollows = true;
 			Shown = INDEX_NONE;
-			Notes = TEXT("shot,time,state,x,y,yaw,speed,away,health,action,foot_l_x,foot_l_y,foot_r_x,foot_r_y,head,foot_l_z,foot_r_z,his_health\n");
+			Notes = TEXT("shot,time,state,x,y,yaw,speed,away,health,action,foot_l_x,foot_l_y,foot_r_x,foot_r_y,head,foot_l_z,foot_r_z,his_health,ball_l_x,ball_l_y,ball_l_z,ball_r_x,ball_r_y,ball_r_z\n");
 			FApp::SetFixedDeltaTime(1.0 / 30.0);
 			FApp::SetUseFixedTimeStep(true);
 			OpenFilm(TEXT("creature"));
@@ -971,6 +1057,16 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 			FApp::SetUseFixedTimeStep(true);
 			OpenFilm(TEXT("place"));
 			Go(EStep::Place);
+			return;
+		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("AOETownFilm")))
+		{
+			Shown = INDEX_NONE;
+			Notes = TEXT("time,part,x,y,speed,left,offered,villager_x,villager_y,villager_speed\n");
+			FApp::SetFixedDeltaTime(1.0 / 30.0);
+			FApp::SetUseFixedTimeStep(true);
+			OpenFilm(TEXT("town"));
+			Go(EStep::Town);
 			return;
 		}
 		if (FParse::Param(FCommandLine::Get(), TEXT("AOESpeedTest")))
@@ -1106,6 +1202,19 @@ void UAOEFilmSubsystem::Tick(float DeltaTime)
 		}
 		Film.Reset();
 		FFileHelper::SaveStringToFile(Notes, *(Folder() / TEXT("story.csv")));
+		FApp::SetUseFixedTimeStep(false);
+		Go(EStep::Done);
+		UE_LOG(LogAOE, Display, TEXT("Film: finished"));
+		UKismetSystemLibrary::QuitGame(this, Player.Get(), EQuitPreference::Quit, false);
+		break;
+	case EStep::Town:
+		if (PlayTown(DeltaTime))
+		{
+			FScreenshotRequest::RequestScreenshot(FString(TEXT("film")), false, false);
+			break;
+		}
+		Film.Reset();
+		FFileHelper::SaveStringToFile(Notes, *(Folder() / TEXT("town.csv")));
 		FApp::SetUseFixedTimeStep(false);
 		Go(EStep::Done);
 		UE_LOG(LogAOE, Display, TEXT("Film: finished"));

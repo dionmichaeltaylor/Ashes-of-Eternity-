@@ -50,7 +50,7 @@ public:
 	virtual bool IsTickableWhenPaused() const override { return true; }
 
 private:
-	enum class EStep : uint8 { WarmUp, Walk, Fight, Surfaces, Settings, Measure, MeasureMore, Moves, Creature, CreatureCount, Place, PlaceDry, PlaceRain, Speed, Story, Done };
+	enum class EStep : uint8 { WarmUp, Walk, Fight, Surfaces, Settings, Measure, MeasureMore, Moves, Creature, CreatureCount, Place, PlaceDry, PlaceRain, Speed, Town, Story, Done };
 
 	void Go(EStep NewStep);
 	void OpenFilm(const TCHAR* Name);
@@ -65,6 +65,7 @@ private:
 	bool PlayCreature(float DeltaTime);
 	/** False when it is over. */
 	bool PlayPlace(float DeltaTime);
+	bool PlayTown(float DeltaTime);
 	/** False when it is over. */
 	bool PlayStory(float DeltaTime);
 	FVector Marked(const TCHAR* Name, const FVector& Otherwise) const;
@@ -98,6 +99,7 @@ private:
 	int32 Reel = 1;
 	bool bWhole = false;
 	float SinceWarned = 0.f;
+	float Rested = 0.f;
 	int32 Wave = 0;
 	bool bMoves = false;
 	bool bCreature = false;

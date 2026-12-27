@@ -51,7 +51,7 @@ private:
 	void Regard(float DeltaTime);
 	void Strike();
 	void Stroll(float DeltaTime);
-	bool IsThereTrouble() const;
+	bool IsThereTrouble();
 	UAOEAnimInstance* GetAnimation() const;
 
 	UPROPERTY(Transient)
@@ -67,6 +67,7 @@ private:
 	float Look = 0.f;
 	float TroubleTick = 0.f;
 	bool bTrouble = false;
+	FVector TroubleAt = FVector::ZeroVector;
 	float LastWork = 0.f;
 	bool bOut = true;
 };

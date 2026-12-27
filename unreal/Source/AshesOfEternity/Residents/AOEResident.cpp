@@ -256,16 +256,21 @@ void AAOEResident::Strike()
 	LastWork = Now;
 }
 
-bool AAOEResident::IsThereTrouble() const
+bool AAOEResident::IsThereTrouble()
 {
+	double Nearest = FMath::Square(1600.0);
+	bool bAny = false;
 	for (TActorIterator<AAOEEnemy> It(GetWorld()); It; ++It)
 	{
-		if (It->IsFighting() && FVector::DistSquared2D(It->GetActorLocation(), GetActorLocation()) < FMath::Square(1600.0))
+		const double Away = FVector::DistSquared2D(It->GetActorLocation(), GetActorLocation());
+		if (It->IsFighting() && Away < Nearest)
 		{
-			return true;
+			Nearest = Away;
+			TroubleAt = It->GetActorLocation();
+			bAny = true;
 		}
 	}
-	return false;
+	return bAny;
 }
 
 void AAOEResident::Stroll(float DeltaTime)
@@ -288,6 +293,13 @@ void AAOEResident::Stroll(float DeltaTime)
 	{
 		return;
 	}
+	// Nobody walks to a roof through a fight. If it lies beyond one, she goes back down the lane instead.
+	const FVector ToRoof = Shelter - GetActorLocation(), ToTrouble = TroubleAt - GetActorLocation();
+	const bool bBack = bTrouble && bSheltering && FVector::DotProduct(ToRoof.GetSafeNormal2D(), ToTrouble.GetSafeNormal2D()) > 0.0 && ToTrouble.Size2D() < ToRoof.Size2D() + 250.0;
+	if (bBack && Next > 0 && Next < Way.Num() && FVector::DotProduct((Way[Next] - GetActorLocation()).GetSafeNormal2D(), ToTrouble.GetSafeNormal2D()) > 0.0)
+	{
+		--Next;
+	}
 	// The roof stands beside the last stretch of her walk, so she goes there along it and turns in at the end.
 	const int32 Last = Way.Num() - 1;
 	const bool bIn = bSheltering && Next > Last;
@@ -305,7 +317,7 @@ void AAOEResident::Stroll(float DeltaTime)
 		}
 		if (bSheltering)
 		{
-			++Next;
+			Next = bBack ? FMath::Max(0, Next - 1) : Next + 1;
 			return;
 		}
 		if (Next >= Last)
@@ -335,7 +347,7 @@ void AAOEResident::Stroll(float DeltaTime)
 	const double Facing = FVector::DotProduct(To.GetSafeNormal2D(), GetActorForwardVector());
 	if (Facing > 0.5)
 	{
-		GetCharacterMovement()->MaxWalkSpeed = StrollSpeed * (bSheltering ? 1.45f : 1.f);
+		GetCharacterMovement()->MaxWalkSpeed = StrollSpeed * (bSheltering ? (bTrouble ? 2.3f : 1.45f) : 1.f);
 		AddMovementInput(GetActorForwardVector(), static_cast<float>(Facing), true);
 	}
 }

@@ -446,7 +446,7 @@ bool FAOEAnimInstanceProxy::HoldFeet(FAOERig& Rig, const FBoneContainer& Bones)
 {
 	const int32 Pelvis = FindBone(Bones, TEXT("pelvis"));
 	const double Upright = Pelvis == INDEX_NONE ? 0.0 : Rig.World[Pelvis].GetLocation().Z / FMath::Max(1.0, RestOf(Bones, Pelvis).GetLocation().Z);
-	if (Upright < 0.55 || Rig.Parent[Pelvis] == INDEX_NONE)
+	if (Upright < 0.50 || Rig.Parent[Pelvis] == INDEX_NONE)
 	{
 		// Down, or on the way there. The fall was recorded with its own feet.
 		Feet[0] = Feet[1] = FAOEFootMemory();
@@ -479,7 +479,7 @@ bool FAOEAnimInstanceProxy::HoldFeet(FAOERig& Rig, const FBoneContainer& Bones)
 	Hips.AddToTranslation(FVector(0.0, 0.0, Request.HipDrop * Request.FootWeight));
 	Rig.Local[Pelvis] = Hips.GetRelativeTransform(Rig.World[Rig.Parent[Pelvis]]);
 	Rig.Refresh(Pelvis);
-	PlantFeet(Rig, Bones, Ankles, Soles, Knees, bFootLow, Upright > 0.80);
+	PlantFeet(Rig, Bones, Ankles, Soles, Knees, bFootLow, Upright > 0.62);
 	return true;
 }
 

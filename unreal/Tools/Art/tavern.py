@@ -84,6 +84,7 @@ def rag(a, b, drop, z, n, seed, mat='Red', out=.0, belly=.10, torn=.28, dark=1.)
     for i in range(nu):
         for j in range(nv): f = (i*(nv+1)+j, (i+1)*(nv+1)+j, (i+1)*(nv+1)+j+1, i*(nv+1)+j+1); F.append(f); U += [(u.ravel()[k]*ln*.8, v.ravel()[k]*drop*.8) for k in f]
     for s in (1, -1): P.add(mat, V-np.array([*n[:2], 0])@M.T*.006*(s < 0), F if s > 0 else [f[::-1] for f in F], U if s > 0 else [x for i in range(0, len(U), 4) for x in U[i:i+4][::-1]], np.clip(vv.ravel()*.8, 0, 1), q_.random(), np.clip((.34+.62*fbm(u*ln*1.6+seed, v*drop*1.3, 5))*(.62+.62*fbm(u*ln*7+seed, v*drop*.9, 6))*(1.12-.45*vv**3), .16, 1.05).ravel()*(1. if s > 0 else .6)*dark)
+DOOR = bool(os.environ.get('DOOR')) # a proposal for the doorway, waiting for the owner
 def build():
     W_, S_, N_ = (-1, 0), (0, 1), (0, -1)
     # ---- stone storey. The sides that can be seen have their openings; the others are one rough skin
@@ -139,7 +140,13 @@ def build():
     py = -BF-1.95; [B((x, py, -.12), (x, py, 2.34), .19, seg=3) for x in (-2.5, -1.18, 1.18, 2.5)]; [rock(P, T((x, py, -.02)), (.36, .36, .30), .5, sub=1) for x in (-2.5, -1.18, 1.18, 2.5)]; [B((s*2.85, py, 2.33), (s*1.0, py, 2.34), .17, seg=3) for s in (-1, 1)]; [B((x, py, 1.85), (x+s*.40, py, 2.28), .10, seg=1) for x, s in ((-2.5, 1), (-1.18, -1), (1.18, 1), (2.5, -1))]
     # open in the middle, or the camera would never see the door: a roof on either side, and only a narrow hood over the way in
     for s in (-1, 1): slates((s*2.13, -BF-.1, 3.40), 'x', .84, 2.05, 3.40, 2.58, -1, gaps=.12); rag((s*2.13-.78, py-.10), (s*2.13+.78, py-.10), .46, 2.40, N_, 3+s, out=.08, torn=.45)
-    slates((0, -BF-.1, 3.38), 'x', 1.30, .62, 3.38, 3.08, -1, gaps=.0); rag((-1.28, -BF-.62), (1.28, -BF-.62), .40, 3.02, N_, 5, out=.06, torn=.4)
+    if not DOOR: slates((0, -BF-.1, 3.38), 'x', 1.30, .62, 3.38, 3.08, -1, gaps=.0); rag((-1.28, -BF-.62), (1.28, -BF-.62), .40, 3.02, N_, 5, out=.06, torn=.4)
+    else: # PROPOSED, not agreed: no hood, so the arch and the lit doorway are seen from the game's camera; a carved tankard on an iron arm, without words; two more lanterns
+        x, y = 1.18, py-.02; B((x, y, 2.34), (x, y, 3.30), .15, seg=2); B((x, y, 3.18), (x-.02, y-1.05, 3.18), .06, seg=1); B((x, y, 2.80), (x, y-.55, 3.16), .05, seg=1); c = (x, y-.62)
+        for dx in (-.20, .20): box(P, 'Iron', T((c[0]+dx, c[1], 3.02)), (.025, .025, .30), M)
+        box(P, 'Timber', T((c[0], c[1], 2.56)), (.74, .07, .66), M, 2, .01, rnd=.35); [box(P, 'Iron', T((c[0], c[1], z)), (.78, .09, .045), M) for z in (2.24, 2.88)]; [box(P, 'Iron', T((c[0]+s*.375, c[1], 2.56)), (.045, .09, .68), M) for s in (-1, 1)]
+        for f in (-.05, .05): box(P, 'Plaster', T((c[0]-.05, c[1]+f, 2.52)), (.26, .012, .32), M); box(P, 'Timber', T((c[0]-.05, c[1]+f, 2.72)), (.32, .03, .07), M, 1, 0, rnd=.9); [box(P, 'Plaster', T((c[0]+.14, c[1]+f, z)), (.12, .012, .035), M) for z in (2.44, 2.60)]; box(P, 'Plaster', T((c[0]+.19, c[1]+f, 2.52)), (.035, .012, .19), M)
+        for s in (-1, 1): B((s*1.18, -BF-.16, 2.30), (s*1.18, -BF-.62, 2.33), .06); lantern(P, T((s*1.18, -BF-.55, 2.00))); LAMPS.append((*T((s*1.05, -BF-.75, 1.9)), 'lantern'))
     for s in (-1, 1): B((s*1.18, py-.02, 2.15), (s*1.18, py-.46, 2.18), .07); lantern(P, T((s*1.18, py-.38, 1.86))); LAMPS.append((*T((s*1.0, py-.45, 1.75)), 'lantern'))
     for x in (-4.3, 4.3): # and one over the windows of each wing. village.py hangs its own: torn while Greyhaven is taken, whole afterwards
         AWNINGS and rag((x-1.45, -D-.30), (x+1.45, -D-.30), 1.05, 2.42, N_, 7+int(x), out=.86, torn=.25); [B((x+u, -D-.1, 1.95), (x+u, -D-1.05, 1.98), .06, seg=1) for u in (-1.42, 1.42)]; B((x-1.5, -D-1.05, 1.98), (x+1.5, -D-1.05, 1.98), .06, seg=2)
