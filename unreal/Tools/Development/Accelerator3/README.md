@@ -97,3 +97,20 @@ LOD contents, unsaved state or runtime loading. Verify texture settings
 and all importer-generated packages in the editor. No automatic skeletal
 import is enabled. The current Accelerator2 FBX automation handles static
 meshes only and the active 5.9 importer requires local confirmation.
+
+## Integrated regression
+
+Run from this directory in a checkout containing the existing Accelerator2
+prepare_import.py and baseline engine source files. Requires standalone Python
+3.12, g++ (tested with 14.2), Blender 4.3.2 and the two review dependencies.
+Use a fresh virtual environment. Put blender and g++ on PATH or set BLENDER
+to an absolute executable path. Keep generated data outside the repository.
+
+    python -m pip install -r ../../TextureReview/requirements.txt -r ../../EncounterReview/requirements.txt
+    python regression.py /private/new-log-directory
+
+Read results.json and individual logs. Any nonzero return code fails the run.
+The studio integration renders only neutral test geometry. The build test also
+executes smoke.py and the actual A2 plan writer. No UE install, Git push,
+external generation service or project asset input is required. This tests
+offline logic only. Preserve the source and reports when diagnosing a failure.

@@ -9,7 +9,7 @@ From unreal/Tools/EncounterReview with standalone Python 3.12 in an activated vi
 
     python -m pip install -r requirements.txt
     python validate.py example.json
-    python -m unittest -v
+    python -m unittest -v test_validate
 
 Expect OK and exit 0. Change budget.particles to 299 for a failing smoke test
 (300 exceeds 299). Exit 1 indicates schema or design errors, 2 indicates input
@@ -51,3 +51,10 @@ Gather/Release/Travel/Impact and UAOEFxSubsystem tick and teardown intact.
 No import, runtime hooks, save changes or asset resolution. Unreal 5.9 build,
 editor import and profiling remain unverified. Existing CompileCheck and asset
 audits cover separate concerns.
+
+Additional standalone rehearsals with independent entry points:
+
+* [SESSIONS.md](SESSIONS.md) covers the C++17 evaluator and profile compiler.
+* [QUESTS.md](QUESTS.md) covers event replay and seven-slot validation.
+* [FX.md](FX.md) covers renderer pool bounds and accessibility variants.
+* [Accelerator 3](../Development/Accelerator3/README.md) runs all checks.
