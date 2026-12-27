@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "assets": [
+    {
+      "name": "SM_AOE_StavedBarrel_R3",
+      "triangles": 4424,
+      "vertices": 2320,
+      "components": 58
+    },
+    {
+      "name": "SM_AOE_SlattedCrate_R3",
+      "triangles": 4980,
+      "vertices": 2656,
+      "components": 83
+    },
+    {
+      "name": "SM_AOE_SiegeBarricade_R3",
+      "triangles": 1360,
+      "vertices": 736,
+      "components": 28
+    },
+    {
+      "name": "SM_AOE_SmithWorkstation_R3",
+      "triangles": 972,
+      "vertices": 520,
+      "components": 17
+    },
+    {
+      "name": "SM_AOE_GrainSacks_R3",
+      "triangles": 8504,
+      "vertices": 4256,
+      "components": 6
+    },
+    {
+      "name": "SM_AOE_SplitFirewood_R3",
+      "triangles": 912,
+      "vertices": 480,
+      "components": 12
+    }
+  ],
+  "units": "meters Z-up",
+  "source": "R2 original assets; four component-oriented UV revisions, two newly generated organic/split models",
+  "uv": "PCA component long-axis projected onto faces; heuristic; inspect barrel lids and square/symmetric parts manually. Organic UVs are longitudinal/circumferential; seam and lightmap review required.",
+  "checks": "Indexed edge counts and new mesh winding; not visual, intersection or UE validation."
+}
