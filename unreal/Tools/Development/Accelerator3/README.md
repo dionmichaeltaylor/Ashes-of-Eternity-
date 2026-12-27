@@ -65,3 +65,33 @@ guarantee. Worst and p99 values have 0.01 ms source precision. Miss rates
 are rounded to one decimal. MemoryMB is process memory, not GPU residency.
 Review actual texture streaming and GPU traces separately. No synthetic
 timing fixture represents game performance.
+
+## Editor inventory loop
+
+Use Accelerator2/unreal_inventory.py inside the editor with AOE_INVENTORY_ROOT
+set to /Game and AOE_INVENTORY_OUT set to a new private path outside Content.
+Verify the report folder from --prepare before importing anything:
+
+    python inventory.py /private/report01 /private/before.json
+
+Resolve any hash drift and choose an unoccupied batch. Use Accelerator2's
+unreal_stage_import.py with AOE_IMPORT_PLAN pointing to plan.json and
+AOE_IMPORT_RECEIPT set to a new private JSON file. Leave AOE_IMPORT_APPLY
+unset for dry-run. Only after independent approval, a separate editor run
+with a new receipt and AOE_IMPORT_APPLY=YES stages the textures. Do this
+before adding any meshes because that tool refuses an existing destination.
+
+Import each LOD0 manually as SK_<part> under the indicated batch directory,
+using a disposable skeleton. Add the additional FBXs as LODs on that mesh.
+Verify transforms, topology, physics and animation with the art team.
+Export a new registry inventory to a different path, then run:
+
+    python inventory.py /private/report01 /private/after.json --imported
+
+The report flags missing or wrong classes and external referencers. Inspect
+extra packages such as skeletons and physics assets. Registry snapshots do
+not prove source provenance, shared dependency safety, bone compatibility,
+LOD contents, unsaved state or runtime loading. Verify texture settings
+and all importer-generated packages in the editor. No automatic skeletal
+import is enabled. The current Accelerator2 FBX automation handles static
+meshes only and the active 5.9 importer requires local confirmation.

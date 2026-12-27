@@ -54,6 +54,22 @@ class Builds(unittest.TestCase):
             self.assertFalse(cold['cacheHit'])
             self.assertTrue(warm['cacheHit'])
             self.assertEqual(cold['levels'], warm['levels'])
+            registry = root/'registry.json'
+            registry.write_text('{"scope":"/Game","assets":[]}')
+            cmd = [sys.executable, HERE/'inventory.py', root/'warm', registry]
+            plan = json.loads(subprocess.check_output(cmd))
+            rows = [dict(package=p,name=p.split('/')[-1],referencers=[],**{'class':'/Script/Engine.'+c})
+                    for p,c in plan['expected'].items()]
+            registry.write_text(json.dumps(dict(scope='/Game', assets=rows)))
+            self.assertEqual(subprocess.run(cmd, capture_output=True).returncode, 1)
+            self.assertEqual(subprocess.run(cmd+['--imported'], capture_output=True).returncode, 0)
+            rows[0]['referencers'] = ['/Game/Outside']
+            rows[-1]['class'] = '/Script/Engine.StaticMesh'
+            registry.write_text(json.dumps(dict(scope='/Game', assets=rows)))
+            invalid = subprocess.run(cmd+['--imported'],capture_output=True,text=True)
+            self.assertEqual(invalid.returncode, 1)
+            self.assertIn('wrong class', invalid.stdout)
+            self.assertIn('external referencer', invalid.stdout)
             job['limits']['bytes'] = 1
             path.write_text(json.dumps(job))
             run('over', 1)
