@@ -7,7 +7,8 @@ import sys
 
 import bpy
 import bmesh
-from mathutils import Vector
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from quality import bind_contract, check_uv
 
 
 def require(ok, reason):
@@ -51,6 +52,7 @@ def topology(obj, rig, limit, allow_open):
     for tri in mesh.loop_triangles:
         a, b, c = [uv[i].uv for i in tri.loops]
         require(abs((b-a).cross(c-a)) > 1e-12, 'collapsed UV triangle')
+    coverage = check_uv([[tuple(uv[i].uv) for i in tri.loops] for tri in mesh.loop_triangles])
     require(obj.find_armature() == rig, 'wrong rig binding')
     deform = {bone.name for bone in rig.data.bones if bone.use_deform}
     groups = {group.index: group.name for group in obj.vertex_groups if group.name in deform}
@@ -63,7 +65,7 @@ def topology(obj, rig, limit, allow_open):
         require(len(weights) <= limit, f'influence limit at vertex {vertex.index}')
         used.update(groups[g.group] for g in weights)
         max_count = max(max_count, len(weights))
-    return dict(triangles=len(mesh.loop_triangles), vertices=len(mesh.vertices),
+    return dict(uv_coverage=coverage, triangles=len(mesh.loop_triangles), vertices=len(mesh.vertices),
                 boundary_edges=boundary, weighted_bones=sorted(used),
                 sections=len(set(p.material_index for p in mesh.polygons)),
                 max_influences=max_count)
@@ -217,6 +219,52 @@ def measure(config):
     return result
 
 
+def measure_motion(obj, rig, clips):
+    """Measure deformed edge lengths at authored checkpoints without editing actions."""
+    if not clips:
+        return []
+    animation = rig.animation_data_create()
+    require(not animation.nla_tracks and not animation.drivers,
+            'supply isolated baked actions without NLA layering or drivers')
+    old_action = animation.action
+    scene = bpy.context.scene
+    origin = scene.frame_current
+    rows = []
+    vertices = obj.data.vertices
+    edges = [(a, b, (vertices[a].co-vertices[b].co).length)
+             for a, b in (edge.vertices for edge in obj.data.edges)]
+    rig.data.pose_position = 'POSE'
+    # Work on exports prepared in their rest transforms, without constraint solvers.
+    require(not any(b.constraints for b in rig.pose.bones), 'bake rig constraints first')
+    transforms = [b.matrix_basis.copy() for b in rig.pose.bones]
+    try:
+        for clip in clips:
+            action = bpy.data.actions[clip['action']]
+            animation.action = None
+            for bone in rig.pose.bones:
+                bone.matrix_basis.identity()
+            animation.action = action
+            samples = set(clip['events'].values()) | set(clip.get('samples', []))
+            for frame in sorted(samples):
+                require(type(frame) is int and action.frame_range[0] <= frame <= action.frame_range[1],
+                        'bad sample frame')
+                scene.frame_set(frame)
+                ev = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+                pts = [v.co.copy() for v in ev.data.vertices]
+                require(len(pts) == len(vertices), 'unexpected topology change')
+                ratios = [(pts[a]-pts[b]).length / length for a, b, length in edges]
+                require(all(math.isfinite(x) and x > 1e-6 for x in ratios), 'collapsed edge')
+                rows.append(dict(action=action.name, frame=frame, minRatio=min(ratios),
+                                 maxRatio=max(ratios), worstEdge=ratios.index(max(ratios))))
+    finally:
+        animation.action = old_action
+        for bone, matrix in zip(rig.pose.bones, transforms):
+            bone.matrix_basis = matrix
+        rig.data.pose_position = 'REST'
+        scene.frame_set(origin)
+    return rows
+
+
 def stage(config, out):
     require(not out.exists(), 'output already exists')
     rig = bpy.data.objects[config['rig']]
@@ -225,6 +273,10 @@ def stage(config, out):
     bpy.context.view_layer.update()
     bones = rig.data.bones
     require(len([b for b in bones if not b.parent]) == 1, 'single root required')
+    bind = {b.name: dict(parent=b.parent.name if b.parent else None, deform=b.use_deform,
+                         rest=[x for row in b.matrix_local for x in row]) for b in bones}
+    if 'referenceBind' in config:
+        bind_contract(config['referenceBind'], bind, config.get('extensions', {}))
     for child, parent in config['parents'].items():
         bone = bones[child]
         require((bone.parent.name if bone.parent else None) == parent,
@@ -247,7 +299,7 @@ def stage(config, out):
             require(start <= frame <= end and action.pose_markers[marker].frame == frame,
                     f'event drift {marker}')
     out.mkdir(parents=True)
-    report = dict(height=measure(config), rig=rig.name, skeleton={b.name: b.parent.name if b.parent else None
+    report = dict(bind=bind, height=measure(config), rig=rig.name, skeleton={b.name: b.parent.name if b.parent else None
                                         for b in bones}, clips=config['clips'], parts={})
     for part in config['parts']:
         name = part['id']
@@ -275,6 +327,7 @@ def stage(config, out):
             stats = topology(obj, rig, config['max_influences'], part['allow_open'])
             require(stats['triangles'] < previous, 'LOD failed to reduce')
             previous = stats['triangles']
+            stats['motion'] = measure_motion(obj, rig, config['clips'])
             active(obj, rig)
             path = out / f'{name}_LOD{i}.fbx'
             export_copy(obj, rig, path)

@@ -88,6 +88,7 @@ with tempfile.TemporaryDirectory() as folder:
     del config['scaleCheck']
     stage(config, output)
     row = json.loads((output / 'stage.json').read_text())['parts']['Swatch']
+    assert row['lods'][0]['motion'][0]['maxRatio'] > 1.001
     print(json.dumps(row))
     assert row['lods'][1]['weighted_bones'] == ['Root']
     for name in row['maps']:

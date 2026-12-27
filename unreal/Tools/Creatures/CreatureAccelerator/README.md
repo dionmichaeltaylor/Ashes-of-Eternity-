@@ -18,7 +18,9 @@ dimensions and thresholds with those of the approved asset.
   One high/low pair per independent atlas. One non-overlapping UV set per low,
   positive normalized deform weights, a single armature and matching ordered
   material slots. Set allow_open only for intentional borders. The audit cannot
-  distinguish an allowed seam from a hole or detect every overlap or self-intersection.
+  distinguish an allowed seam from a hole or detect every self-intersection.
+  Positive-area UV overlap is checked per atlas and LOD with a 1.2e-7 UV
+  projection tolerance for float rounding. Coverage excludes border dilation.
 * Rig names are arbitrary. Declare parent contracts and contiguous chains for
   each independently controlled limb, jaw, secondary appendage or head.
   List existing action marker names and exact frames. Use the same frame rate,
@@ -71,3 +73,20 @@ frame origin and frame rate when mapping pose markers. Playback is MotionHit
 divided by WindUp. Do not move source events to match wall-clock lead times.
 Leader uses BodyScale 1, 1.35x wind-up and 1.25x recovery. Preserve its attack
 and reinforcement logic. No damage, positioning or combat code is patched.
+
+## Rig continuity
+
+Use a pristine, trusted run's stage.json bind object as referenceBind in a new
+config. This locks bone names, parent links, deform flags and 4x4 armature-local
+rest matrices (component tolerance 1e-5 in source coordinates). Keep source units
+identical. New extension bones require explicit child-to-parent entries under
+extensions. A structurally compatible result still requires deformation review.
+Do not set the reference from the candidate being evaluated.
+
+For each clip add optional samples (integer frames) alongside events to measure
+idle, extreme bends, anticipation, strike, follow-through and recovery. Include
+frames for secondary chain extremes. Stage records extrema of posed/rest edge
+length ratios and a stretched edge index per LOD. Check corresponding vertices in
+Blender. Unnatural bending, drift, sliding and cloth penetration still need a
+human review. Use baked actions on an isolated export rig without NLA tracks,
+constraints or drivers. Do not interpret this as a retarget solver.

@@ -52,7 +52,8 @@ def compile_stage(root, job, cache, blender):
     if not files or not isinstance(job['dependencies'], list):
         raise ValueError('dependencies must be a list')
     engine = subprocess.check_output([blender, '--version'], text=True).splitlines()[0]
-    dep = dict(inputs=fingerprints, worker=digest(WORKER), blender=engine,
+    dep = dict(inputs=fingerprints, worker=digest(WORKER),
+               quality=digest(WORKER.with_name('quality.py')), blender=engine,
                runner=digest(Path(__file__)))
     key = hashlib.sha256(json.dumps(dep, sort_keys=True).encode()).hexdigest()
     final = cache / key
