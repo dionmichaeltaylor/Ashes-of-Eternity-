@@ -50,7 +50,7 @@ namespace
 
 void AAOEPrologue::ReadShots()
 {
-	// from | to | stage | place | eye | eye at the end | look | look at the end | degrees | fade in | fade out. A # begins a remark.
+	// from | to | stage | place | eye | eye at the end | look | look at the end | degrees | fade in | fade out | candelas of the lamp on the dark stage (may be left out). A # begins a remark.
 	static const TMap<FString, EStage> Stages = { { TEXT("plate"), EStage::Plate }, { TEXT("stone"), EStage::Stone }, { TEXT("home"), EStage::Home }, { TEXT("empty"), EStage::Empty }, { TEXT("now"), EStage::Now }, { TEXT("field"), EStage::Field } };
 	TArray<FString> Rows;
 	FFileHelper::LoadFileToStringArray(Rows, *(FPaths::ProjectContentDir() / TEXT("Cinematic/Shots.txt")));
@@ -80,6 +80,7 @@ void AAOEPrologue::ReadShots()
 		Shot.View = FMath::Clamp(FCString::Atof(*Parts[8]), 8.f, 90.f);
 		Shot.FadeIn = FCString::Atof(*Parts[9]);
 		Shot.FadeOut = FCString::Atof(*Parts[10]);
+		Shot.Lamp = Parts.Num() > 11 ? FCString::Atof(*Parts[11]) : Shot.Lamp;
 	}
 }
 
@@ -247,7 +248,7 @@ bool AAOEPrologue::FindPlace(FName At, FTransform& Out) const
 void AAOEPrologue::Dress(EStage Stage)
 {
 	// Only how the village looks. The story itself is not touched.
-	AOEStory::Stage() = Stage == EStage::Home ? TOptional<bool>(true) : TOptional<bool>();
+	AOEStory::Stage() = Stage == EStage::Home || Stage == EStage::Empty ? TOptional<bool>(true) : TOptional<bool>();
 	for (const TWeakObjectPtr<AActor>& One : Hidden)
 	{
 		if (One.IsValid())
@@ -265,6 +266,15 @@ void AAOEPrologue::Dress(EStage Stage)
 				It->SetActorHiddenInGame(true);
 				Hidden.Add(*It);
 			}
+		}
+	}
+	if (Stage == EStage::Empty)
+	{
+		// The lamps are lit and the work lies ready, and there is nobody.
+		for (TActorIterator<AAOEResident> It(GetWorld()); It; ++It)
+		{
+			It->SetActorHiddenInGame(true);
+			Hidden.Add(*It);
 		}
 	}
 	for (const TPair<FName, TObjectPtr<AActor>>& Piece : Set)
@@ -382,6 +392,7 @@ void AAOEPrologue::Tick(float DeltaTime)
 			{
 				// Light from low at the side: what is cut into stone is only seen by its shadows. It moves on a little ahead of the eye.
 				const FVector From = Look + FVector(-240.0, 520.0, 330.0);
+				Rake->GetLightComponent()->SetIntensity(Shot.Lamp);
 				Rake->SetActorLocationAndRotation(From, (Look + FVector(0.0, 60.0, 0.0) - From).Rotation());
 			}
 		}

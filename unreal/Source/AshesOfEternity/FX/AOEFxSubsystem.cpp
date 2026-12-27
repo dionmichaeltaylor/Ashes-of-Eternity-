@@ -217,7 +217,8 @@ void UAOEFxSubsystem::Show(EAOEFxKind Kind, const FVector& Location, const FVect
 	One.Location = Location;
 	One.Velocity = FVector::ZeroVector;
 	One.Way = Way.GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
-	One.Colour = FLinearColor(1.f, 1.f, 1.f, Power);
+	// Most of these bring their colour in their picture. Blood is given it, or it is white.
+	One.Colour = Kind == EAOEFxKind::Gout ? FLinearColor(0.105f, 0.006f, 0.006f, Power) : FLinearColor(1.f, 1.f, 1.f, Power);
 	One.Age = 0.4f;
 	One.SizeStart = One.SizeEnd = Size;
 	One.Seed = FMath::Frac(Seed);

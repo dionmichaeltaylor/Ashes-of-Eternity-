@@ -753,7 +753,7 @@ float3 c = t.rgb * (1.0 + 0.75 * sweep * (0.4 + n)) + t.rgb * violet * (1.1 + 1.
 
 def effects():
     src, to = os.path.join(ART, "FX"), "/Game/FX"
-    pic = {k: texture(os.path.join(src, "T_Fx_%s.png" % k), to + "/Textures", kind, whole=True) for k, kind in (("Splash", "film"), ("BloodFly", "film"), ("Bolt", "film"), ("Dust", "film"), ("Veil", "grey"), ("Marks", "data"), ("FireBlast", "film"), ("FireFlame", "film"), ("FireComet", "film"), ("FireShade", "grey"))}
+    pic = {k: texture(os.path.join(src, "T_Fx_%s.png" % k), to + "/Textures", kind, whole=True) for k, kind in (("Splash", "film"), ("BloodFly", "film"), ("Bolt", "film"), ("Dust", "film"), ("Smoke", "data"), ("Veil", "grey"), ("Marks", "data"), ("FireBlast", "film"), ("FireFlame", "film"), ("FireComet", "film"), ("FireShade", "grey"))}
 
     def basics(g):
         """Age, seed and strength, and the colour, as every particle carries them."""
@@ -792,13 +792,20 @@ def effects():
                 "float4 s = lerp(Texture2DSample(Pic, PicSampler, g0), Texture2DSample(Pic, PicSampler, g1), mixed); float3 fire = s.rgb * s.rgb * RANGE; float hidden = s.a;\n"
                 % (("frac(seed * 7.31 + T * %.1f / many) * many" % speed, "fmod(p0 + 1.0, many)") if ring else ("saturate(age) * 0.999 * (many - 1.0)", "min(p0 + 1.0, many - 1.0)"))).replace("ACROSS", "%.1f" % across).replace("DOWN", "%.1f" % down).replace("RANGE", "6.0")
 
+    # How hot gas looks. The film holds how much light there is; shown as it was it burned out to cream in the game (27 December), so the light is given its depth back and its colour goes by its heat: red at the edge, orange, and only the heart is yellow.
+    GLOW = "float heat = clamp(fire.r / 3.2 * WARM, 0.0, 1.25); fire = pow(heat, POWER) * float3(1.0, BASE + 0.31 * pow(min(heat, 1.0), 1.7), 0.004 + 0.085 * heat * heat * heat);\n"
+    def glow(power, base, warm="1.0"):
+        return GLOW.replace("POWER", "%.2f" % power).replace("BASE", "%.3f" % base).replace("WARM", warm)
+    # Two drifting layers of cloud, bent by a third. It eats what it is held against, so that nothing filmed keeps its round outline to the end.
+    CLOUD = "float2 cp = float2(u.x * cos(seed * 6.28) - u.y * sin(seed * 6.28), u.x * sin(seed * 6.28) + u.y * cos(seed * 6.28)); float bend_ = Texture2DSample(Cloud, CloudSampler, cp * 0.13 + seed * float2(7.3, 12.4) + float2(0, age * 0.05)).b - 0.5; cp += bend_ * float2(0.7, -0.6); float billow = Texture2DSample(Cloud, CloudSampler, cp * 0.36 + float2(-seed * 7.3, age * 0.09)).g; float cloud = Texture2DSample(Cloud, CloudSampler, cp * 0.17 + float2(seed * 15.3, -age * 0.06)).r * 0.5 + billow * 0.5;\n"
+
     def fire(name, film, across, down, ring, code, soft, lit=False):
         """Light added, smoke laid over what is behind. Smoke is lit by the lanterns and the sky like everything else."""
         g = Graph("/Game/FX/" + name, blend=both, unlit=not lit, two_sided=True, usage=INSTANCED)
         if lit:
             g.m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
-        c = g.code(START + reel(across, down, ring) + code + "\nBody = saturate(hidden) * Soft * Near; Skin = tone * Body; return fire * Soft * Near;", 3,
-                   basics(g) + [("Pic", g.tex(film, "film")), ("Soft", g.node(unreal.MaterialExpressionDepthFade, fade_distance_default=soft)), ("Eye", g.node(unreal.MaterialExpressionPixelDepth))] + ([("Shade", g.tex(pic["FireShade"], "grey"))] if lit else []), [("Body", 1), ("Skin", 3)])
+        c = g.code(START + (reel(across, down, ring) if film else "float3 fire = 0; float hidden = 0;\n") + code + "\nBody = saturate(hidden) * Soft * Near; Skin = tone * Body; return fire * Soft * Near;", 3,
+                   basics(g) + ([("Pic", g.tex(film, "film"))] if film else []) + [("Soft", g.node(unreal.MaterialExpressionDepthFade, fade_distance_default=soft)), ("Eye", g.node(unreal.MaterialExpressionPixelDepth))] + ([("Cloud", g.tex(pic["Smoke"], "data"))] if lit else []) + ([("Shade", g.tex(pic["FireShade"], "grey"))] if lit and film else []), [("Body", 1), ("Skin", 3)])
         g.out(c, P.MP_EMISSIVE_COLOR); g.out(c, P.MP_OPACITY, "Body")
         if lit:
             g.out(c, P.MP_BASE_COLOR, "Skin"); g.out(g.node(unreal.MaterialExpressionConstant, r=1.0), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.0), P.MP_SPECULAR)
@@ -806,12 +813,12 @@ def effects():
     NEAR = "float Near = smoothstep(60.0, 160.0, Eye); float3 tone = 0;\n"
     BORN = "float born = age < 0.0 ? 1.0 : smoothstep(0.0, 0.10, age) * (1.0 - smoothstep(0.50, 1.0, age)); "
     # A flame eats itself from its thin places when it goes out, instead of fading like a picture.
-    fire("M_FxFlame", pic["FireFlame"], 8, 4, True, NEAR + BORN + "float bright = max(fire.r, 0.001); float left = saturate((bright - (1.0 - born) * 2.2) / bright); fire *= left * power * 1.35; hidden *= left * min(power, 1.0) * 0.8;", 12.0)
-    fire("M_FxComet", pic["FireComet"], 4, 8, True, NEAR + "fire *= power * 1.25; hidden *= min(power, 1.0);", 10.0)
+    fire("M_FxFlame", pic["FireFlame"], 8, 4, True, NEAR + BORN + "float bright = max(fire.r, 0.001); float left = saturate((bright - (1.0 - born) * 2.2) / bright); " + glow(1.4, 0.085) + "fire *= left * power * 1.9; hidden *= left * min(power, 1.0) * 0.8;", 12.0)
+    fire("M_FxComet", pic["FireComet"], 4, 8, True, NEAR + glow(1.5, 0.075) + "fire *= power * 1.9; hidden *= min(power, 1.0);", 10.0)
     SHADE = "float shade = lerp(Texture2DSample(Shade, ShadeSampler, g0).r, Texture2DSample(Shade, ShadeSampler, g1).r, mixed);\n"
-    fire("M_FxBlast", pic["FireBlast"], 8, 8, False, NEAR + SHADE + "float gone = 1.0 - smoothstep(0.62, 1.0, age); fire *= power * 1.25 * gone; hidden *= gone * gone * min(power, 1.0); tone = float3(0.30, 0.275, 0.255) * (0.25 + 0.75 * shade);", 30.0, lit=True)
-    # Loose smoke: the later half of the same film, turned any way up.
-    fire("M_FxSmoke", pic["FireBlast"], 8, 8, False, (NEAR + SHADE + "float thin = smoothstep(0.0, 0.14, age) * (1.0 - smoothstep(0.35, 1.0, age)) * smoothstep(1.0, 0.62, r); hidden *= thin * min(power * 1.5, 1.0); tone = Tint * (0.35 + 0.65 * shade) * 5.0; fire = Tint * hidden * (0.4 + 0.6 * shade) * 0.35;"), 26.0, lit=True)
+    fire("M_FxBlast", pic["FireBlast"], 8, 8, False, NEAR + SHADE + CLOUD + glow(2.3, 0.065, "(1.05 - 0.22 * smoothstep(0.02, 0.22, age))") + "float gone = 1.0 - smoothstep(0.62, 1.0, age); fire *= power * 1.65 * (1.0 + 0.8 * (1.0 - smoothstep(0.0, 0.05, age))); float left = smoothstep(-0.22, 0.30, cloud - lerp(-0.25, 0.95, smoothstep(0.14, 0.95, age))); hidden *= left * lerp(1.0, 0.55, smoothstep(0.16, 0.55, age)) * gone * min(power, 1.0); tone = float3(0.150, 0.128, 0.112) * (0.20 + 0.80 * shade);", 30.0, lit=True)
+    # Loose smoke, mist and dust: torn wisps with nothing in the middle of them that could be called an edge.
+    fire("M_FxSmoke", None, 1, 1, False, (NEAR + CLOUD + "float thin = smoothstep(0.0, 0.14, age) * (1.0 - smoothstep(0.35, 1.0, age)); float d = max((1.0 - smoothstep(0.0, 1.0, r)) * 1.25 + (cloud - 0.5) * 2.4 - 0.32 - 0.30 * age, 0.0) * smoothstep(1.0, 0.75, r); hidden = (1.0 - exp(-1.7 * d)) * thin * min(power * 1.5, 1.0); float shade = saturate(0.16 + 0.95 * billow); tone = Tint * (0.35 + 0.65 * shade) * 5.0; fire = Tint * hidden * (0.4 + 0.6 * shade) * 0.35;"), 26.0, lit=True)
     sheet("M_FxEmber", add, "float2 q = u * float2(1.0, 2.4); float core = exp(-dot(q, q) * 7.0); alpha = core * (1.0 - age * age) * power * smoothstep(1.0, 0.8, r); float3 cool = pow(max(Tint, 0.0001), 1.0 + 1.5 * max(age, 0.0)); /* as it cools it goes from yellow to a deep red */ col = lerp(cool, 1.0, core * 0.45 * (1.0 - age)) * 26.0 * (1.15 - age);")
     # Hot air and the push of a blast. They give no light: they only bend what is behind them.
     def bend(name, code):
@@ -847,7 +854,7 @@ def effects():
 float lead = 0.16, hit = max(age - lead, 0.0) / (1.0 - lead); float reach = smoothstep(when - 0.02, when + 0.10, age / lead); float h1 = frac(seed * 71.0), h2 = frac(seed * 133.0);
 float again = 0.55 * exp(-abs(hit - 0.26 - 0.12 * h1) * 26.0) + 0.38 * exp(-abs(hit - 0.52 - 0.18 * h2) * 22.0); float burn = age < lead ? 0.22 * reach : exp(-hit * 6.5) + again * step(0.15, hit);
 float left = pow(saturate(much), 0.35 + 5.0 * hit); float heart = s.r * (0.12 + 0.88 * left), halo = pow(s.g, 1.0 / 0.6) * 3.2; float wide = pow(saturate(halo * 0.62), 3.0) * full;
-float3 hot = lerp(float3(0.62, 0.72, 1.0), float3(0.95, 0.97, 1.0), saturate(burn)); float3 e = hot * (heart * 26.0 + wide * 34.0) * burn + float3(0.20, 0.27, 0.85) * halo * left * burn * (0.55 + 1.1 * full) + float3(0.34, 0.20, 0.42) * s.r * much * (1.0 - age) * 0.7 * step(lead, age); return e * power;""", 3, basics(g) + [("Pic", g.tex(pic["Bolt"], "film"))])
+float3 hot = lerp(float3(0.62, 0.72, 1.0), float3(0.95, 0.97, 1.0), saturate(burn)); float3 e = hot * (heart * 22.0 + wide * 20.0) * burn + float3(0.20, 0.27, 0.85) * halo * left * burn * (0.55 + 1.1 * full) + float3(0.34, 0.20, 0.42) * s.r * much * (1.0 - age) * 0.7 * step(lead, age); return e * power;""", 3, basics(g) + [("Pic", g.tex(pic["Bolt"], "film"))])
     g.out(c, P.MP_EMISSIVE_COLOR)
     g.done()
 
@@ -855,15 +862,15 @@ float3 hot = lerp(float3(0.62, 0.72, 1.0), float3(0.95, 0.97, 1.0), saturate(bur
     g = Graph("/Game/FX/M_FxShaft", blend=add, unlit=True, two_sided=True, usage=INSTANCED)
     c = g.code(NOISE + START + """float up = Uv.x, across_ = abs(u.y); float open = 1.0 - pow(1.0 - saturate(age / 0.22), 3.0), shut = 1.0 - smoothstep(0.42, 1.0, age); float w = lerp(0.06, 0.55, open) * (0.75 + 0.25 * shut) * lerp(0.62, 1.0, up);
 float body = exp(-pow(across_ / w, 2.0) * 2.2), heart = exp(-pow(across_ / (w * 0.22), 2.0) * 1.6) * 0.8; float side = u.y / w; float veil = fn.b(float3(side * 1.7 + seed * 40.0, up * 2.2 - T * 0.10, seed * 9.0)), streak = fn.n(float3(side * 6.5 + seed * 70.0, up * 0.8, T * 0.12)); float speck = smoothstep(0.80, 0.92, fn.n(float3(side * 24.0, up * 64.0 + T * 1.1, seed * 31.0))) * body;
-float light = body * (0.35 + 1.15 * veil) * (0.55 + 0.9 * streak) + heart * (0.5 + 0.5 * open) + speck * 0.9; light *= shut * smoothstep(1.0, 0.45, up) * smoothstep(1.0, 0.80, across_) * (0.65 + 1.5 * exp(-up * 7.0)); return Tint * light * power * Soft;""", 3, basics(g) + [("Soft", g.node(unreal.MaterialExpressionDepthFade, fade_distance_default=45.0))])
+float light = body * (0.35 + 1.15 * veil) * (0.55 + 0.9 * streak) + heart * (0.5 + 0.5 * open) + speck * 0.9; light = pow(max(light, 0.0), 1.35) * shut * smoothstep(1.0, 0.35, up) * smoothstep(1.0, 0.80, across_) * (0.55 + 1.7 * exp(-up * 6.0)); return Tint * light * power * Soft * 0.34;""", 3, basics(g) + [("Soft", g.node(unreal.MaterialExpressionDepthFade, fade_distance_default=45.0))])
     g.out(c, P.MP_EMISSIVE_COLOR)
     g.done()
 
     # Thrown-up ground, lit by whatever stands near it.
     g = Graph("/Game/FX/M_FxDust", blend=see, two_sided=True, usage=INSTANCED)
     g.m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
-    c = g.code(START + reel(8, 8, False).split("float3 fire")[0] + "float gone = 1.0 - smoothstep(0.48, 1.0, age); Body = saturate(s.g * gone * power) * Soft * smoothstep(60.0, 160.0, Eye); return Tint * (0.30 + 0.85 * s.r);", 3,
-               basics(g) + [("Pic", g.tex(pic["Dust"], "film")), ("Soft", g.node(unreal.MaterialExpressionDepthFade, fade_distance_default=34.0)), ("Eye", g.node(unreal.MaterialExpressionPixelDepth))], [("Body", 1)])
+    c = g.code(START + reel(8, 8, False).split("float3 fire")[0] + "" + CLOUD + "float gone = 1.0 - smoothstep(0.48, 1.0, age); float left = smoothstep(-0.20, 0.34, cloud - lerp(-0.10, 0.95, smoothstep(0.05, 0.85, age))); Body = saturate(s.g * gone * left * power) * Soft * smoothstep(60.0, 160.0, Eye); return Tint * (0.22 + 0.95 * s.r) * (0.75 + 0.5 * billow);", 3,
+               basics(g) + [("Pic", g.tex(pic["Dust"], "film")), ("Cloud", g.tex(pic["Smoke"], "data")), ("Soft", g.node(unreal.MaterialExpressionDepthFade, fade_distance_default=34.0)), ("Eye", g.node(unreal.MaterialExpressionPixelDepth))], [("Body", 1)])
     g.out(c, P.MP_BASE_COLOR); g.out(c, P.MP_OPACITY, "Body"); g.out(g.node(unreal.MaterialExpressionConstant, r=1.0), P.MP_ROUGHNESS); g.out(g.node(unreal.MaterialExpressionConstant, r=0.0), P.MP_SPECULAR)
     g.done()
 

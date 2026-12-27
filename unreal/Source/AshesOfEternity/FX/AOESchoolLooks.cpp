@@ -23,7 +23,7 @@ namespace
 namespace AOEEarthLook
 {
 	const FLinearColor Rock(0.205f, 0.180f, 0.152f);
-	const FLinearColor Dust(0.092f, 0.074f, 0.058f, 0.46f);
+	const FLinearColor Dust(0.078f, 0.057f, 0.040f, 0.44f);
 
 	void Haze(UAOEFxSubsystem& Fx, const FVector& At, const FVector& Way, int32 Count, float Cone, float Speed, float From, float To, float Life, float Thick)
 	{
@@ -70,9 +70,9 @@ namespace AOEEarthLook
 		Film.Count = 1;
 		Film.Speed = 0.f;
 		Film.Radius = 0.f;
-		Film.SizeStart = Film.SizeEnd = Size;
+		Film.SizeStart = Film.SizeEnd = Size * 0.80f;
 		Film.Life = Life;
-		Film.Colour = FLinearColor(0.300f, 0.245f, 0.190f, Thick);
+		Film.Colour = FLinearColor(0.225f, 0.160f, 0.108f, Thick * 0.80f);
 		Fx.Burst(Ground, Film);
 	}
 

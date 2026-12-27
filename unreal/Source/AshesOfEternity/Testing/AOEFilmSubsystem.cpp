@@ -1164,6 +1164,11 @@ bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
 	case 1:
 		if (HUD->GetMenu().IsOpen() && Since > 2.5)
 		{
+			if (FParse::Param(FCommandLine::Get(), TEXT("AOEPrologueOnly")))
+			{
+				Say(TEXT("The film is over"));
+				return false;
+			}
 			FString Class = TEXT("Warrior");
 			FParse::Value(FCommandLine::Get(), TEXT("AOEClass="), Class);
 			Knight->GetProgression()->ChooseClass(FName(*Class));

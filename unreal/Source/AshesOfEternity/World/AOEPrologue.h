@@ -72,6 +72,7 @@ private:
 		float View = 35.f;
 		float FadeIn = 0.f;
 		float FadeOut = 0.f;
+		float Lamp = 55.f;
 	};
 	struct FLine
 	{

@@ -335,7 +335,10 @@ void UAOEWeatherSubsystem::MoveSheets()
 		}
 		const FVector From_ = Eye->GetCameraLocation();
 		const FRotator Turn = Eye->GetCameraRotation();
-		const double Far = FVector::Dist(From_, Player->GetActorLocation()) * RainSheets[Index].Share;
+		// In the game the eye is always far above him. A film goes close, and there the same streaks would be as thick as posts.
+		const double Focus = Eye->GetViewTarget() == Player ? FVector::Dist(From_, Player->GetActorLocation()) : 520.0;
+		const double Far = Focus * RainSheets[Index].Share;
+		SheetLooks[Index]->SetScalarParameterValue(TEXT("Scale"), RainSheets[Index].Scale * static_cast<float>(FMath::Clamp(Focus / 1500.0, 0.2, 1.0)));
 		// Wide enough for the corners at any width of screen. The streaks are drawn from the world's own position, so the sheet may move with the eye without dragging the rain along.
 		const double Half = Far * FMath::Tan(FMath::DegreesToRadians(Eye->GetFOVAngle() * 0.5)) * 1.25;
 		const FRotationMatrix Axes(Turn);
