@@ -453,6 +453,12 @@ bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 		{ TEXT("Death"), 10.f, { 330, 0, 0 }, 180.f, true, EDo::Kill, 1100.f },
 		{ TEXT("Encounter"), 22.f, { 620, 40, 0 }, 250.f, true, EDo::Fight, 1500.f } };
 	const UAOEInputConfig* Keys = Player->GetInputConfig();
+	if (Shown == INDEX_NONE)
+	{
+		// Open cobbles in front of the tavern, where there is room to fight and nothing to press.
+		const FVector Square = Marked(TEXT("square"), Arena);
+		Arena = Square.Equals(Arena) ? Arena : FVector(780.0, 0.0, Square.Z);
+	}
 	if (Shown == INDEX_NONE || StepTime >= Shots[Shown].Seconds)
 	{
 		++Shown;
@@ -538,6 +544,13 @@ bool UAOEFilmSubsystem::PlayCreature(float DeltaTime)
 		default:
 			break;
 		}
+	}
+	else if (Do == EDo::Kill && Blows < 45)
+	{
+		// Out of the way, so that what is left of it can be seen.
+		Press(Keys->ChargedAttack, false);
+		Walk(FVector(-0.4, 1.0, 0.0));
+		++Blows;
 	}
 	const FString Name = FString(Shots[Shown].Name).Replace(TEXT(","), TEXT(";"));
 	const FVector It = Enemy ? Enemy->GetActorLocation() : FVector::ZeroVector;

@@ -183,6 +183,10 @@ void AAOEEnemy::Tick(float DeltaTime)
 		{
 			// Thrown off balance in an instant, and slow to find it again.
 			Animation->SetActionRate(StateTime < 0.16f ? 1.75f : 0.62f);
+			if (StateTime > Definition->StaggerSeconds - 0.32f && StateTime - DeltaTime <= Definition->StaggerSeconds - 0.32f)
+			{
+				Animation->StopAction(0.30f); // On his own two feet again before he takes a step.
+			}
 		}
 		if (StateTime > Definition->StaggerSeconds)
 		{

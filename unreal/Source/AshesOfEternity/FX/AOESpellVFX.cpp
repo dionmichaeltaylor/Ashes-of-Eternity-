@@ -147,13 +147,15 @@ namespace AOEFireLook
 		// One ball of fire that opens, with a few tongues torn off it. Fewer, larger and better than many small.
 		FAOEFxBurst Fire;
 		Fire.Kind = EAOEFxKind::Blast;
-		Fire.Count = M.Charge > 0.4f ? 3 : 1;
+		// Large enough to be proud of, gone soon enough to see what it did.
+		const float Ball = 1.f + 0.75f * M.Charge;
+		Fire.Count = M.Charge > 0.4f ? 2 : 1;
 		Fire.Speed = 60.f * Big;
 		Fire.Drag = 4.f;
 		Fire.Rise = 60.f;
-		Fire.SizeStart = 58.f * Big;
-		Fire.SizeEnd = 185.f * Big;
-		Fire.Life = 0.62f + 0.35f * M.Charge;
+		Fire.SizeStart = 58.f * Ball;
+		Fire.SizeEnd = 175.f * Ball;
+		Fire.Life = 0.50f + 0.06f * M.Charge;
 		Fire.Radius = M.Charge > 0.4f ? 34.f : 6.f;
 		Fx.Burst(M.At + Away * 14.0, Fire);
 		FAOEFxBurst Tongues;
@@ -166,7 +168,7 @@ namespace AOEFireLook
 		Tongues.Rise = 90.f;
 		Tongues.SizeStart = 62.f * Big;
 		Tongues.SizeEnd = 105.f * Big;
-		Tongues.Life = 0.5f + 0.25f * M.Charge;
+		Tongues.Life = 0.45f + 0.10f * M.Charge;
 		Tongues.Radius = 12.f * Big;
 		Fx.Burst(M.At + Away * 8.0, Tongues);
 		FAOEFxBurst Sparks;
@@ -203,7 +205,7 @@ namespace AOEFireLook
 		Smoke.Colour = FLinearColor(0.035f, 0.030f, 0.028f, 0.42f);
 		Fx.Burst(M.At + Away * 12.0, Smoke);
 		// Held above the ground: seen from high up, a light lying on it only burns a white hole.
-		Fx.Flash(M.At + Away * 25.0 + FVector(0.0, 0.0, 120.0), Spell.Colour, 15.f + 48.f * M.Charge, 900.f * Big, 0.32f + 0.4f * M.Charge);
+		Fx.Flash(M.At + Away * 25.0 + FVector(0.0, 0.0, 120.0), Spell.Colour, 15.f + 24.f * M.Charge, 900.f * Big, 0.32f + 0.2f * M.Charge);
 		// The ground under it is burnt, whether it met a body or the earth.
 		FHitResult Ground;
 		if (UAOEMarksSubsystem* Marks = UAOEMarksSubsystem::Get(World); Marks && World->GetWorld()->LineTraceSingleByObjectType(Ground, M.At + FVector(0.0, 0.0, 20.0), M.At - FVector(0.0, 0.0, 170.0), FCollisionObjectQueryParams(ECC_WorldStatic)))

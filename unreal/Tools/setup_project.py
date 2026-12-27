@@ -436,7 +436,7 @@ for (int i = 0; i < 4; ++i) { float3 d = Place - w[i].xyz; d.z *= d.z < 0 ? 0.42
 a = lerp(a, float3(0.046, 0.0045, 0.0040), blood * SOAK); a = lerp(a, float3(0.012, 0.0016, 0.0016), deep * OPEN); rough = lerp(rough, 0.22 + 0.25 * m, blood * WET);
 float char_ = saturate(Burn) * smoothstep(0.75, 0.35, n); a *= lerp(1.0, 0.12, char_); float grit = fn.b(Place * 0.34 + 9.0), clump = fn.b(Place * 0.11 + 21.0), breath = fn.n(float3(Place.xy * 0.07, Place.z * 0.07 - T * 0.9)); float rim = smoothstep(0.02, 0.30, char_) * smoothstep(0.85, 0.35, char_); float coal = smoothstep(0.54, 0.80, grit * 0.62 + clump * 0.42) * (0.25 * char_ + 0.75 * rim) * (0.15 + 1.2 * breath * breath);
 float edge = pow(1.0 - saturate(abs(dot(normalize(Eye), normalize(N)))), 3.0);
-Emit = float3(0.32, 0.10, 1.0) * EyeGlow * (exp(-eye / 2.2) * 0.42 + exp(-eye / 20.0) * 0.0045) * (1.0 - saturate(Burn)) + float3(0.50, 0.49, 0.47) * edge * saturate(normalize(N).z * 0.6 + 0.5) * orm.r * Rim + lerp(float3(0.8, 0.055, 0.004), float3(1.0, 0.26, 0.03), coal) * coal * saturate(Burn) * 1.7 + float3(0.42, 0.34, 0.30) * HitFlash * 0.022 + EYES;
+Emit = float3(0.32, 0.10, 1.0) * EyeGlow * (exp(-eye / 1.4) * 0.30 + exp(-eye / 9.0) * 0.0022) * (1.0 - saturate(Burn)) + float3(0.50, 0.49, 0.47) * edge * saturate(normalize(N).z * 0.6 + 0.5) * orm.r * Rim + lerp(float3(0.8, 0.055, 0.004), float3(1.0, 0.26, 0.03), coal) * coal * saturate(Burn) * 1.7 + float3(0.42, 0.34, 0.30) * HitFlash * 0.022 + EYES;
 float wet_ = saturate(Wet) * SOAKS * saturate(normalize(N).z * 0.6 + 0.55); a *= lerp(1.0, 0.58, wet_); rough = lerp(rough, rough * 0.45, wet_); Rough = rough; Shade = orm.r; Solid = orm.b; return a;"""
         soak, open_, wet, eyes = dict(Skin=("0.92", "1.0", "0.9", "0"), Bone=("0.80", "0.5", "0.6", "float3(0.30, 0.10, 1.0) * orm.b * EyeGlow"), Cloth=("0.75", "0.6", "0.35", "0"))[part]
         text = text.replace("ASH)", dict(Skin="0.55)", Bone="0.15)", Cloth="0.30)")[part]).replace("SOAKS", dict(Skin="0.75", Bone="0.6", Cloth="1.0")[part]).replace("SOAK", soak).replace("OPEN", open_).replace("WET", wet).replace("EYES", eyes)
@@ -454,7 +454,7 @@ float wet_ = saturate(Wet) * SOAKS * saturate(normalize(N).z * 0.6 + 0.55); a *=
         path = to + "/MI_AshenHollow_" + part
         one = EAL.load_asset(path) if EAL.does_asset_exist(path) else TOOLS.create_asset("MI_AshenHollow_" + part, to, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(one, g.m)
-        MEL.set_material_instance_scalar_parameter_value(one, "Lift", dict(Skin=1.70, Bone=1.55, Cloth=1.35)[part]); MEL.set_material_instance_scalar_parameter_value(one, "Rim", 0.08)  # dark on dark, he was lost at dusk
+        MEL.set_material_instance_scalar_parameter_value(one, "Lift", dict(Skin=1.70, Bone=1.55, Cloth=1.35)[part]); MEL.set_material_instance_scalar_parameter_value(one, "Rim", 0.12)  # dark on dark, he was lost at dusk
         EAL.save_loaded_asset(one)
         made["M_AshenHollow_" + part] = one
     mesh = fbx(os.path.join(src, "SK_AshenHollow.fbx"), to, "SK_AshenHollow", skeletal=True)
