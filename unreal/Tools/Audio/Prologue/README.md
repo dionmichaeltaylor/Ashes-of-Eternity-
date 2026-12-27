@@ -13,3 +13,6 @@ Official references:
 - https://elevenlabs.io/docs/help-center/technical/how-do-i-find-the-voice-id-of-my-voices-via-the-website-and-api
 
 This utility has not been run against ElevenLabs or validated on the owner's PC. Dry-run first. It intentionally excludes the optional Vessel line.
+
+## Secure test-key entry
+When generating, add `--prompt-key` to the existing command in the owner's interactive terminal. Python requests the test key without echo and never saves it in the repository, receipt or command line. It refuses a non-interactive terminal or insecure fallback. Supply the exact narrator voice ID and model ID; the owner has the voice ID. Do not guess the model from the filename. A key restricted to Text to Speech with a small credit limit is sufficient for generation. No API calls or local execution were performed by the author. Revoke the test key after use if desired.
