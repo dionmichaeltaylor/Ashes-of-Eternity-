@@ -269,8 +269,16 @@ void AAOEHUD::DrawHUD()
 		DrawEnemies(*Character);
 		DrawVitals(*Character);
 		DrawLevel(*Character->GetProgression());
-		const FText Prompt = Character->GetInteraction()->GetFocusedPrompt();
-		DrawPrompt(Prompt.ToString());
+		// Nobody reads the board with a creature at his throat. Without a weapon he is always told what lies before him.
+		bool bPressed = false;
+		for (TActorIterator<AAOEEnemy> It(GetWorld()); It && !bPressed && Character->GetStaff()->GetWeapon() != EAOEWeaponKind::None; ++It)
+		{
+			bPressed = It->IsFighting() && FVector::DistSquared2D(It->GetActorLocation(), Character->GetActorLocation()) < FMath::Square(1000.0);
+		}
+		if (!bPressed)
+		{
+			DrawPrompt(Character->GetInteraction()->GetFocusedPrompt().ToString());
+		}
 		DrawCoins(*Character);
 		DrawSpell(*Character);
 		if (Player && !Player->ScriptedCursor.IsSet())
