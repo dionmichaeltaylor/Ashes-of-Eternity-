@@ -69,6 +69,23 @@ void AAOEPlayerController::ShowTitle(FName MusicAfterwards)
 	}
 }
 
+void AAOEPlayerController::PlayerTick(float DeltaTime)
+{
+	Super::PlayerTick(DeltaTime);
+	const APawn* Hero = GetPawn();
+	const AAOEHUD* HUD = GetHUD<AAOEHUD>();
+	if (Hero && PlayerCameraManager && !(HUD && HUD->IsFilmShown()))
+	{
+		// Heard from where he stands. From the camera, eighteen metres up, everything near him was faint and came from the middle.
+		const FRotator Look = PlayerCameraManager->GetCameraRotation();
+		SetAudioListenerOverride(nullptr, Hero->GetActorLocation() - Look.Vector() * 320.0, Look);
+	}
+	else
+	{
+		ClearAudioListenerOverride();
+	}
+}
+
 void AAOEPlayerController::PlayLevelMusic()
 {
 	if (UAOEAudioSubsystem* Audio = AfterTitle.IsNone() ? nullptr : UAOEAudioSubsystem::Get(this))

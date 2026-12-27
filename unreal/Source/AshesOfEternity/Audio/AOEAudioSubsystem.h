@@ -52,9 +52,18 @@ public:
 	float GetEffectsVolume() const { return EffectsVolume; }
 
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
+
+	/**
+	 * While a film is taken, everything heard is written down with its moment in the film. A film is taken slower than it plays, so its sound
+	 * cannot be recorded with it; Tools/Audio/film_sound.py puts it together afterwards from this list.
+	 */
+	void KeepScore(const FString& File);
+	void SetFilmTime(float Seconds) { FilmTime = Seconds; }
 
 private:
 	USoundBase* Find(FName Name);
+	void Note(const TCHAR* Kind, FName Name, float Volume, float Pitch = 1.f, float Seconds = 0.f, float Distance = 0.f, float Right = 0.f);
 	void CrossFade(const UObject* WorldContext, TObjectPtr<UAudioComponent>& Channel, FName Name, float FadeSeconds, float Volume);
 
 	UPROPERTY(Transient)
@@ -78,4 +87,7 @@ private:
 	FName AmbienceName;
 	float MusicVolume = 0.7f;
 	float EffectsVolume = 1.f;
+	FString ScoreFile;
+	FString Score;
+	float FilmTime = 0.f;
 };

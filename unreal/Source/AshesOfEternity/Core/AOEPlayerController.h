@@ -41,6 +41,7 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupInputComponent() override;
+	virtual void PlayerTick(float DeltaTime) override;
 
 	/** Optional. Leave empty to use the built-in bindings. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")

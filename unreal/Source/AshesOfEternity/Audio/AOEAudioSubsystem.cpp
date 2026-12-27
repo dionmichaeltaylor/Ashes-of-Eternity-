@@ -5,8 +5,10 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/FileHelper.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
 
@@ -66,7 +68,17 @@ void UAOEAudioSubsystem::PlayAt(const UObject* WorldContext, FName Name, FVector
 	Last = Now;
 	if (USoundBase* Sound = Find(Name))
 	{
-		UGameplayStatics::PlaySoundAtLocation(World, Sound, Location, Volume * EffectsVolume, Pitch * FMath::FRandRange(1.f - PitchSpread, 1.f + PitchSpread), 0.f, Falloff);
+		const float Tone = Pitch * FMath::FRandRange(1.f - PitchSpread, 1.f + PitchSpread);
+		UGameplayStatics::PlaySoundAtLocation(World, Sound, Location, Volume * EffectsVolume, Tone, 0.f, Falloff);
+		if (const APlayerController* Player = ScoreFile.IsEmpty() ? nullptr : World->GetFirstPlayerController())
+		{
+			FVector Ear;
+			FVector Front;
+			FVector Right;
+			Player->GetAudioListenerPosition(Ear, Front, Right);
+			const FVector To = Location - Ear;
+			Note(TEXT("at"), Name, Volume * EffectsVolume, Tone, 0.f, static_cast<float>(To.Length()), static_cast<float>(FVector::DotProduct(To.GetSafeNormal(), Right)));
+		}
 	}
 }
 
@@ -96,6 +108,7 @@ void UAOEAudioSubsystem::PlayMusic(const UObject* WorldContext, FName Name, floa
 	{
 		MusicName = Name;
 		CrossFade(WorldContext, Music, Name, FadeSeconds, MusicVolume);
+		Note(TEXT("music"), Name, MusicVolume, 1.f, FadeSeconds);
 	}
 }
 
@@ -105,6 +118,7 @@ void UAOEAudioSubsystem::PlayAmbience(const UObject* WorldContext, FName Name, f
 	{
 		AmbienceName = Name;
 		CrossFade(WorldContext, Ambience, Name, FadeSeconds, EffectsVolume * 0.6f);
+		Note(TEXT("ambience"), Name, EffectsVolume * 0.6f, 1.f, FadeSeconds);
 	}
 }
 
@@ -119,6 +133,7 @@ void UAOEAudioSubsystem::SetLayer(const UObject* WorldContext, FName Name, float
 		{
 			Layer->FadeOut(0.8f, 0.f);
 			Layer = nullptr;
+			Note(TEXT("layer"), Name, 0.f, 1.f, 0.8f);
 		}
 		Last = 0.f;
 		return;
@@ -133,9 +148,11 @@ void UAOEAudioSubsystem::SetLayer(const UObject* WorldContext, FName Name, float
 			Layer->FadeIn(1.2f, Wanted, FMath::FRandRange(0.f, FMath::Max(0.f, Sound->GetDuration() < 60.f ? Sound->GetDuration() * 0.8f : 0.f)));
 		}
 		Last = Wanted;
+		Note(TEXT("layer"), Name, Wanted, 1.f, 1.2f);
 	}
 	else if (FMath::Abs(Wanted - Last) > 0.015f)
 	{
+		Note(TEXT("layer"), Name, Wanted, 1.f, 0.35f);
 		Layer->AdjustVolume(0.35f, Wanted);
 		Last = Wanted;
 	}
@@ -144,6 +161,10 @@ void UAOEAudioSubsystem::SetLayer(const UObject* WorldContext, FName Name, float
 UAudioComponent* UAOEAudioSubsystem::Speak(const UObject* WorldContext, USoundBase* Voice)
 {
 	UAudioComponent* Heard = Voice ? UGameplayStatics::SpawnSound2D(WorldContext, Voice, FMath::Max(EffectsVolume, 0.001f)) : nullptr;
+	if (Heard)
+	{
+		Note(TEXT("voice"), Voice->GetFName(), EffectsVolume);
+	}
 	if (Heard && IsValid(Music))
 	{
 		// It comes back up by itself when the line is said.
@@ -158,6 +179,45 @@ UAudioComponent* UAOEAudioSubsystem::Speak(const UObject* WorldContext, USoundBa
 		});
 	}
 	return Heard;
+}
+
+void UAOEAudioSubsystem::Deinitialize()
+{
+	if (!ScoreFile.IsEmpty())
+	{
+		FFileHelper::SaveStringToFile(Score, *ScoreFile);
+	}
+	Super::Deinitialize();
+}
+
+void UAOEAudioSubsystem::KeepScore(const FString& File)
+{
+	ScoreFile = File;
+	FilmTime = 0.f;
+	Score = TEXT("time,kind,name,volume,pitch,seconds,distance,right\n");
+	if (!MusicName.IsNone())
+	{
+		Note(TEXT("music"), MusicName, MusicVolume);
+	}
+	if (!AmbienceName.IsNone())
+	{
+		Note(TEXT("ambience"), AmbienceName, EffectsVolume * 0.6f);
+	}
+	for (const TPair<FName, float>& Layer : LayerLoudness)
+	{
+		if (Layer.Value > 0.005f)
+		{
+			Note(TEXT("layer"), Layer.Key, Layer.Value);
+		}
+	}
+}
+
+void UAOEAudioSubsystem::Note(const TCHAR* Kind, FName Name, float Volume, float Pitch, float Seconds, float Distance, float Right)
+{
+	if (!ScoreFile.IsEmpty())
+	{
+		Score += FString::Printf(TEXT("%.3f,%s,%s,%.3f,%.3f,%.2f,%.0f,%.2f\n"), FilmTime, Kind, *Name.ToString(), Volume, Pitch, Seconds, Distance, Right);
+	}
 }
 
 void UAOEAudioSubsystem::SetMusicVolume(float Volume)

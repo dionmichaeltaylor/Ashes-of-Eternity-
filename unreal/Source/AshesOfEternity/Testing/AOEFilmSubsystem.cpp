@@ -1,6 +1,7 @@
 #include "Testing/AOEFilmSubsystem.h"
 
 #include "Animation/AOEAnimInstance.h"
+#include "Audio/AOEAudioSubsystem.h"
 #include "AnimationRuntime.h"
 #include "Engine/SkeletalMesh.h"
 #include "Algo/Accumulate.h"
@@ -187,6 +188,10 @@ void UAOEFilmSubsystem::Keep(const TArray64<uint8>& Packed)
 	}
 	Film->Serialize(const_cast<uint8*>(Packed.GetData()), Packed.Num());
 	++Pictures;
+	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
+	{
+		Audio->SetFilmTime(static_cast<float>(Pictures) / 30.f);
+	}
 }
 
 void UAOEFilmSubsystem::OpenFilm(const TCHAR* Name)
@@ -200,6 +205,10 @@ void UAOEFilmSubsystem::OpenFilm(const TCHAR* Name)
 	}
 	Film = TUniquePtr<FArchive>(IFileManager::Get().CreateFileWriter(*(Folder() / FString::Printf(TEXT("%s.mjpeg"), Name))));
 	Pictures = 0;
+	if (UAOEAudioSubsystem* Audio = UAOEAudioSubsystem::Get(this))
+	{
+		Audio->KeepScore(Folder() / FString::Printf(TEXT("%s_sound.csv"), Name));
+	}
 }
 
 void UAOEFilmSubsystem::Go(EStep NewStep)

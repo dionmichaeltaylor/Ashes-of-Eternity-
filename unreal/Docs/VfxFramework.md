@@ -94,3 +94,21 @@ Where `GameSpec.md` says mana, read Aether.
 ## Still needed from ChatGPT
 
 **Please push the document with the approved rules for the reactions and Convergences.** Their names are here, but not which two schools make each one, what it does, or for how long. They will not be built from guesses.
+
+## 27 December 2026: one look for each of the five schools
+
+Asked for by the overnight directive. `FX/AOESpellVFX` and `FX/AOESchoolLooks`; `-AOESchoolFilm` shows them one after another. **None is approved by the owner yet.**
+
+| School | What tells it apart | Rules in the game |
+|---|---|---|
+| Fire | Films of simulated burning gas, coloured by heat: deep red at the edge, orange, yellow only in the heart. It tears open, goes to soot and drifts off. A full charge breaks out in six places instead of being one picture blown up. Small flames stay on black ground | Ember Bolt, as before |
+| Blood | A heavy mass with strings behind it, drops that fall, mist that sinks. It gives no light and mirrors almost nothing | Blood Lance, as before |
+| Earth | Slabs heave up, stones fly and lie where they fall, brown dust that thins quickly | **None. A look only** |
+| Storm | One channel from the sky lights at once, side branches die first, light on the ground | **None. A look only** |
+| Celestial | Shafts of light with dust turning in them, drawn silk, a figure on the ground. No rings of wire | **None. A look only** |
+
+What the footage corrected: fire that burned out to cream; an explosion like a cauliflower; blood that came out white, then lilac, because so broken a surface mirrors the violet sky, and the same again on the ground; smoke with a round edge; dust too large; a shaft of light too bright to look past.
+
+Speed with 3, 8 and 15 spells going off at once in the square: see `REVIEW.md`.
+
+Settings that hold for all of them: blood full, reduced or off; flashes full or softened.

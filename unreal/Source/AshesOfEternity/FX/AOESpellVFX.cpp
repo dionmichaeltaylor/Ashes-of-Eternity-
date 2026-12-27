@@ -164,15 +164,22 @@ namespace AOEFireLook
 		Ball.Count = 1;
 		Ball.Speed = 0.f;
 		Ball.Radius = 0.f;
-		Ball.SizeStart = Ball.SizeEnd = Reach * 2.f / 0.62f * (M.Charge > 0.4f ? 0.80f : 1.05f);
+		const bool bFull = M.Charge > 0.4f;
+		Ball.SizeStart = Ball.SizeEnd = Reach * 2.f / 0.62f * (bFull ? 0.66f : 1.05f);
 		Ball.Life = 1.9f + 0.4f * M.Charge;
 		Fx.Burst(Foot, Ball);
-		if (M.Charge > 0.4f)
+		if (bFull)
 		{
-			// A full charge is not one picture blown up. A second goes off beside the first.
-			const FVector Side = FVector::CrossProduct(FVector::UpVector, M.Direction).GetSafeNormal(UE_SMALL_NUMBER, FVector::RightVector);
-			Ball.SizeStart = Ball.SizeEnd = Ball.SizeStart * 0.78f;
-			Fx.Burst(Foot + Side * Reach * (FMath::FRand() < 0.5f ? 0.42 : -0.42) + M.Direction * Reach * 0.25, Ball);
+			// A full charge is not one picture blown up, for then it is a blur. The fire breaks out in five more places round the first, each in its own time.
+			const float Turned = FMath::FRand() * UE_TWO_PI;
+			for (int32 Index = 0; Index < 5; ++Index)
+			{
+				const float Around = Turned + (Index + FMath::FRandRange(-0.22f, 0.22f)) * UE_TWO_PI / 5.f;
+				const float Far = Reach * FMath::FRandRange(0.46f, 0.62f);
+				Ball.SizeStart = Ball.SizeEnd = Reach * 2.f / 0.62f * FMath::FRandRange(0.38f, 0.54f);
+				Ball.Life = FMath::FRandRange(1.5f, 2.3f);
+				Fx.Burst(Foot + FVector(FMath::Cos(Around) * Far, FMath::Sin(Around) * Far, 0.0), Ball);
+			}
 		}
 		FAOEFxBurst Push;
 		Push.Kind = EAOEFxKind::Shock;

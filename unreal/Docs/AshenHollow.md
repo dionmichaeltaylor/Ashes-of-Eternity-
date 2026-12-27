@@ -4,6 +4,26 @@ First creature, a corrupted humanoid. The owner's concept sheets are the target.
 
 **Must have:** human anatomy with deliberate distortion, tall hunched shape, long arms, uneven bone growths, weathered stone-like skin, layered torn medieval cloth, faint glow in the eyes, everything believably attached. Never cartoonish, never a generic humanoid, never the picture on a flat card.
 
+## The third sculpt, 27 December 2026: the one that walks now
+
+Made from the approved sheet and `AshenHollowProductionR2.md`. **The owner has not approved it yet.** `-AOEHollow=2` on the command line brings the second one back for comparison; its files are untouched.
+
+| | |
+|---|---|
+| Why the second one looked like stone and plaster | Its surfaces were turned inside out by our own sculpting tool, 61 percent of them. Unreal draws only the outside of a surface, so it showed the far side of every fold with the shadows of the wrong side. Fixed at the source, and `Tools/Art/facing.py` looks for it in every model now |
+| Shape | Open ribs, bare sinewy arms, thinner mask with a face that can be read, hood that lies on him, layered torn skirts, bone crown. 91,000 triangles near, four levels of detail |
+| Height | 204 cm to the top of the crown. The sheet says about 210 |
+| Colour | Ash grey, dry. Violet in the eyes only, and it goes out over two seconds when he dies |
+| Fighting | Unchanged: same skeleton, movements, health, damage, warnings (0.50 s and 0.75 s) and poise |
+| Feet | The planted foot moves 3 to 20 cm a second while the body does 150. It turns on the ball of the foot, it does not slide |
+| Dying | He falls the way he was struck. Then arms, legs and head sink to the ground, never twice the same way. Before, every one lay in the same pose with a hand in the air |
+| Obstacles | He looks for a way round. One of them had stood behind the notice board for a whole fight |
+| Speed | 12 of them fighting: 13.6 ms a frame. 24 of them: 14.1 ms. 1920x1080 on the owner's GTX 1660 Ti, full blood |
+
+Where it differs from the sheet: the arms are smoother than the drawing, the hood sits lower, and the face is more open, as R2 asks.
+
+## The second sculpt, 26 December
+
 | Stage | State, 26 December 2026, evening |
 |---|---|
 | Sculpt (`Tools/Creatures/hollow_*.py`) | Done. Old draft `hollow.py` is no longer used |

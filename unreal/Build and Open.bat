@@ -19,6 +19,15 @@ taskkill /fi "IMAGENAME eq UnrealEditor.exe" /fi "WINDOWTITLE eq AshesOfEternity
 del "%~dp0BuildResult.txt" 2>nul
 if not exist "%~dp0Saved\DevelopmentBenchmarks" mkdir "%~dp0Saved\DevelopmentBenchmarks"
 set "STEPS=%~dp0Saved\DevelopmentBenchmarks\steps.csv"
+rem Tools\run_clean.txt: throw away what the tests and the packaging made here themselves: films already looked at, the packaging's own copies, packages already unpacked.
+if exist "%~dp0Tools\run_clean.txt" (
+  del /q "%~dp0Saved\Film\*.mjpeg" 2>nul
+  del /q "%~dp0_unpack\*.done" 2>nul
+  if exist "%~dp0Saved\StagedBuilds" rmdir /s /q "%~dp0Saved\StagedBuilds"
+  if exist "%~dp0Saved\Cooked" rmdir /s /q "%~dp0Saved\Cooked"
+  del "%~dp0Tools\run_clean.txt"
+)
+for /f "tokens=3" %%F in ('dir /-c "%~dp0." ^| find "bytes free"') do echo %DATE% %TIME%,free on the disk: %%F bytes>>"%STEPS%"
 rem Tools\run_watch.txt: how many seconds to write down processor, memory and graphics card use, once a second.
 if exist "%~dp0Tools\run_watch.txt" (
   for /f "usebackq" %%S in ("%~dp0Tools\run_watch.txt") do start "" /b typeperf -cf "%~dp0Tools\Speed\counters.txt" -si 1 -sc %%S -f CSV -o "%~dp0Saved\DevelopmentBenchmarks\machine.csv" -y >nul

@@ -1,6 +1,6 @@
 # Review notes
 
-For anyone reviewing this branch, human or AI. Updated at every push. Last updated 26 December 2026, evening. Newest work: everything since the 24th built and run on the PC, then the owner's reviews of the Ashen Hollow and of Greyhaven.
+For anyone reviewing this branch, human or AI. Updated at every push. Last updated 27 December 2026, morning. Newest work: the overnight directive. What came before is further down and is kept as it was written.
 
 Project: `unreal/`, Unreal Engine 5.9.0, C++. Branch: `unreal/phase-1`. Rules and expected asset paths are in `Handoff.md`.
 
@@ -20,7 +20,53 @@ Two different things are both called blood. **Wounds** are what happens when any
 
 `design/three-class-progression` was read and is design only. Nothing in it is built.
 
-## 24 to 26 December: Packets 001 to 017
+## 27 December, morning: the overnight directive
+
+Built, imported, run and filmed in Unreal on the owner's PC, at 1920x1080, on an i7-4770 with a GTX 1660 Ti. **"Tested" means a test player went through it with the real controls, without any help, and the footage was looked at. No person has played it yet, and nothing below counts as approved by the owner.**
+
+### Finished and tested
+
+| What | Evidence |
+|---|---|
+| **The opening, start to finish, as Warrior, Archer and Archmage:** wake in the field, say who you were, take up the weapon, nine Hollows, their leader, the village comes home, the square lights up, the first trade | Three runs without a death and without any rescue: @@RUNS@@ |
+| **Saving and loading** in the middle of the attack and in the freed village | Nothing doubled, nobody out too early, coins right. New: each fallen attacker stays fallen after loading. Before, a half-beaten group stood up again |
+| **Every way to die** with blood full, reduced and off: a blow, a charged blow, fire, bleeding, its head, three at once | 18 of 18 right: one death each, 14 experience once, 2 to 5 coins once, blood only when it is on, nothing for hitting the dead |
+| **A film before the game,** made with the village itself, with captions, skipped by pressing Space twice, never shown again after dying or loading | Plays, skips and ends in one and the same place. The text, shot list and recordings are the owner's and are not in this repository |
+| **A copy of the game that runs without Unreal** | Made by the script (`Tools/run_package.txt`), started, measured |
+| **Options:** blood, guidance, flashes, captions; new: loudness of music and of sounds, Escape, and a way to leave the game | @@OPTIONS@@ |
+
+### Works, and waits for the owner's eye
+
+The Ashen Hollow's third sculpt (`AshenHollow.md`). The looks of all five schools (`VfxFramework.md`). The sword's fan of cut air. The carved reliefs in the film. Quieter cobbles.
+
+### Prototypes
+
+- **Earth, Storm and Celestial are looks without rules.** Nobody can cast them.
+- **The leader of the Hollows is a larger Hollow.** He has no design of his own.
+- Reactions between schools and Convergences: names only, no rules in any file.
+
+### Not finished
+
+- One passage of the narration has no recording and is shown as a caption only.
+- The board only says that nothing has been posted. The smith repairs nothing, because nothing wears out.
+- The fonts, sounds and difficulty have been judged by nobody.
+
+### Speed
+
+@@SPEED@@
+
+### Changed under the bonnet, for whoever reviews the code
+
+- `World/AOEWays`: a way round an obstacle, over a coarse grid felt out with a body's shape. One creature may look in each frame, and 240 places at most.
+- `Animation/AOEAnimInstance`: `GoLimp` lets a lying body sink to the ground; one full-body movement hands over to the next without the standing man showing through; skirts are reckoned from the hips once he lies down.
+- `Audio/AOEAudioSubsystem`: heard from where the hero stands and no longer from the camera, eighteen metres up. `KeepScore` writes down every sound during a film; `Tools/Audio/film_sound.py` puts the sound under the film from that list.
+- `Characters/AOECharacter`: the two lamps that follow the hero hang out of reach now. A creature's crown could stand beside one and burn out white.
+- `Combat/Gore`: `ClearAway` carries the dead off in the dark moment before the village comes home.
+- `Build and Open.bat`: packaging, a clean-up of its own test files, and the free space on the disk in `steps.csv`. **The disk ran full during the night** and Unreal stopped keeping its shader cache, so everything was slow until the test films were cleared away.
+
+Review most wanted: `World/AOEWays.cpp`, `Enemies/AOEEnemy.cpp` (`TickChase`), `World/AOEPrologue.cpp`, `World/AOESiege.cpp`.
+
+## Kept from before: 24 to 26 December, Packets 001 to 017
 
 **Built, imported, run and filmed in Unreal on the owner's PC on the evening of 26 December.** No person has played it yet. "Filmed" below means the game was driven through its real controls and the footage was looked at. It does not mean the owner has approved it.
 
