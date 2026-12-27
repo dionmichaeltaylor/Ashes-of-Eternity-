@@ -303,18 +303,18 @@ void UAOECineSubsystem::Open(const FShot& Shot)
 			const int32 From = bSpot ? 7 : 4;
 			const FVector Where = Place(Words, 1);
 			ALight* Light = bSpot ? static_cast<ALight*>(World->SpawnActor<ASpotLight>(Where, (Place(Words, 4) - Where).Rotation(), How)) : static_cast<ALight*>(World->SpawnActor<APointLight>(Where, FRotator::ZeroRotator, How));
-			if (Light && Verb == TEXT("beam"))
-			{
-				// The engine's spotlight is born looking down, and adds that to whatever it is told. So a "spot" looks along its own down: the first shots were lit
-				// with that and look right with it. A "beam" looks at the point it is given.
-				Light->SetActorRotation((Place(Words, 4) - Where).Rotation());
-			}
 			ULocalLightComponent* Glow = Light ? Cast<ULocalLightComponent>(Light->GetLightComponent()) : nullptr;
 			if (!Glow)
 			{
 				continue;
 			}
 			Glow->SetMobility(EComponentMobility::Movable);
+			if (Verb == TEXT("beam"))
+			{
+				// The engine's spotlight is born looking down, and adds that to whatever it is told. So a "spot" looks along its own down: the first shots were lit
+				// with that and look right with it. A "beam" looks at the point it is given.
+				Light->SetActorRotation((Place(Words, 4) - Where).Rotation());
+			}
 			Glow->SetIntensityUnits(ELightUnits::Candelas);
 			Glow->SetLightColor(FLinearColor(Number(Words, From), Number(Words, From + 1), Number(Words, From + 2)));
 			Glow->SetIntensity(Number(Words, From + 3));

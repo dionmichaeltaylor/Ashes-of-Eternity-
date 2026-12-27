@@ -54,6 +54,7 @@ for i,n in enumerate(names):
     if not j.any(): continue
     if n[1:4] in('arm','leg') and n[0]=='w': kind[j]=n[1:4]
     elif n[:4]=='toes': kind[j]='leg'
+    elif n[:4]=='hand': kind[j]='arm'
     elif n[:3] in('arm','leg'):
         M=D[n+'_M']; r=[np.nonzero(M[q])[0] for q in range(H)]; a=np.array([q.min() if len(q) else np.nan for q in r]); b=np.array([q.max() if len(q) else np.nan for q in r]); g=np.arange(H); ok=~np.isnan(a); a,b=[cv2.GaussianBlur(np.interp(g,g[ok],q[ok]).astype('f4')[:,None],(0,0),3)[:,0] for q in (a,b)]
         zi=np.clip(z[j],0,H-1); mid=np.interp(zi,g,(a+b)/2); half=np.maximum(np.interp(zi,g,(b-a)/2),2); u=np.clip((x[j]-mid)/half,-1,1)

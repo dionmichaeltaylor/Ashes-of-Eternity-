@@ -32,7 +32,7 @@ def tie(P,part):
     cape=np.char.startswith(part.astype('U12'),'cape'); m=((part=='trunk')|(part=='antler')|(part=='cords')|(part=='strings')|cape)*1.; js=[p(n) for n in ('spine_01','spine_02','spine_03')]; d=chain(P,js,['pelvis','spine_01','spine_02','spine_03'],[20,18,24]); side=np.clip((np.abs(x-512)-68)/50,0,1)*sm((300-z)/45); hd=np.array([.12,-.68,-.72]); near=np.clip((92-np.abs(x-532))/26,0,1); tn=sm(((P-np.array([516,528,214.]))@hd)/26)*near; th=sm(((P-np.array([524,500,184.]))@hd)/17)*near
     top=d.pop('spine_03'); put(d,m); put({'spine_03':top*(1-tn)*(1-.62*side),'neck_01':top*tn*(1-th),'head':top*tn*th},m); L=x>512
     put({'clavicle_l':top*(1-tn)*.62*side*L,'clavicle_r':top*(1-tn)*.62*side*~L},m)
-    for n,d in dict(toesR={'foot_r':1.},toesL={'foot_l':1.},crown={'head':1.},helm={'head':1.},face={'head':1.},shoulderL={'clavicle_l':.6,'spine_03':.4},shoulderR={'clavicle_r':.6,'spine_03':.4}).items(): put({k:np.full(len(P),v) for k,v in d.items()},(part==n)*1.)
+    for n,d in dict(toesR={'foot_r':1.},toesL={'foot_l':1.},handR={'hand_r':1.},handL={'hand_l':1.},crown={'head':1.},helm={'head':1.},face={'head':1.},shoulderL={'clavicle_l':.6,'spine_03':.4},shoulderR={'clavicle_r':.6,'spine_03':.4}).items(): put({k:np.full(len(P),v) for k,v in d.items()},(part==n)*1.)
     # What hangs loose of the cowl at his back sways behind him.
     sw=cape*np.clip((z-265)/70,0,1)*np.clip((y-540)/40,0,1)*.7; tt=np.clip((z-300)/70,0,1)
     for n in ORDER: W[n]*=(1-sw)

@@ -563,7 +563,7 @@ def hollow(version=""):
     # The third sculpt has its light and dark in its colours already (material_review.json of R2, "game_readability"), so nothing is lifted here to make it seen.
     lift, rim, ashen = (dict(Skin=1.12, Bone=1.05, Cloth=1.08), 0.05, dict(Skin="0.12)", Bone="0.05)", Cloth="0.15)")) if version else (dict(Skin=1.70, Bone=1.55, Cloth=1.35), 0.12, dict(Skin="0.55)", Bone="0.15)", Cloth="0.30)"))
     if version == "4":  # seen in the game on 27 December: a dark blot from above, lost beside the hero. Skin and cloth lighter, and an edge of night sky round him
-        lift, rim = dict(Skin=1.40, Bone=1.10, Cloth=1.40), 0.13
+        lift, rim = dict(Skin=1.25, Bone=1.35, Cloth=1.15), 0.13
     eyes_at = [[-4.7, 51.3, 188.9], [0.3, 51.1, 188.8]]
     if os.path.exists(os.path.join(src, "eyes.json")):
         eyes_at = json.load(open(os.path.join(src, "eyes.json")))
@@ -837,10 +837,10 @@ def effects():
     # One tongue thrown to the right, once, over its life.
     whole = reel  # two throws of sixteen pictures lie in the sheet; the seed says which
     reel = lambda *k: whole(*k).replace("saturate(age) * 0.999 * (many - 1.0)", "floor(frac(seed * 13.7) * 2.0) * 16.0 + saturate(age) * 14.99")
-    fire("M_FxTongue", pic["FireTongue"], 4, 8, False, NEAR + blaze(1.5) + "fire *= power; hidden *= min(power, 1.0) * (1.0 - smoothstep(0.75, 1.0, age));", 16.0)
+    fire("M_FxTongue", pic["FireTongue"], 4, 8, False, NEAR + blaze(1.3) + "fire *= power; hidden *= min(power, 1.0) * (1.0 - smoothstep(0.75, 1.0, age));", 16.0)
     reel = whole
     SHADE = "float shade = lerp(Texture2DSample(Shade, ShadeSampler, g0).r, Texture2DSample(Shade, ShadeSampler, g1).r, mixed);\n"
-    fire("M_FxBlast", pic["FireBlast"], 8, 8, False, NEAR + SHADE + CLOUD + blaze(1.5) + "float gone = 1.0 - smoothstep(0.66, 1.0, age); fire *= power * (1.0 + 0.15 * (1.0 - smoothstep(0.02, 0.07, age))); float left = smoothstep(-0.22, 0.30, cloud - lerp(-0.45, 0.95, smoothstep(0.30, 1.0, age))); hidden *= left * gone * min(power, 1.0) * lerp(1.0, 0.62, smoothstep(0.30, 0.55, age)); tone = float3(0.135, 0.122, 0.112) * (0.25 + 0.75 * shade);", 26.0, lit=True)
+    fire("M_FxBlast", pic["FireBlast"], 8, 8, False, NEAR + SHADE + CLOUD + blaze(1.25) + "float gone = 1.0 - smoothstep(0.66, 1.0, age); fire *= power * (1.0 + 0.15 * (1.0 - smoothstep(0.02, 0.07, age))); float left = smoothstep(-0.22, 0.30, cloud - lerp(-0.45, 0.95, smoothstep(0.30, 1.0, age))); hidden *= left * gone * min(power, 1.0) * lerp(1.0, 0.62, smoothstep(0.30, 0.55, age)); tone = float3(0.135, 0.122, 0.112) * (0.25 + 0.75 * shade);", 26.0, lit=True)
     # Loose smoke, mist and dust: torn wisps with nothing in the middle of them that could be called an edge.
     fire("M_FxSmoke", None, 1, 1, False, (NEAR + CLOUD + "float thin = smoothstep(0.0, 0.14, age) * (1.0 - smoothstep(0.35, 1.0, age)); float d = max((1.0 - smoothstep(0.0, 1.0, r)) * 1.25 + (cloud - 0.5) * 2.4 - 0.32 - 0.30 * age, 0.0) * smoothstep(1.0, 0.75, r); hidden = (1.0 - exp(-1.7 * d)) * thin * min(power * 1.5, 1.0); float shade = saturate(0.16 + 0.95 * billow); /* the sky makes all smoke blue; soot is not */ Tint = lerp(dot(Tint, float3(0.3, 0.55, 0.15)).xxx * float3(1.12, 1.0, 0.86), Tint, 0.45); tone = Tint * (0.35 + 0.65 * shade) * 5.0; fire = Tint * hidden * (0.4 + 0.6 * shade) * 0.35;"), 26.0, lit=True)
     sheet("M_FxEmber", add, "float2 q = u * float2(1.0, 2.4); float core = exp(-dot(q, q) * 7.0); alpha = core * (1.0 - age * age) * power * smoothstep(1.0, 0.8, r); float3 cool = pow(max(Tint, 0.0001), 1.0 + 1.5 * max(age, 0.0)); /* as it cools it goes from yellow to a deep red */ col = lerp(cool, 1.0, core * 0.45 * (1.0 - age)) * 26.0 * (1.15 - age);")
