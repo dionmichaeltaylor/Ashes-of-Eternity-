@@ -976,10 +976,10 @@ bool UAOEFilmSubsystem::PlayTown(float DeltaTime)
 		if (Leg.Use == EUse::Front && Blows == 0)
 		{
 			// For the owner's review: straight at the tavern. The game itself never looks this way.
-			const FVector Eye(905.0, -900.0, Here.Z + 430.0);
+			const FVector Eye(985.0, -235.0, Here.Z + 330.0); // this side of the homes across the square
 			if (ACameraActor* Review = GetWorld()->SpawnActor<ACameraActor>(Eye, (FVector(905.0, 260.0, Here.Z + 150.0) - Eye).Rotation()))
 			{
-				Review->GetCameraComponent()->SetFieldOfView(66.f);
+				Review->GetCameraComponent()->SetFieldOfView(86.f);
 				Review->GetCameraComponent()->bConstrainAspectRatio = false;
 				Player->SetViewTarget(Review);
 			}

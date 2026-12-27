@@ -14,10 +14,12 @@
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMemory.h"
 #include "HAL/PlatformTime.h"
+#include "Misc/App.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "RenderTimer.h"
 #include "UnrealClient.h"
+#include "Widgets/SWindow.h"
 
 namespace
 {
@@ -113,9 +115,15 @@ void UAOEBenchmarkSubsystem::Start(float Seconds, const FString& InLabel)
 	WriteCVar(TEXT("t.MaxFPS"), 0.f);
 	WriteCVar(TEXT("r.VSync"), 0.f);
 
+	// Somebody who plays has the game in front of him. A test started from a script may open behind whatever was in front.
+	// On the 27th of December the same build cost 5 ms a frame more in some runs than in others, with the card's own time unchanged.
+	if (!FApp::HasFocus() && GEngine && GEngine->GameViewport && GEngine->GameViewport->GetWindow().IsValid())
+	{
+		GEngine->GameViewport->GetWindow()->HACK_ForceToFront();
+	}
 	StartTime = LastFrameTime = FPlatformTime::Seconds();
 	bRunning = true;
-	UE_LOG(LogAOE, Display, TEXT("Benchmark '%s' started: %.0f s warm-up, then %.0f s."), *Label, WarmUpSeconds, Duration);
+	UE_LOG(LogAOE, Display, TEXT("Benchmark '%s' started: %.0f s warm-up, then %.0f s. The game is %s."), *Label, WarmUpSeconds, Duration, FApp::HasFocus() ? TEXT("in front") : TEXT("behind another window"));
 }
 
 void UAOEBenchmarkSubsystem::Tick(float DeltaTime)

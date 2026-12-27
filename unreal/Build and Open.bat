@@ -31,6 +31,8 @@ for /f "tokens=3" %%F in ('dir /-c "%~dp0." ^| find "bytes free"') do echo %DATE
 rem Tools\run_watch.txt: how many seconds to write down processor, memory and graphics card use, once a second.
 if exist "%~dp0Tools\run_watch.txt" (
   for /f "usebackq" %%S in ("%~dp0Tools\run_watch.txt") do start "" /b typeperf -cf "%~dp0Tools\Speed\counters.txt" -si 1 -sc %%S -f CSV -o "%~dp0Saved\DevelopmentBenchmarks\machine.csv" -y >nul
+  rem The names that belong to the numbers in it. Names only.
+  tasklist /fo csv /nh > "%~dp0Saved\DevelopmentBenchmarks\tasks.csv"
   del "%~dp0Tools\run_watch.txt"
 )
 rem Tools\run_dev.txt: how many builds to time with nothing changed. It only measures. (Tools\Development\accelerate.ps1 does the same, but this computer
