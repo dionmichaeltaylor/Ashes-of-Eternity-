@@ -27,7 +27,10 @@ def build(path, directory):
     if not isfinite(height) or height <= 0:
         raise ValueError('invalid reference height')
     scene = bpy.context.scene
-    units = height / (100 * scene.unit_settings.scale_length)
+    source_cm = float(data.get('sourceHeightCm', height))
+    if not isfinite(source_cm) or source_cm <= 0:
+        raise ValueError('invalid source height')
+    units = source_cm / (100 * scene.unit_settings.scale_length)
     ref = collection('ApprovedViews')
     ref.hide_render = True
     for name in data.get('collections', PARTS):

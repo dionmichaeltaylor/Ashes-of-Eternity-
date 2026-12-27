@@ -160,6 +160,63 @@ def bake(high, low, part, out):
     return result
 
 
+def export_copy(obj, rig, path):
+    # Follow Tools/Art/convert.py centimetres + fbx without changing the source rig.
+    scene = bpy.context.scene
+    original = scene.unit_settings.scale_length
+    require(not rig.parent and not rig.constraints and not obj.constraints,
+            'bake object transforms to an unconstrained export rig first')
+    clone = duplicate(rig, 'ExportRig')
+    clone.animation_data_clear()
+    obj.animation_data_clear()
+    old_name = rig.name
+    require('Armature' not in bpy.data.objects or old_name == 'Armature',
+            'reserve Armature for FBX export')
+    rig.name = 'SourceRig'
+    clone.name = 'Armature'
+    for modifier in obj.modifiers:
+        if modifier.type == 'ARMATURE':
+            modifier.object = clone
+    from mathutils import Matrix
+    scale = Matrix.Scale(original * 100, 4)
+    matrix = obj.matrix_world.copy()
+    obj.parent = None
+    obj.matrix_world = scale @ matrix
+    clone.matrix_world = scale @ rig.matrix_world
+    scene.unit_settings.scale_length = .01
+    active(clone, obj)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    obj.parent = clone
+    bpy.context.view_layer.update()
+    require('FINISHED' in bpy.ops.export_scene.fbx(
+        filepath=str(path), use_selection=True, object_types={'ARMATURE', 'MESH'},
+        add_leaf_bones=False, bake_anim=False, use_mesh_modifiers=False,
+        path_mode='STRIP', mesh_smooth_type='OFF', use_triangles=True,
+        use_tspace=True, colors_type='LINEAR', primary_bone_axis='Y',
+        secondary_bone_axis='X', apply_scale_options='FBX_SCALE_NONE',
+        axis_forward='-Z', axis_up='Y'), 'FBX export failed')
+    scene.unit_settings.scale_length = original
+    bpy.data.objects.remove(clone, do_unlink=True)
+    rig.name = old_name
+
+
+def measure(config):
+    scale = bpy.context.scene.unit_settings.scale_length * 100
+    extents = []
+    for part in config['parts']:
+        obj = bpy.data.objects[part['low']]
+        extents.extend((obj.matrix_world @ v.co).z for v in obj.data.vertices)
+    source = (max(extents)-min(extents))*scale
+    result = {'sourceCm': source}
+    if 'scaleCheck' in config:
+        check = config['scaleCheck']
+        actual = source * check['bodyScale']
+        require(abs(actual-check['targetCm']) <= check['toleranceCm'],
+                f'gameplay height mismatch: {actual:.3f} cm')
+        result['gameplayCm'] = actual
+    return result
+
+
 def stage(config, out):
     require(not out.exists(), 'output already exists')
     rig = bpy.data.objects[config['rig']]
@@ -190,7 +247,7 @@ def stage(config, out):
             require(start <= frame <= end and action.pose_markers[marker].frame == frame,
                     f'event drift {marker}')
     out.mkdir(parents=True)
-    report = dict(rig=rig.name, skeleton={b.name: b.parent.name if b.parent else None
+    report = dict(height=measure(config), rig=rig.name, skeleton={b.name: b.parent.name if b.parent else None
                                         for b in bones}, clips=config['clips'], parts={})
     for part in config['parts']:
         name = part['id']
@@ -220,11 +277,7 @@ def stage(config, out):
             previous = stats['triangles']
             active(obj, rig)
             path = out / f'{name}_LOD{i}.fbx'
-            require('FINISHED' in bpy.ops.export_scene.fbx(
-                filepath=str(path), use_selection=True, object_types={'ARMATURE', 'MESH'},
-                add_leaf_bones=False, bake_anim=False, use_mesh_modifiers=False,
-                path_mode='STRIP', mesh_smooth_type='FACE', use_triangles=True),
-                'FBX export failed')
+            export_copy(obj, rig, path)
             row['lods'].append(dict(stats, file=path.name))
             bpy.data.objects.remove(obj, do_unlink=True)
     require(report['parts'], 'empty build')

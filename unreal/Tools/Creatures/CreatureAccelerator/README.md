@@ -40,3 +40,34 @@ dimensions and thresholds with those of the approved asset.
 * Compare recorded triangle counts, material sections and weighted bones before
   importing. Each part exports its own skeletal FBX per level. The working
   production assets, material graphs, save format and renderer stay unchanged.
+
+## Project contract at 83f133ce
+
+Read STUDIO.md for private input setup. For a same-rig Hollow include this at
+the job root (1 cm is a review tolerance, change only with art direction):
+
+    "scaleCheck": {"bodyScale": 0.913, "targetCm": 210, "toleranceCm": 1}
+
+Measure rest-pose low vertices in scene units including the crown. The existing
+source is 230 cm, yielding 209.99 cm. Do not apply the gameplay scale in the
+sculpt or FBX. Export copies apply the project centimetre convention with an
+Armature root. Verify rest matrices, induced root scale, material indices,
+tangent sign, vertex colors and retarget pose against the authoritative asset.
+
+Use a fresh private suffix for the isolated character path
+/Game/Characters/AshenHollow<Suffix>/SK_AshenHollow. Existing -AOEHollow=3
+targets an existing candidate, so leave that path intact. On a local reviewed
+build use -AOEHollow=<Suffix> and verify the loaded object path since missing
+assets silently fall back. Keep /Game/Characters/AshenHollow/Anims, A_Hollow_
+and the existing C++ animation instance. Preserve the leader variant separately.
+
+| Motion | Source contact seconds | WindUp | Active | Recovery |
+| --- | ---: | ---: | ---: | ---: |
+| AttackClaw | 18/30 | .50 | .18 | .65 |
+| AttackLunge | 20/30 | .75 | .25 | .95 |
+
+Source seconds are relative to the clip origin. Account for the action's actual
+frame origin and frame rate when mapping pose markers. Playback is MotionHit
+divided by WindUp. Do not move source events to match wall-clock lead times.
+Leader uses BodyScale 1, 1.35x wind-up and 1.25x recovery. Preserve its attack
+and reinforcement logic. No damage, positioning or combat code is patched.

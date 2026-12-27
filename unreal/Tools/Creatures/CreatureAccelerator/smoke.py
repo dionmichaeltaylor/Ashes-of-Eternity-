@@ -72,6 +72,14 @@ with tempfile.TemporaryDirectory() as folder:
     else:
         raise AssertionError('accepted drift')
     config['clips'][0]['events']['Contact'] = 8
+    config['scaleCheck'] = dict(bodyScale=.913, targetCm=210, toleranceCm=1)
+    try:
+        stage(config, Path(folder)/'wrong')
+    except ValueError as e:
+        assert 'gameplay height' in str(e)
+    else:
+        raise AssertionError('accepted wrong scale')
+    del config['scaleCheck']
     stage(config, output)
     row = json.loads((output / 'stage.json').read_text())['parts']['Swatch']
     print(json.dumps(row))
@@ -88,5 +96,8 @@ with tempfile.TemporaryDirectory() as folder:
         bpy.ops.import_scene.fbx(filepath=str(output / lod['file']))
         mesh, = [o for o in bpy.context.scene.objects if o.type == 'MESH']
         assert mesh.find_armature() is not None
+        x = [(mesh.matrix_world @ v.co).x for v in mesh.data.vertices]
+        assert abs((max(x)-min(x))*bpy.context.scene.unit_settings.scale_length - 2) < .02
+        assert {b.name for b in mesh.find_armature().data.bones} == {'Root', 'Tip'}
         assert len(mesh.data.polygons) == lod['triangles']
     print('PASS Blender bake, weights, marker, LOD and skeletal FBX round trip')

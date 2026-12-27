@@ -19,8 +19,9 @@ From this directory with Blender 4.3.2 and host Python 3.12 + Pillow 13:
 Set BLENDER to the executable path for the test if absent from PATH.
 Copy guides.template.json locally. Pixel coordinates start top left. Mark
 top of crown, foot ground line, central vertical axis and each landmark [x,y].
-Leave obscured points null. Check whether the director's 210 cm includes the
-crown before calibrating. Record the height convention consistently across
+Leave obscured points null. Measure from feet to crown. Use 230 cm on the source rig and
+210 cm for the nominal gameplay-space report (BodyScale 0.913). For other
+families supply both heights explicitly. Record the height convention consistently across
 views. The tool aligns vertical spans and places the central axis on the
 origin. Review landmarks.json for divergent heights, then resolve conflicts
 with the artist. Select named landmarks via Outliner to reveal hidden guides.
