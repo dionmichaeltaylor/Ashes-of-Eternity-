@@ -9,7 +9,10 @@
 Polish the established dusk lighting only; do not add a day/night cycle. Use cool ambient dusk fill with warm practical windows, lanterns and forge light with realistic falloff. Keep forge illumination local, avoid washing the lane orange. Ensure Vessel, Ashen Hollow, props and ground remain distinct at default and far zoom. Wet materials must respond differently by material, not become uniformly glossy. Mist catches light subtly, lantern glass/metal reads physically, windows do not reveal unfinished interiors, and forge flicker remains restrained. Capture matched shots with player, creature, lanterns, forge, rain and wet ground; report performance.
 
 ## Requirements
-undefined
+- Preserve fixed dusk direction; local warm practical lights with cool ambient fill.
+- Maintain character and enemy silhouettes, restrained flicker and material-specific wetness.
+- Avoid unfinished interiors visible through windows; subtle mist and realistic falloff.
+- Capture matched scenes and frame-time measurements.
 
 ## Shared constraints
 - Preserve the permanent isometric camera and current map bounds.
