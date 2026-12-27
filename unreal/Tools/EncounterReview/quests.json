@@ -1,0 +1,31 @@
+{
+  "revision": "R1",
+  "initialFlags": [],
+  "npcs": [],
+  "bindings": [
+    {
+      "id": "TestGraph",
+      "category": "side",
+      "slot": null,
+      "npc": null,
+      "rules": [
+        {
+          "from": "A",
+          "to": "B",
+          "kind": "boss",
+          "subject": "BossDone",
+          "count": 1,
+          "requires": [],
+          "blocks": [],
+          "set": [
+            "TestFlag"
+          ],
+          "clear": [],
+          "rewards": [
+            "TestReceipt"
+          ]
+        }
+      ]
+    }
+  ]
+}
