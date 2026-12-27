@@ -1,0 +1,77 @@
+{
+  "asset_id": "ashen_hollow",
+  "category": "creature",
+  "revision": "sculpt 3, 27 December 2026",
+  "design_status": "approved identity (owner's second concept sheet), execution not approved",
+  "production_status": "in the game, walks by default, waiting for the owner",
+  "reference_files": [
+    "Owner's second concept sheet (kept by the owner, not in this repository)",
+    "Docs/AshenHollowProductionR2.md"
+  ],
+  "approval": {
+    "owner": "Dion Taylor",
+    "evidence": null,
+    "date": null
+  },
+  "design": {
+    "silhouette_and_views": [
+      "bone crown and cowl",
+      "hunched, arms to the knee",
+      "open ribs under torn cloth"
+    ],
+    "dimensions_world_units": {
+      "modelled_height_cm": 223,
+      "scale_in_game": 0.913,
+      "height_in_game_cm": 204
+    },
+    "materials": [
+      "skin: ash grey, dry",
+      "bone: crown, shoulders, spine",
+      "cloth: layered, torn, alpha in ORM blue"
+    ],
+    "colors_and_color_space": [
+      "sRGB base colour, linear ORM",
+      "violet in the eyes only"
+    ],
+    "construction_and_anatomy": [
+      "MakeHuman base (CC0), sculpted as a volume, thinner mask with an open face, hood that rests on him"
+    ],
+    "motion_or_vfx_stages": [
+      "same skeleton and the same 11 movements as sculpt 2"
+    ],
+    "gameplay_camera_reference": "yaw 42, pitch -50, 18.5 m",
+    "technical_budget": {
+      "triangles_by_lod": [
+        "91k",
+        "corner counts 93524, 36525, 20674, 11478 at the four levels"
+      ],
+      "texture_memory_mb": null,
+      "frame_time_budget_ms": null
+    },
+    "protected_existing_rules": [
+      "health, attacks, windows, poise unchanged"
+    ],
+    "unresolved_decisions": [
+      "the owner's yes or no"
+    ]
+  },
+  "validation": {
+    "matched_reference_comparison": [
+      "morning report: design beside the game"
+    ],
+    "gameplay_capture": [
+      "creature.mjpeg, creature_fight.mjpeg, opening of all three classes"
+    ],
+    "performance": [
+      "see Docs/REVIEW.md"
+    ],
+    "deviations": [
+      "face more open and readable than the sheet, as R2 asks",
+      "hood sits lower",
+      "arms smoother than the drawing",
+      "204 cm to the top of the crown; the sheet says about 210"
+    ],
+    "approval_evidence": null
+  },
+  "notes": "-AOEHollow=2 on the command line shows sculpt 2 for comparison."
+}

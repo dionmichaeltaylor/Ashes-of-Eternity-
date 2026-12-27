@@ -1,0 +1,68 @@
+{
+  "asset_id": "magic_five_schools",
+  "category": "vfx",
+  "revision": "27 December 2026",
+  "design_status": "proposed: Docs/VfxFramework.md and the overnight directive's words; no approved picture exists",
+  "production_status": "in the game: Fire and Blood are spells, Earth, Storm and Celestial are looks without rules",
+  "reference_files": [
+    "Docs/VfxFramework.md",
+    "Docs/CombatFluidityAndBlood.md"
+  ],
+  "approval": {
+    "owner": "Dion Taylor",
+    "evidence": null,
+    "date": null
+  },
+  "design": {
+    "silhouette_and_views": [
+      "Fire: a ball of burning gas that tears open",
+      "Blood: a heavy mass with strings behind it",
+      "Earth: slabs heave, stones fly, dust thins out",
+      "Storm: one channel lights at once, side channels die first",
+      "Celestial: shafts of light with dust turning in them, drawn silk"
+    ],
+    "dimensions_world_units": {},
+    "materials": [
+      "Tools/setup_project.py: effects(), schools(), blood()"
+    ],
+    "colors_and_color_space": [
+      "fire by heat, red to yellow",
+      "blood dark red, no light of its own"
+    ],
+    "construction_and_anatomy": [
+      "films of simulated gas and liquid from Tools/Art/fx"
+    ],
+    "motion_or_vfx_stages": [
+      "gather",
+      "release",
+      "travel",
+      "impact",
+      "aftermath"
+    ],
+    "gameplay_camera_reference": "yaw 42, pitch -50, 14 to 18.5 m",
+    "technical_budget": {
+      "triangles_by_lod": null,
+      "texture_memory_mb": null,
+      "frame_time_budget_ms": "see benchmarks"
+    },
+    "protected_existing_rules": [
+      "damage, cost, targeting and timing unchanged"
+    ],
+    "unresolved_decisions": [
+      "the owner's yes for each school",
+      "rules for Earth, Storm, Celestial"
+    ]
+  },
+  "validation": {
+    "matched_reference_comparison": [],
+    "gameplay_capture": [
+      "schools.mjpeg"
+    ],
+    "performance": [
+      "3, 8 and 15 at once: Docs/REVIEW.md"
+    ],
+    "deviations": [],
+    "approval_evidence": null
+  },
+  "notes": "Reduced flash halves the light of blasts and strokes; gore settings govern wounds, not Blood magic."
+}

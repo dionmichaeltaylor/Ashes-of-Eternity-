@@ -23,6 +23,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Progression/AOEProgressionComponent.h"
+#include "World/AOEWays.h"
 
 namespace
 {
@@ -535,18 +536,45 @@ void AAOEEnemy::TickChase(float DeltaTime)
 		Watch(LastKnown);
 	}
 	const FVector Goal = Definition->SearchSeconds > 0.f && !bSees ? LastKnown : Player->GetActorLocation();
+	// Something solid between the two. It tries its luck for a moment, then looks for a way round, and keeps to it until it can go straight again.
+	DetourAge += DeltaTime;
+	LaneTick -= DeltaTime;
+	if (LaneTick <= 0.f)
+	{
+		LaneTick = 0.25f;
+		Blocked = IsLaneClear(Goal) ? 0.f : Blocked + LaneTick;
+		if (Blocked <= 0.f)
+		{
+			Detour.Reset();
+		}
+	}
+	if (Blocked > 0.7f && DetourAge > (Detour.IsEmpty() ? 0.8f : 3.5f) && AOEWays::TakeTurn())
+	{
+		DetourAge = 0.f;
+		Detour = AOEWays::Find(*GetWorld(), GetActorLocation(), Goal, 420);
+	}
+	while (!Detour.IsEmpty() && FVector::Dist2D(Detour[0], GetActorLocation()) < 60.0)
+	{
+		Detour.RemoveAt(0);
+	}
+	const bool bLed = !Detour.IsEmpty();
+	const FVector Mark = bLed ? Detour[0] : Goal;
+	if (bLed)
+	{
+		GoRound = 0.f;
+	}
 	if (Definition->bCircles || GoRound <= 0.f)
 	{
-		TurnTowards(Goal, Definition->TurnSpeed, DeltaTime);
+		TurnTowards(Mark, Definition->TurnSpeed * (bLed ? 1.4f : 1.f), DeltaTime);
 	}
-	const float Facing = static_cast<float>(FVector::DotProduct(To.GetSafeNormal2D(), GetActorForwardVector()));
+	const float Facing = static_cast<float>(FVector::DotProduct((bLed ? Mark - GetActorLocation() : To).GetSafeNormal2D(), GetActorForwardVector()));
 	float Nearest = 160.f;
 	for (const FAOEEnemyAttack& Attack : Definition->Attacks)
 	{
 		Nearest = FMath::Max(Nearest, Attack.Range);
 	}
 	const bool bTurn = IsMyTurn();
-	if (bTurn && Cooldown <= 0.f && Facing > 0.82f && Distance < Nearest * 0.92f)
+	if (!bLed && bTurn && Cooldown <= 0.f && Facing > 0.82f && Distance < Nearest * 0.92f)
 	{
 		ChooseAttack(Distance);
 		if (State == EAOEEnemyState::WindUp)
@@ -555,7 +583,7 @@ void AAOEEnemy::TickChase(float DeltaTime)
 		}
 	}
 
-	const FVector Ahead = (Goal - GetActorLocation()).GetSafeNormal2D();
+	const FVector Ahead = (Mark - GetActorLocation()).GetSafeNormal2D();
 	// It hurries while you are far off and slows for the last few steps.
 	bClosing = Definition->ApproachSpeed > 0.f && Distance < (bClosing ? 470.f : 380.f);
 	const float Pace = bClosing ? Definition->ApproachSpeed : Definition->ChaseSpeed;
@@ -570,7 +598,7 @@ void AAOEEnemy::TickChase(float DeltaTime)
 		}
 		Walk(Round, Pace * 0.8f);
 	}
-	else if (Distance > Nearest * (bTurn ? 0.62f : 1.9f))
+	else if (bLed || Distance > Nearest * (bTurn ? 0.62f : 1.9f))
 	{
 		// Those that do not circle go where they face, so their feet never slide sideways.
 		Walk(Definition->bCircles ? Ahead : (Facing > 0.2f ? GetActorForwardVector() : FVector::ZeroVector), Pace * (Definition->bCircles ? 1.f : FMath::Clamp(Facing, 0.25f, 1.f)));

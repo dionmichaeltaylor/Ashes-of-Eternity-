@@ -60,6 +60,7 @@
 #include "AbilitySystemComponent.h"
 #include "UnrealClient.h"
 #include "World/AOESurface.h"
+#include "World/AOEWays.h"
 #include "World/AOEWeatherSubsystem.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
@@ -1157,80 +1158,14 @@ void UAOEFilmSubsystem::CheckReload(TFunctionRef<void(const TCHAR*)> Say)
 
 bool UAOEFilmSubsystem::IsClear(const FVector& From, const FVector& To) const
 {
-	// A little lower and slimmer than he is: what he can squeeze past or step over is no wall.
-	const FVector Lift(0.0, 0.0, -10.0);
-	const FVector Level(To.X, To.Y, From.Z);
-	FHitResult Met;
-	return !GetWorld()->SweepSingleByObjectType(Met, From + Lift, Level + Lift, FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeCapsule(33.f, 52.f));
+	return AOEWays::IsClear(*GetWorld(), From, To);
 }
 
 void UAOEFilmSubsystem::FindRoute(const FVector& From, const FVector& To)
 {
-	// The shortest way over a coarse grid of steps, each of them felt out with his own body. Only the test player uses it, and only when something is in his way.
-	constexpr double Pace = 85.0;
-	constexpr int32 Reach = 34;
-	constexpr int32 Wide = Reach * 2 + 1;
-	Route.Reset();
 	RouteTo = To;
 	RouteAge = 0.f;
-	const FVector Middle((From.X + To.X) * 0.5, (From.Y + To.Y) * 0.5, From.Z);
-	const auto Place = [&](int32 Cell) { return Middle + FVector((Cell % Wide - Reach) * Pace, (Cell / Wide - Reach) * Pace, 0.0); };
-	const auto CellAt = [&](const FVector& At) { return FMath::Clamp(FMath::RoundToInt32((At.Y - Middle.Y) / Pace) + Reach, 0, Wide - 1) * Wide + FMath::Clamp(FMath::RoundToInt32((At.X - Middle.X) / Pace) + Reach, 0, Wide - 1); };
-	TArray<float> Cost;
-	TArray<int32> Came;
-	Cost.Init(TNumericLimits<float>::Max(), Wide * Wide);
-	Came.Init(INDEX_NONE, Wide * Wide);
-	struct FStep
-	{
-		float Guess;
-		int32 Cell;
-		bool operator<(const FStep& Other) const { return Guess < Other.Guess; }
-	};
-	TArray<FStep> Open;
-	const int32 First = CellAt(From);
-	const int32 Last = CellAt(To);
-	Cost[First] = 0.f;
-	Open.HeapPush({ 0.f, First });
-	int32 Nearest = First;
-	double Best = FVector::Dist2D(Place(First), To);
-	for (int32 Tries = 0; Tries < 2600 && !Open.IsEmpty(); ++Tries)
-	{
-		FStep Now;
-		Open.HeapPop(Now, EAllowShrinking::No);
-		const FVector Here = Now.Cell == First ? From : Place(Now.Cell);
-		const double Left = FVector::Dist2D(Here, To);
-		if (Left < Best)
-		{
-			Best = Left;
-			Nearest = Now.Cell;
-		}
-		if (Now.Cell == Last || Left < Pace * 1.5)
-		{
-			Nearest = Now.Cell;
-			break;
-		}
-		for (int32 Side = 0; Side < 9; ++Side)
-		{
-			const int32 X = Now.Cell % Wide + Side % 3 - 1;
-			const int32 Y = Now.Cell / Wide + Side / 3 - 1;
-			if (Side == 4 || X < 0 || Y < 0 || X >= Wide || Y >= Wide)
-			{
-				continue;
-			}
-			const int32 Next = Y * Wide + X;
-			const float Price = Cost[Now.Cell] + static_cast<float>(FVector::Dist2D(Here, Place(Next)));
-			if (Price < Cost[Next] - 1.f && IsClear(Here, Place(Next)))
-			{
-				Cost[Next] = Price;
-				Came[Next] = Now.Cell;
-				Open.HeapPush({ Price + static_cast<float>(FVector::Dist2D(Place(Next), To)), Next });
-			}
-		}
-	}
-	for (int32 Cell = Nearest; Cell != INDEX_NONE && Cell != First; Cell = Came[Cell])
-	{
-		Route.Insert(Place(Cell), 0);
-	}
+	Route = AOEWays::Find(*GetWorld(), From, To);
 }
 
 bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
@@ -1378,7 +1313,7 @@ bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
 		// Shooting at a wall helps nobody: with something solid in between he walks on until he can see it.
 		FHitResult Wall;
 		const bool bHidden = GetWorld()->LineTraceSingleByObjectType(Wall, Knight->GetActorLocation() + FVector(0.0, 0.0, 30.0), Closest->GetActorLocation() + FVector(0.0, 0.0, 30.0), FCollisionObjectQueryParams(ECC_WorldStatic));
-		if (Best > Wanted || (bHidden && Best > 150.0))
+		if (Best > Wanted || bHidden)
 		{
 			Head(Closest->GetActorLocation());
 		}

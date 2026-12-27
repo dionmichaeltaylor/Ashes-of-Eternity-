@@ -156,6 +156,11 @@ private:
 	float Steady = 0.f;
 	float Stuck = 0.f;
 	float GoRound = 0.f;
+	/** The way round what stands between it and whom it is after, corner by corner. Empty while it can go straight. */
+	TArray<FVector> Detour;
+	float DetourAge = 10.f;
+	float LaneTick = 0.f;
+	float Blocked = 0.f;
 	float Side = 1.f;
 	float FlashLeft = 0.f;
 	bool bLanded = false;

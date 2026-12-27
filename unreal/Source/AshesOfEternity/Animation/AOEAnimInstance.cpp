@@ -736,9 +736,18 @@ void FAOEAnimInstanceProxy::MoveCloth(FAOERig& Rig, const FBoneContainer& Bones)
 	// The skirts of the coat are pushed by the thighs and hang back a little when he moves.
 	float Swing[2];
 	float Out[2];
+	// All of it is reckoned from an upright man. Once he goes down, it is reckoned from his hips instead, or a lying man's skirts stand up in the air.
+	const int32 Basin = FindBone(Bones, TEXT("pelvis"));
+	FQuat Down = FQuat::Identity;
+	if (Basin != INDEX_NONE)
+	{
+		const FQuat Turned = Rig.World[Basin].GetRotation() * RestOf(Bones, Basin).GetRotation().Inverse();
+		const double Tilt = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Turned.RotateVector(FVector::UpVector).Z, -1.0, 1.0)));
+		Down = FQuat::Slerp(FQuat::Identity, Turned, FMath::SmoothStep(35.0, 62.0, Tilt));
+	}
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
-		const FVector Way = (Leg[Side][1] - Leg[Side][0]).GetSafeNormal();
+		const FVector Way = Down.UnrotateVector((Leg[Side][1] - Leg[Side][0]).GetSafeNormal());
 		Swing[Side] = static_cast<float>(FMath::Atan2(Way.Y, FMath::Max(-Way.Z, 0.05)));
 		Out[Side] = static_cast<float>(FMath::Atan2(Way.X, FMath::Max(-Way.Z, 0.05)));
 	}
@@ -752,10 +761,11 @@ void FAOEAnimInstanceProxy::MoveCloth(FAOERig& Rig, const FBoneContainer& Bones)
 		(Swing[1] + Drag) * 0.55f);
 	RobeSpeed += ((Want - Robe) * 210.f - RobeSpeed * 19.f) * Body.Delta;
 	Robe += RobeSpeed * Body.Delta;
-	Rig.Turn(FindBone(Bones, TEXT("robe_f")), Bow(-Robe.X));
-	Rig.Turn(FindBone(Bones, TEXT("robe_b")), Bow(-Robe.Y));
-	Rig.Turn(FindBone(Bones, TEXT("robe_l")), Bow(-Robe.Z) * Tip(FMath::Clamp(Out[0], 0.f, 0.5f) * 0.7f));
-	Rig.Turn(FindBone(Bones, TEXT("robe_r")), Bow(-Robe.W) * Tip(FMath::Clamp(Out[1], -0.5f, 0.f) * 0.7f));
+	const auto Turn = [&Rig, &Bones, &Down](const TCHAR* Name, const FQuat& By) { Rig.Turn(FindBone(Bones, Name), Down * By * Down.Inverse()); };
+	Turn(TEXT("robe_f"), Bow(-Robe.X));
+	Turn(TEXT("robe_b"), Bow(-Robe.Y));
+	Turn(TEXT("robe_l"), Bow(-Robe.Z) * Tip(FMath::Clamp(Out[0], 0.f, 0.5f) * 0.7f));
+	Turn(TEXT("robe_r"), Bow(-Robe.W) * Tip(FMath::Clamp(Out[1], -0.5f, 0.f) * 0.7f));
 }
 
 FAnimInstanceProxy* UAOEAnimInstance::CreateAnimInstanceProxy()
