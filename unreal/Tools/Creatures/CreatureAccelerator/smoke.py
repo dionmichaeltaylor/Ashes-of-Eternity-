@@ -55,6 +55,12 @@ config = dict(rig=rig.name, parents={'Root': None, 'Tip': 'Root'},
                           materials=['Swatch'], collision=['Root', 'Tip'],
                           atlas=64, samples=1, cage=.08,
                           levels=[dict(ratio=1), dict(ratio=.45, fold={'Tip': 'Root'})])])
+if '--' in sys.argv:
+    fixture = Path(sys.argv[sys.argv.index('--')+1]).resolve()
+    fixture.mkdir(parents=True, exist_ok=False)
+    (fixture/'config.json').write_text(json.dumps(config))
+    bpy.ops.wm.save_as_mainfile(filepath=str(fixture/'fixture.blend'))
+
 with tempfile.TemporaryDirectory() as folder:
     output = Path(folder) / 'test'
     for limit, opened in [(1, True), (4, False)]:

@@ -65,3 +65,8 @@ class TextureTests(unittest.TestCase):
         self.image.putpixel((1, 0), (128, 128, 128))
         self.check(1, 'y edge')
         self.check(1, '"suspect_normals": 1')
+
+    def test_non_power_of_two(self):
+        self.data.update(width=5)
+        self.image = Image.new('RGB', (5, 4), (128, 128, 255))
+        self.check(0, 'non-power-of-two')

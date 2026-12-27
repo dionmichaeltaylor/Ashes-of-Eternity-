@@ -1,0 +1,33 @@
+{
+  "scene": "fixture.blend",
+  "config": "config.json",
+  "dependencies": [
+    "revision.txt"
+  ],
+  "flipGreen": false,
+  "atlas": {
+    "Swatch": 64
+  },
+  "batch": "SwatchReview",
+  "provenance": {
+    "creator": "smoke.py",
+    "source": "synthetic fixture",
+    "license": "test scope only",
+    "evidence": "smoke.py"
+  },
+  "limits": {
+    "triangles": [
+      300,
+      150
+    ],
+    "sections": [
+      1,
+      1
+    ],
+    "bones": [
+      2,
+      1
+    ],
+    "bytes": 20000
+  }
+}

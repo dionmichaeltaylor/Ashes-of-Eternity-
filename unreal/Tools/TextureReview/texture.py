@@ -17,6 +17,10 @@ def unique(pairs):
 
 def metadata(path):
     data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+    return validate_fields(data)
+
+
+def validate_fields(data):
     strings = {"file", "creator", "source", "license", "evidence", "space", "role"}
     fields = strings | {"width", "height", "tileable"}
     if not isinstance(data, dict) or set(data) != fields:
@@ -41,6 +45,9 @@ def review(data, pixels, info):
     errors = []
     metrics = {}
     height, width, channels = pixels.shape
+    warnings = []
+    if width & (width-1) or height & (height-1):
+        warnings.append("non-power-of-two source: check mip generation and streaming in editor")
     role = data["role"]
     if (width, height) != (data["width"], data["height"]):
         errors.append(f"actual dimensions {width}x{height} differ from declaration")
@@ -78,13 +85,16 @@ def review(data, pixels, info):
             metrics["suspect_normals"] = bad
             if bad:
                 errors.append("suspect tangent normals")
-    return {"errors": errors, "metrics": metrics}
+    return {"errors": errors, "metrics": metrics, "warnings": warnings}
 
 
 def inspect(sidecar):
     data = metadata(sidecar)
+    return inspect_data(sidecar.resolve().parent, data)
+
+
+def inspect_data(root, data):
     name = data["file"]
-    root = sidecar.resolve().parent
     path = root / name
     if Path(name).name != name or path.resolve().parent != root or not path.is_file():
         raise ValueError("expected a sibling file")

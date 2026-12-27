@@ -1,0 +1,46 @@
+# Accelerator 3 — creature builds
+
+Reuse accelerate.ps1 for native build timing and Accelerator2 for its editor
+inventory and texture staging. This extension caches the Blender stage and
+reruns source and budget checks on every invocation. No engine dependency.
+
+From this directory with Python 3.12, Blender 4.3.2 and a virtual environment:
+
+    python -m pip install -r ../../TextureReview/requirements.txt
+    python -m unittest -v test_build
+    python creature.py /private/job.json --cache /private/cache --out /private/report01 --prepare
+
+Set --blender to a specific executable if needed. The test accepts BLENDER in
+the environment. It runs the actual smoke fixture, FBX round trip, CLI and
+Accelerator2 prepare_import.py. The example is synthetic. Use
+../../Creatures/CreatureAccelerator/README.md and STUDIO.md to author the
+private scene and stage config. Replace all example data. Review flipGreen on
+a known tangent test before trusting the batch. Use unique batch and output
+names. No file here loads a private mesh into Unreal.
+
+* Put scene, config and **every** external dependency below the job directory.
+  Prefer packed resources. Declare linked libraries, image files and upstream
+  revision records explicitly. Blender checks missing image and library paths
+  on a cold build. A cache hit cannot discover undeclared dependency changes.
+  Use separate trusted caches per machine and Blender installation. The key
+  covers input content, worker, runner and Blender version. A changed dependency
+  rebuilds the entire scene. Preserve a damaged cache for investigation.
+* Declare one atlas resolution per part. Supply local author, provenance and
+  rights evidence. Review is read-only. A warning for non-power-of-two inputs
+  requires a local streaming/mipmap check. Diffuse requires a dielectric
+  material review. These bakes are intermediate inputs to artist finishing.
+  Do not replace custom packed material channels. Review the original atlas
+  conventions with HollowProductionR2/audit_maps.py where applicable.
+* Set project-specific per-LOD limits. Sections approximate material work,
+  unique weighted bones omit unweighted parent evaluation. Byte estimates
+  assume full mip chains with RGBA8 or 16-byte 4x4 blocks. No platform
+  alignment, residency prediction, actual compression or shader costs. Reused
+  files are charged per entry for conservative budgeting. Duplicate groups
+  compare exact bytes. Confirm streaming pool pressure, overdraw and draw
+  calls locally with a crowd, effects and normal gameplay audio.
+* Exit 0 indicates checks passed, 1 indicates review findings, 2 indicates
+  an input or build failure. Keep the immutable cache until staging is done.
+  --prepare creates a hash-locked Accelerator2 **texture-only** plan after
+  passing checks. Review it with the existing dry-run path. The FBX inventory
+  is for manual skeletal review. Accelerator2 static_fbx would lose the rig.
+  Never promote on a green report alone.
