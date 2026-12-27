@@ -28,3 +28,6 @@ Mandatory for tonight's showcase. See CombatFluidityAndBlood.md for implementati
 
 ## Morning visual evidence addendum
 For every major asset, attach the locked reference ID/version, approved design source, actual render, side-by-side comparison, gameplay-camera capture, remaining deviations and performance measurements. Provide a list of outstanding design approvals. Do not mark concept fidelity or production art approved on Claude's behalf. See VisualProductionBible.md and Tools/Development/OvernightShowcase/design_record.example.json.
+
+## Owner addendum: every asset must look good
+Mandatory project-wide quality pass, not just hero/VFX. Read AssetQualityGate.md and use the quality rubric, local inventory and evidence checker under Tools/Development/OvernightShowcase. Prioritize the assets actually visible in the opening, including small props, terrain, interiors, weapons, menus, animation, lighting and audio. Keep existing superior local assets, repair obvious visible defects within approved style, stage major redesigns for approval. Report unreviewed/rejected placeholders explicitly; no automatic approval or indiscriminate regeneration. Morning review includes the asset-quality register and matched in-context evidence.

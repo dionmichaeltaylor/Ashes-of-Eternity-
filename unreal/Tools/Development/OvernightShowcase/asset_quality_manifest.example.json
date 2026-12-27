@@ -1,0 +1,91 @@
+{
+  "build_commit": "REPLACE_WITH_ACTUAL_BUILD_SHA",
+  "scope": "Greyhaven opening, taken and Freed, all three classes, UI and effects demonstrations",
+  "coverage_source": "Describe local Asset Registry inventory plus level/material/animation/audio references and manual visible-content sweep",
+  "coverage_complete": false,
+  "assets": [
+    {
+      "package": "/Game/REPLACE",
+      "category": "props",
+      "visibility": "visible",
+      "status": "not_reviewed",
+      "design_reference": "",
+      "evidence": [],
+      "defects": [],
+      "disposition": "",
+      "owner_approval": null
+    }
+  ],
+  "non_package_reviews": [
+    {
+      "category": "characters",
+      "status": "not_reviewed",
+      "evidence": [],
+      "defects": [],
+      "summary": ""
+    },
+    {
+      "category": "equipment",
+      "status": "not_reviewed",
+      "evidence": [],
+      "defects": [],
+      "summary": ""
+    },
+    {
+      "category": "architecture",
+      "status": "not_reviewed",
+      "evidence": [],
+      "defects": [],
+      "summary": ""
+    },
+    {
+      "category": "props",
+      "status": "not_reviewed",
+      "evidence": [],
+      "defects": [],
+      "summary": ""
+    },
+    {
+      "category": "terrain",
+      "status": "not_reviewed",
+      "evidence": [],
+      "defects": [],
+      "summary": ""
+    },
+    {
+      "category": "vfx",
+      "status": "not_reviewed",
+      "evidence": [],
+      "defects": [],
+      "summary": ""
+    },
+    {
+      "category": "animation",
+      "status": "not_reviewed",
+      "evidence": [],
+      "defects": [],
+      "summary": ""
+    },
+    {
+      "category": "ui",
+      "status": "not_reviewed",
+      "evidence": [],
+      "defects": [],
+      "summary": ""
+    },
+    {
+      "category": "lighting",
+      "status": "not_reviewed",
+      "evidence": [],
+      "defects": [],
+      "summary": ""
+    },
+    {
+      "category": "audio",
+      "status": "not_reviewed",
+      "evidence": [],
+      "defects": [],
+      "summary": ""
+    }
+  ]
+}

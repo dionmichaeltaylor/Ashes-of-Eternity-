@@ -38,3 +38,6 @@ Provide approved layout or annotated change plan, key views, architecture propor
 4. Compare exact views, scene lighting, isometric scale, animations or VFX stages to reference. Record deviations. Technical fixes within design lock are permitted; major departures need approval.
 5. Validate Unreal import, collision/rig, material channels, texture/geometry budgets, LODs and matched runtime performance, then submit final visual evidence to Dion. No automatic promotion as approved. Keep a reversible known-good build.
 6. When approval is unavailable overnight, work on independent technical tasks, approved-reference refinements, combat responsiveness, blood feedback, optimization, tests and reference preparation. Unapproved candidates remain staged. Morning report must include explicit outstanding approvals and evidence. Do not wait idly, invent canon or lower quality merely to complete a checklist.
+
+## Universal asset quality gate
+Read AssetQualityGate.md. Every visible asset, from hero and spell to ordinary crate, UI and environment dressing, must be assessed against the same cohesive art standard. Classify actual native assets, preserve superior existing work, review at the gameplay camera and document evidence/defects. Do not silently treat legacy placeholders or generated candidates as production approved. The gate applies to future regions as well.

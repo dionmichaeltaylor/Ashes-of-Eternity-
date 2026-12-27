@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "rule": "Every player-visible asset in the showcase must be assessed in context. Technical pass is not owner approval. Review batches can share evidence but must list exact native package paths.",
+  "categories": [
+    {
+      "id": "characters",
+      "scope": "Vessel, residents, enemies, leader stand-in",
+      "checks": [
+        "recognizable anatomy and facial landmarks",
+        "material separation",
+        "readable silhouette and pose",
+        "skin/garment deformation and clipping",
+        "camera-distance contrast"
+      ]
+    },
+    {
+      "id": "equipment",
+      "scope": "Starter weapons, merchant gear, armour, clothing and accessories",
+      "checks": [
+        "credible construction and scale",
+        "directional materials and correct UVs",
+        "hand/socket fit",
+        "dynamic appearance and animation clearance"
+      ]
+    },
+    {
+      "id": "architecture",
+      "scope": "Cottage, tavern, homes, smithy, well, stall, interiors and siege pieces",
+      "checks": [
+        "coherent architectural construction",
+        "surface scale and edge treatment",
+        "no obvious repeated patterns",
+        "doors/roof/camera occlusion",
+        "taken/Freed consistency"
+      ]
+    },
+    {
+      "id": "props",
+      "scope": "Furniture, barrels, baskets, sacks, firewood, tools, barricades, small dressing",
+      "checks": [
+        "recognizable function and shape",
+        "grain follows boards",
+        "material distinction and wear",
+        "no floating/intersecting props",
+        "purposeful placement"
+      ]
+    },
+    {
+      "id": "terrain",
+      "scope": "Cobblestones, mud, puddles, foliage, trees and rocks",
+      "checks": [
+        "natural transitions",
+        "no prominent tiling or visible seams",
+        "grounded objects",
+        "no distracting specular or normal intensity",
+        "navigation and camera readability"
+      ]
+    },
+    {
+      "id": "vfx",
+      "scope": "Five schools, weapon impacts, injury blood, weather, light and ambient particles",
+      "checks": [
+        "distinct shapes and motion",
+        "no generic neon or flat wireframes",
+        "actual hit synchronization",
+        "non-emissive blood",
+        "accessible settings and bounded runtime cost"
+      ]
+    },
+    {
+      "id": "animation",
+      "scope": "Locomotion, attacks, reactions, deaths, NPC tasks and opening sequences",
+      "checks": [
+        "foot contact and weight",
+        "smooth transitions",
+        "no visible rig popping",
+        "aligned contact timing",
+        "no clipping"
+      ]
+    },
+    {
+      "id": "ui",
+      "scope": "Title, HUD, menus, class selection, inventory, interaction prompts and icons",
+      "checks": [
+        "coherent typography and palette",
+        "clear hierarchy and legibility",
+        "state accuracy",
+        "no obscured combat",
+        "no placeholder graphics"
+      ]
+    },
+    {
+      "id": "lighting",
+      "scope": "Daylight, dusk, interiors, lamps, weather and restoration",
+      "checks": [
+        "material values consistent across conditions",
+        "readable characters and paths",
+        "no excessive bloom or crushed shadows",
+        "preserve performance"
+      ]
+    },
+    {
+      "id": "audio",
+      "scope": "Weapons, magic, hits, footsteps, NPC activity, ambience and music",
+      "checks": [
+        "coherent quality and mix",
+        "timing matches visuals",
+        "no distracting repetition or clipping",
+        "provenance and rights"
+      ]
+    }
+  ],
+  "required_evidence": [
+    "actual 1080p isometric capture",
+    "matched close-up or relevant motion/audio evidence",
+    "reference or established design rule",
+    "exact native asset paths",
+    "defects and disposition",
+    "performance context where relevant"
+  ]
+}

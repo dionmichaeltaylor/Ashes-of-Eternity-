@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "title": "The Greyhaven vertical slice",
   "base_commit": "2e22f7dbf2852bdc13dff9b407883d2c5eaaafc5",
   "policy": "One coherent playable sequence, quality before breadth. No new story or mechanics. Heavy local tasks serial. Stop unsafe operations; record blockers and move to independent task. Design-first gate: use locked owner-approved references for major visual production; blocked creative decisions are not permission to improvise. Independent technical work may continue.",
@@ -19,6 +19,17 @@
       "deliverable": "Current UBT/import/shader/startup timings and runtime CSV; preserve original assets and saves",
       "gate": "Local benchmark and logs",
       "fallback": "If PC unavailable, label offline only; do not claim runtime."
+    },
+    {
+      "id": "universal_asset_quality",
+      "priority": 1,
+      "requires": [
+        "design_reference_audit",
+        "baseline"
+      ],
+      "deliverable": "Player-visible native asset coverage register, matched gameplay evidence, defects and retain/refine/replace/defer decisions",
+      "gate": "AssetQualityGate.md; all categories reviewed; exact package coverage, no hidden placeholders or fabricated approvals",
+      "fallback": "Retain best existing assets, stage unresolved redesigns and label unreviewed work; continue independent technical tasks."
     },
     {
       "id": "hollow",
@@ -104,7 +115,8 @@
       "priority": 4,
       "requires": [
         "opening",
-        "other_schools"
+        "other_schools",
+        "universal_asset_quality"
       ],
       "deliverable": "Playable build if verified, concise footage, matched before/after and evidence report; visual reference register and outstanding approvals",
       "gate": "Target 1080p60, actual frame data and limitations, separate owner approval",
