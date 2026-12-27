@@ -1312,7 +1312,8 @@ bool UAOEFilmSubsystem::PlayStory(float DeltaTime)
 		const double Wanted = bNear ? 150.0 : 620.0;
 		// Shooting at a wall helps nobody: with something solid in between he walks on until he can see it.
 		FHitResult Wall;
-		const bool bHidden = GetWorld()->LineTraceSingleByObjectType(Wall, Knight->GetActorLocation() + FVector(0.0, 0.0, 30.0), Closest->GetActorLocation() + FVector(0.0, 0.0, 30.0), FCollisionObjectQueryParams(ECC_WorldStatic));
+		const FCollisionObjectQueryParams Solid(ECC_WorldStatic);
+		const bool bHidden = GetWorld()->LineTraceSingleByObjectType(Wall, Knight->GetActorLocation() + FVector(0.0, 0.0, 30.0), Closest->GetActorLocation() + FVector(0.0, 0.0, 30.0), Solid) || GetWorld()->LineTraceSingleByObjectType(Wall, Knight->GetAimPoint(), Closest->GetAimPoint(), Solid);
 		if (Best > Wanted || bHidden)
 		{
 			Head(Closest->GetActorLocation());

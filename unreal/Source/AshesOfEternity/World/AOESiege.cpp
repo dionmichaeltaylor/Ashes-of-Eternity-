@@ -92,13 +92,14 @@ void AAOESiege::Refresh()
 		return;
 	}
 	Light();
-	for (const FAOESiegePost& Post : Posts)
+	for (int32 Index = 0; Index < Posts.Num(); ++Index)
 	{
-		if (!AOEStory::Has(this, GroupName(Post.Group)))
+		const FAOESiegePost& Post = Posts[Index];
+		if (!AOEStory::Has(this, GroupName(Post.Group)) && !AOEStory::Has(this, PostName(Index)))
 		{
 			if (AAOEEnemy* One = Place(Post.Place, Post.Yaw, false))
 			{
-				Attackers.Add({ One, Post.Group });
+				Attackers.Add({ One, Post.Group, Index });
 			}
 		}
 	}
@@ -176,12 +177,18 @@ void AAOESiege::Tick(float DeltaTime)
 		Left = CountLeft();
 		TSet<int32> Standing;
 		TSet<int32> Known;
-		for (const FAttacker& One : Attackers)
+		for (FAttacker& One : Attackers)
 		{
 			Known.Add(One.Group);
 			if (One.Who.IsValid() && One.Who->IsAlive())
 			{
 				Standing.Add(One.Group);
+			}
+			else if (!One.bCounted)
+			{
+				// Each of the dead is remembered, so that nobody has to be killed twice after loading.
+				One.bCounted = true;
+				AOEStory::Set(this, PostName(One.Post));
 			}
 		}
 		for (const int32 Group : Known)

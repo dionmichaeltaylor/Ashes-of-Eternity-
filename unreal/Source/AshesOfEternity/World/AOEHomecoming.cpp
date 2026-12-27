@@ -1,6 +1,7 @@
 #include "World/AOEHomecoming.h"
 
 #include "Audio/AOEAudioSubsystem.h"
+#include "Combat/Gore/AOEGoreSubsystem.h"
 #include "Components/PointLightComponent.h"
 #include "Core/AshesOfEternity.h"
 #include "Engine/GameInstance.h"
@@ -102,6 +103,14 @@ void AAOEHomecoming::Turn(bool bNowFree, bool bAtOnce)
 	{
 		// The boards come off the door.
 		Audio->PlayAt(this, TEXT("wood"), GetActorLocation(), 0.9f, 0.7f);
+	}
+	if (bFree && !bAtOnce)
+	{
+		// Nobody comes home to a street full of the dead: they are gone when the dark lifts.
+		if (UAOEGoreSubsystem* Gore = GetWorld()->GetSubsystem<UAOEGoreSubsystem>())
+		{
+			Gore->ClearAway();
+		}
 	}
 	Shine();
 }

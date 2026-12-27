@@ -445,6 +445,28 @@ void UAOEGoreSubsystem::TickClots(float DeltaTime)
 	}
 }
 
+void UAOEGoreSubsystem::ClearAway()
+{
+	for (const TWeakObjectPtr<AActor>& Body : Bodies)
+	{
+		if (Body.IsValid())
+		{
+			Body->Destroy();
+		}
+	}
+	Bodies.Reset();
+	Bleeds.Reset();
+	for (UStaticMeshComponent* Chunk : Chunks)
+	{
+		if (Chunk)
+		{
+			Chunk->SetSimulatePhysics(false);
+			Chunk->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Chunk->SetVisibility(false);
+		}
+	}
+}
+
 void UAOEGoreSubsystem::TickChunks(float DeltaTime)
 {
 	for (int32 Index = 0; Index < Chunks.Num(); ++Index)

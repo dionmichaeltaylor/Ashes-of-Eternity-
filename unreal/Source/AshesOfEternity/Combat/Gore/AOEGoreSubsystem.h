@@ -55,6 +55,9 @@ public:
 	/** Keeps the number of bodies lying about under control: the oldest sinks away first. */
 	void LayDown(AActor* Body);
 
+	/** The dead and what came off them are carried away at once. For a moment nobody is looking. The stains on the ground stay. */
+	void ClearAway();
+
 private:
 	struct FClot
 	{

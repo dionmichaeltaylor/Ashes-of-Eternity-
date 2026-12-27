@@ -68,12 +68,15 @@ private:
 	AAOEEnemy* Place(const FVector& At, float Yaw, bool bLeader);
 	int32 CountLeft() const;
 	FName GroupName(int32 Group) const { return FName(*FString::Printf(TEXT("Group%d"), Group)); }
+	FName PostName(int32 Post) const { return FName(*FString::Printf(TEXT("Post%d"), Post)); }
 	AAOEPlayerController* GetPlayer() const;
 
 	struct FAttacker
 	{
 		TWeakObjectPtr<AAOEEnemy> Who;
 		int32 Group = 0;
+		int32 Post = 0;
+		bool bCounted = false;
 	};
 	TArray<FAttacker> Attackers;
 	TWeakObjectPtr<AAOEEnemy> Leader;
