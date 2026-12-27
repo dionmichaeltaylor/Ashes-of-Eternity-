@@ -133,9 +133,9 @@ void AAOECharacter::BeginPlay()
 	if (!bArmoured && bHasRealMesh)
 	{
 		Wardrobe->Initialise(GetMesh());
-		// These lights were set for black steel. Pale cloth under them looks washed out.
-		HeroLight->SetIntensity(1.8f);
-		EdgeLight->SetIntensity(4.f);
+		// Set for black steel at first, and then too low: in a crowd of ash-grey creatures at dusk he could not be found (filmed on 26 December).
+		HeroLight->SetIntensity(4.6f);
+		EdgeLight->SetIntensity(7.5f);
 	}
 	Staff->Initialise(GetMesh(), VoidCore);
 	if (Staff->GetStaffMesh())
