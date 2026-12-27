@@ -36,7 +36,7 @@ public:
 	 * A blow that breaks the skin. Direction is the way the blood leaves. Force is 0 for a scratch and 1
 	 * for a killing blow. With blood turned off it raises dust instead.
 	 */
-	void Wound(const UAOEGoreProfile* Profile, const FVector& Location, const FVector& Direction, float Force);
+	void Wound(const UAOEGoreProfile* Profile, const FVector& Location, const FVector& Direction, float Force, bool bSeared = false);
 
 	/** Blood that pumps from a wound in weakening beats, following Source as it moves. */
 	void StartBleeding(const UAOEGoreProfile* Profile, USceneComponent* Source, FName Socket, const FVector& LocalDirection, float Seconds);

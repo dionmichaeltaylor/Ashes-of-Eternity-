@@ -1039,7 +1039,7 @@ void AAOEEnemy::ReceiveHit(const FAOEHit& Hit)
 		const FVector At = Hit.Point.IsNearlyZero() ? GetAimPoint() - Hit.Direction.GetSafeNormal2D() * 14.0 : Hit.Point;
 		const float Force = Hit.bStagger ? 1.f : FMath::Clamp(0.18f + 2.4f * Share, 0.f, 1.f);
 		const float BloodForce = Left <= 0.f ? 1.f : Force;
-		Gore->Wound(Dismemberment->GetProfile(), At + Hit.Direction.GetSafeNormal() * 12.0, Hit.Direction + FVector(0.0, 0.0, 0.22), BloodForce);
+		Gore->Wound(Dismemberment->GetProfile(), At + Hit.Direction.GetSafeNormal() * 12.0, Hit.Direction + FVector(0.0, 0.0, 0.22), BloodForce, Hit.School == EAOESkill::Pyromancy);
 		OpenWound(At, Hit.Bone, Force);
 		if (Hit.BleedSeconds > 0.f)
 		{
@@ -1053,7 +1053,7 @@ void AAOEEnemy::ReceiveHit(const FAOEHit& Hit)
 	{
 		Audio->PlayAt(this, Left <= 0.f ? TEXT("gore") : TEXT("hit"), GetAimPoint(), 0.7f);
 	}
-	Dismemberment->DamageLimb(Hit.Bone.IsNone() ? FName(TEXT("spine_03")) : Hit.Bone, Hit.Damage, Hit.Direction, Hit.BurstBonus);
+	Dismemberment->DamageLimb(Hit.Bone.IsNone() ? FName(TEXT("spine_03")) : Hit.Bone, Hit.Damage, Hit.Direction, Hit.BurstBonus, Hit.School == EAOESkill::Pyromancy);
 
 	// A fatal limb callback can already have entered Dead synchronously.
 	if (!IsAlive())

@@ -98,7 +98,7 @@ UStaticMesh* UAOEGoreSubsystem::GetStump()
 	return EnsureStage() ? Stump.Get() : nullptr;
 }
 
-void UAOEGoreSubsystem::Wound(const UAOEGoreProfile* Profile, const FVector& Location, const FVector& Direction, float Force)
+void UAOEGoreSubsystem::Wound(const UAOEGoreProfile* Profile, const FVector& Location, const FVector& Direction, float Force, bool bSeared)
 {
 	UAOEFxSubsystem* Fx = UAOEFxSubsystem::Get(this);
 	if (!Fx)
@@ -144,8 +144,12 @@ void UAOEGoreSubsystem::Wound(const UAOEGoreProfile* Profile, const FVector& Loc
 	Splash.SizeStart = Splash.SizeEnd = (bFull ? 84.f : 54.f) + 76.f * Hard;
 	Splash.Life = 0.40f + 0.16f * Hard;
 	Splash.Colour = Colour;
-	Fx->Burst(Location, Splash);
-	if (bFull && Hard > 0.4f)
+	// Fire closes what it opens. A sheet of blood thrown out of a burst of flame looked like the other school's spell, and lay over the fire (internal review, 27 December).
+	if (!bSeared)
+	{
+		Fx->Burst(Location, Splash);
+	}
+	if (!bSeared && bFull && Hard > 0.4f)
 	{
 		Splash.ConeDegrees = 55.f;
 		Splash.SizeStart *= 0.72f;
@@ -155,7 +159,7 @@ void UAOEGoreSubsystem::Wound(const UAOEGoreProfile* Profile, const FVector& Loc
 
 	FAOEFxBurst Drops;
 	Drops.Kind = EAOEFxKind::Drop;
-	Drops.Count = ScaleCount(6 + FMath::RoundToInt32(20.f * Hard), Level);
+	Drops.Count = ScaleCount(bSeared ? 3 + FMath::RoundToInt32(5.f * Hard) : 6 + FMath::RoundToInt32(20.f * Hard), Level);
 	Drops.Direction = Out + FVector(0.0, 0.0, 0.45);
 	Drops.ConeDegrees = 34.f;
 	Drops.Speed = 330.f + 260.f * Hard;
@@ -164,8 +168,12 @@ void UAOEGoreSubsystem::Wound(const UAOEGoreProfile* Profile, const FVector& Loc
 	Drops.Radius = 5.f;
 	Drops.SizeStart = Drops.SizeEnd = 2.6f;
 	Drops.Life = 0.85f;
-	Drops.Colour = Colour;
+	Drops.Colour = bSeared ? Colour * 0.45f : Colour;
 	Fx->Burst(Location, Drops);
+	if (bSeared)
+	{
+		return;
+	}
 
 	const int32 Clots_ = bFull ? 1 + FMath::RoundToInt32(2.4f * Hard) : (Random.FRand() < 0.35f + 0.6f * Hard ? 1 : 0);
 	for (int32 Index = 0; Index < Clots_; ++Index)

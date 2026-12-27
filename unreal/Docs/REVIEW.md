@@ -28,7 +28,7 @@ One page per benchmark, with what was wrong, why, and what is left: **`Benchmark
 |---|---|---|
 | **1. Ashen Hollow** | Fourth sculpt with fibre horns and strips of cloth over the skirt, in the game with `-AOEHollow=4`; arms, horns and cloth can be told apart from the game's camera. Not the default | Broader cheek plates; dark grain between the fibres of the horns |
 | **2. Fire** | CC0 Houdini films in the game. The strongest of the effects | |
-| **2. Blood** | A real liquid solver's films, a torn stream behind the lance, a wider wound. Thick and red in one picture and washed out in the next: old smoke was drawn now under it and now over it | A fixed order of what lies over what (`Over` in `FX/AOEFxSubsystem.cpp`) |
+| **2. Blood** | A real liquid solver's films, a torn stream behind the lance, a wider wound. Thick and red in one picture and washed out in the next: old smoke was drawn now under it and now over it | A fixed order of what lies over what (`LiesOver` in `FX/AOEFxSubsystem.cpp`) |
 | **3. Cinematic** | Three shots at 1920x1080 with 24 pictures added up for each one. The third shows his horns and eyes; his face stays black even with four times the light | Five tests of the light on his face |
 | **4. Siege** | The version with second beats was finished by a test hero as all three classes: 53 Hollows, four places in another order each time, three waves, the leader goes for the door, the merchant trades. The door was struck each time: 0.92 left as Warrior, 0.88 as Archer, 0.96 as Archmage. As Archmage with saving and loading in the middle and at the end: nobody lost or doubled. No deaths in any of them, so it is probably too easy | |
 

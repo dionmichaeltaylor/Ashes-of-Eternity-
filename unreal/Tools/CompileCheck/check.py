@@ -66,7 +66,8 @@ bad=0
 if '--nocc' not in sys.argv:
     with cf.ThreadPoolExecutor(2) as ex:
         for p,rc,err in ex.map(one,fs):
-            L=[l for l in err.splitlines() if ' error: ' in l or ('--shadow' in sys.argv and 'warning:' in l and '/Source/'+NAME in l)]; (rc or '-v' in sys.argv) and print('ok  ' if rc==0 else 'FAIL',p.replace(P+'/Source/','').replace(OUT,'gen')); bad+=rc!=0
+            L=[l for l in err.splitlines() if ' error: ' in l or ('--shadow' in sys.argv and 'warning:' in l and '/Source/'+NAME in l)]; rc=rc or int(any('-Wshadow' in l for l in L))  # there a hidden name is a failed build, so it is one here (27 December: it was only a line nobody read)
+            (rc or '-v' in sys.argv) and print('ok  ' if rc==0 else 'FAIL',p.replace(P+'/Source/','').replace(OUT,'gen')); bad+=rc!=0
             for l in L[:int(os.environ.get('N','8'))]: print('     ',l.replace(E,'E').replace(P,'P')[:300])
     print(len(fs)-bad,'of',len(fs),'files compile')
 if '--shadow' in sys.argv:

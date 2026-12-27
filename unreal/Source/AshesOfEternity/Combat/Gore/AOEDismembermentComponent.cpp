@@ -92,7 +92,7 @@ FName UAOEDismembermentComponent::FindLimbForBone(FName Bone) const
 	return NAME_None;
 }
 
-void UAOEDismembermentComponent::DamageLimb(FName HitBone, float Damage, FVector Direction, float BurstBonus)
+void UAOEDismembermentComponent::DamageLimb(FName HitBone, float Damage, FVector Direction, float BurstBonus, bool bSeared)
 {
 	const FName Limb = FindLimbForBone(HitBone);
 	const FAOELimbDefinition* Definition = Profile ? Profile->FindLimb(Limb) : nullptr;
@@ -120,7 +120,7 @@ void UAOEDismembermentComponent::DamageLimb(FName HitBone, float Damage, FVector
 	{
 		// Wounds bleed more as the limb nears its limit.
 		const float Share = Taken / Definition->MaxDamage;
-		Gore->Wound(Profile, GetLimbTransform(*Definition).GetLocation(), Direction, 0.10f + 0.30f * Share);
+		Gore->Wound(Profile, GetLimbTransform(*Definition).GetLocation(), Direction, 0.10f + 0.30f * Share, bSeared);
 	}
 }
 

@@ -297,12 +297,18 @@ void UAOECineSubsystem::Open(const FShot& Shot)
 				Weather->SetWeather(Share > 0.6f ? EAOEWeather::HeavyRain : Share > 0.05f ? EAOEWeather::LightRain : EAOEWeather::GroundFog, 0.01f, true);
 			}
 		}
-		else if (Verb == TEXT("lamp") || Verb == TEXT("spot"))
+		else if (Verb == TEXT("lamp") || Verb == TEXT("spot") || Verb == TEXT("beam"))
 		{
-			const bool bSpot = Verb == TEXT("spot");
+			const bool bSpot = Verb != TEXT("lamp");
 			const int32 From = bSpot ? 7 : 4;
 			const FVector Where = Place(Words, 1);
 			ALight* Light = bSpot ? static_cast<ALight*>(World->SpawnActor<ASpotLight>(Where, (Place(Words, 4) - Where).Rotation(), How)) : static_cast<ALight*>(World->SpawnActor<APointLight>(Where, FRotator::ZeroRotator, How));
+			if (Light && Verb == TEXT("beam"))
+			{
+				// The engine's spotlight is born looking down, and adds that to whatever it is told. So a "spot" looks along its own down: the first shots were lit
+				// with that and look right with it. A "beam" looks at the point it is given.
+				Light->SetActorRotation((Place(Words, 4) - Where).Rotation());
+			}
 			ULocalLightComponent* Glow = Light ? Cast<ULocalLightComponent>(Light->GetLightComponent()) : nullptr;
 			if (!Glow)
 			{

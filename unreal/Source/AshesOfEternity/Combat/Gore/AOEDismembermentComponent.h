@@ -34,7 +34,7 @@ public:
 	 * BurstBonus comes from the attacker's perks: 0.25 makes limbs burst 25% more easily.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Gore")
-	void DamageLimb(FName HitBone, float Damage, FVector Direction, float BurstBonus = 0.f);
+	void DamageLimb(FName HitBone, float Damage, FVector Direction, float BurstBonus = 0.f, bool bSeared = false);
 
 	/** Removes a limb outright, whatever its remaining damage. */
 	UFUNCTION(BlueprintCallable, Category = "Gore")

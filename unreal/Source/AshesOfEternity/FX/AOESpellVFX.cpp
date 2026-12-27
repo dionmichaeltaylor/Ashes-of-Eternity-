@@ -45,7 +45,7 @@ namespace AOEFireLook
 		Puff.SizeEnd = To;
 		Puff.Life = Life;
 		Puff.Radius = From * 0.25f;
-		Puff.Colour = FLinearColor(0.040f, 0.036f, 0.033f, Thick);
+		Puff.Colour = FLinearColor(0.066f, 0.060f, 0.055f, Thick);
 		Fx.Burst(At, Puff);
 	}
 
@@ -170,6 +170,7 @@ namespace AOEFireLook
 		// As wide as what it burns: at its widest the body of the film fills three quarters of its picture.
 		const float Reach = Spell.BlastRadius * (1.f + 1.4f * M.Charge);
 		const bool bFull = M.Charge > 0.4f;
+		const FVector On = FVector(M.Direction.X, M.Direction.Y, 0.0).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
 		FAOEFxBurst Ball;
 		Ball.Kind = EAOEFxKind::Blast;
 		Ball.Count = 1;
@@ -177,18 +178,20 @@ namespace AOEFireLook
 		Ball.Radius = 0.f;
 		Ball.SizeStart = Ball.SizeEnd = Reach * 2.f / 0.80f * (bFull ? 0.80f : 0.95f);
 		Ball.Life = 1.15f + 0.35f * M.Charge;
-		Fx.Burst(Foot, Ball);
+		// The picture stands on the ground it is given. When a body is struck it opens where the body is struck, or the fire burns beside it (internal review, 27 December).
+		const FVector Stand = M.bFlesh ? FVector(M.At.X, M.At.Y, FMath::Max(Foot.Z, M.At.Z - 0.22 * Ball.SizeEnd)) + On * 12.0 : Foot;
+		Fx.Burst(Stand, Ball);
 		// It does not stop where it strikes: fire goes on the way it flew, in tongues that tear loose. A few come back over it.
-		const FVector On = FVector(M.Direction.X, M.Direction.Y, 0.0).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
-		const FVector Root = FMath::Lerp(M.At, Foot + FVector(0.0, 0.0, 25.0), 0.45);
-		const int32 Forward = 5 + FMath::RoundToInt(5.f * M.Charge);
+		// Not more of them for a full charge, only longer ones: laid over one another they burned out to cream.
+		const FVector Root = FMath::Lerp(M.At, Foot + FVector(0.0, 0.0, 25.0), M.bFlesh ? 0.12 : 0.45);
+		const int32 Forward = 5 + FMath::RoundToInt(2.f * M.Charge);
 		for (int32 Index = 0; Index < Forward; ++Index)
 		{
 			const float Off = FMath::Lerp(-58.f, 58.f, (Index + FMath::FRandRange(0.2f, 0.8f)) / Forward);
 			const float Far = Reach * (bFull ? 0.72f : 1.f) * FMath::FRandRange(1.0f, 1.55f) * (1.f - 0.35f * FMath::Abs(Off) / 58.f);
 			Tongue(Fx, Root, On.RotateAngleAxis(Off, FVector::UpVector) + FVector(0.0, 0.0, FMath::FRandRange(0.05f, 0.55f)), Far * 1.5f, FMath::FRandRange(0.38f, 0.60f) + 0.12f * M.Charge);
 		}
-		for (int32 Index = 0; Index < (bFull ? 3 : 2); ++Index)
+		for (int32 Index = 0; Index < 2; ++Index)
 		{
 			Tongue(Fx, Root, -On.RotateAngleAxis(FMath::FRandRange(-70.f, 70.f), FVector::UpVector) + FVector(0.0, 0.0, FMath::FRandRange(0.7f, 1.4f)), Reach * FMath::FRandRange(0.7f, 1.0f), 0.42f);
 		}
@@ -204,7 +207,7 @@ namespace AOEFireLook
 		Sparks(Fx, M.At, On * 0.9 + FVector(0.0, 0.0, 0.7), 22 + FMath::RoundToInt(46.f * M.Charge), 58.f, 980.f * (1.f + 0.35f * M.Charge), 1.0f, -980.f, 0.f, 2.4f);
 		Sparks(Fx, M.At, Away + FVector(0.0, 0.0, 0.8), 12 + FMath::RoundToInt(20.f * M.Charge), 74.f, 620.f, 0.9f, -980.f, 0.f, 2.1f);
 		Sparks(Fx, Foot + FVector(0.0, 0.0, 70.0), FVector::UpVector, 14 + FMath::RoundToInt(22.f * M.Charge), 70.f, 210.f, 2.8f, 65.f, 420.f, 1.7f);
-		Smoke(Fx, Foot + FVector(0.0, 0.0, 90.0), FVector::UpVector + On * 0.5, 1 + FMath::RoundToInt(2.f * M.Charge), 60.f, Reach * 0.6f, Reach * 1.4f, 2.4f, 0.18f);
+		Smoke(Fx, Foot + FVector(0.0, 0.0, 90.0), FVector::UpVector + On * 0.5, 2 + FMath::RoundToInt(2.f * M.Charge), 70.f, Reach * 0.55f, Reach * 1.7f, 2.9f, 0.30f);
 		Heat(Fx, Foot + FVector(0.0, 0.0, 110.0), Reach * 3.f, 2.2f, 40.f);
 		// Two lights: the white crack of it, and the red that rolls after. Held above the ground, or they only burn a hole in the picture.
 		const FVector Over = M.At + Away * 25.0 + FVector(0.0, 0.0, 130.0);
@@ -215,11 +218,12 @@ namespace AOEFireLook
 			return;
 		}
 		// What it struck goes on burning for a little: low fire where the ground is black, the most of it along the way the bolt went.
-		const int32 Left = 4 + FMath::RoundToInt(4.f * M.Charge);
+		// A body that is struck burns by itself (AAOEEnemy::TickBurning): then only a little is left on the ground, close about its feet.
+		const int32 Left = M.bFlesh ? 2 + FMath::RoundToInt(2.f * M.Charge) : 4 + FMath::RoundToInt(4.f * M.Charge);
 		for (int32 Index = 0; Index < Left; ++Index)
 		{
 			const float Around = (Index + FMath::FRand() * 0.7f) * UE_TWO_PI / Left;
-			const float Far = Reach * FMath::FRandRange(0.08f, 0.40f);
+			const float Far = Reach * FMath::FRandRange(0.08f, M.bFlesh ? 0.24f : 0.40f);
 			FAOEFxBurst Lick;
 			Lick.Kind = EAOEFxKind::Bed;
 			Lick.Count = 1;
@@ -314,8 +318,8 @@ namespace AOEBloodLook
 		Sheet.Kind = EAOEFxKind::Blood;
 		Sheet.Count = 1;
 		Sheet.Direction = Way;
-		Sheet.ConeDegrees = 5.f;
-		Sheet.Speed = 240.f;
+		Sheet.ConeDegrees = 15.f; // no two lengths of it lie alike
+		Sheet.Speed = 300.f;
 		Sheet.Drag = 3.4f;
 		Sheet.Rise = -260.f;
 		Sheet.Radius = 3.f;
@@ -323,22 +327,24 @@ namespace AOEBloodLook
 		Sheet.Life = FMath::FRandRange(0.42f, 0.60f);
 		Sheet.Colour = Drop;
 		Fx.Burst(At, Sheet);
+		// It ends as drops that fall, not as a lace that fades.
+		Drops(Fx, At, Way * 0.8 - FVector(0.0, 0.0, 0.3), 3, 40.f, 210.f, 4.2f, 0.75f);
 	}
 
 	void Gather(UAOEFxSubsystem& Fx, const FAOESpellMoment& M, FAOESpellTrace& Trace)
 	{
 		// Liquid, not a glow: a mass of it turns slowly about the crystal at rest. A second joins when a spell comes together, and both swell and draw tight.
-		const int32 Masses = M.Held > 0.12f ? 2 : 1;
+		const int32 Masses = M.Held > 0.55f ? 3 : M.Held > 0.12f ? 2 : 1;
 		for (int32 Index = 0; Index < Masses; ++Index)
 		{
 			const float Side = Index == 0 ? 1.f : -1.f;
-			const float Angle = M.Age * (2.2f + 6.5f * M.Held) + Index * UE_PI;
-			const float Radius = FMath::Lerp(8.f, 11.5f, M.Held) * (M.bCharging ? 1.f + 0.10f * FMath::Sin(M.Age * 6.5f) : 1.f);
+			const float Angle = M.Age * (2.2f + 6.5f * M.Held) + Index * UE_TWO_PI / Masses;
+			const float Radius = FMath::Lerp(8.f, 15.f, M.Held) * (M.bCharging ? 1.f + 0.10f * FMath::Sin(M.Age * 6.5f) : 1.f);
 			const FVector Out(FMath::Cos(Angle), FMath::Sin(Angle), 0.0);
 			const FVector Along(-FMath::Sin(Angle), FMath::Cos(Angle), 0.22 * Side * FMath::Sin(Angle * 1.3f));
 			// Swung about, it is left behind a little.
 			const FVector Drag = (M.Direction * -0.020).GetClampedToMaxSize(24.0);
-			Fx.Show(EAOEFxKind::Gout, M.At + Out * Radius + Along * 7.0 + FVector(0.0, 0.0, Side * 2.5 * M.Held) + Drag, Along, FMath::Lerp(30.f, 62.f, M.Held), Index == 0 ? 0.23f : 0.77f, 1.f);
+			Fx.Show(EAOEFxKind::Gout, M.At + Out * Radius + Along * 7.0 + FVector(0.0, 0.0, Side * 2.5 * M.Held) + Drag, Along, FMath::Lerp(34.f, 100.f, M.Held), 0.23f + 0.27f * Index, 1.f);
 		}
 
 		Trace.Debt += M.Step * (1.1f + 34.f * M.Held);
@@ -413,7 +419,7 @@ namespace AOEBloodLook
 	void Impact(const UObject* World, UAOEFxSubsystem& Fx, const FAOESpellMoment& M)
 	{
 		const FVector Away = M.Normal.IsNearlyZero() ? -M.Direction : M.Normal;
-		const float Big = 1.f + 0.7f * M.Charge;
+		const float Big = 1.f + 0.95f * M.Charge;
 		if (M.bThrough)
 		{
 			// In at one side and out at the other. The body bleeds by its own rules; this is only what the lance drags with it.
@@ -430,6 +436,23 @@ namespace AOEBloodLook
 			}
 			Drops(Fx, M.At + M.Direction * 26.0, M.Direction + FVector(0.0, 0.0, 0.25), 14 + FMath::RoundToInt(14.f * M.Charge), 26.f, 480.f, 4.2f, 0.8f);
 			Fog(Fx, M.At + M.Direction * 20.0, M.Direction, 2, 120.f, 12.f, 46.f * Big, 0.7f, 0.9f);
+			// What was thrown through him has to come down somewhere: behind him, along the throw, a moment later.
+			if (UAOEMarksSubsystem* Marks = IsBloodShown() ? UAOEMarksSubsystem::Get(World) : nullptr)
+			{
+				const FCollisionObjectQueryParams Solid(ECC_WorldStatic);
+				const FVector Level = FVector(M.Direction.X, M.Direction.Y, 0.0).GetSafeNormal();
+				const FVector Side(-Level.Y, Level.X, 0.0);
+				const int32 Falls = M.Charge > 0.5f ? 3 : 2;
+				for (int32 Index = 0; Index < Falls; ++Index)
+				{
+					const FVector Over = M.At + Level * (70.0 + 62.0 * Index * Big) + Side * FMath::FRandRange(-26.0, 26.0);
+					FHitResult Under;
+					if (World->GetWorld()->LineTraceSingleByObjectType(Under, Over, Over - FVector(0.0, 0.0, 260.0), Solid))
+					{
+						Marks->Add(Index == 1 ? EAOEMark::Streak : EAOEMark::Spatter, Under.ImpactPoint, Under.ImpactNormal, Level, FMath::FRandRange(24.f, 34.f) * Big, AAOESurfaceMap::At(Under), 0.26f + 0.09f * Index, 30.f);
+					}
+				}
+			}
 			return;
 		}
 		// It breaks, and is only blood again.
