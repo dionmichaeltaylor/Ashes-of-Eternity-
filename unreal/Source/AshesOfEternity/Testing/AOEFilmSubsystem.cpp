@@ -655,6 +655,7 @@ bool UAOEFilmSubsystem::PlaySchools(float DeltaTime)
 			if (Next.School != EAOESkill::Blood)
 			{
 				Look->School = Next.School;
+				Look->DisplayName = FText::FromString(Next.Name);
 				Look->Colour = Next.Colour;
 				Look->Speed = Next.Speed;
 				Look->BurnSeconds = Next.School == EAOESkill::Pyromancy ? Look->BurnSeconds : 0.f;
