@@ -9,7 +9,10 @@
 Build a general merchant and a blacksmith as distinct usable services in the existing Greyhaven footprint. The merchant supports finite stock, buy and sell quotes, affordability and inventory-capacity checks. The blacksmith supports repair only if durability already exists; do not invent a durability system or alter balance without approval. Reuse existing interaction, item, currency, inventory and save systems after inspection. Transactions must be atomic, reject duplicate input, and never silently delete items. Merchant visuals: canvas awning, scales, crates, jars, folded cloth and lantern. Smithy: soot-dark forge, anvil, tongs, quench trough, scrap and restrained sparks. Keep menus controller-friendly and restore input correctly when closed. No invented NPC names, backstories or lore. Test purchases, sales, insufficient funds, no stock, full inventory, cancellation, repeated input and save/load where supported.
 
 ## Requirements
-undefined
+- Reuse existing inventory, item, currency, interaction and save systems; audit capacity before changes.
+- Validate current stock, ownership, price and funds on commit. Purchase/sale is atomic; duplicate input cannot repeat transaction.
+- Repair only if durability exists; otherwise expose no functional repair service.
+- Preserve approved merchant/smith visual roles; test cancellation, insufficient funds, full inventory, stock exhaustion and save/load.
 
 ## Shared constraints
 - Preserve the permanent isometric camera and current map bounds.
