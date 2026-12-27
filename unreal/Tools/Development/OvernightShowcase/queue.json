@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "title": "The Greyhaven vertical slice",
   "base_commit": "2e22f7dbf2852bdc13dff9b407883d2c5eaaafc5",
   "policy": "One coherent playable sequence, quality before breadth. No new story or mechanics. Heavy local tasks serial. Stop unsafe operations; record blockers and move to independent task. Design-first gate: use locked owner-approved references for major visual production; blocked creative decisions are not permission to improvise. Independent technical work may continue.",
@@ -121,6 +121,17 @@
       "deliverable": "Playable build if verified, concise footage, matched before/after and evidence report; visual reference register and outstanding approvals",
       "gate": "Target 1080p60, actual frame data and limitations, separate owner approval",
       "fallback": "Deliver last known-good playable state plus incomplete results."
+    },
+    {
+      "id": "cinematic_opening_stretch",
+      "priority": 5,
+      "requires": [
+        "morning_review"
+      ],
+      "conditional": "Only if priority work is sufficiently complete and verified known-good build/evidence secured by 2026-12-27 07:00 America/Toronto; begin sooner if ready.",
+      "deliverable": "Cinematic opening candidate or animatic using improved art, approved narrator voice and canon-safe imagery; transition to existing field awakening",
+      "gate": "OpeningCinematicStretchGoal.md; exact approved script/references required for final creative production; no camera or story regression",
+      "fallback": "Report missing inputs and deliver verified opening and optional labeled draft, no invented canon or final approval."
     }
   ]
 }

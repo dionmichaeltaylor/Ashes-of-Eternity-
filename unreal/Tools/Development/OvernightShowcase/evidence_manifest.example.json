@@ -82,6 +82,13 @@
       "summary": "",
       "evidence": [],
       "blocker": ""
+    },
+    {
+      "id": "cinematic_opening_stretch",
+      "status": "not_started",
+      "summary": "Conditional stretch goal only",
+      "evidence": [],
+      "blocker": ""
     }
   ]
 }
