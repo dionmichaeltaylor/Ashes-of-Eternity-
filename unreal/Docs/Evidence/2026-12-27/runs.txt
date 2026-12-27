@@ -1,6 +1,6 @@
 The opening, played by the test player with the game's real controls and no help. Seconds since the start.
 
-Warrior, with the opening film, last build
+Warrior, with the opening film, through Unreal
 time, step, x, y, health, left, coins, what
 0.03, 0, -420, 1120, 100, 0, 0, Asleep
 125.60, 1, -420, 1120, 124, 0, 0, Chose a class
@@ -11,7 +11,18 @@ time, step, x, y, health, left, coins, what
 189.14, 6, 1941, 192, 124, 0, 57, Bought a tunic
 191.65, 6, 1941, 192, 124, 0, 57, Done
 
-Archer, without the film
+Archer, with the opening film, in the copy that runs without Unreal
+time, step, x, y, health, left, coins, what
+0.03, 0, -420, 1120, 100, 0, 0, Asleep
+125.60, 1, -420, 1120, 108, 0, 0, Chose a class
+127.47, 2, -344, 1027, 108, 0, 0, Armed
+188.74, 3, 1616, 182, 108, 0, 92, Freed
+209.82, 4, 1871, 180, 108, 0, 92, At the counter
+211.15, 5, 1936, 191, 108, 0, 92, Trading
+213.15, 6, 1936, 191, 108, 0, 60, Bought a tunic
+215.65, 6, 1936, 191, 108, 0, 60, Done
+
+Archer, without the film, through Unreal
 time, step, x, y, health, left, coins, what
 0.03, 0, -420, 1120, 100, 0, 0, Asleep
 12.17, 1, -420, 1120, 108, 0, 0, Chose a class
@@ -21,14 +32,3 @@ time, step, x, y, health, left, coins, what
 93.33, 5, 1936, 191, 108, 0, 86, Trading
 95.37, 6, 1936, 191, 108, 0, 54, Bought a tunic
 97.87, 6, 1936, 191, 108, 0, 54, Done
-
-Archmage, without the film
-time, step, x, y, health, left, coins, what
-0.03, 0, -420, 1120, 100, 0, 0, Asleep
-12.17, 1, -420, 1120, 116, 0, 0, Chose a class
-14.07, 2, -451, 970, 116, 0, 0, Armed
-55.63, 3, 1616, 182, 116, 0, 88, Freed
-76.73, 4, 1871, 180, 116, 0, 88, At the counter
-78.10, 5, 1937, 191, 116, 0, 88, Trading
-80.13, 6, 1937, 191, 116, 0, 56, Bought a tunic
-82.63, 6, 1937, 191, 116, 0, 56, Done

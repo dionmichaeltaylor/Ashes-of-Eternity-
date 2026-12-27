@@ -18,6 +18,9 @@ rem Close a test game left over from last time. Only the game window has this ti
 taskkill /fi "IMAGENAME eq UnrealEditor.exe" /fi "WINDOWTITLE eq AshesOfEternity (64-bit*" >nul 2>nul && timeout /t 6 /nobreak >nul
 taskkill /im AshesOfEternity.exe >nul 2>nul && timeout /t 6 /nobreak >nul
 del "%~dp0BuildResult.txt" 2>nul
+rem Logs of earlier runs go where logs belong, or nobody finds Play.bat among them.
+if not exist "%~dp0Saved\Logs\Old" mkdir "%~dp0Saved\Logs\Old"
+for %%P in (BuildLog GameLog SetupLog PackageBuildLog) do move /y "%~dp0%%P-backup-*" "%~dp0Saved\Logs\Old\" >nul 2>nul
 if not exist "%~dp0Saved\DevelopmentBenchmarks" mkdir "%~dp0Saved\DevelopmentBenchmarks"
 set "STEPS=%~dp0Saved\DevelopmentBenchmarks\steps.csv"
 rem Tools\run_clean.txt: throw away what the tests and the packaging made here themselves: films already looked at, the packaging's own copies, packages already unpacked.

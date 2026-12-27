@@ -60,7 +60,7 @@ The copy that runs without Unreal, full screen, everything on, no limit, 1080p d
 | The square, six people about | 13.05 ms (77 a second) | 14.4 | 0 % |
 | By the stall | 13.08 ms | 14.4 | 0 % |
 | 3 / 8 / 15 spells at once | 13.8 / 14.6 / 15.2 ms | 15.3 / 16.6 / 16.9 | 0 / 0.7 / 1.8 % |
-| 12 / 24 Hollows, through Unreal | @@FIGHTS@@ | | |
+| 12 / 24 Hollows, through Unreal | 13.6 / 13.9 ms | 15.4 / 17.1 | 0.1 / 2.0 % |
 
 **Slow readings of the night, about 17 to 19 ms, had one cause:** the game had opened behind another window, and Windows then takes about 5 ms of every frame. The test now comes to the front and writes down whether it is there.
 
