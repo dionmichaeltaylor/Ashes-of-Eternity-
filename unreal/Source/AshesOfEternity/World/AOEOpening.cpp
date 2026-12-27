@@ -1,6 +1,7 @@
 #include "World/AOEOpening.h"
 
 #include "Characters/AOECharacter.h"
+#include "Characters/AOEIsometricCamera.h"
 #include "Core/AOEPlayerController.h"
 #include "Engine/World.h"
 #include "Progression/AOEProgressionComponent.h"
@@ -13,6 +14,9 @@ namespace
 	constexpr float DarkSeconds = 1.4f;
 	constexpr float LyingSeconds = 4.2f;
 	constexpr float RisingSeconds = 3.4f;
+	/** Both within what the player may choose himself: 13 to 23 metres. */
+	constexpr float NearZoom = 1300.f;
+	constexpr float UsualZoom = 1850.f;
 }
 
 AAOEOpening::AAOEOpening()
@@ -54,6 +58,7 @@ void AAOEOpening::Tick(float DeltaTime)
 		{
 			Player->SetIgnoreMoveInput(true);
 			Hero->SetWeapon(EAOEWeaponKind::None);
+			Hero->GetCamera()->SetZoom(NearZoom);
 			Go(EStep::Dark);
 		}
 		break;
@@ -72,6 +77,8 @@ void AAOEOpening::Tick(float DeltaTime)
 		}
 		break;
 	case EStep::Rising:
+		// The camera starts as near to him as the player can bring it, and draws back to where it belongs while he gets up.
+		Hero->GetCamera()->SetZoom(FMath::Lerp(NearZoom, UsualZoom, FMath::SmoothStep(0.f, 1.f, StepTime / RisingSeconds)));
 		if (StepTime > RisingSeconds)
 		{
 			HUD->ShowMessage(TEXT("You do not remember how you came here"), 4.5f);
