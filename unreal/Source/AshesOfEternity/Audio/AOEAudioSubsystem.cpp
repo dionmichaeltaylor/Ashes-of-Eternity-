@@ -147,7 +147,7 @@ UAudioComponent* UAOEAudioSubsystem::Speak(const UObject* WorldContext, USoundBa
 	if (Heard && IsValid(Music))
 	{
 		// It comes back up by itself when the line is said.
-		Music->AdjustVolume(0.6f, FMath::Max(MusicVolume * 0.62f, 0.001f));
+		Music->AdjustVolume(0.6f, FMath::Max(MusicVolume * 0.42f, 0.001f));
 		TWeakObjectPtr<UAudioComponent> Under = Music;
 		Heard->OnAudioFinishedNative.AddWeakLambda(this, [this, Under](UAudioComponent*)
 		{

@@ -230,3 +230,21 @@ The owner asked for the whole package at once: people, props, ground, a village 
 - **No prompts over a fight,** and the hero stands out from the crowd a little more.
 
 Mistakes worth remembering: a portrait film showed four seconds of empty sky, because taking away the hero's collision let him fall through the world with the camera; and a text edit cut the end off the import script's first comment, which the dry run caught before the PC did.
+
+## 27 December 2026, midnight to morning: the overnight directive
+
+The owner's order was quality before quantity, no invented designs, the known-good build kept, and one report in the morning.
+
+- **Why sculpted things looked like stone and plaster.** Everything made by our own sculpting tool had its faces turned inwards. Unreal draws only the outside of a face, so it showed the far side of every hood, sleeve and claw, with the shadows of the wrong side. Turned round at the source (`Tools/Creatures/sculpt.py`), and every person and the Hollow exported again. `Tools/Art/facing.py` looks through all models for this now. It found three aprons as well.
+- **The Ashen Hollow, third sculpt.** From the approved sheet and `AshenHollowProductionR2.md`: thinner mask with an open face, hood that lies on him, bare arms, layered skirts, open ribs. Same bones, so it moves and fights as before. It is the one that walks now, because it has to be judged in play; `-AOEHollow=2` shows the second one. **The owner has not approved it.**
+- **Fire burned out to cream.** The films of burning gas were good and were shown three times too bright. They are given their depth back in the material, and their colour goes by heat: red at the edge, orange, and only the heart is yellow. The first long simulation (208 cells) looked like a cauliflower; the shorter one (112), smoothed, looks like fire. Measured against the game's own picture instead of guessed.
+- **Blood was white, then lilac.** White, because a card shown for one frame was given no colour. Lilac, because so broken a surface mirrors the whole evening sky at once. It mirrors very little now and has small wet points instead.
+- **Smoke with an outline.** Loose smoke and mist were cut from the film of an explosion and kept its round edge. They are torn wisps now, from a cloud that repeats without a seam (`Tools/Art/fx/smoke_noise.py`). The same cloud eats the blast's smoke and the thrown-up dust, so neither hides a fight for long.
+- **Cobbles were louder than people.** Trodden silt between them, in places up to the tops, and stones nearer to one another in tone. Creatures get the lamps that follow the hero when they are close to him.
+- **A sword leaves a thin fan of cut air behind it,** lit by whatever stands near. Before, it was loose puffs.
+- **Movements hand over without a dip.** While one full-body movement replaced another, the standing man underneath showed through for a moment. The old one stays now until the new one has covered it.
+- **A film before the game** (`World/AOEPrologue`), played with the village itself: `Tools/Cinematic/README.md`. Its words, shots, pictures and recordings are the owner's and are not in this repository.
+- **The test player finds his way round corners and is no longer rescued.** With a save and a load in the middle, or without, all three classes get from waking to the first trade.
+- **Every way to die is tested** with each blood setting (`-AOEDeathTest`).
+
+Mistakes worth remembering: a speed test read 17.6 ms instead of 12.8 because large films were being copied off the PC while it ran; copy nothing during a measurement. And a list of shots had been written into public code for an hour before the commit, and was moved out in time.

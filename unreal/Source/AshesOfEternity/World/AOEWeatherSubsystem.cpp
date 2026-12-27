@@ -138,7 +138,7 @@ void UAOEWeatherSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 	const TCHAR* Line = FCommandLine::Get();
 	// Films and measurements are compared with earlier ones, so the weather keeps still for them.
-	bHeld = FParse::Param(Line, TEXT("AOEFilm")) || FParse::Param(Line, TEXT("AOEMoveFilm")) || FParse::Param(Line, TEXT("AOECreatureFilm")) || FParse::Param(Line, TEXT("AOEPlaceFilm")) || FParse::Param(Line, TEXT("AOETownFilm")) || FParse::Param(Line, TEXT("AOEPeopleFilm")) || FParse::Param(Line, TEXT("AOESchoolFilm")) || FParse::Param(Line, TEXT("AOESpeedTest"));
+	bHeld = FParse::Param(Line, TEXT("AOEFilm")) || FParse::Param(Line, TEXT("AOEMoveFilm")) || FParse::Param(Line, TEXT("AOECreatureFilm")) || FParse::Param(Line, TEXT("AOEPlaceFilm")) || FParse::Param(Line, TEXT("AOETownFilm")) || FParse::Param(Line, TEXT("AOEPeopleFilm")) || FParse::Param(Line, TEXT("AOESchoolFilm")) || FParse::Param(Line, TEXT("AOEDeathTest")) || FParse::Param(Line, TEXT("AOESpeedTest"));
 	FString Asked;
 	EAOEWeather First;
 	if (FParse::Value(Line, TEXT("AOEWeather="), Asked) && ReadWeather(Asked, First))
