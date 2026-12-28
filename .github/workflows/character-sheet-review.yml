@@ -1,0 +1,53 @@
+name: Character sheet visual review
+on:
+  push:
+    branches: [dot/greyhaven-ui-20261228]
+    paths:
+      - 'crypt/scripts/character_sheet.gd'
+      - 'crypt/tests/character_sheet_smoke.gd'
+      - '.github/workflows/character-sheet-review.yml'
+permissions:
+  contents: read
+concurrency:
+  group: character-sheet-review-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GODOT: 4.7.2-stable
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the matching Godot editor and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Import and verify character sheet
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          timeout 100 godot --headless --path crypt --check-only --script res://scripts/character_sheet.gd 2>&1 | tee out/parser.log
+          timeout 180 godot --headless --path crypt --script res://tests/character_sheet_smoke.gd 2>&1 | tee out/test.log
+          grep -q 'failures 0' out/test.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log out/parser.log out/test.log; then exit 1; fi
+      - name: Real in-game character overlay screenshot
+        run: |
+          set -euo pipefail
+          timeout 900 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy --script res://tests/character_sheet_smoke.gd -- --render-review="$PWD/out/character-sheet.png" 2>&1 | tee out/render.log
+          grep -q 'failures 0' out/render.log
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|Failed loading resource' out/render.log; then exit 1; fi
+          test -s out/character-sheet.png
+          git rev-parse HEAD > out/commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Character-Sheet-Review-${{ github.sha }}
+          path: out
+          retention-days: 14
