@@ -1,0 +1,180 @@
+{
+  "godot_version": "4.7.2.stable.official.ed1daf0bf",
+  "actual_import_pose_test_result": "PASS",
+  "test": "crypt/tests/verify_vessel_hero_r7.gd",
+  "exact_required_knight_rest": true,
+  "explicit_imported_tangents": true,
+  "pose_samples": 153,
+  "actual_boot_sole_vertex_counts": [
+    220,
+    220
+  ],
+  "minimum_and_maximum_sole_height_m_by_clip": {
+    "claw": [
+      -0.014571838080883,
+      0.00804716348648071
+    ],
+    "cut": [
+      -0.016215967014432,
+      0.0111664775758982
+    ],
+    "fallBack": [
+      -0.0160696059465408,
+      0.196369051933289
+    ],
+    "fallFwd": [
+      -0.0159565806388855,
+      0.795960307121277
+    ],
+    "getup": [
+      0.0150494128465652,
+      0.0417224429547787
+    ],
+    "hack": [
+      0.0117330104112625,
+      0.0595071911811829
+    ],
+    "idleA": [
+      -0.00762633606791496,
+      0.00936984270811081
+    ],
+    "idleB": [
+      -0.0110605657100677,
+      0.00814299285411835
+    ],
+    "jog": [
+      -0.016500785946846,
+      0.110048666596413
+    ],
+    "lunge": [
+      -0.0105853481218219,
+      0.0117007400840521
+    ],
+    "punch": [
+      0.0246041677892208,
+      0.0370278097689152
+    ],
+    "run": [
+      0.00715014338493347,
+      0.0790852159261703
+    ],
+    "slam": [
+      -0.00383651815354824,
+      0.0123748257756233
+    ],
+    "slash": [
+      -0.0103306910023093,
+      0.00593820307403803
+    ],
+    "sprint": [
+      -0.00823484361171722,
+      0.0818673223257065
+    ],
+    "walk": [
+      -0.00624080747365952,
+      0.0262254625558853
+    ],
+    "walkArms": [
+      -0.00714393705129623,
+      0.0196735672652721
+    ]
+  },
+  "failures": [],
+  "structural": {
+    "asset": "VesselRagsHeroR7.glb",
+    "bytes": 6789412,
+    "vertices": 31869,
+    "triangles": 55700,
+    "bones": 28,
+    "height_m": 1.898,
+    "rest_bone_names": [
+      "root",
+      "pelvis",
+      "spine_01",
+      "spine_02",
+      "spine_03",
+      "neck_01",
+      "head",
+      "clavicle_l",
+      "upperarm_l",
+      "lowerarm_l",
+      "hand_l",
+      "clavicle_r",
+      "upperarm_r",
+      "lowerarm_r",
+      "hand_r",
+      "cape_1",
+      "cape_2",
+      "cape_3",
+      "thigh_l",
+      "calf_l",
+      "foot_l",
+      "robe_l",
+      "thigh_r",
+      "calf_r",
+      "foot_r",
+      "robe_r",
+      "robe_f",
+      "robe_b"
+    ],
+    "images": 3,
+    "weight_min": 1.0,
+    "weight_max": 1.0,
+    "mesh_surfaces": 1,
+    "result": "PASS structural audit (not final visual approval)"
+  },
+  "compression": {
+    "original_bytes": 12795016,
+    "compact_bytes": 6789412,
+    "texture_metrics": [
+      {
+        "name": "normal",
+        "original_bytes": 3607863,
+        "jpeg_bytes": 1892843,
+        "mean_abs_channel_error_255": 1.138,
+        "normal_angle_mean_deg": 0.876,
+        "normal_angle_p95_deg": 1.936
+      },
+      {
+        "name": "albedo",
+        "original_bytes": 4551832,
+        "jpeg_bytes": 988266,
+        "mean_abs_channel_error_255": 0.998
+      },
+      {
+        "name": "roughness",
+        "original_bytes": 2127249,
+        "jpeg_bytes": 1400231,
+        "mean_abs_channel_error_255": 0.494
+      }
+    ]
+  },
+  "runtime_asset_git_blob": "071e9ef0c46e827ce9fcafb9de19b3182ec56664",
+  "rebuild": {
+    "result": "geometry/UV/weights/indices/textures identical; tangent-only negligible floating point drift",
+    "second_git_blob": "e9e5b52f963334e78ffa786755db291e38f3f11e",
+    "buffer_views_equal": 10,
+    "buffer_views_total": 11,
+    "changed_tangent_vertices": 4,
+    "max_tangent_channel_absolute_error": 0.000100016594,
+    "max_tangent_angle_deg": 0.00777181,
+    "all_tangent_signs_identical": true,
+    "bitwise_identical": false
+  },
+  "source_slot_extraction": {
+    "result": "PASS actual skinned slot extracts with explicit tangents",
+    "torso_outer": {
+      "source_vertices": 5830,
+      "export_triangulated_faces": 10702
+    },
+    "shoe_l": {
+      "source_vertices": 1111,
+      "export_triangulated_faces": 2064
+    }
+  },
+  "visual_reviews": {
+    "rest_views": "front/threequarter/rear/head inspected, actual source mesh; no major rest problems",
+    "pose_views": "idleA/walk/slash/run actual Godot retargeter matrices rendered offline",
+    "limits": "still game-quality rather than photoreal final hero; long cloth panels may overlap limbs at extreme poses, real dynamic cloth and final native creator/gameplay integration not verified; owner approval outstanding"
+  }
+}
