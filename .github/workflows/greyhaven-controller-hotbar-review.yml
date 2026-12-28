@@ -1,0 +1,56 @@
+name: Greyhaven controller hotbar actual native review
+on:
+  push:
+    branches: ['dot/greyhaven-controller-hotbar-review-20261228']
+    paths: ['.github/workflows/greyhaven-controller-hotbar-review.yml']
+permissions:
+  contents: read
+env:
+  GODOT: 4.7.2-stable
+  CANDIDATE_SOURCE: 0f0ef432a703b204ee1c7b880dc66627189e0b10
+jobs:
+  hotbar-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify exact candidate and review-only harness
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$CANDIDATE_SOURCE"
+          test "$(git diff --name-only "$CANDIDATE_SOURCE" HEAD)" = .github/workflows/greyhaven-controller-hotbar-review.yml
+      - name: Install pinned Godot and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Import and exact controller regression
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log; then exit 1; fi
+          timeout 120 godot --headless --path crypt --script res://tests/controller_hotbar_smoke.gd 2>&1 | tee out/controller-headless.log
+          grep -q 'CONTROLLER HOTBAR: 51 checks, 0 failures' out/controller-headless.log
+          if grep -E 'SCRIPT ERROR|Parse Error|FAIL:|Failed loading resource' out/controller-headless.log; then exit 1; fi
+      - name: Actual native controller and touch input-mode screenshots
+        run: |
+          set -euo pipefail
+          timeout 600 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --audio-driver Dummy --script res://tests/controller_hotbar_smoke.gd -- --out="$PWD/out" 2>&1 | tee out/controller-native.log
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|FAIL:|Failed loading resource' out/controller-native.log; then exit 1; fi
+          grep -q 'CONTROLLER HOTBAR: 57 checks, 0 failures' out/controller-native.log
+          for n in controller_xbox controller_playstation controller_touch_fallback; do test -s "out/$n.jpg"; done
+          printf '%s\n' "$CANDIDATE_SOURCE" > out/candidate-source.txt
+          git rev-parse HEAD > out/capture-commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-controller-hotbar-actual-review-${{ github.sha }}
+          path: out
+          retention-days: 14
