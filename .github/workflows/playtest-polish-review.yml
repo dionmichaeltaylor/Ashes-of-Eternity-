@@ -1,0 +1,153 @@
+name: Greyhaven exact polish review (Linux only)
+on:
+  push:
+    branches: [dot/review-playtest-polish-linux-20261228]
+    paths: ['crypt/**', 'tools/**', '.github/workflows/playtest-polish-review.yml']
+permissions:
+  contents: read
+concurrency:
+  group: greyhaven-polish-review-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GODOT: 4.7.2-stable
+jobs:
+  review:
+    name: Exact pinned Linux validation and native gameplay review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Install free software Vulkan and virtual display
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+      - name: Install pinned Godot
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Validate Greyhaven GLB binary assets and placement manifest
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          if true; then
+            test -f tools/greyhaven/validate_glbs.py
+            test -f crypt/art/greyhaven/greyhaven.json
+          fi
+          if [[ -f tools/greyhaven/validate_glbs.py ]]; then
+            python3 tools/greyhaven/validate_glbs.py crypt/art/greyhaven | tee out/greyhaven-glb-validation.json
+            python3 tools/greyhaven/validate_town.py crypt/art/greyhaven | tee out/greyhaven-town-validation.json
+            python3 tools/greyhaven/validate_recovery.py crypt/art/greyhaven | tee out/greyhaven-recovery-validation.json
+            python3 tools/greyhaven/validate_premium_pbr.py crypt/art/greyhaven | tee out/premium-pbr-validation.txt
+          fi
+      - name: Audit character geometry, skeleton and skin weights
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          if true; then
+            test -f tools/characters/audit_glb.py
+            test -f crypt/art/Knight.glb
+            test -f crypt/art/AshenHollow.glb
+            test -f crypt/art/VesselRags.glb
+            test -f crypt/art/VesselRagsHeroR7.glb
+            test -f crypt/art/ui_i_vessel_hero_r7.png
+            test -f crypt/art/ui_i_vessel.png
+            test -f crypt/art/GreyhavenInnkeeper.glb
+            test -f crypt/art/GreyhavenBlacksmith.glb
+            test -f crypt/art/GreyhavenMerchant.glb
+            test -f crypt/art/GreyhavenSmithHammer.glb
+          fi
+          if [[ -f tools/characters/audit_glb.py ]]; then
+            python3 tools/characters/audit_glb.py crypt/art/Knight.glb crypt/art/AshenHollow.glb crypt/art/VesselRags.glb crypt/art/VesselRagsHeroR7.glb crypt/art/VesselFemaleRags.glb crypt/art/GreyhavenInnkeeper.glb crypt/art/GreyhavenBlacksmith.glb crypt/art/GreyhavenMerchant.glb crypt/art/GreyhavenTownswoman.glb crypt/art/GreyhavenRecoveryHelper.glb crypt/art/GreyhavenRubbleWorker.glb | tee out/character-glb-audit.txt
+          fi
+      - name: Verify original combat SFX assets
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          test -f tools/audio/validate_sfx.py
+          python3 tools/audio/validate_sfx.py crypt/art/audio | tee out/audio-asset-validation.txt
+      - name: Import resources and parse GDScript
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log; then exit 1; fi
+          while IFS= read -r -d '' s; do
+            echo "Checking $s" | tee -a out/check.log
+            timeout 120 godot --headless --path crypt --check-only --script "res://${s#crypt/}" 2>&1 | tee -a out/check.log
+          done < <(find crypt/scripts crypt/creator -type f -name '*.gd' -print0)
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/check.log; then exit 1; fi
+      - name: Headless game scene startup
+        run: |
+          set -euo pipefail
+          timeout 600 godot --headless --path crypt --fixed-fps 60 --quit-after 240 2>&1 | tee out/scene-start.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/scene-start.log; then exit 1; fi
+      - name: Greyhaven, combat, magic and UI deterministic tests
+        run: |
+          set -euo pipefail
+          required=(greyhaven_rules greyhaven_smoke greyhaven_playthrough greyhaven_visual_smoke verify_character_pose combat_presentation_smoke blood_magic_smoke mastery_rules character_sheet_smoke mastery_ui_smoke combat_audio_smoke combat_audio_integration hud_layout_smoke controller_hotbar_smoke enemy_arrival_smoke vfx_selective_smoke verify_vessel_rags verify_greyhaven_residents title_option_smoke verify_vessel_hero_r7 vessel_appearance_review greyhaven_art_polish_review verify_recovery_civilians greyhaven_recovery_smoke greyhaven_recovery_review controller_creator_smoke controller_integration_smoke greyhaven_premium_pbr_smoke)
+          if true; then
+            for name in "${required[@]}"; do
+              test -f "crypt/tests/$name.gd" || { echo "Required opening test missing: $name" >&2; exit 1; }
+            done
+          fi
+          for name in "${required[@]}"; do
+            [[ -f "crypt/tests/$name.gd" ]] || continue
+            echo "Executing $name"
+            timeout 900 godot --headless --path crypt --audio-driver Dummy --script "res://tests/$name.gd" 2>&1 | tee "out/$name.log"
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' "out/$name.log"; then exit 1; fi
+          done
+          git rev-parse HEAD > out/commit.txt
+      - name: Strict civilian-motion and exact integration gate
+        run: |
+          set -euo pipefail
+          timeout 900 godot --headless --path crypt --audio-driver Dummy --script res://tests/greyhaven_civilian_motion_review.gd -- --strict --summary="$PWD/out/civilian-headless.json" 2>&1 | tee out/civilian-strict.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource|CIVILIAN REVIEW FAIL' out/civilian-strict.log; then exit 1; fi
+          timeout 120 godot --headless --path crypt --check-only --script res://tests/controller_hotbar_ui_review.gd 2>&1 | tee out/controller-ui-parser.log
+          timeout 120 godot --headless --path crypt --check-only --script res://tests/greyhaven_premium_material_lab.gd 2>&1 | tee out/material-lab-parser.log
+          timeout 900 godot --headless --path crypt --audio-driver Dummy --script res://tests/greyhaven_premium_pbr_smoke.gd -- --pbr-baseline 2>&1 | tee out/pbr-baseline.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource|^FAIL:' out/pbr-baseline.log; then exit 1; fi
+      - name: Capture actual native Mobile/Vulkan scenes (one runner, sequential)
+        run: |
+          set -euo pipefail
+          capture() {
+            local test_name="$1"
+            local label="$2"
+            shift 2
+            mkdir -p "$PWD/out/$label"
+            timeout 1800 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy --script "res://tests/$test_name.gd" -- --out="$PWD/out/$label" "$@" 2>&1 | tee "$PWD/out/$label-native.log"
+            if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|Failed loading resource|^FAIL:|CIVILIAN REVIEW FAIL' "$PWD/out/$label-native.log"; then exit 1; fi
+          }
+          capture controller_hotbar_smoke controller_hotbar_smoke
+          for name in compact_charge compact_cast_cooldown compact_evade_cooldown controller_xbox controller_playstation controller_nintendo controller_standard controller_low_mana controller_celestial controller_touch_fallback; do test -s "out/controller_hotbar_smoke/$name.jpg"; done
+          capture controller_creator_smoke controller_creator_smoke
+          for name in title_controller creator_male creator_female mastery_controller; do test -s "out/controller_creator_smoke/$name.jpg"; done
+          capture greyhaven_civilian_motion_review greyhaven_civilian_motion_review --strict --summary="$PWD/out/civilian-motion.json"
+          for name in innkeeper blacksmith merchant townswoman recovery_helper rubble_worker; do
+            for frame in 000 060 120; do test -s "out/greyhaven_civilian_motion_review/${name}_${frame}.jpg"; done
+          done
+          capture greyhaven_premium_pbr_review pbr_baseline --pbr-baseline
+          capture greyhaven_premium_pbr_review pbr_candidate
+          for label in pbr_baseline pbr_candidate; do
+            for name in pbr_01_tavern pbr_02_main_street pbr_03_north_lane; do test -s "out/$label/$name.jpg"; done
+          done
+          git rev-parse HEAD > out/review-ci-commit.txt
+          git rev-parse HEAD^ > out/review-integration-commit.txt
+          git diff --name-only HEAD^ HEAD > out/ci-only-changes.txt
+          test "$(cat out/ci-only-changes.txt)" = ".github/workflows/playtest-polish-review.yml"
+          grep -F 'config/version="0.3.5"' crypt/project.godot
+          grep -F 'application/short_version="0.3.5"' crypt/export_presets.cfg
+          grep -F 'application/version="1007"' crypt/export_presets.cfg
+          git ls-tree HEAD crypt > out/crypt-tree.txt
+          test "$(git rev-parse HEAD:crypt)" = "$(git rev-parse HEAD^:crypt)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-polish-review-${{ github.sha }}
+          path: out
+          retention-days: 14
