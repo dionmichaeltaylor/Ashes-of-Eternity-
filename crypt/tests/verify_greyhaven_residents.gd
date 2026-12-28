@@ -1,7 +1,7 @@
 extends SceneTree
 ## Actual imported low-cost residents: one skin/one PBR surface, exact Knight rest and recorded motion.
 const MODELS: Array[String] = ["GreyhavenInnkeeper", "GreyhavenBlacksmith", "GreyhavenMerchant"]
-const CLIPS: Array[String] = ["idleA", "idleB", "walk", "walkArms", "jog", "hack", "punch", "slash", "throw", "getup"]
+const CLIPS: Array[String] = ["idleA", "idleB", "civilianIdleA", "civilianIdleB", "walk", "walkArms", "jog", "hack", "punch", "slash", "throw", "getup"]
 var failures: Array[String] = []
 func _initialize() -> void:
 	call_deferred("_run")

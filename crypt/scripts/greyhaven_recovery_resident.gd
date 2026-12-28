@@ -11,7 +11,8 @@ var pose: Moves.Pose
 var route: Array[Vector3] = []
 var dwell: Array[float] = []
 var role := ""
-var idle_clip := "idleA"
+var idle_clip := GreyhavenCivilianMotion.IDLE_A
+var motion := GreyhavenCivilianMotion.new()
 var idle_phase := 0.0
 var idle_t := 0.0
 var look_at_point := Vector3.ZERO
@@ -35,6 +36,8 @@ func make(owner_game: Node3D,spec: Dictionary) -> bool:
 	initial_wait=maxf(float(spec.initial_wait),0)
 	idle_phase=float(spec.idle_phase)
 	idle_clip=String(spec.idle)
+	if idle_clip not in [GreyhavenCivilianMotion.IDLE_A,GreyhavenCivilianMotion.IDLE_B]:
+		return false
 	inspection=clampf(float(spec.inspection),0,.16)
 	var l: Array=spec.look
 	look_at_point=Vector3(l[0],l[1],l[2])
@@ -93,6 +96,7 @@ func set_active(value: bool) -> void:
 		walk_phase=0
 		gait=0
 		pace=0
+		motion.reset()
 		remaining_wait=initial_wait
 		next_point=1
 		walked_total=0
@@ -115,41 +119,54 @@ func tick_recovery(dt:float) -> void:
 	delta.y=0
 	var distance:=delta.length()
 	var walked:=0.0
-	var near:bool=game.player.position.distance_to(position)<1.15
-	if remaining_wait<=0 and not near:
-		if distance>.06:
-			var direction:=delta/distance
-			var desired:=minf(speed,sqrt(2.0*2.6*distance))
-			pace=move_toward(pace,desired,dt*2.6)
-			var step:=minf(distance,pace*dt)
-			var candidate:=position+direction*step
-			if game.player.position.distance_to(candidate)>=1.05 and not game.point_blocked(candidate,RADIUS):
-				position=candidate
-				walked=step
-				yaw=lerp_angle(yaw,atan2(direction.x,direction.z),1.0-exp(-dt*7.0))
-		else:
-			remaining_wait=dwell[next_point]
-			next_point=(next_point+1)%route.size()
-			visited+=1
-			pace=0
+	var visitor:Vector3=game.player.position-position
+	visitor.y=0.0
+	var near:=motion.attention(visitor.length(),1.60,1.95)
+	var travelling:=remaining_wait<=0 and not near and distance>.06
+	var facing:=yaw
+	if travelling:
+		facing=atan2(delta.x,delta.z)
+	elif near:
+		if visitor.length_squared()>.0225:
+			facing=atan2(visitor.x,visitor.z)
+	else:
+		var d:=look_at_point-position
+		if d.length_squared()>.0225:
+			facing=atan2(d.x,d.z)
+	yaw=motion.turn_to(yaw,facing,dt,near,travelling)
+	if travelling and absf(wrapf(facing-yaw,-PI,PI))<1.15:
+		var direction:=delta/distance
+		var desired:=minf(speed,sqrt(2.0*2.6*distance))
+		desired=minf(desired,sqrt(2.0*2.6*maxf(0.0,visitor.length()-1.60)))
+		pace=move_toward(pace,desired,dt*2.6)
+		var step:=minf(distance,pace*dt)
+		var candidate:=position+direction*step
+		if game.player.position.distance_to(candidate)>=1.05 and not game.point_blocked(candidate,RADIUS):
+			position=candidate
+			walked=step
+	elif remaining_wait<=0 and not near and distance<=.06:
+		remaining_wait=dwell[next_point]
+		next_point=(next_point+1)%route.size()
+		visited+=1
+		pace=0
 	else:
 		pace=move_toward(pace,0,dt*3.5)
-	if walked<=.00001:
-		var d:=look_at_point-position
-		yaw=lerp_angle(yaw,atan2(d.x,d.z),1.0-exp(-dt*2.2))
 	last_walked=walked
 	walked_total+=walked
-	gait=lerpf(gait,clampf(walked/maxf(dt,.0001)/.75,0,1),1.0-exp(-dt*8.0))
-	var clip:Moves.Clip=Moves.clips.walk
+	gait=lerpf(gait,clampf(walked/maxf(dt,.0001)/.84,0,1),1.0-exp(-dt*7.5))
+	var clip:Moves.Clip=Moves.clips[GreyhavenCivilianMotion.WALK]
 	walk_phase+=walked/maxf(.25,clip.dist*fit.hip)
 	pose.mix(idle_clip,idle_t,1.0,Moves.full)
-	pose.mix("walk",walk_phase*clip.n,gait)
-	# Existing recorded idle with small torso/head inspection of the REAL
-	# supplies or damaged wall. No invisible or mimed tool.
-	if gait<.15 and inspection>0:
-		var k:=inspection*(.68+.32*sin(idle_t*.045))
+	pose.mix(GreyhavenCivilianMotion.WALK,walk_phase*clip.n,gait)
+	motion.add_pivot(pose,gait)
+	# A small genuine inspection of the supplies or wall fades when a
+	# visitor approaches; there is no abrupt torso lurch or combat stance.
+	var work:=motion.update_work(dt,gait<.15 and not near and not travelling)
+	if inspection>0:
+		var k:=inspection*(.68+.32*sin(idle_t*.045))*work
 		pose.swing(fit.kids["spine_02"],Vector3.RIGHT,k)
 		pose.swing(fit.kids["head"],Vector3.RIGHT,k*.6)
+	motion.add_gaze(pose,fit,gait)
 	pose.write(fit,sk,dt)
 	position.y=game.ground(position.x,position.z)
 	rotation.y=yaw
