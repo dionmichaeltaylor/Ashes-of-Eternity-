@@ -22,6 +22,12 @@ var s := 1.0       # screen pixels per painting pixel
 var bx := 0.0      # how far the background and the knight are moved left to fit
 var kx := 0.0
 var beat := 0.0
+var nav := ControllerMenuNav.new()
+var pad_hint := Label.new()
+var creator_container: SubViewportContainer
+var creator_stage: Node3D
+var prior_root_disable_3d := false
+var title_touches := {}
 func make(game: Node3D) -> Menu:
 	g = game
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -54,6 +60,11 @@ func make(game: Node3D) -> Menu:
 	for c in [back, shards, front, sub, logo, box]:
 		add_child(c)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pad_hint.add_theme_font_override("font", load("res://art/body.woff2"))
+	pad_hint.add_theme_color_override("font_color", Color("d3c0a2"))
+	pad_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pad_hint)
 	return self
 func _ready() -> void:
 	resized.connect(place)
@@ -75,12 +86,19 @@ func place() -> void:
 	sub.position = Vector2(146 - bx, 378) * s
 	sub.size = Vector2(590, 34) * s
 	sub.add_theme_font_size_override("font_size", int(17 * s))
+	pad_hint.position = Vector2(0, size.y - 36)
+	pad_hint.size = Vector2(size.x, 30)
+	pad_hint.add_theme_font_size_override("font_size", maxi(15, int(20 * s)))
+	if page == "creator":
+		return
 	if page == "sound":
 		sound_settings()
 	else:
 		settings(page == "settings")
 ## Shows the settings, or the first page.
 func settings(on: bool) -> void:
+	var previous := page
+	var focus_index := old_focus_index()
 	page = "settings" if on else "first"
 	for c in box.get_children():
 		box.remove_child(c)
@@ -99,7 +117,7 @@ func settings(on: bool) -> void:
 		var cp := GreyhavenSiege.valid_checkpoint(progress)
 		if can_continue:
 			y = plate("Continue", y, true, func(): go(cp + 1))
-		y = plate("New Game", y, not can_continue, func(): go(0))
+		y = plate("New Game", y, not can_continue, func(): open_creator())
 		y = plate("Settings", y, false, func(): settings(true))
 		var review := Label.new()
 		review.text = "Combat preview · spell access unlocked for review"
@@ -111,7 +129,7 @@ func settings(on: bool) -> void:
 		review.add_theme_color_override("font_color",Color("a2aeb4"))
 		review.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		box.add_child(review)
-	box.get_child(0).grab_focus()
+	restore_focus(focus_index if previous == page else 0)
 # Use a separate page rather than adding two more rows off the iPad's
 # bottom edge. Existing quality, gore and reduced-flash controls remain.
 func audio_index(key: String, levels: Array, fallback: float) -> int:
@@ -132,6 +150,7 @@ func change_audio(key: String, levels: Array, fallback: float) -> void:
 	sound_settings()
 
 func sound_settings() -> void:
+	var index := old_focus_index() if page == "sound" else 0
 	page = "sound"
 	for c in box.get_children():
 		box.remove_child(c)
@@ -157,7 +176,93 @@ func sound_settings() -> void:
 			g.combat_audio.configure(g.save)
 		sound_settings())
 	y = plate("Back", y, false, func(): settings(true))
-	box.get_child(0).grab_focus()
+	restore_focus(index)
+
+func old_focus_index() -> int:
+	var b := ControllerMenuNav.current(box) if box.is_inside_tree() else null
+	return b.get_index() if b else 0
+
+func restore_focus(index: int) -> void:
+	var buttons := ControllerMenuNav.buttons_in(box)
+	if not buttons.is_empty():
+		buttons[clampi(index, 0, buttons.size() - 1)].grab_focus()
+
+func open_creator() -> void:
+	if out or page == "creator":
+		return
+	page = "creator"
+	prior_root_disable_3d = get_viewport().disable_3d
+	get_viewport().disable_3d = true
+	for c in [back, front, logo, sub, shards, box, pad_hint]:
+		c.visible = false
+	creator_container = SubViewportContainer.new()
+	creator_container.name = "VesselCreation"
+	creator_container.stretch = true
+	creator_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	creator_container.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(creator_container)
+	var preview := SubViewport.new()
+	preview.name = "VesselPreviewWorld"
+	preview.own_world_3d = true
+	preview.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	creator_container.add_child(preview)
+	creator_stage = load("res://creator/creator_stage.gd").new()
+	creator_stage.begin_requested.connect(confirm_creator)
+	creator_stage.back_requested.connect(close_creator)
+	preview.add_child(creator_stage)
+
+func close_creator() -> void:
+	if is_instance_valid(creator_container):
+		remove_child(creator_container)
+		creator_container.queue_free()
+	creator_container = null
+	creator_stage = null
+	get_viewport().disable_3d = prior_root_disable_3d
+	for c in [back, front, logo, sub, shards, box, pad_hint]:
+		c.visible = true
+	settings(false)
+
+func confirm_creator(index: int) -> void:
+	var id := "VesselFemaleRags" if index == 1 else Player.STARTING_APPEARANCE
+	if not g.player.apply_starting_appearance(id):
+		return
+	close_creator()
+	go(0)
+
+func title_back() -> void:
+	match page:
+		"sound": settings(true)
+		"settings": settings(false)
+
+func _input(event: InputEvent) -> void:
+	if not visible or out or g.mode != "menu":
+		return
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if event is InputEventJoypadButton and event.pressed or event is InputEventJoypadMotion and absf(event.axis_value) > 0.55:
+			g.hud.activate_controller(event.device)
+		if page == "creator":
+			if is_instance_valid(creator_stage) and creator_stage.controller_input(event, g.hud.joy_family):
+				get_viewport().set_input_as_handled()
+		elif nav.handle(box, event, title_back):
+			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenTouch and (page != "creator" or title_touches.has(event.index)):
+		# Native mobile touch does not need platform mouse emulation.
+		if event.pressed:
+			for b in ControllerMenuNav.buttons_in(box):
+				if b.get_global_rect().has_point(event.position):
+					title_touches[event.index] = true
+					b.grab_focus()
+					b.pressed.emit()
+					get_viewport().set_input_as_handled()
+					break
+		elif title_touches.has(event.index):
+			title_touches.erase(event.index)
+			get_viewport().set_input_as_handled()
+	elif page == "creator" and is_instance_valid(creator_stage) and (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		# SubViewport fills exactly the parent viewport; route native mobile
+		# touch once with local coordinates (no synthesized mouse required).
+		creator_stage.get_viewport().push_input(event, true)
+		get_viewport().set_input_as_handled()
 
 func go(w: int) -> void:
 	start = w
@@ -179,7 +284,13 @@ func plate(text: String, y: float, main: bool, f: Callable) -> float:
 	for q in ["normal", "hover", "pressed", "focus"]:
 		var x: StyleBox
 		if q == "focus":
-			x = StyleBoxEmpty.new()
+			var frame := StyleBoxFlat.new()
+			frame.bg_color = Color.TRANSPARENT
+			frame.draw_center = false
+			frame.border_color = Color(0.92, 0.74, 0.39, 0.95)
+			frame.set_border_width_all(2)
+			frame.set_corner_radius_all(3)
+			x = frame
 		else:
 			x = StyleBoxTexture.new()
 			x.texture = load("res://art/plate_hot.png" if main else "res://art/plate.png")
@@ -193,6 +304,10 @@ func plate(text: String, y: float, main: bool, f: Callable) -> float:
 func _process(dt: float) -> void:
 	if not visible:
 		return
+	if page == "creator":
+		return
+	pad_hint.visible = g.hud.controller_visible()
+	pad_hint.text = ControllerMenuNav.glyph_hint(g.hud.joy_family, "D-pad / stick")
 	t += dt
 	beat = pow(0.5 + 0.5 * sin(t * 1.25), 6.0)
 	fade = minf(1, fade + dt * 0.8) if not out else maxf(0, fade - dt * 1.8)
@@ -208,6 +323,7 @@ func _process(dt: float) -> void:
 	if out and fade <= 0:
 		visible = false
 		g.begin(start)
+		g.controller_menu_changed(false)
 ## The broken plates hang beside him, and draw a little further away with each beat.
 func draw_shards() -> void:
 	var look := Vector2(sin(t * 0.17), cos(t * 0.23) * 0.5)

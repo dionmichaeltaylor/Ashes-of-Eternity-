@@ -1,0 +1,108 @@
+{
+  "license": "CC0 derived blend of two real scans (existing project stone + Poly Haven lichen_rock)",
+  "polyhaven": "https://polyhaven.com/a/lichen_rock",
+  "license_source": "https://polyhaven.com/license",
+  "inputs": [
+    {
+      "name": "rock.webp",
+      "sha256": "d1925b9be992c7edfc309e83e9f5052013b452bb05418ced09cc299ec05967bc"
+    },
+    {
+      "name": "rock_n.webp",
+      "sha256": "b06bf1ab5f5b26b194b4446e8fe346b79d6ef91208c8bf521b8e24bd854c5c62"
+    },
+    {
+      "name": "albedo.jpg",
+      "sha256": "2fc6bec64bd78fec9408fa1c4ba5d18a45ad5c5d210fe4eae09d307692bab91b"
+    },
+    {
+      "name": "normal_gl.png",
+      "sha256": "5755f658547903f2c6c409260d0c8d5b07b4d3f01d37c5a55897e110391d75a6"
+    },
+    {
+      "name": "roughness.png",
+      "sha256": "46257f094ce955051464ebe7dd59ea9d0a4d95f992584320aa33204a8af41672"
+    }
+  ],
+  "polyhaven_original_provenance": {
+    "id": "lichen_rock",
+    "purpose": "Weathered lichen stone, forest ground/rock detail",
+    "source": "https://polyhaven.com/a/lichen_rock",
+    "license": "CC0 1.0 Universal",
+    "files": [
+      {
+        "map": "Diffuse",
+        "path": "lichen_rock/albedo.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_diff_2k.jpg",
+        "bytes": 4010129,
+        "md5": "5625c90a7b55058b7d89e180376a7cda",
+        "sha256": "f2ec7a10c6cb929653278e00dcfb0e7e07aea178136a37eac7478d2b9cdd5e96",
+        "size": [
+          2048,
+          2048
+        ],
+        "resolution": "2k",
+        "colorspace": "sRGB"
+      },
+      {
+        "map": "nor_gl",
+        "path": "lichen_rock/normal_gl.png",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/lichen_rock/lichen_rock_nor_gl_2k.png",
+        "bytes": 23459775,
+        "md5": "d9b2ef09c5995a3427a88939aba1a4cd",
+        "sha256": "7b350e313d98cbfd29368959d3aebec4c894dda3ba1324f81c0cf117b8b6de4f",
+        "size": [
+          2048,
+          2048
+        ],
+        "resolution": "2k",
+        "colorspace": "linear/non-color"
+      },
+      {
+        "map": "Rough",
+        "path": "lichen_rock/roughness.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_rough_2k.jpg",
+        "bytes": 2108970,
+        "md5": "0f6970ee1ff05b053b58cf9ad2451c15",
+        "sha256": "ad8a3ffad3cc15e8781958179db56dbcc9c82b50021076a0068c9e62d494a4c2",
+        "size": [
+          2048,
+          2048
+        ],
+        "resolution": "2k",
+        "colorspace": "linear/non-color"
+      },
+      {
+        "map": "arm",
+        "path": "lichen_rock/orm.png",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/lichen_rock/lichen_rock_arm_2k.png",
+        "bytes": 16927942,
+        "md5": "16274665ec33efe381ee7418d196a0a5",
+        "sha256": "6e232f91b54ae2dd65d4d7e905a18ce7dfdd46e2c7a710bbc97ce8cbc033997d",
+        "size": [
+          2048,
+          2048
+        ],
+        "resolution": "2k",
+        "colorspace": "linear/non-color"
+      }
+    ]
+  },
+  "derived": [
+    {
+      "name": "aged_stone_albedo.webp",
+      "sha256": "0f8900909b969efcb63d8eeb49b881b5e07c35d9d83349f674752c12ccc5c36e",
+      "bytes": 431568
+    },
+    {
+      "name": "aged_stone_normal.png",
+      "sha256": "e04071be3a06faf0c02b323eb2df1fc48327aa19427c8d3058aa895ace44cc3f",
+      "bytes": 2116565
+    },
+    {
+      "name": "aged_stone_roughness.png",
+      "sha256": "c12462e65c2cdb9fd31bf5ff2ac1733582ffe79c29d5ea87fd6892643b1998b1",
+      "bytes": 477225
+    }
+  ]
+}

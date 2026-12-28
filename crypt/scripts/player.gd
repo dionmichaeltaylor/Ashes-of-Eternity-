@@ -4,6 +4,7 @@ class_name Player extends Body
 const STARTING_APPEARANCE := "VesselRags"
 const APPEARANCES := {
 	"VesselRags": {label = "Tattered starting rags", model = "VesselRagsHeroR7", portrait = "res://art/ui_i_vessel_hero_r7.png", armoured = false},
+	"VesselFemaleRags": {label = "Tattered starting rags", model = "VesselFemaleRags", portrait = "res://art/ui_i_vessel_female.png", armoured = false},
 	"Knight": {label = "Fragmented Knight armour", model = "Knight", portrait = "res://art/ui_i_face.png", armoured = true},
 }
 var appearance_id := STARTING_APPEARANCE
@@ -62,6 +63,16 @@ func make(game: Node3D, appearance := STARTING_APPEARANCE) -> Player:
 	# retained as an explicitly selected future equipment option; there is no
 	# inventory/equip action exposed before progression is implemented.
 	appearance_id = appearance if APPEARANCES.has(appearance) else STARTING_APPEARANCE
+	configure_model(game)
+	build_staff()
+	lamp.light_energy = 1.5
+	lamp.omni_range = 7.5
+	lamp.omni_attenuation = 1.3
+	g.add_child(lamp)
+	now = Staff.REST.duplicate()
+	return self
+
+func configure_model(game: Node3D) -> void:
 	setup(game, APPEARANCES[appearance_id].model)
 	idle_n = "idleB"
 	mir = false
@@ -79,14 +90,28 @@ func make(game: Node3D, appearance := STARTING_APPEARANCE) -> Player:
 			var d := (p - heart)
 			d.z = absf(d.z) + 0.10
 			shards.append({b = b, p = sk.get_bone_rest(b).origin, q = sk.get_bone_rest(b).basis.get_rotation_quaternion(), pq = pq.inverse(), d = d.normalized(), ax = Vector3(sin(i * 2.1), cos(i * 1.3), sin(i * 3.7)).normalized(), w = 0.7 + 0.17 * (i * 7 % 5)})
-	build_staff()
-	lamp.light_energy = 1.5
-	lamp.omni_range = 7.5
-	lamp.omni_attenuation = 1.3
-	g.add_child(lamp)
-	now = Staff.REST.duplicate()
 	mesh.set_instance_shader_parameter("mood", Color(1, 1, 1, 0))
-	return self
+
+## A confirmed new character or save restoration may replace the real rig.
+## Staff, lamp, game/player object and quest state stay intact.
+func apply_starting_appearance(value: Variant) -> bool:
+	var next_id := "VesselFemaleRags" if value is String and value == "VesselFemaleRags" else STARTING_APPEARANCE
+	if next_id == appearance_id:
+		return true
+	if not ResourceLoader.exists("res://art/%s.glb" % APPEARANCES[next_id].model):
+		return false
+	remove_child(tilt)
+	tilt.free()
+	tilt = Node3D.new()
+	pose = Moves.Pose.new()
+	extra = null
+	robes.clear()
+	shards.clear()
+	hidden.clear()
+	appearance_id = next_id
+	configure_model(g)
+	return true
+
 func build_staff() -> void:
 	g.add_child(staff)
 	var m: Node3D = load("res://art/Staff.glb").instantiate()
