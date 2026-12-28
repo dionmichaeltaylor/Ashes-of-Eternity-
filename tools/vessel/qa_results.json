@@ -1,0 +1,173 @@
+{
+  "godot_version": "4.7.2.stable.official.ed1daf0bf",
+  "test": "crypt/tests/verify_vessel_rags.gd",
+  "result": "PASS",
+  "exact_knight_required_rest": true,
+  "pose_samples": 153,
+  "actual_sole_vertex_counts": [
+    1114,
+    1114
+  ],
+  "minimum_and_maximum_sole_height_m_by_clip": {
+    "claw": [
+      -0.0187525302171707,
+      0.00474260374903679
+    ],
+    "cut": [
+      -0.0193059667944908,
+      0.00694330409169197
+    ],
+    "fallBack": [
+      -0.0902382731437683,
+      0.0471221581101418
+    ],
+    "fallFwd": [
+      0.00357741117477417,
+      0.820869326591492
+    ],
+    "getup": [
+      0.0127134108915925,
+      0.0383630469441414
+    ],
+    "hack": [
+      0.00609965343028307,
+      0.019880935549736
+    ],
+    "idleA": [
+      -0.0233122520148754,
+      1.44988298416138e-05
+    ],
+    "idleB": [
+      -0.0179892461746931,
+      -0.00321345776319504
+    ],
+    "jog": [
+      -0.0206932798027992,
+      0.0863761901855469
+    ],
+    "lunge": [
+      -0.0128432316705585,
+      0.00749318394809961
+    ],
+    "punch": [
+      0.0218733288347721,
+      0.0385155379772186
+    ],
+    "run": [
+      0.000669986009597778,
+      0.0744730904698372
+    ],
+    "slam": [
+      -0.00632319692522287,
+      0.00942357629537582
+    ],
+    "slash": [
+      -0.0134236877784133,
+      0.00135408155620098
+    ],
+    "sprint": [
+      -0.0110899582505226,
+      0.0728310868144035
+    ],
+    "walk": [
+      -0.0117382705211639,
+      0.0203043017536402
+    ],
+    "walkArms": [
+      -0.0123256631195545,
+      0.0143552906811237
+    ]
+  },
+  "failures": [],
+  "structural": {
+    "asset": "VesselRags.glb",
+    "bytes": 5501340,
+    "vertices": 21474,
+    "triangles": 37750,
+    "bones": 28,
+    "height_m": 1.8687,
+    "rest_bone_names": [
+      "root",
+      "pelvis",
+      "spine_01",
+      "spine_02",
+      "spine_03",
+      "neck_01",
+      "head",
+      "clavicle_l",
+      "upperarm_l",
+      "lowerarm_l",
+      "hand_l",
+      "clavicle_r",
+      "upperarm_r",
+      "lowerarm_r",
+      "hand_r",
+      "cape_1",
+      "cape_2",
+      "cape_3",
+      "thigh_l",
+      "calf_l",
+      "foot_l",
+      "robe_l",
+      "thigh_r",
+      "calf_r",
+      "foot_r",
+      "robe_r",
+      "robe_f",
+      "robe_b"
+    ],
+    "images": 3,
+    "weight_min": 1.0,
+    "weight_max": 1.0,
+    "mesh_surfaces": 1,
+    "result": "PASS structural audit (not final visual approval)"
+  },
+  "compression": {
+    "original_bytes": 11849452,
+    "compact_bytes": 5501340,
+    "texture_metrics": [
+      {
+        "name": "normal",
+        "original_bytes": 2318035,
+        "jpeg_bytes": 1051221,
+        "mean_abs_channel_error_255": 0.878,
+        "normal_angle_mean_deg": 0.681,
+        "normal_angle_p95_deg": 1.826
+      },
+      {
+        "name": "albedo",
+        "original_bytes": 5625540,
+        "jpeg_bytes": 1342602,
+        "mean_abs_channel_error_255": 1.26
+      },
+      {
+        "name": "roughness",
+        "original_bytes": 2212386,
+        "jpeg_bytes": 1414023,
+        "mean_abs_channel_error_255": 0.599
+      }
+    ]
+  },
+  "deterministic_rebuild_git_blob": "43a0fb2259ca772f5d92488f973642680f4dae58",
+  "native_runtime_visual_verification": "Pending integrated Greyhaven build; offline Blender pose inspections use Godot sampled 4x4 skin matrices.",
+  "slot_source_extraction": {
+    "result": "PASS",
+    "tested": [
+      "torso_outer",
+      "legs_outer"
+    ],
+    "source_mesh_vertices": [
+      3625,
+      837
+    ],
+    "source_mesh_faces": [
+      3313,
+      803
+    ],
+    "exported_glb_skin_surfaces": [
+      1,
+      1
+    ],
+    "scope": "Actual Blender export; not yet runtime equip/unequip"
+  }
+}
