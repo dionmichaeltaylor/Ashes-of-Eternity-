@@ -51,7 +51,6 @@ jobs:
           import json,numpy as np
           from pathlib import Path
           from PIL import Image
-          import refine_tavern_roof_r7 as mesh
           root=Path('crypt/art/greyhaven')
           for folder,manifest,mask in [('dense_r8','dense_street.json','DenseStreetContactMask.png'),('cohesion_r9','town_cohesion.json','CohesiveTownContactMask.png')]:
               a=json.loads((root/folder/manifest).read_text()); b=json.loads((Path('/tmp/rebuild')/folder/manifest).read_text())
@@ -59,20 +58,8 @@ jobs:
               assert a==b,folder
               assert np.array_equal(np.array(Image.open(root/folder/mask)),np.array(Image.open(Path('/tmp/rebuild')/folder/mask))),mask
               print('MATCH exact layout records and decoded packed mask',folder)
-          a,ar=mesh.load(root/'cohesion_r91/smithy_roof_r91.glb')
-          b,br=mesh.load(Path('/tmp/rebuild/smithy_roof_r91.glb'))
-          assert a['materials']==b['materials'] and a['nodes']==b['nodes'] and a['scenes']==b['scenes']
-          assert len(a['meshes'])==len(b['meshes'])
-          for m,n in zip(a['meshes'],b['meshes']):
-              assert len(m['primitives'])==len(n['primitives'])
-              for p,q in zip(m['primitives'],n['primitives']):
-                  assert p['material']==q['material'] and set(p['attributes'])==set(q['attributes'])
-                  assert np.array_equal(mesh.accessor(a,ar,p['indices']),mesh.accessor(b,br,q['indices']))
-                  for k in p['attributes']:
-                      v=mesh.accessor(a,ar,p['attributes'][k]); w=mesh.accessor(b,br,q['attributes'][k])
-                      assert v.shape==w.shape and np.allclose(v,w,rtol=1e-6,atol=1e-6),k
-          print('MATCH actual R9.1 smithy index data, all vertex attributes and source material/node records')
           PY
+          python3 tools/greyhaven/verify_smithy_cross_platform.py crypt/art/greyhaven /tmp/rebuild/smithy_roof_r91.glb | tee out/smithy-cross-platform-strict.log
           python3 tools/characters/audit_glb.py crypt/art/Knight.glb crypt/art/AshenHollow.glb crypt/art/VesselRags.glb crypt/art/VesselRagsHeroR7.glb crypt/art/VesselFemaleRags.glb crypt/art/GreyhavenInnkeeper.glb crypt/art/GreyhavenBlacksmith.glb crypt/art/GreyhavenMerchant.glb crypt/art/GreyhavenTownswoman.glb crypt/art/GreyhavenRecoveryHelper.glb crypt/art/GreyhavenRubbleWorker.glb | tee out/character-static.log
           python3 tools/audio/validate_sfx.py crypt/art/audio | tee out/audio-static.log
       - name: Exact engine import, parser and startup (mandatory)
