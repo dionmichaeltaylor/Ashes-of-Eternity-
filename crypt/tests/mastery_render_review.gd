@@ -50,8 +50,15 @@ func _capture() -> void:
 			quit(1)
 			return
 		panel._focus(node)
-		await process_frame
-		await process_frame
+		for frame in 8:
+			await process_frame
+		var safe: Rect2 = panel._safe()
+		var pane: Rect2 = panel.panel.get_global_rect()
+		if not safe.encloses(pane) or not safe.encloses(panel.school_buttons[i].get_global_rect()) or not safe.encloses(panel.node_buttons[node].get_global_rect()) or not safe.encloses(panel.details_title.get_global_rect()):
+			printerr("Mastery controls outside safe viewport: ", LABELS[i], " panel ", pane, " safe ", safe)
+			quit(1)
+			return
+		print("MASTERY_LAYOUT_OK ", LABELS[i], " panel ", pane, " node ", panel.node_buttons[node].get_global_rect())
 		await RenderingServer.frame_post_draw
 		var shot := root.get_texture().get_image()
 		if shot.is_empty() or shot.save_png(destination.path_join("%s-Mastery-Review.png" % LABELS[i])) != OK:
