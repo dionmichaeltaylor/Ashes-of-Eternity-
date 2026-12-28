@@ -14,7 +14,7 @@ jobs:
   validate:
     name: Import, parser and headless opening tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Godot
@@ -40,18 +40,21 @@ jobs:
           set -euo pipefail
           timeout 600 godot --headless --path crypt --fixed-fps 60 --quit-after 240 2>&1 | tee out/scene-start.log
           if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/scene-start.log; then exit 1; fi
-      - name: Greyhaven deterministic tests
+      - name: Greyhaven, combat, magic and UI deterministic tests
         run: |
           set -euo pipefail
-          if [[ -f crypt/tests/greyhaven_smoke.gd ]]; then
-            timeout 900 godot --headless --path crypt --script res://tests/greyhaven_smoke.gd 2>&1 | tee out/greyhaven-smoke.log
-            if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/greyhaven-smoke.log; then exit 1; fi
-          elif [[ "$GITHUB_REF_NAME" == dot/greyhaven-opening-20261228 ]]; then
-            echo 'Greyhaven smoke test missing; refusing to package an untested opening.' >&2
-            exit 1
-          else
-            echo 'Baseline CI branch: Greyhaven test not yet present.' | tee out/greyhaven-smoke.log
+          required=(greyhaven_rules greyhaven_smoke combat_presentation_smoke blood_magic_smoke mastery_rules character_sheet_smoke)
+          if [[ "$GITHUB_REF_NAME" == dot/greyhaven-opening-20261228 ]]; then
+            for name in "${required[@]}"; do
+              test -f "crypt/tests/$name.gd" || { echo "Required opening test missing: $name" >&2; exit 1; }
+            done
           fi
+          for name in "${required[@]}" mastery_ui_smoke; do
+            [[ -f "crypt/tests/$name.gd" ]] || continue
+            echo "Executing $name"
+            timeout 900 godot --headless --path crypt --script "res://tests/$name.gd" 2>&1 | tee "out/$name.log"
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' "out/$name.log"; then exit 1; fi
+          done
           git rev-parse HEAD > out/commit.txt
       - uses: actions/upload-artifact@v4
         if: always()
