@@ -77,6 +77,7 @@ func run()->void:
 		var last:Dictionary={}
 		var rate:=0.0
 		var peak_look_error:=0.0
+		var peak_head_tilt:=0.0
 		var previous_yaw:float=actor.yaw
 		for frame in 180:
 			game.advance(1.0/60.0,.016)
@@ -95,6 +96,8 @@ func run()->void:
 			rate=maxf(rate,absf(wrapf(actor.yaw-previous_yaw,-PI,PI))*60.0)
 			previous_yaw=actor.yaw
 			var look:Vector3=actor.pose.last[Moves.ix["head"]]*Vector3.BACK
+			var up:Vector3=actor.pose.last[Moves.ix["head"]]*Vector3.UP
+			peak_head_tilt=maxf(peak_head_tilt,acos(clampf(up.dot(Vector3.UP),-1,1)))
 			var to_visitor:=point-actor.position
 			var target_angle:=atan2(to_visitor.x,to_visitor.z)
 			peak_look_error=maxf(peak_look_error,absf(wrapf(target_angle-actor.yaw-atan2(look.x,look.z),-PI,PI)))
@@ -111,7 +114,7 @@ func run()->void:
 		for b in NAMES:
 			var d:Vector3=maxima[b]-minima[b]
 			spans[b]=[d.x,d.y,d.z]
-		result[key]={"idle_span_m":spans,"idle_bone_travel_m":travel,"max_yaw_rate_rad_s":rate,"max_near_visitor_head_yaw_error_rad":peak_look_error,"position_drift_m":pos.distance_to(actor.position),"visitor_distance_m":point.distance_to(actor.position),"actual_bones":actor.sk.get_bone_count()}
+		result[key]={"idle_span_m":spans,"idle_bone_travel_m":travel,"max_yaw_rate_rad_s":rate,"max_near_visitor_head_yaw_error_rad":peak_look_error,"max_near_head_tilt_rad":peak_head_tilt,"position_drift_m":pos.distance_to(actor.position),"visitor_distance_m":point.distance_to(actor.position),"actual_bones":actor.sk.get_bone_count()}
 		print("CIVILIAN REVIEW ",key," ",JSON.stringify(result[key]))
 		if strict:
 			check(actor.sk.get_bone_count()==28,key+" exact rig")
@@ -119,6 +122,7 @@ func run()->void:
 			check(is_equal_approx(actor.position.y,game.ground(actor.position.x,actor.position.z)),key+" on live ground")
 			check(rate<=1.18,key+" bounded settled turn rate")
 			check(peak_look_error<=.65,key+" head actually looks toward initial visitor")
+			check(peak_head_tilt<.35,key+" neutral head remains level, not awkwardly tilted")
 			check((maxima.head-minima.head).length()<.24,key+" head remains calm")
 			check((maxima.hand_l-minima.hand_l).length()<.30 and (maxima.hand_r-minima.hand_r).length()<.30,key+" hands remain relaxed")
 			check((maxima.foot_l-minima.foot_l).length()<.08 and (maxima.foot_r-minima.foot_r).length()<.08,key+" planted idle foot bones")

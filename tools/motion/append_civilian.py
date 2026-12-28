@@ -29,10 +29,10 @@ assert len(base) == (meta['clips'][-1]['off'] + meta['clips'][-1]['n']*(len(meta
 # the existing capture converter; both loops use relaxed arms at the sides.
 build.loop('civilianIdleA','113_21',145,219,60,67,10,True)
 build.loop('civilianIdleB','113_21',225,299,60,67,10,True)
-# Subject 113_21 was standing with her head turned to one side. Recenter
-# only the mean yaw of neck/head in these two civilian clips; preserve the
-# recorded varying pitch/roll and small horizontal glance, every other bone
-# and root/feet. Runtime attention now starts from a forward-looking stance.
+# Subject 113_21 was standing with her head turned and tilted. Recenter
+# only the mean orientation of neck/head in these two civilian clips;
+# preserve recorded small angle deviations, every other bone and root/feet.
+# Player-aware runtime gaze now starts relaxed, level and forward-looking.
 for i, row in enumerate(build.out):
     stride = len(meta['bones'])*4+3
     a = np.frombuffer(build.data[i], dtype='<i2').copy().reshape(-1,stride)
@@ -40,14 +40,29 @@ for i, row in enumerate(build.out):
         at = meta['bones'].index(name)*4
         q = a[:,at:at+4]/32000.0
         q = q/np.linalg.norm(q,axis=-1,keepdims=True)
-        x,y,z,w = q.T
-        yaw = np.arctan2(2*(x*z+y*w),1-2*(x*x+y*y))
-        centre = np.arctan2(np.sin(yaw).mean(),np.cos(yaw).mean())
-        r = -centre/2.0
-        c, d = np.cos(r), np.sin(r)
-        corrected = np.stack([c*x+d*z, c*y+d*w, c*z-d*x, c*w-d*y], axis=-1)
+        # Sign-independent quaternion mean; fixed inverse mean removes
+        # the captured directional bias but leaves the real motion deltas.
+        _, axes = np.linalg.eigh(q.T @ q)
+        mean = axes[:, -1]
+        if mean[3] < 0:
+            mean = -mean
+        v = -mean[:3]
+        w = mean[3]
+        xyz = w*q[:, :3] + q[:, 3, None]*v + np.cross(v,q[:, :3])
+        scalar = w*q[:, 3] - q[:, :3]@v
+        corrected = np.c_[xyz,scalar]
+        corrected = corrected/np.linalg.norm(corrected,axis=-1,keepdims=True)
+        # Keep the authentic angular trajectory, modestly restraining its
+        # amplitude for quiet conversation. No synthetic motion or added
+        # bobbing. Shortest-arc slerp from neutral to each captured delta.
+        corrected[corrected[:,3]<0] *= -1
+        half = np.arccos(np.clip(corrected[:,3],-1,1))
+        gain = .65 if name=='head' else .75
+        ratio = np.divide(np.sin(half*gain),np.sin(half),out=np.full_like(half,gain),where=np.sin(half)>1e-7)
+        corrected[:,:3] *= ratio[:,None]
+        corrected[:,3] = np.cos(half*gain)
         a[:,at:at+4] = np.round(corrected*32000.0).astype('<i2')
-        print(row['name'], name, 'centred mean yaw', round(float(np.degrees(centre)),2))
+        print(row['name'], name, 'centred static bias', round(float(np.degrees(2*np.arccos(np.clip(mean[3],-1,1)))),2), 'degrees')
     build.data[i] = a.tobytes()
     row['off'] += len(base)//2
 meta['clips'].extend(build.out)
