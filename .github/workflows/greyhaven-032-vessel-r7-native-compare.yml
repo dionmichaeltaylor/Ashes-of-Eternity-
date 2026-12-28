@@ -1,0 +1,64 @@
+name: Optional R7 Vessel actual matched appearance review (NO release)
+on:
+  push:
+    branches: ['dot/greyhaven-032-vessel-r7-native-compare-20261228']
+    paths: ['.github/workflows/greyhaven-032-vessel-r7-native-compare.yml']
+permissions:
+  contents: read
+env:
+  GODOT: 4.7.2-stable
+  R7: 911eb38d2ec4715e1fce925f303530a072f2d75a
+jobs:
+  native-vessel:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: R5
+            source: 8b537190e98ff1f127e6f6045837e1eb1c2748a3
+          - label: R7
+            source: 911eb38d2ec4715e1fce925f303530a072f2d75a
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.source }}
+          fetch-depth: 1
+      - name: Verify exact source; baseline receives same review-only script
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ matrix.source }}"
+          if [[ "${{ matrix.label }}" == R5 ]]; then
+            git fetch --depth 1 origin "$R7"
+            git show "$R7:crypt/tests/vessel_appearance_review.gd" > crypt/tests/vessel_appearance_review.gd
+            test -z "$(git diff --name-only)"
+            test "$(git ls-files --others --exclude-standard)" = crypt/tests/vessel_appearance_review.gd
+          fi
+          mkdir -p out
+          git rev-parse HEAD > out/source-commit.txt
+          sha256sum crypt/tests/vessel_appearance_review.gd > out/harness-checksum.txt
+      - name: Install pinned Godot and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Import exact appearance assets and render real matched movement and UI
+        run: |
+          set -euo pipefail
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log; then exit 1; fi
+          timeout 600 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy --script res://tests/vessel_appearance_review.gd -- --out="$PWD/out" 2>&1 | tee out/native.log
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|FAIL:|Failed loading resource' out/native.log; then exit 1; fi
+          for n in vessel_01_actual_opening vessel_02_close_idle vessel_03_close_stride vessel_04_liberated_character; do test -s "out/$n.jpg"; done
+          test "$(find out -maxdepth 1 -type f -name '*.jpg' | wc -l)" -eq 4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-Vessel-Actual-${{ matrix.label }}-${{ matrix.source }}
+          path: out
+          retention-days: 14
