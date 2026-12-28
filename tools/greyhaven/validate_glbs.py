@@ -68,7 +68,7 @@ def main():
     assert manifest["scatter_count"]==len(scatter)
     for name,x,z,size,yaw in scatter:
         assert -42<=x<=42 and -50<=z<=44 and size>0 and math.isfinite(yaw)
-    static=sum(r["triangles"] for name,r in rows.items() if name not in {"occupation","liberated","foliage"})
+    static=sum(r["triangles"] for name,r in rows.items() if name not in {"occupation","liberated",*manifest.get("foliage_kits",["foliage"])})
     print(json.dumps({"status":"PASS","asset_files":len(rows),"static_triangles":static,
         "glb_total_bytes":sum(r["bytes"] for r in rows.values()),"scatter_instances":len(scatter),
         "all_centers_clear_radius_m":6.0,"assets":rows},indent=2))

@@ -1,0 +1,287 @@
+{
+  "base": "7f4c06849ec2419b2e7a80a34f2c6c54d29cd5f3",
+  "surface_maps": {
+    "seed": 31140328,
+    "source": "project-local CC0 dirt/grass/moss/rock scans",
+    "generated": {
+      "Mud_Clay_Gravel": {
+        "resolution": 1024,
+        "tile_m": 4.0,
+        "albedo_roughness_mean": [
+          0.3044,
+          0.2632,
+          0.2119,
+          0.8266
+        ],
+        "albedo_seam_ratio": 1.193,
+        "normal_seam_ratio": 1.253,
+        "_AR.webp": {
+          "bytes": 1320764,
+          "sha256": "159927d640a37883d8c611ed9afb2b8a41e377ec23792c1b55cee2d926aadaaf"
+        },
+        "_N.webp": {
+          "bytes": 1435694,
+          "sha256": "80e86cd344e0f58ed4e0d4b7e286dae2049e32ec570b848df21bafb515cdb573"
+        }
+      },
+      "Scrub_Moss_Soil": {
+        "resolution": 1024,
+        "tile_m": 4.0,
+        "albedo_roughness_mean": [
+          0.284,
+          0.2551,
+          0.1483,
+          0.8482
+        ],
+        "albedo_seam_ratio": 1.166,
+        "normal_seam_ratio": 1.16,
+        "_AR.webp": {
+          "bytes": 1280756,
+          "sha256": "f84d664370b2fa974ef90d458dbebf53680d6eb82f353248f05e3b9f849201d7"
+        },
+        "_N.webp": {
+          "bytes": 1115062,
+          "sha256": "a9eb57c43ad03fc06163d5581293c1d39f3416a9a57cc330aeaf0856251063d1"
+        }
+      },
+      "Weathered_Fieldsetts": {
+        "resolution": 1024,
+        "tile_m": 4.0,
+        "albedo_roughness_mean": [
+          0.3329,
+          0.3206,
+          0.2902,
+          0.7726
+        ],
+        "albedo_seam_ratio": 0.966,
+        "normal_seam_ratio": 0.868,
+        "_AR.webp": {
+          "bytes": 1575684,
+          "sha256": "10183c72b8dd1468c9d40c92e4596d91b26dd479404224ddd9be15ca24f1775f"
+        },
+        "_N.webp": {
+          "bytes": 1594990,
+          "sha256": "41f9f22dfafcd5b2e93a541bb3e5470bc882d4318ebbc380623c96edc54ea37a"
+        }
+      }
+    }
+  },
+  "glb_validation": {
+    "status": "PASS",
+    "asset_files": 22,
+    "static_triangles": 252960,
+    "glb_total_bytes": 22656596,
+    "scatter_instances": 2283,
+    "all_centers_clear_radius_m": 6.0,
+    "assets": {
+      "bench": {
+        "bytes": 320432,
+        "triangles": 3148,
+        "vertices_with_surface_splits": 5250,
+        "surfaces": 6,
+        "materials": 6,
+        "sha256": "4be37b7502b02482a8e1b24818205c68298c9461861f2dc156bfe31677f06df3"
+      },
+      "board": {
+        "bytes": 98996,
+        "triangles": 1020,
+        "vertices_with_surface_splits": 1568,
+        "surfaces": 4,
+        "materials": 4,
+        "sha256": "307a5bb27a4e27b8d6c0a7f1acd7d8905a73aff061a5c20496e9c7c3f07517f1"
+      },
+      "brokencart": {
+        "bytes": 224292,
+        "triangles": 2753,
+        "vertices_with_surface_splits": 3641,
+        "surfaces": 3,
+        "materials": 3,
+        "sha256": "8086d81f8ea4a3a9094e950230de6b64f3ffceb9bb121813d60cd6a8fd54ca42"
+      },
+      "cottage": {
+        "bytes": 2491108,
+        "triangles": 31995,
+        "vertices_with_surface_splits": 40898,
+        "surfaces": 7,
+        "materials": 7,
+        "sha256": "ba065fe3fd4983008016d0d672586e8968e1912091b1c546808cc1676fca26fe"
+      },
+      "foliage": {
+        "bytes": 1002744,
+        "triangles": 12904,
+        "vertices_with_surface_splits": 16291,
+        "surfaces": 11,
+        "materials": 4,
+        "sha256": "1c8899bdf394a821ccd4bb43ceb94847a6f13e9046fd3913e793a20fb625f089"
+      },
+      "gate_flanks": {
+        "bytes": 943184,
+        "triangles": 12192,
+        "vertices_with_surface_splits": 15375,
+        "surfaces": 8,
+        "materials": 4,
+        "sha256": "fab6a04fd221f3dcb7d41984fb630d52d7a6b9246b412d4fe2ed3262224d3aec"
+      },
+      "ground_cover": {
+        "bytes": 53328,
+        "triangles": 566,
+        "vertices_with_surface_splits": 783,
+        "surfaces": 5,
+        "materials": 3,
+        "sha256": "673890d119f9415c1194b9e56946a1c66d1bc98bc7b9ff55d0a3b0d08ee8b1c3"
+      },
+      "homea": {
+        "bytes": 1619012,
+        "triangles": 21000,
+        "vertices_with_surface_splits": 26461,
+        "surfaces": 9,
+        "materials": 9,
+        "sha256": "ca7c629b6cd1a45217249dcd4130a0bd0557f91e7a7421686893b45a4fe36912"
+      },
+      "homeb": {
+        "bytes": 1634520,
+        "triangles": 21000,
+        "vertices_with_surface_splits": 26780,
+        "surfaces": 7,
+        "materials": 7,
+        "sha256": "fdb050944fd6f35d5e4dc9a08de6ca168474f22094f045cba8d9d921b55b1107"
+      },
+      "homec": {
+        "bytes": 1776728,
+        "triangles": 21000,
+        "vertices_with_surface_splits": 29255,
+        "surfaces": 10,
+        "materials": 10,
+        "sha256": "ff92197926cb1736f4a0a8f5f42e8704f63dbc89d30fd66d42e49ca89b69efc8"
+      },
+      "homed": {
+        "bytes": 1646160,
+        "triangles": 21000,
+        "vertices_with_surface_splits": 27009,
+        "surfaces": 6,
+        "materials": 6,
+        "sha256": "88f02f4c1a3e0e9895c4a6387d6d4b34248b4d0a9d167321504ce2f039d1b326"
+      },
+      "homee": {
+        "bytes": 1617440,
+        "triangles": 21000,
+        "vertices_with_surface_splits": 26475,
+        "surfaces": 7,
+        "materials": 7,
+        "sha256": "7f2b5a12cdde3887ed14d1394df8dd7234fa4baf404d84448ed2a7a6e32dc0d2"
+      },
+      "liberated": {
+        "bytes": 367932,
+        "triangles": 5373,
+        "vertices_with_surface_splits": 5574,
+        "surfaces": 20,
+        "materials": 10,
+        "sha256": "8cadf49009b6ba7c18e38fa54bfc926a59f8a7fc97765a40985ea90a4c920938"
+      },
+      "merchant": {
+        "bytes": 797396,
+        "triangles": 9500,
+        "vertices_with_surface_splits": 12959,
+        "surfaces": 12,
+        "materials": 12,
+        "sha256": "848359f29cb438913925f16286bfdc4d4ceaa548fe3547e8cdb58a11d142bcee"
+      },
+      "occupation": {
+        "bytes": 896396,
+        "triangles": 10379,
+        "vertices_with_surface_splits": 14293,
+        "surfaces": 29,
+        "materials": 9,
+        "sha256": "e89f9e9adacd62d17b71c0a1e4c249a707b5995f5a7ef377f0f951ce79774a5c"
+      },
+      "oldgraves": {
+        "bytes": 136560,
+        "triangles": 2400,
+        "vertices_with_surface_splits": 2154,
+        "surfaces": 1,
+        "materials": 1,
+        "sha256": "3fde13ca3a8dcff7469064eed073a0d4852f9ffabeb4879cc828140bd5e28ace"
+      },
+      "roadfencea": {
+        "bytes": 59040,
+        "triangles": 773,
+        "vertices_with_surface_splits": 923,
+        "surfaces": 2,
+        "materials": 2,
+        "sha256": "ef4a53a0e3cfd01e8168e6ebc1dcd2533514f648d3a0dcd247f73574a13bcbde"
+      },
+      "roadfenceb": {
+        "bytes": 59040,
+        "triangles": 773,
+        "vertices_with_surface_splits": 923,
+        "surfaces": 2,
+        "materials": 2,
+        "sha256": "85d8ca79a4b94624328524223bda468a4aea639018c04a56b3aa8af606f8d03c"
+      },
+      "roadsidecross": {
+        "bytes": 185588,
+        "triangles": 2500,
+        "vertices_with_surface_splits": 2827,
+        "surfaces": 10,
+        "materials": 10,
+        "sha256": "05f279f84720fd2aa44ef09a262a1309c691332d6a2775a697d5253dd1218322"
+      },
+      "smithy": {
+        "bytes": 1469604,
+        "triangles": 14494,
+        "vertices_with_surface_splits": 24405,
+        "surfaces": 13,
+        "materials": 13,
+        "sha256": "82db2dcd00438caef16647b4f32b37035bacba9c03b1cf5a29406d901cdd25ec"
+      },
+      "tavern": {
+        "bytes": 4650608,
+        "triangles": 58000,
+        "vertices_with_surface_splits": 76566,
+        "surfaces": 12,
+        "materials": 12,
+        "sha256": "e98166205394304be8d0d001a751d297c451a63829b637e9116f2e8befa36cbe"
+      },
+      "well": {
+        "bytes": 606488,
+        "triangles": 8412,
+        "vertices_with_surface_splits": 9773,
+        "surfaces": 7,
+        "materials": 7,
+        "sha256": "4aea8a65d3d248a0084122bf399ef555933832920c56950a07572ff713214d0f"
+      }
+    }
+  },
+  "placement": {
+    "status": "optional art-only runtime review proposal; base 7f4c068",
+    "cover_instances": 598,
+    "cover_habitats": {
+      "field_edge": 90,
+      "road_shoulder": 136,
+      "wall_root": 138,
+      "tree_litter": 234
+    },
+    "cover_prototypes_triangles": {
+      "FieldGrassMat": 230,
+      "DryWeedPatch": 240,
+      "LeafLitter": 96
+    },
+    "max_cover_instances_per_sector": 52,
+    "all_added_cover_triangles_unclipped": 109584,
+    "source_materials": [
+      "Mud_Clay_Gravel",
+      "Scrub_Moss_Soil",
+      "Weathered_Fieldsetts"
+    ],
+    "source_albedo_and_roughness_packed": true,
+    "physics_signature": "a9aeed8804942f6944d9a69cc3c8e60c96a9088e75ae2ace8e8d7bb2bfe982aa"
+  },
+  "godot": {
+    "version": "4.7.2.stable.official.ed1daf0bf",
+    "import": "PASS",
+    "parser": "PASS",
+    "smoke": "GREYHAVEN_VISUAL_SMOKE_PASS: 30 materials, 168 foliage batches, 58 occupation colliders, 58 reset colliders.",
+    "scope": "headless structural runtime; no GPU screenshot or iPad validation implied"
+  },
+  "acceptance": "actual mobile renderer screenshot comparisons and exact integrated pilot pending; no release authorization"
+}

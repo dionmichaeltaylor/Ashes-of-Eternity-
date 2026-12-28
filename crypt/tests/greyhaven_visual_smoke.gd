@@ -11,6 +11,13 @@ func run() -> void:
 	assert(world.review_points.size() >= 5)
 	assert(world.landmark_lamps.size() == 4)
 	assert(world.material_cache.has("GH_GateLantern"))
+	assert(world.material_cache.has("GH_FieldGrass"))
+	assert(world.material_cache.has("GH_DryGrass"))
+	assert(world.material_cache.has("GH_LeafLitter"))
+	assert(room["solid"].size() == 58)
+	assert(world.data["terrain_r3"]["cover_instances"] == 598)
+	for key in ["mud_ar","mud_n","scrub_ar","scrub_n","setts_ar","setts_n"]:
+		assert(world.floor_material.get_shader_parameter(key) != null, "missing PBR texture: " + key)
 	assert(world.material_cache.size() >= 20)
 	assert(is_instance_valid(world.sun) and world.env != null)
 	assert(world.foliage.size() > 10)

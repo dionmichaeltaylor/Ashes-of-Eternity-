@@ -39,7 +39,7 @@ func build(_game: Node3D) -> Dictionary:
 	_create_ground()
 	# Resource paths are explicit and immutable; no dynamic generated primitives for buildings.
 	for asset in data["assets"]:
-		if asset in ["occupation", "liberated", "foliage"]:
+		if asset in ["occupation", "liberated"] or asset in data.get("foliage_kits", ["foliage"]):
 			continue
 		_build_asset(String(asset))
 	occupation = _build_asset("occupation")
@@ -80,9 +80,9 @@ func _create_environment() -> void:
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.35
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.108, 0.135, 0.170)
-	env.fog_light_energy = 0.53
-	env.fog_density = 0.0065
+	env.fog_light_color = Color(0.067, 0.089, 0.117)
+	env.fog_light_energy = 0.48
+	env.fog_density = 0.0059
 	env.fog_sky_affect = 0.20
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 0.91
@@ -102,14 +102,12 @@ func _create_ground() -> void:
 	floor_material = ShaderMaterial.new()
 	floor_material.shader = load("res://shaders/greyhaven_ground.gdshader")
 	for pair in [
-		["dirt_tex", ROOT + "dirt.webp"],
-		["dirt_normal", ROOT + "dirt_n.webp"],
-		["grass_tex", ROOT + "grass.webp"],
-		["grass_normal", ROOT + "grass_n.webp"],
-		["cobble_tex", ROOT + "textures/Cobble_BaseColor.png"],
-		["cobble_normal", ROOT + "textures/Cobble_NormalGL.png"],
-		["crack_tex", "res://art/crack.webp"],
-		["crack_normal", "res://art/crack_n.webp"],
+		["mud_ar", ROOT + "terrain_r3/Mud_Clay_Gravel_AR.webp"],
+		["mud_n", ROOT + "terrain_r3/Mud_Clay_Gravel_N.webp"],
+		["scrub_ar", ROOT + "terrain_r3/Scrub_Moss_Soil_AR.webp"],
+		["scrub_n", ROOT + "terrain_r3/Scrub_Moss_Soil_N.webp"],
+		["setts_ar", ROOT + "terrain_r3/Weathered_Fieldsetts_AR.webp"],
+		["setts_n", ROOT + "terrain_r3/Weathered_Fieldsetts_N.webp"],
 		["noise_tex", "res://art/noise.png"]
 	]:
 		floor_material.set_shader_parameter(pair[0], load(pair[1]))
@@ -156,8 +154,10 @@ func _surface_material(source_name: String) -> StandardMaterial3D:
 		mat.emission_enabled = true
 		mat.emission = Color(e[0], e[1], e[2])
 		mat.emission_energy_multiplier = float(e[3])
-	if name_key in ["GH_Grass", "GH_Fern", "GH_Herb", "GH_Leaf", "GH_Canvas", "GH_Red", "GH_Cloth"]:
+	if name_key in ["GH_Grass", "GH_Fern", "GH_Herb", "GH_Leaf", "GH_Canvas", "GH_Red", "GH_Cloth", "GH_FieldGrass", "GH_DryGrass", "GH_LeafLitter"]:
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if name_key in ["GH_Grass", "GH_Fern"]:
+		mat.albedo_color = Color(0.89, 0.91, 0.83)
 	material_cache[name_key] = mat
 	return mat
 
@@ -192,28 +192,28 @@ func _build_asset(asset: String) -> Node3D:
 	return root
 
 func _build_foliage() -> void:
-	var packed: PackedScene = load(ROOT + "foliage.glb")
-	if packed == null:
-		push_error("Missing authored Greyhaven vegetation kit")
-		return
-	# MultiMesh keeps hundreds of source grass/fern instances in a few draws. Instances remain
-	# outside combat centers and lanes, and use only a few authored foliage meshes.
-	var kit := packed.instantiate() as Node3D
+	# Two authored kits, shared named PBR materials; all new low cover is noncolliding.
 	var models: Dictionary = {}
-	for mi in _mesh_instances(kit):
-		var mesh := mi.mesh.duplicate() as ArrayMesh
-		if mesh == null:
+	var valid := ["TreeA","TreeB","TreeC","GrassA","GrassB","GrassC","Fern","StoneA","StoneB","StoneC","Twigs","FieldGrassMat","DryWeedPatch","LeafLitter"]
+	for kit_name in data.get("foliage_kits", ["foliage"]):
+		var packed: PackedScene = load(ROOT + String(kit_name) + ".glb")
+		if packed == null:
+			push_error("Missing authored Greyhaven vegetation kit: " + String(kit_name))
 			continue
-		for i in mesh.get_surface_count():
-			var src := mesh.surface_get_material(i)
-			if src:
-				mesh.surface_set_material(i, _surface_material(src.resource_name))
-		var name_key := String(mi.name)
-		if not name_key in ["TreeA","TreeB","TreeC","GrassA","GrassB","GrassC","Fern","StoneA","StoneB","StoneC","Twigs"]:
-			# Blender glTF nodes and meshes share stable source names; importer may suffix nodes.
-			name_key = String(mi.mesh.resource_name).get_slice(".", 0)
-		models[name_key] = mesh
-	kit.free()
+		var kit := packed.instantiate() as Node3D
+		for mi in _mesh_instances(kit):
+			var mesh := mi.mesh.duplicate() as ArrayMesh
+			if mesh == null:
+				continue
+			for i in mesh.get_surface_count():
+				var src := mesh.surface_get_material(i)
+				if src:
+					mesh.surface_set_material(i, _surface_material(src.resource_name))
+			var name_key := String(mi.name)
+			if not name_key in valid:
+				name_key = String(mi.mesh.resource_name).get_slice(".", 0)
+			models[name_key] = mesh
+		kit.free()
 	# Batch by model and 24m sector to avoid drawing distant grass across the entire level.
 	var groups: Dictionary = {}
 	for item in data.get("scatter", []):
@@ -245,7 +245,7 @@ func _build_foliage() -> void:
 		inst.name = "Greyhaven_" + model_key
 		inst.multimesh = mm
 		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if model_key.begins_with("Tree") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		inst.visibility_range_end = 45.0 if model_key.begins_with("Tree") else 25.0
+		inst.visibility_range_end = 45.0 if model_key.begins_with("Tree") else (20.0 if model_key in ["FieldGrassMat", "DryWeedPatch", "LeafLitter"] else 25.0)
 		inst.visibility_range_end_margin = 2.0
 		add_child(inst)
 		inst.position = group["origin"]
@@ -258,7 +258,7 @@ func _build_fires() -> void:
 	var fm := ShaderMaterial.new()
 	fm.shader = load("res://shaders/flame.gdshader")
 	fm.set_shader_parameter("noise_tex", load("res://art/noise.png"))
-	fm.set_shader_parameter("power", 0.80)
+	fm.set_shader_parameter("power", 0.55)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = QuadMesh.new()
@@ -268,12 +268,12 @@ func _build_fires() -> void:
 		var p := Vector3(f[0], f[1], f[2])
 		for k in 3:
 			var off := Vector3((k - 1) * 0.17, 0, (k % 2) * 0.14)
-			var size := Vector3(0.55 if k == 1 else 0.35, 1.10 if k == 1 else 0.8, 1)
+			var size := Vector3(0.48 if k == 1 else 0.28, 0.96 if k == 1 else 0.69, 1)
 			mm.set_instance_transform(n, Transform3D(Basis.from_scale(size), p + off))
 			n += 1
 		var fire_light := OmniLight3D.new()
 		fire_light.light_color = Color(1.0, 0.38, 0.09)
-		fire_light.light_energy = 1.0
+		fire_light.light_energy = 0.85
 		fire_light.omni_range = 5.2
 		fire_light.omni_attenuation = 1.7
 		fire_light.shadow_enabled = false
@@ -325,13 +325,14 @@ func set_liberated(value: bool) -> void:
 	for i in landmark_lamps.size():
 		landmark_lamps[i].light_energy = landmark_strengths[i].y if value else landmark_strengths[i].x
 	if env:
-		env.fog_density = 0.0048 if value else 0.0065
+		env.fog_density = 0.0044 if value else 0.0059
 		env.ambient_light_energy = 0.54 if value else 0.46
 
 func set_quality(value: int) -> void:
 	# Larger quality changes belong to existing viewport scaling; only grass-range budget here.
 	for inst in foliage:
 		if not String(inst.name).contains("Tree"):
-			inst.visibility_range_end = [16.0, 20.0, 25.0][clampi(value, 0, 2)]
+			var is_cover := "FieldGrassMat" in String(inst.name) or "DryWeedPatch" in String(inst.name) or "LeafLitter" in String(inst.name)
+			inst.visibility_range_end = [12.0, 16.0, 20.0][clampi(value, 0, 2)] if is_cover else [16.0, 20.0, 25.0][clampi(value, 0, 2)]
 	if sun:
 		sun.directional_shadow_max_distance = [28.0, 37.0, 46.0][clampi(value, 0, 2)]
