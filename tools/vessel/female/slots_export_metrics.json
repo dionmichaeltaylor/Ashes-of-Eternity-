@@ -1,0 +1,26 @@
+{
+  "Vessel_torso_outer.glb": {
+    "bytes": 3866864,
+    "sha256": "e8ea14f11446d772749ee7a49e8c0758b59dcd02be8791ada1de44d50283bb11",
+    "skin_joints": 28,
+    "triangles": 3588
+  },
+  "Vessel_hip_panels.glb": {
+    "bytes": 3774136,
+    "sha256": "e2acf4b733abf46def20be1730fbd29822e37bb1330146a742d9fbe686c80452",
+    "skin_joints": 28,
+    "triangles": 1656
+  },
+  "Vessel_forearm_l_wrap.glb": {
+    "bytes": 3728176,
+    "sha256": "56d82e4a8ff1cd5afae6944c2a75817784b67ddd678a5079a3a9ef44a2abb520",
+    "skin_joints": 28,
+    "triangles": 660
+  },
+  "Vessel_waist_binding.glb": {
+    "bytes": 3779452,
+    "sha256": "1775fc18a6d65d814ab61f74dc4d0f0de982b31e009f613e97e4607088c14ef1",
+    "skin_joints": 28,
+    "triangles": 1792
+  }
+}

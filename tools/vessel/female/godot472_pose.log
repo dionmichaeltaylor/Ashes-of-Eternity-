@@ -1,0 +1,20 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+idleA sole range -0.021m to 0.002m
+idleB sole range -0.016m to 0.0m
+walkArms sole range -0.011m to 0.016m
+walk sole range -0.004m to 0.019m
+run sole range 0.007m to 0.076m
+sprint sole range -0.004m to 0.072m
+jog sole range -0.011m to 0.087m
+claw sole range -0.012m to 0.005m
+lunge sole range -0.01m to 0.008m
+slam sole range -0.006m to 0.01m
+hack sole range 0.006m to 0.02m
+slash sole range -0.012m to 0.003m
+cut sole range -0.018m to 0.008m
+punch sole range 0.024m to 0.039m
+fallBack sole range -0.083m to 0.055m
+fallFwd sole range 0.024m to 0.838m
+getup sole range 0.015m to 0.044m
+VESSEL FEMALE RAGS PASS | 153 poses; 1137/1137 actual sole vertices; exact Knight rest; one PBR surface

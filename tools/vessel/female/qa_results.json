@@ -1,0 +1,166 @@
+{
+  "candidate": "R6",
+  "native_runtime": "Godot 4.7.2.stable.official.ed1daf0bf",
+  "import_and_pose_pass": true,
+  "frames": 153,
+  "clips": 17,
+  "structural": {
+    "mesh_primitives": 1,
+    "triangle_count": 35130,
+    "exported_vertices": 19642,
+    "bones": 28,
+    "max_influences": 4,
+    "max_weight_sum_error": 1.4691613614559174e-07,
+    "degenerate_TRI_count": 0,
+    "min_sole_y_gltf": 0.0001296842092415318,
+    "max_height_y_gltf": 1.8684005737304688,
+    "textures": 3,
+    "bytes": 5245384,
+    "sha256": "0a6e2164cdab02fec341b608f1a677de7e9bf72de153b68df3572b94b03ab8c0"
+  },
+  "texture_compaction": {
+    "original_bytes": 11269540,
+    "compact_bytes": 5245384,
+    "texture_metrics": [
+      {
+        "name": "normal",
+        "original_bytes": 2070664,
+        "jpeg_bytes": 987376,
+        "mean_abs_channel_error_255": 0.866,
+        "normal_angle_mean_deg": 0.679,
+        "normal_angle_p95_deg": 1.823
+      },
+      {
+        "name": "albedo",
+        "original_bytes": 5433277,
+        "jpeg_bytes": 1290776,
+        "mean_abs_channel_error_255": 1.236
+      },
+      {
+        "name": "roughness",
+        "original_bytes": 2212386,
+        "jpeg_bytes": 1414023,
+        "mean_abs_channel_error_255": 0.599
+      }
+    ]
+  },
+  "bone_rest_matches_male_28": true,
+  "wardrobe_ids_match_male_11": true,
+  "pose_data": {
+    "failures": [],
+    "frames": 153,
+    "sole_counts": [
+      1137,
+      1137
+    ],
+    "sole_summary": {
+      "claw": [
+        -0.0118940994143486,
+        0.00503654591739178
+      ],
+      "cut": [
+        -0.0176718980073929,
+        0.00818474963307381
+      ],
+      "fallBack": [
+        -0.083218976855278,
+        0.0545455440878868
+      ],
+      "fallFwd": [
+        0.023719310760498,
+        0.837523937225342
+      ],
+      "getup": [
+        0.0152259729802608,
+        0.0440980717539787
+      ],
+      "hack": [
+        0.00635181507095695,
+        0.0203940644860268
+      ],
+      "idleA": [
+        -0.0210714265704155,
+        0.00210239738225937
+      ],
+      "idleB": [
+        -0.015788521617651,
+        4.51803207397461e-05
+      ],
+      "jog": [
+        -0.0106118768453598,
+        0.0872797742486
+      ],
+      "lunge": [
+        -0.00988862663507462,
+        0.00824927724897861
+      ],
+      "punch": [
+        0.024170808494091,
+        0.0394754782319069
+      ],
+      "run": [
+        0.00691042840480804,
+        0.075547993183136
+      ],
+      "slam": [
+        -0.00580329354852438,
+        0.00965119525790215
+      ],
+      "slash": [
+        -0.0116491857916117,
+        0.00285790674388409
+      ],
+      "sprint": [
+        -0.00435242429375648,
+        0.0722227096557617
+      ],
+      "walk": [
+        -0.00373227894306183,
+        0.0194764323532581
+      ],
+      "walkArms": [
+        -0.0108824037015438,
+        0.0155904907733202
+      ]
+    }
+  },
+  "visual_evidence": [
+    "front.png",
+    "threequarter.png",
+    "rear.png",
+    "head.png",
+    "action/idleA_pose_detail.png",
+    "action/walk_pose_detail.png",
+    "action/slash_pose_detail.png",
+    "action/idleA_exact_camera.png",
+    "action/walk_exact_camera.png",
+    "action/slash_exact_camera.png"
+  ],
+  "limitations": "Source mesh/portrait/menu candidate only. Actual blend render shows a few high-motion cloth intersections and angular shoulder silhouette; final animation weighting/art polish and device performance still required. No claim of playable class selection, armor runtime or final art approval.",
+  "actual_modular_source_exports": {
+    "Vessel_torso_outer.glb": {
+      "bytes": 3866864,
+      "sha256": "e8ea14f11446d772749ee7a49e8c0758b59dcd02be8791ada1de44d50283bb11",
+      "skin_joints": 28,
+      "triangles": 3588
+    },
+    "Vessel_hip_panels.glb": {
+      "bytes": 3774136,
+      "sha256": "e2acf4b733abf46def20be1730fbd29822e37bb1330146a742d9fbe686c80452",
+      "skin_joints": 28,
+      "triangles": 1656
+    },
+    "Vessel_forearm_l_wrap.glb": {
+      "bytes": 3728176,
+      "sha256": "56d82e4a8ff1cd5afae6944c2a75817784b67ddd678a5079a3a9ef44a2abb520",
+      "skin_joints": 28,
+      "triangles": 660
+    },
+    "Vessel_waist_binding.glb": {
+      "bytes": 3779452,
+      "sha256": "1775fc18a6d65d814ab61f74dc4d0f0de982b31e009f613e97e4607088c14ef1",
+      "skin_joints": 28,
+      "triangles": 1792
+    }
+  }
+}
