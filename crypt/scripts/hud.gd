@@ -8,6 +8,11 @@ var stick_id := -1
 var stick_at := Vector2.ZERO
 var held := {}
 var touch := true
+var input_mode := "touch"
+var joy_device := -1
+var joy_family := "standard"
+var joy_charge_device := -1
+var hotbar := ControllerHotbar.new()
 var say_t := 0.0
 var say_a := ""
 var say_b := ""
@@ -27,8 +32,58 @@ func make(game: Node3D) -> Hud:
 	pics.spark = load("res://art/spark.png")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Input.joy_connection_changed.connect(joy_connection_changed)
+	var pads := Input.get_connected_joypads()
+	if not pads.is_empty():
+		activate_controller(pads[0])
 	return self
+# Detect recognized standardized input events, not polling noise or a guessed
+# controller model. Connection selects the controller; real touch restores touch.
+func activate_controller(device: int) -> void:
+	if device < 0 or (controller_visible() and joy_device == device):
+		return
+	if touch:
+		if held.values().has("great") and is_instance_valid(g.player):
+			g.player.release()
+		reset_inputs()
+	touch = false
+	input_mode = "controller"
+	joy_device = device
+	joy_family = ControllerHotbar.family_for(Input.get_joy_name(device))
+	queue_redraw()
+
+func activate_touch() -> void:
+	touch = true
+	input_mode = "touch"
+	queue_redraw()
+
+func activate_keyboard() -> void:
+	touch = false
+	input_mode = "keyboard"
+	queue_redraw()
+
+func joy_connection_changed(device: int, connected: bool) -> void:
+	if connected:
+		activate_controller(device)
+	else:
+		if joy_charge_device == device and is_instance_valid(g.player):
+			g.player.release()
+			joy_charge_device = -1
+		if device != joy_device:
+			return
+		joy_device = -1
+		for other in Input.get_connected_joypads():
+			if other != device:
+				activate_controller(other)
+				return
+		if input_mode == "controller":
+			activate_touch()
+
+func controller_visible() -> bool:
+	return input_mode == "controller" and not touch
+
 func reset_inputs() -> void:
+	joy_charge_device = -1
 	held.clear()
 	stick_id = -1
 	stick = Vector2.ZERO
@@ -52,10 +107,22 @@ func say(a: String, b := "", t := 2.6) -> void:
 	say_b = b
 	say_t = t
 func _input(e: InputEvent) -> void:
+	# Standardized axes: ignore dead zone noise, trigger and left-stick intent.
+	if e is InputEventJoypadButton and e.pressed:
+		activate_controller(e.device)
+	elif e is InputEventJoypadMotion:
+		var is_trigger: bool = e.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]
+		if (e.axis_value > 0.4 if is_trigger else absf(e.axis_value) > 0.25):
+			activate_controller(e.device)
+	elif e is InputEventScreenTouch and e.pressed:
+		activate_touch()
+	elif e is InputEventScreenDrag:
+		activate_touch()
+	elif e is InputEventKey and e.pressed and not e.echo:
+		activate_keyboard()
 	if g.mode != "play":
 		return
 	if e is InputEventScreenTouch:
-		touch = true
 		if e.pressed:
 			if g.ui_blocks_touch(e.position):
 				return
@@ -86,13 +153,14 @@ func _input(e: InputEvent) -> void:
 		if e.index == stick_id:
 			stick = ((e.position - stick_at) / 74.0).limit_length(1.0)
 	elif e is InputEventJoypadButton and not e.pressed:
-		if e.button_index == JOY_BUTTON_X:
+		if e.button_index == JOY_BUTTON_X and e.device == joy_charge_device:
 			g.player.release()
+			joy_charge_device = -1
 	elif e is InputEventJoypadButton:
-		touch = false
 		if e.button_index == JOY_BUTTON_LEFT_SHOULDER and g.campaign:
 			g.interact_contact()
 		elif e.button_index == JOY_BUTTON_X:
+			joy_charge_device = e.device
 			press("great")
 		elif e.button_index in [JOY_BUTTON_Y, JOY_BUTTON_DPAD_RIGHT]:
 			press("gem")
@@ -105,7 +173,6 @@ func _input(e: InputEvent) -> void:
 		if e.keycode == KEY_Q:
 			g.player.release()
 	elif e is InputEventKey and not e.echo:
-		touch = false
 		if e.keycode == KEY_R and g.campaign:
 			g.interact_contact()
 		elif e.keycode == KEY_Q:
@@ -128,13 +195,14 @@ func press(b: String) -> void:
 	else:
 		g.player.step()
 func holding() -> bool:
-	return held.values().has("hit") or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.4 or (not g.ui_blocks_attack() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)) or Input.is_key_pressed(KEY_F)
+	return held.values().has("hit") or (joy_device >= 0 and (Input.is_joy_button_pressed(joy_device, JOY_BUTTON_RIGHT_SHOULDER) or Input.get_joy_axis(joy_device, JOY_AXIS_TRIGGER_RIGHT) > 0.4)) or (not g.ui_blocks_attack() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)) or Input.is_key_pressed(KEY_F)
 func move() -> Vector2:
 	if stick_id >= 0:
 		return stick if stick.length() > 0.12 else Vector2.ZERO
-	var v := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+	var v := Vector2.ZERO
+	if joy_device >= 0:
+		v = Vector2(Input.get_joy_axis(joy_device, JOY_AXIS_LEFT_X), Input.get_joy_axis(joy_device, JOY_AXIS_LEFT_Y))
 	if v.length() > 0.18:
-		touch = false
 		return v.limit_length(1.0)
 	var k := func(a: Key, b: Key) -> float: return (1.0 if Input.is_key_pressed(b) else 0.0) - (1.0 if Input.is_key_pressed(a) else 0.0)
 	return Vector2(k.call(KEY_A, KEY_D), k.call(KEY_W, KEY_S)).limit_length(1.0)
@@ -214,7 +282,9 @@ func _draw() -> void:
 					for q in [[1.5, 0.55], [0.85, 0.9], [0.40, 1.0]]:
 						var z: float = b[2] * q[0]
 						draw_texture_rect(pics.spark, Rect2(b[1] - Vector2(z, z), Vector2(z, z) * 2), false, Color(c2.lerp(Color.WHITE, 0.75 if q[0] < 0.5 else 0.0), q[1]))
-	if gem_t > 0:
+	if controller_visible():
+		hotbar.draw(self, a, P, joy_family, joy_device)
+	if gem_t > 0 and not controller_visible():
 		var k := clampf(gem_t * 2.0, 0, 1)
 		var at: Vector2 = buttons()[3][1] if touch else Vector2(size.x - 150, size.y - 70)
 		words(title, Vector2(size.x - 420, at.y - 58), Magic.NAMES[P.el].to_upper(), 25, Color(Magic.TINT[P.el].lightened(0.45), k), HORIZONTAL_ALIGNMENT_RIGHT, 372)
@@ -279,7 +349,10 @@ func announcement_layout(area: Rect2 = Rect2()) -> Dictionary:
 
 func contact_button() -> Rect2:
 	var a := safe_area()
-	return Rect2(Vector2(a.get_center().x - 160, a.end.y - 114), Vector2(320, 60))
+	var y := a.end.y - 114
+	if controller_visible():
+		y = ControllerHotbar.layout(a).rect.position.y - 72.0
+	return Rect2(Vector2(a.get_center().x - 160, y), Vector2(320, 60))
 
 func draw_siege(a: Rect2) -> void:
 	var q: GreyhavenSiege = g.siege
@@ -310,6 +383,8 @@ func draw_siege(a: Rect2) -> void:
 		# and above the joystick/attack medallions on touch displays.
 		var marker_min := a.position.y + 216.0
 		var marker_max := maxf(marker_min, a.end.y - (305.0 if touch else 185.0))
+		if controller_visible():
+			marker_max = maxf(marker_min, ControllerHotbar.layout(a).rect.position.y - 45.0)
 		marker.y = clampf(marker.y, marker_min, marker_max)
 		if announcement_visible():
 			var banner: Rect2 = announcement_layout(a).rect
@@ -329,4 +404,5 @@ func draw_siege(a: Rect2) -> void:
 			draw_rect(rect, Color(0.04, 0.026, 0.014, 0.92))
 			draw_rect(rect, amber.darkened(0.25), false, 1.5)
 			words(font, rect.position + Vector2(0, 25), "Speak to " + g.hub_contact.capitalize(), 22, ink, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
-			words(font, rect.position + Vector2(0, 47), "Tap  ·  R  ·  LB", 16, amber, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
+			var binding := str(ControllerHotbar.face_labels(joy_family).left_shoulder) if controller_visible() else "Tap  ·  R  ·  LB"
+			words(font, rect.position + Vector2(0, 47), binding, 16, amber, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
