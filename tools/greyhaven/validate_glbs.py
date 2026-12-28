@@ -58,7 +58,8 @@ def main():
     def dist(x,z,r):return math.hypot(max(abs(x-r["x"])-r["w"]/2,0),max(abs(z-r["z"])-r["d"]/2,0))
     for r in manifest["solid"]+manifest["occupation_solids"]+manifest["liberated_solids"]:
         assert all(dist(x,z,r)>=5.999 for x,z in centers),r
-        for k,(x,_,z) in manifest["hub_points"].items():
+        assert all(dist(x,z,r)>=5.299 for x,z in manifest.get("group_centers", [])),r
+        for k,(x,_,z) in {**manifest["hub_points"],**manifest.get("review_points",{})}.items():
             assert dist(x,z,r)>.5,(k,r)
     actual={f.stem for f in D.glob("*.glb")}
     assert actual==set(manifest["assets"]),(actual,manifest["assets"])
