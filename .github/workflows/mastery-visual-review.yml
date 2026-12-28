@@ -1,0 +1,52 @@
+name: Mastery actual game visual review
+on:
+  push:
+    branches: [dot/greyhaven-mastery-review-20261228]
+    paths:
+      - 'crypt/tests/mastery_render_review.gd'
+      - '.github/workflows/mastery-visual-review.yml'
+permissions:
+  contents: read
+concurrency:
+  group: mastery-visual-review-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GODOT: 4.7.2-stable
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install matching Godot and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Import and run actual Mastery and Blood tests
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          for name in blood_magic_smoke mastery_rules mastery_ui_smoke; do
+            timeout 600 godot --headless --path crypt --script "res://tests/$name.gd" 2>&1 | tee "out/$name.log"
+          done
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/*.log; then exit 1; fi
+      - name: Capture all five real mastery panels
+        run: |
+          set -euo pipefail
+          timeout 1200 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy --script res://tests/mastery_render_review.gd -- --out="$PWD/out" 2>&1 | tee out/render.log
+          test "$(grep -c MASTERY_RENDER_OK out/render.log)" -eq 5
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|Failed loading resource' out/render.log; then exit 1; fi
+          test "$(find out -name '*-Mastery-Review.png' -type f | wc -l)" -eq 5
+          git rev-parse HEAD > out/commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Mastery-actual-engine-review-${{ github.sha }}
+          path: out
+          retention-days: 14
