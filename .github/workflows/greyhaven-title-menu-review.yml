@@ -1,0 +1,55 @@
+name: Released native title menu actual screenshot
+on:
+  push:
+    branches: ['dot/greyhaven-title-menu-review-20261228']
+    paths: ['.github/workflows/greyhaven-title-menu-review.yml']
+permissions:
+  contents: read
+env:
+  GODOT: 4.7.2-stable
+  SOURCE: 7f4c06849ec2419b2e7a80a34f2c6c54d29cd5f3
+jobs:
+  title:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify exact released source (review-only files)
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          test "$(git diff --name-only "$SOURCE" HEAD | wc -l)" -eq 2
+          git diff --name-only "$SOURCE" HEAD | grep -Fx .github/workflows/greyhaven-title-menu-review.yml
+          git diff --name-only "$SOURCE" HEAD | grep -Fx crypt/tests/title_menu_native_review.gd
+      - name: Install pinned Godot and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Import exact release assets
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log; then exit 1; fi
+      - name: Actual title menu, Continue fixture and Settings screenshots
+        run: |
+          set -euo pipefail
+          timeout 180 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --audio-driver Dummy --script res://tests/title_menu_native_review.gd -- --out="$PWD/out" 2>&1 | tee out/title.log
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|FAIL|Failed loading resource' out/title.log; then exit 1; fi
+          grep -q 'ACTUAL TITLE MENU REVIEW PASS' out/title.log
+          for n in greyhaven_title_fresh greyhaven_title_continue greyhaven_title_settings; do test -s "out/$n.jpg"; done
+          printf '%s\n' "$SOURCE" > out/source-commit.txt
+          git rev-parse HEAD > out/capture-commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-031-title-menu-native-review-${{ github.sha }}
+          path: out
+          retention-days: 14
