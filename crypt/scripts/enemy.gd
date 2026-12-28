@@ -6,6 +6,11 @@ const STYLE := {
 	HuskMan = [["walkHunch", "sprint", "walkHunch", 0.75], ["walkArms", "run", "walkArms", 0.8], ["walkDrunk", "jog", "walkDrunk", 0.45], ["walkDead", "sprint", "", 0.0]],
 	HuskWoman = [["walkHunch", "run", "walkArms", 0.55], ["walkArms", "sprint", "walkHunch", 0.8], ["walkDead", "jog", "walkArms", 0.9]], HuskOld = [["walkDrunk", "jog", "walkHunch", 0.8], ["walkDead", "jog", "walkDrunk", 0.7]],
 	Crusher = [["walkDead", "jog", "walkDead", 0.7]], Burst = [["walkDead", "jog", "walkHunch", 0.5], ["walkHunch", "run", "walkHunch", 0.6]]}
+# Existing prototype timings; preserve contact, lunge and recovery intervals.
+const CONTACT := 0.13
+const LUNGE_END := 0.18
+const STRIKE_END := 0.48
+const ATTACK_HALF_ANGLE := 1.0
 const LIMBS := [["head", 42.0], ["upperarm_l", 40.0], ["lowerarm_l", 28.0], ["upperarm_r", 40.0], ["lowerarm_r", 28.0], ["calf_l", 40.0], ["calf_r", 40.0]]
 const TINTS := [Color.WHITE, Color("d8d0c4"), Color("c4ccd8"), Color("e6cdb8"), Color("bcc2b0")]
 var kind: String
@@ -46,6 +51,9 @@ var stag := 9.0     # time since a blow knocked him off balance
 var stag_n := "fallBack"
 var stag_k := 1.0
 var poise := 0.0
+var travel_speed := 0.0
+var warning: MeshInstance3D # only heavy enemy attacks; no generic glowing rings
+var outdoor_arrival := false
 
 func make(game: Node3D, kd: String) -> Enemy:
 	kind = kd
@@ -54,7 +62,9 @@ func make(game: Node3D, kd: String) -> Enemy:
 	visible = false
 	return self
 var alive: bool:
-	get: return on and state != "dead"
+	get: return on and not defeated()
+func defeated() -> bool:
+	return state == "dead" or state == "dead_air"
 func rad() -> float:
 	return 0.40 * big
 func chest() -> Vector3:
@@ -62,7 +72,8 @@ func chest() -> Vector3:
 
 func spawn(at: Vector3, delay := 0.0) -> void:
 	on = true
-	visible = true
+	outdoor_arrival = g.has_method("is_outdoor") and bool(g.call("is_outdoor"))
+	visible = not outdoor_arrival or delay <= 0.0
 	big = k.scale * randf_range(0.94, 1.07)
 	scale = Vector3.ONE
 	tilt.scale = Vector3.ONE * big
@@ -74,10 +85,15 @@ func spawn(at: Vector3, delay := 0.0) -> void:
 	style = STYLE[kind].pick_random()
 	mir = randf() < 0.5
 	act = {}
+	was = ""
+	done = false
+	travel_speed = 0.0
+	hide_warning()
 	die_n = ""
 	lost = {}
 	dmg = {}
 	burn = 0
+	burn_d = 0.0
 	flash = 0
 	crawl = 0
 	stun = 0
@@ -105,7 +121,7 @@ func spawn(at: Vector3, delay := 0.0) -> void:
 	hvz = 0
 	for b in sk.get_bone_count():
 		sk.set_bone_pose_scale(b, Vector3.ONE)
-	position = Vector3(at.x, g.ground(at.x, at.z) - 3.0, at.z)
+	position = Vector3(at.x, g.ground(at.x, at.z) - (0.0 if outdoor_arrival else 3.0), at.z)
 	yaw = randf() * TAU
 	tint = TINTS.pick_random()
 	mesh.set_instance_shader_parameter("mood", Color(tint, 0.0))
@@ -118,7 +134,7 @@ func spawn(at: Vector3, delay := 0.0) -> void:
 func hurt(d: float, dir: Vector3, o := {}) -> void:
 	if not on or (state == "rise" and time < 0):
 		return
-	if state == "dead":
+	if defeated():
 		return
 	flash = 1.0
 	hp -= d
@@ -128,7 +144,8 @@ func hurt(d: float, dir: Vector3, o := {}) -> void:
 	if not o.get("dot", false):
 		g.fx.blood(at, (dir + Vector3(0, 0.3, 0)).normalized(), 10 + int(minf(26, 40 * d / max_hp)), 4.4)
 		if randf() < 0.75 or o.get("burst", false):
-			var l: Array = LIMBS.filter(func(e): return not lost.has(e[0])).pick_random()
+			var choices: Array = LIMBS.filter(func(e): return not lost.has(e[0]) and sk.find_bone(e[0]) >= 0)
+			var l: Array = choices.pick_random() if not choices.is_empty() else []
 			if l and not (l[0] == "head" and hp > 0 and randf() < 0.6):
 				dmg[l[0]] = dmg.get(l[0], 0.0) + d * o.get("limb", 1.0)
 				if dmg[l[0]] > minf(l[1], max_hp * 0.6):
@@ -139,6 +156,8 @@ func hurt(d: float, dir: Vector3, o := {}) -> void:
 		vel.y = maxf(vel.y, o.lift)
 		if o.lift > 3.0:
 			state = "air"
+			done = true
+			hide_warning()
 			time = 0
 			spin = Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
 	if not o.get("dot", false) and poise <= 0 and (d > max_hp * 0.15 or o.has("stagger")) and (not k.has("slam") or d > 55):
@@ -148,6 +167,8 @@ func hurt(d: float, dir: Vector3, o := {}) -> void:
 		stag_n = "fallFwd" if flat.dot(Vector3(sin(yaw), 0, cos(yaw))) > 0.2 else "fallBack"
 		stag_k = clampf(0.55 + d / max_hp, 0.6, 1.0)
 		stun = maxf(stun, 0.42)
+		done = true
+		hide_warning()
 		poise = 0.95
 		vel += flat * 1.6
 	if hp <= 0:
@@ -163,11 +184,15 @@ func break_up(dir: Vector3) -> void:
 		g.magic.shard(chest() + Vector3(randf_range(-0.3, 0.3), randf_range(-0.6, 0.6), randf_range(-0.3, 0.3)), dir * 3.0 + Vector3(randf_range(-3, 3), randf_range(1, 4.5), randf_range(-3, 3)))
 	shatter(dir)
 func lose(b: String, dir: Vector3, burst: bool) -> void:
-	if lost.has(b):
+	var index := sk.find_bone(b)
+	if lost.has(b) or index < 0:
 		return
 	var at := bone_at(b)
 	lost[b] = true
-	hidden[sk.find_bone(b)] = true
+	# Reduced gore changes presentation only; the existing limb/crawl mechanics
+	# and damage outcomes remain authoritative.
+	if g.fx.gore_enabled():
+		hidden[index] = true
 	if b.begins_with("upperarm"):
 		lost["lowerarm" + b.right(2)] = true
 	g.fx.limb(self, b, at, dir, burst)
@@ -177,14 +202,18 @@ func lose(b: String, dir: Vector3, burst: bool) -> void:
 	if b == "head":
 		hp = minf(hp, 0.0)
 func die(dir: Vector3) -> void:
-	if state == "dead":
+	if defeated():
 		return
+	hp = 0.0
+	done = true
+	hide_warning()
 	from = dir
 	var air := state == "air"
 	state = "dead_air" if air else "dead"
 	time = 0.0
-	g.killed(self)
-	g.fx.pool(position, randf_range(0.8, 1.3))
+	g.killed(self) # defeat notification exactly once, including airborne deaths
+	if not air:
+		g.fx.pool(position, randf_range(0.8, 1.3))
 	die_n = "fallFwd" if dir.dot(Vector3(sin(yaw), 0, cos(yaw))) > 0 else "fallBack"
 func shatter(dir: Vector3) -> void:
 	for l in LIMBS:
@@ -194,6 +223,15 @@ func shatter(dir: Vector3) -> void:
 func tick(dt: float) -> void:
 	if not on:
 		return
+	# If the setting changes during a fight, restore previously hidden visual
+	# limbs and remove stump visuals. Do not change limb damage/crawl mechanics.
+	if not hidden.is_empty() and not g.fx.gore_enabled():
+		for b in hidden:
+			sk.set_bone_pose_scale(b, Vector3.ONE)
+		hidden.clear()
+		for c in sk.get_children():
+			if c is BoneAttachment3D:
+				c.queue_free()
 	time += dt
 	flash = maxf(0.0, flash - dt * 9.0)
 	bar -= dt
@@ -201,28 +239,29 @@ func tick(dt: float) -> void:
 	poise -= dt
 	shock -= dt
 	chill -= dt
-	var ice := 1.0 if frozen > 0 else 0.45 if chill > 0 and state != "dead" else 0.0
+	var ice := 1.0 if frozen > 0 and not defeated() else 0.45 if chill > 0 and not defeated() else 0.0
 	if frost != ice:
 		frost = move_toward(frost, ice, dt * 5.0)
 		mesh.set_instance_shader_parameter("frost", frost)
-	if frozen > 0 and state != "dead" and state != "rise":
+	if frozen > 0 and not defeated() and state != "rise":
+		hide_warning()
 		frozen -= dt
 		mesh.set_instance_shader_parameter("mood", Color(tint, flash))
 		position.y = lerpf(position.y, g.ground(position.x, position.z), minf(1, dt * 10))
 		time -= dt
 		return
-	if shock > 0 and state != "dead":
+	if shock > 0 and not defeated():
 		jolt(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), 3.0)
 		if randf() < dt * 9:
 			var q := chest()
 			g.magic.bolt(q + Vector3(randf_range(-0.4, 0.4), randf_range(-0.8, 0.5), randf_range(-0.4, 0.4)), q + Vector3(randf_range(-0.5, 0.5), randf_range(-0.8, 0.5), randf_range(-0.5, 0.5)), Magic.TINT[3], 0.022, 0.3, 0, 0.14)
-	if chill > 0 and state != "dead" and state != "air" and state != "dead_air":
+	if chill > 0 and not defeated() and state != "air":
 		time -= dt * 0.45
 		dt *= 0.55
 	mesh.set_instance_shader_parameter("mood", Color(tint, flash))
 	var P: Player = g.player
 	var gy: float = g.ground(position.x, position.z)
-	if burn > 0:
+	if burn > 0 and not defeated():
 		burn -= dt
 		mesh.set_instance_shader_parameter("burn", clampf(burn, 0, 1))
 		burn_d -= dt
@@ -234,10 +273,21 @@ func tick(dt: float) -> void:
 	var sp := 0.0
 	match state:
 		"rise":
+			hide_warning()
 			if time < 0:
 				visible = false
 				return
 			visible = true
+			if outdoor_arrival:
+				# Siege enemies are living, roaming attackers already on the ground.
+				# The existing staggered hidden delay is retained, but the crypt-only
+				# buried rise animation is not used for an outdoor town patrol.
+				position.y = gy
+				state = "chase"
+				time = 0.0
+				settle_state()
+				finish(dt)
+				return
 			var t := clampf(time / 1.1, 0, 1)
 			if time - dt <= 0:
 				g.fx.dust(Vector3(position.x, gy + 0.1, position.z), 12)
@@ -252,6 +302,7 @@ func tick(dt: float) -> void:
 			finish(dt)
 			return
 		"air", "dead_air":
+			hide_warning()
 			vel.y -= 9.8 * dt
 			position += vel * dt
 			g.keep_in(self, 0.4)
@@ -280,6 +331,7 @@ func tick(dt: float) -> void:
 			finish(dt)
 			return
 		"dead":
+			hide_warning()
 			level(dt)
 			pose.mix(die_n, (0.0 if die_n == "fallFwd" else 2.0) + time * 32.0, 1.0, Moves.full, mir)
 			vel *= exp(-dt * 5)
@@ -296,56 +348,106 @@ func tick(dt: float) -> void:
 	var to := P.position - position
 	to.y = 0
 	var dist := to.length()
+	var contact_due := false
+	var reach := current_reach()
 	if stun > 0:
 		stun -= dt
 		cool = maxf(cool, 0.3)
+		if state == "wind" or state == "strike":
+			time = 0.0
+			done = true
 		state = "chase"
 	else:
-		var d := wr(atan2(to.x, to.z) - yaw)
+		var aim := atan2(to.x, to.z)
+		var heading := aim
+		if state == "chase" and dist > reach * 0.6 and g.has_method("pursuit_direction"):
+			var path_dir: Vector3 = g.call("pursuit_direction", self, P.position)
+			if path_dir.length_squared() > 0.001:
+				heading = atan2(path_dir.x, path_dir.z)
 		if state != "strike":
-			yaw += clampf(d, -4.6 * dt, 4.6 * dt)
+			yaw += clampf(wr(heading - yaw), -4.6 * dt, 4.6 * dt)
 		cool -= dt
-		var reach: float = k.reach * big * (0.7 if crawl > 0.5 else 1.0)
 		if state == "chase":
 			sp = 1.0 if dist > reach * 0.6 else 0.0
-			if dist < reach * 0.85 and absf(d) < 0.6 and cool < 0 and not P.dead:
+			if dist < reach * 0.85 and absf(wr(aim - yaw)) < 0.6 and cool < 0 and not P.dead and clear_attack_line(P.position):
 				state = "wind"
-				time = 0
+				time = 0.0
+				sp = 0.0
+				travel_speed = 0.0
 		elif state == "wind":
-			if time > k.wind:
+			if time >= float(k.wind):
+				# Carry bounded overshoot into the strike instead of dropping a frame
+				# at each phase boundary. Heading now stays fixed through contact.
+				time -= float(k.wind)
 				state = "strike"
-				time = 0
 				done = false
 		elif state == "strike":
-			sp = 0.9 if time < 0.18 else 0.0
-			if not done and time > 0.13:
+			pass
+		if state == "strike":
+			sp = 0.9 if time < LUNGE_END else 0.0
+			if not done and time + 0.000001 >= CONTACT:
 				done = true
-				var n := (P.position - position).length()
-				if k.has("slam"):
-					g.fx.slam(position + Vector3(sin(yaw), 0, cos(yaw)) * 1.5)
-					g.shake(0.35)
-				if n < reach * 1.12 and absf(wr(atan2(P.position.x - position.x, P.position.z - position.z) - yaw)) < 1.0:
-					P.hurt(k.hit, self)
-			if time > 0.48:
-				state = "chase"
-				cool = randf_range(0.3, 1.0)
-				time = 0
+				contact_due = true
 	g.crowd(self)
 	if crawl > 0:
 		crawl = minf(1.0, crawl + dt * 4)
-	var v: float = speed * sp * (1.0 - 0.5 * crawl)
+	var goal_speed: float = speed * sp * (1.0 - 0.5 * crawl)
+	# Accelerate into pursuit, but respect the committed attack and stun stop.
+	if state == "chase" and stun <= 0.0:
+		travel_speed = move_toward(travel_speed, goal_speed, dt * (18.0 if goal_speed > travel_speed else 24.0))
+	else:
+		travel_speed = goal_speed
 	vel.x *= exp(-dt * 5.5)
 	vel.z *= exp(-dt * 5.5)
-	position += Vector3(sin(yaw) * v + vel.x, 0, cos(yaw) * v + vel.z) * dt
-	g.keep_in(self, rad())
-	position.y = lerpf(position.y, g.ground(position.x, position.z), minf(1, dt * 14))
+	var moved := move_floor(Vector3(sin(yaw) * travel_speed + vel.x, 0, cos(yaw) * travel_speed + vel.z) * dt, rad())
+	position.y = lerpf(position.y, g.ground(position.x, position.z), smooth_weight(dt, 14.0))
 	vel.y = 0
-	human(dt, v)
+	# Use the collision-accepted locomotion speed, never the intended speed
+	# while pressed against a wall. Knockback does not drive a running gait.
+	human(dt, minf(travel_speed, moved / maxf(dt, 0.000001)))
 	settle_state()
 	finish(dt)
+	# The same phase clock sets the pose and the damage event. Resolve after
+	# movement, skeleton and facing were applied for this frame.
+	if contact_due and state == "strike" and not defeated():
+		if k.has("slam"):
+			g.fx.slam(position + Vector3(sin(yaw), 0, cos(yaw)) * 1.5)
+			g.shake(0.35)
+		if not P.dead and attack_contains(P.position, reach) and clear_attack_line(P.position):
+			P.hurt(k.hit, self)
+	update_warning(reach)
+	if state == "strike" and time >= STRIKE_END:
+		state = "chase"
+		cool = randf_range(0.3, 1.0)
+		time = 0.0
+		hide_warning()
+func current_reach() -> float:
+	return float(k.reach) * big * (0.7 if crawl > 0.5 else 1.0)
+func attack_contains(target: Vector3, reach: float) -> bool:
+	var d := target - position
+	return d.length() < reach * 1.12 and absf(wr(atan2(d.x, d.z) - yaw)) < ATTACK_HALF_ANGLE
+func clear_attack_line(target: Vector3) -> bool:
+	return not g.has_method("clear_attack_line") or bool(g.call("clear_attack_line", position, target))
+func hide_warning() -> void:
+	if is_instance_valid(warning):
+		warning.visible = false
+func update_warning(reach: float) -> void:
+	# A narrow outer edge conveys the existing heavy attack envelope; it tracks
+	# the actual actor and heading during the visible windup/lunge, never pretends
+	# to be a detached fixed AoE. The pose remains the main tell for light attacks.
+	var showing := (k.has("slam") or k.has("lash")) and (state == "wind" or (state == "strike" and not done))
+	if not showing:
+		hide_warning()
+		return
+	if not is_instance_valid(warning):
+		warning = g.fx.melee_tell()
+		add_child(warning)
+	warning.visible = true
+	warning.position = Vector3(0.0, g.ground(position.x, position.z) - position.y + 0.045, 0.0)
+	warning.scale = Vector3(reach * 1.12, 1.0, reach * 1.12)
 func settle_state() -> void:
 	if state != held:
-		if held != "":
+		if held != "" and not (held == "wind" and state == "strike"):
 			pose.hold(0.36 if state == "dead" and die_n == "fallFwd" else 0.15)
 		held = state
 func level(dt: float) -> void:
@@ -357,9 +459,10 @@ func human(dt: float, sp: float) -> void:
 	var N: Moves.Clip = Moves.clips[style[1]]
 	var ln := fit.hip * big
 	var v := sp / big
-	gait += ((1.0 if sp > 0.1 else 0.0) - gait) * minf(1, dt * 8)
-	rw += (ease2((v - 1.2) / 1.1) - rw) * minf(1, dt * 6)
-	ph += dt * minf(2.1, sp / ((W.dist * (1 - rw) + N.dist * rw) * ln))
+	gait = lerpf(gait, ease2(sp / 0.55), smooth_weight(dt, 10.0))
+	rw = lerpf(rw, ease2((v - 1.2) / 1.1), smooth_weight(dt, 6.0))
+	var stride := maxf(0.15, (W.dist * (1 - rw) + N.dist * rw) * ln)
+	ph = fposmod(ph + dt * minf(2.1, sp / stride), 1024.0)
 	pose.mix(style[0], ph * W.n, gait * (1.0 - rw * 0.5), Moves.full, mir)
 	if rw > 0.01:
 		pose.mix(style[1], ph * N.n, gait * rw, Moves.full, mir)
@@ -387,8 +490,9 @@ func human(dt: float, sp: float) -> void:
 		var ln2: int = Moves.clips[act.n].n
 		if state == "wind":
 			act.f = pre * ease2(time / k.wind)
-		elif state == "strike" and time < 0.13:
-			act.f = pre + 4.0 * time / 0.13
+		elif state == "strike":
+			# Contact frame of the recorded clip corresponds to the existing 0.13 s hit.
+			act.f = lerpf(pre, act.h, clampf(time / CONTACT, 0.0, 1.0)) + maxf(time - CONTACT, 0.0) * 30.0
 		else:
 			act.f += dt * 30
 		var out: bool = stun > 0 or act.f > ln2 - 9

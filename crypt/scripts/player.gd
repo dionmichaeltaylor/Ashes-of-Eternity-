@@ -1,5 +1,5 @@
 class_name Player extends Body
-## The Void Knight.
+## The player. Staff-driven combat presentation; character class/lore decisions are separate.
 var hp := 160.0
 var max_hp := 160.0
 var mana := 100.0
@@ -27,6 +27,9 @@ var rvx := 0.0
 var rvz := 0.0
 var staff := Node3D.new()
 var gem: MeshInstance3D
+var gem_magic_material: Material
+var pending_action := {} # one queued release, tied to the displayed move rather than an FX timer
+var dash_pose := 0.0
 var steel: MeshInstance3D
 var lamp := OmniLight3D.new()
 var god := false
@@ -46,6 +49,8 @@ func make(game: Node3D) -> Player:
 	mir = false
 	for r in ["robe_l", "robe_r", "robe_f", "robe_b", "cape_1", "cape_2", "cape_3"]:
 		var b := sk.find_bone(r)
+		if b < 0:
+			continue
 		robes[r] = [b, sk.get_bone_rest(b).basis.get_rotation_quaternion(), sk.get_bone_global_rest(sk.get_bone_parent(b)).basis.get_rotation_quaternion()]
 	var heart := Vector3(0, 1.38, -0.02)
 	for i in 10:
@@ -70,12 +75,15 @@ func build_staff() -> void:
 	staff.add_child(m)
 	steel = m.find_children("*", "MeshInstance3D", true, false)[0]
 	steel.material_override = armour()
+	if g.has_method("is_outdoor") and g.call("is_outdoor"):
+		steel.set_instance_shader_parameter("outdoor", true)
 	gem = MeshInstance3D.new()
 	gem.mesh = g.fx.crystal_mesh()
 	var gm := ShaderMaterial.new()
 	gm.shader = load("res://shaders/crystal.gdshader")
 	gm.set_shader_parameter("noise_tex", load("res://art/noise.png"))
 	gem.material_override = gm
+	gem_magic_material = gm
 	gem.position.y = 0.80
 	gem.scale = Vector3(0.13, 0.17, 0.13)
 	gem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -100,9 +108,16 @@ func hurt(d: float, e: Enemy) -> void:
 		hp = 0
 		dead = true
 		charging = false
+		pending_action.clear()
+		dash = 0.0
+		dash_pose = 0.0
+		visible = true
+		staff.visible = true
 		apart_v += 5.0
 		g.fallen()
 func begin_move(n: String) -> void:
+	# A superseded animation must not leave a delayed invisible hit behind.
+	pending_action.clear()
 	from = now.duplicate()
 	blend = 0.0
 	move = n
@@ -120,10 +135,10 @@ func attack() -> void:
 	begin_move(n)
 	next = Staff.MOVES[n].hit + 0.22
 	mana = minf(100, mana + 7)
-	g.fx.after(Staff.MOVES[n].hit, g.magic.basic.bind(self, a, n))
+	pending_action = {move = n, hit = Staff.MOVES[n].hit, element = el, aim = a, special = false}
 ## Holding the button gathers power round the staff; letting go spends it.
 func hold() -> void:
-	if dead or meteor_cd > 0 or mana < 25 or charging:
+	if dead or meteor_cd > 0 or mana < 25 or charging or not can_charge_school():
 		return
 	charging = true
 	charge = 0.0
@@ -132,6 +147,8 @@ func release() -> void:
 	if not charging:
 		return
 	charging = false
+	if not can_charge_school():
+		return
 	mana -= 25
 	meteor_cd = 1.6
 	var a: Vector3 = g.aim(12.0)
@@ -141,13 +158,65 @@ func release() -> void:
 	begin_move(n)
 	next = Staff.MOVES[n].hit + 0.3
 	apart_v += 3.0 + 3.0 * charge
-	g.fx.after(Staff.MOVES[n].hit, g.magic.special.bind(self, cast_at, a, charge))
+	pending_action = {move = n, hit = Staff.MOVES[n].hit, element = el, aim = a, target = cast_at, power = charge, special = true}
+# Dynamic call makes this isolated presentation branch work with the base project
+# and the separately integrated, owner-approved Blood-school guard.
+func can_charge_school() -> bool:
+	return el != 1 or not g.magic.has_method("can_pay_blood") or bool(g.magic.call("can_pay_blood", self))
+func release_pending() -> void:
+	if pending_action.is_empty():
+		return
+	if dead:
+		pending_action.clear()
+		return
+	if move_t + 0.000001 < float(pending_action.hit):
+		return
+	var action := pending_action.duplicate()
+	pending_action.clear() # clear before invoking gameplay, so callbacks cannot release twice
+	# Selection changes are immediate in the HUD, but this strike retains the
+	# element selected at windup. Magic's public API reads el synchronously.
+	var selected := el
+	el = int(action.element)
+	if action.special:
+		# Health may change during the release animation. If Blood's floor check
+		# now refuses the cast, no magic or health sacrifice is performed, and
+		# refund the legacy mana/cooldown spent at release. Preserve pose recovery.
+		if el == 1 and not can_charge_school():
+			mana = minf(100.0, mana + 25.0)
+			meteor_cd = 0.0
+		else:
+			g.magic.special(self, action.target, action.aim, action.power)
+	else:
+		g.magic.basic(self, action.aim, action.move)
+	el = selected
+func reset_combat() -> void:
+	pending_action.clear()
+	move = ""
+	move_t = 0.0
+	now = Staff.REST.duplicate()
+	from = now.duplicate()
+	blend = 1.0
+	charging = false
+	charge = 0.0
+	dash = 0.0
+	dash_pose = 0.0
+	dash_d = Vector3.ZERO
+	dash_cd = 0.0
+	meteor_cd = 0.0
+	next = 0.0
+	safe = 0.0
+	face_t = 0.0
+	gait = 0.0
+	rw = 0.0
+	visible = true
+	staff.visible = true
 func step() -> void:
 	if dead or dash_cd > 0:
 		return
 	charging = false
 	dash_cd = 1.6
 	dash = 0.16
+	dash_pose = 1.0
 	safe = 0.4
 	var m: Vector2 = g.move()
 	var d := Vector3(m.x, 0, m.y)
@@ -165,7 +234,7 @@ func tick(dt: float) -> void:
 	next -= dt
 	meteor_cd = maxf(0, meteor_cd - dt)
 	dash_cd = maxf(0, dash_cd - dt)
-	safe -= dt
+	safe = maxf(0.0, safe - dt)
 	face_t -= dt
 	mana = minf(100, mana + dt * 4)
 	flash = maxf(0, flash - dt * 5)
@@ -178,32 +247,48 @@ func tick(dt: float) -> void:
 	begin(dt)
 	var m: Vector2 = Vector2.ZERO if dead else g.move()
 	var top := 5.4 * (0.45 if charging else 1.0)
-	var k := minf(1, dt * 9)
-	vel.x += (m.x * top - vel.x) * k
-	vel.z += (m.y * top - vel.z) * k
-	if dash > 0:
-		dash -= dt
-		position += dash_d * dt
-		visible = dash <= 0
-		staff.visible = visible
-		if dash <= 0:
-			g.fx.smoke_puff(chest(), 10)
+	var k := smooth_weight(dt, 9.0)
+	vel.x = lerpf(vel.x, m.x * top, k)
+	vel.z = lerpf(vel.z, m.y * top, k)
+	# Dash stays visible and traverses the existing accepted distance in exact
+	# subintervals, instead of disappearing or overshooting when dt is large.
+	var remaining := dt
+	var travelled := 0.0
+	var was_dashing := dash > 0.0
+	if was_dashing:
+		var dash_dt := minf(dash, dt)
+		travelled += move_floor(dash_d * dash_dt, 0.40)
+		dash = maxf(0.0, dash - dash_dt)
+		remaining -= dash_dt
+		if dash <= 0.000001:
+			dash = 0.0
+			g.fx.smoke_puff(chest(), 8)
 	else:
-		position += Vector3(vel.x, 0, vel.z) * dt
-	g.keep_in(self, 0.40)
-	position.y = lerpf(position.y, g.ground(position.x, position.z), minf(1, dt * 14))
-	var v := Vector2(vel.x, vel.z).length()
+		dash_pose = move_toward(dash_pose, 0.0, dt * 7.0)
+	if remaining > 0.0:
+		travelled += move_floor(Vector3(vel.x, 0, vel.z) * remaining, 0.40)
+	if was_dashing:
+		visible = true
+		staff.visible = true
+	position.y = lerpf(position.y, g.ground(position.x, position.z), smooth_weight(dt, 14.0))
+	var v := travelled / maxf(dt, 0.000001)
 	var busy := face_t > 0
-	var want := face if busy else (atan2(vel.x, vel.z) if v > 0.5 else yaw)
+	var want := face if busy else (atan2(dash_d.x, dash_d.z) if was_dashing else (atan2(vel.x, vel.z) if v > 0.5 else yaw))
 	if not dead:
-		yaw += wr(want - yaw) * minf(1, dt * (16 if busy else 9))
-	gait += ((1.0 if v > 0.4 else 0.0) - gait) * minf(1, dt * 9)
-	rw += (ease2((v - 1.4) / 1.6) - rw) * minf(1, dt * 8)
+		yaw += wr(want - yaw) * smooth_weight(dt, 16.0 if busy else 9.0)
+	var gait_target := ease2(v / 0.85)
+	gait = lerpf(gait, gait_target, smooth_weight(dt, 12.0))
+	rw = lerpf(rw, ease2((v - 1.4) / 1.6), smooth_weight(dt, 8.0))
 	var W: Moves.Clip = Moves.clips.walk
 	var R: Moves.Clip = Moves.clips.run
-	ph += dt * minf(2, v / ((W.dist * (1 - rw) + R.dist * rw) * 1.02))
+	var stride := maxf(0.20, (W.dist * (1 - rw) + R.dist * rw) * fit.hip)
+	ph = fposmod(ph + minf(dt * 2.4, travelled / stride), 1024.0)
 	pose.mix("walk", ph * W.n, gait)
-	pose.mix("run", ph * R.n, gait * rw * (0.55 if busy else 0.9))
+	pose.mix("run", ph * R.n, gait * rw)
+	if dash_pose > 0.01 and not dead:
+		var C: Moves.Clip = Moves.clips.lunge
+		var phase := clampf(1.0 - dash / 0.16, 0.0, 1.0)
+		pose.mix("lunge", lerpf(C.hit - 7.0, C.hit + 8.0, phase), dash_pose * 0.50, Moves.mostly)
 	var L := pose.q[Moves.ix.thigh_l].get_euler().x
 	var Rr := pose.q[Moves.ix.thigh_r].get_euler().x
 	staff_step(dt)
@@ -221,8 +306,12 @@ func tick(dt: float) -> void:
 		turn("spine_01", Vector3.RIGHT, now[4] * 0.55)
 		turn("spine_02", Vector3.RIGHT, now[4] * 0.55)
 		turn("head", Vector3.RIGHT, -now[4] * 0.7)
+		if dash_pose > 0.01:
+			turn("spine_01", Vector3.RIGHT, dash_pose * 0.13)
 	finish(dt, 1.0, -0.22, 0.06)
 	place_staff(dt)
+	# Launch using the staff transform of the displayed attack pose.
+	release_pending()
 	cloth(dt, L, Rr)
 	void_step(dt)
 func staff_step(dt: float) -> void:
@@ -313,8 +402,16 @@ func void_step(dt: float) -> void:
 		sk.set_bone_pose_rotation(s.b, s.pq * Quaternion(s.ax, sin(t * 0.8 + s.w * 13.0) * 0.10 + p * 0.55) * s.pq.inverse() * s.q)
 	var c: Color = Magic.TINT[el]
 	var hot := clampf(charge if charging else (0.8 if move != "" else 0.0), 0.0, 1.0)
-	gem.set_instance_shader_parameter("tint", Color(c, 1.0))
-	gem.set_instance_shader_parameter("heat", 2.4 + sin(life * 3.0) * 0.5 + hot * 7.0)
-	lamp.light_color = c.lerp(Color(0.6, 0.35, 1.0), 0.25)
-	lamp.position = lamp.position.lerp(position + Vector3(0.3, 2.7, 0.9), minf(1, dt * 12))
-	lamp.light_energy = 1.15 + hot * 1.5 + p * 0.8
+	# Blood's material is supplied by the separate school pass. It is a physical,
+	# non-emissive liquid, not blue frost or a red neon light. Older scenes retain
+	# their original staff shader until the Blood material is available.
+	var physical_blood: bool = el == 1 and g.magic.mats.has("blood_liquid")
+	var desired_material: Material = g.magic.mats.blood_liquid if physical_blood else gem_magic_material
+	if gem.material_override != desired_material:
+		gem.material_override = desired_material
+	if not physical_blood:
+		gem.set_instance_shader_parameter("tint", Color(c, 1.0))
+		gem.set_instance_shader_parameter("heat", 2.4 + sin(life * 3.0) * 0.5 + hot * 7.0)
+	lamp.light_color = Color(0.67, 0.59, 0.53) if physical_blood else c.lerp(Color(0.6, 0.35, 1.0), 0.25)
+	lamp.position = lamp.position.lerp(position + Vector3(0.3, 2.7, 0.9), smooth_weight(dt, 12.0))
+	lamp.light_energy = 1.15 if physical_blood else 1.15 + hot * 1.5 + p * 0.8
