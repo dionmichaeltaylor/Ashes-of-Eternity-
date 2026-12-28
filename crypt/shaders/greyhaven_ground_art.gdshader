@@ -25,6 +25,11 @@ vec2 turn_texture(vec2 v) {
 vec2 unturn_normal(vec2 v) {
 	return vec2(0.759*v.x + 0.651*v.y, -0.651*v.x + 0.759*v.y);
 }
+// Reconstruct positive Z from the compressed tangent-plane channels.
+vec3 mobile_normal_rg(vec2 rg) {
+	vec2 xy=rg*2.0-1.0;
+	return normalize(vec3(xy,sqrt(max(1.0-dot(xy,xy),0.00001))));
+}
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -110,13 +115,13 @@ void fragment() {
 	ROUGHNESS=clamp(mix(pal.a-.06*cobble,.29,wet*.86),.29,.98);
 	METALLIC=0.0;
 	SPECULAR=mix(.30,.51,wet);
-	vec3 nm0=texture(mud_n,uv0).xyz*2.0-1.0;
-	vec3 nm1=texture(mud_n,uv1).xyz*2.0-1.0;
+	vec3 nm0=mobile_normal_rg(texture(mud_n,uv0).rg);
+	vec3 nm1=mobile_normal_rg(texture(mud_n,uv1).rg);
 	nm1.xy=unturn_normal(nm1.xy);
 	vec3 nm=normalize(mix(nm0,nm1,mud_mix)+vec3(0,0,.0001));
 	vec3 ng=texture(scrub_n,uv_scrub).xyz*2.0-1.0;
-	vec3 nl=texture(litter_n,uv_litter).xyz*2.0-1.0;
-	vec3 ns=texture(setts_n,uv_setts).xyz*2.0-1.0;
+	vec3 nl=mobile_normal_rg(texture(litter_n,uv_litter).rg);
+	vec3 ns=mobile_normal_rg(texture(setts_n,uv_setts).rg);
 	vec3 nrm=mix(mix(mix(nm,ng,field_scrub),nl,litter_cover),ns,cobble);
 	NORMAL_MAP=normalize(nrm+vec3(0,0,.0001))*.5+.5;
 	NORMAL_MAP_DEPTH=mix(.88,1.09,cobble);
