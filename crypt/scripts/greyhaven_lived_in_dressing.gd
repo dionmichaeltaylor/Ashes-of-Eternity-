@@ -17,6 +17,8 @@ var occupied_root: Node3D
 var recovered_root: Node3D
 var permanent_root: Node3D
 var collision_count := 0
+var central_enabled:=false
+var central_garden:Dictionary={}
 var triangles := {"always":0,"occupied":0,"liberated":0}
 var instances := {"always":0,"occupied":0,"liberated":0}
 var surface_calls := {"always":0,"occupied":0,"liberated":0}
@@ -57,9 +59,12 @@ func build(owner_world: Node3D) -> bool:
 	for item in source.get("phase_props",[]):
 		var pos: Array=item.at
 		place(String(item.asset),Vector3(pos[0],pos[1],pos[2]),Vector3.ONE*float(item.scale),float(item.yaw_deg),String(item.phase))
+	if not OS.get_cmdline_user_args().has("--central-garden-baseline"):
+		central_enabled=build_central_garden()
+		if not central_enabled:return false
 	flush_groups()
 	set_liberated(false)
-	return collision_count==int(source.collider_count)
+	return collision_count==int(source.collider_count)+(1 if central_enabled else 0)
 
 func load_kit(path: String, botanical: bool) -> void:
 	var packed:=load(path) as PackedScene
@@ -67,7 +72,7 @@ func load_kit(path: String, botanical: bool) -> void:
 	var kit:=packed.instantiate()
 	for mi in world._mesh_instances(kit):
 		var key:=String(mi.name)
-		if not key in ["FenceA","FenceB","Woodpile","MarketGoods","Lantern"]:
+		if not key in ["FenceA","FenceB","Woodpile","MarketGoods","Lantern","GardenSeat","CurbA","CurbC"]:
 			key=String(mi.mesh.resource_name).get_slice(".",0)
 		mesh_cache[key]=shared_mesh(mi.mesh,botanical)
 	kit.free()
@@ -157,6 +162,50 @@ func build_yard(yard: Dictionary) -> void:
 		place("Herb",at+Vector3(patch.offset[0],-.012,patch.offset[1]),Vector3.ONE*float(patch.scale),float(patch.yaw_deg))
 	for p in yard.props:
 		place(String(p.asset),at+Vector3(p.offset[0],p.get("y",0),p.offset[1]),Vector3.ONE*float(p.scale),float(p.yaw_deg),String(p.phase))
+
+## One focal mature tree near the existing communal well. Mature source geometry
+## preserves original leaf surfaces; the stone curb visibly bounds a single solid.
+## Both seating pieces face outward at the curb edge; no interactive service is added.
+func build_central_garden()->bool:
+	var spec:Variant=JSON.parse_string(FileAccess.get_file_as_string(ROOT+KIT+"central_garden.json"))
+	var qa:Variant=JSON.parse_string(FileAccess.get_file_as_string(ROOT+KIT+"CENTRAL_GARDEN_QA.json"))
+	if not spec is Dictionary or not qa is Dictionary:return false
+	central_garden=spec
+	load_single("CentralTree",ROOT+KIT+"central_garden_tree.glb",true)
+	load_kit(ROOT+KIT+"central_garden_props.glb",false)
+	for key in ["GardenSeat","CurbA","CurbC"]:
+		if not mesh_cache.has(key):return false
+		var d:Array=qa.props.assets[key].native_dimensions;dimensions[key]=Vector3(d[0],d[1],d[2])
+	if not mesh_cache.has("CentralTree"):return false
+	var at:=Vector3(spec.at[0],0,spec.at[1]);var w:=float(spec.size[0]);var d:=float(spec.size[1])
+	world.permanent_solids.append({"k":"b","x":at.x,"z":at.z,"w":w,"d":d,"label":"lived_yard_"+String(spec.id)})
+	collision_count+=1
+	place("Soil",at+Vector3(0,-.028,0),Vector3(w-.22,1,d-.22),0)
+	# Repeated intact source masonry stones form a continuous low raised garden
+	# edge; seats are original boards and legs extracted from the common table.
+	for edge in 4:
+		var long_edge:=edge<2
+		var length:=w if long_edge else d-.66
+		var n:=ceili(length/.44);var step:=length/n
+		for i in n:
+			var key:="CurbA" if (i+edge*2)%4==1 else "CurbC"
+			var dim:Vector3=dimensions[key]
+			var delta:=-length*.5+step*(i+.5)
+			var pos:=at+Vector3(delta,0,(-1 if edge==0 else 1)*(d*.5-.20)) if long_edge else at+Vector3((-1 if edge==2 else 1)*(w*.5-.20),0,delta)
+			var height:=.30+float((i*7+edge*3)%4)*.023
+			place(key,pos,Vector3((step+.055)/dim.x,height/dim.y,.42/dim.z),0.0 if long_edge else 90.0)
+	var q:Dictionary=spec.tree;var mi:=MeshInstance3D.new();mi.name="Mature communal well tree";mi.mesh=mesh_cache.CentralTree
+	permanent_root.add_child(mi)
+	mi.position=at+Vector3(q.offset[0],0,q.offset[1]);mi.rotation.y=deg_to_rad(float(q.yaw_deg));mi.scale=Vector3(q.scale[0],q.scale[1],q.scale[2])
+	for i in mi.mesh.get_surface_count():mi.set_surface_override_material(i,mi.mesh.surface_get_material(i))
+	mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON;mi.visibility_range_end=42;mi.visibility_range_end_margin=3
+	world.structure_meshes.append(mi);trees.append(mi)
+	triangles.always+=triangle_count(mi.mesh);instances.always+=1;surface_calls.always+=mi.mesh.get_surface_count()
+	for h in spec.herbs:
+		place("Herb",at+Vector3(h.offset[0],-.010,h.offset[1]),Vector3.ONE*float(h.scale),float(h.yaw_deg),String(h.phase))
+	for p in spec.props:
+		place(String(p.asset),at+Vector3(p.offset[0],p.y,p.offset[1]),Vector3.ONE*float(p.scale),float(p.yaw_deg),String(p.phase))
+	return true
 
 func flush_groups() -> void:
 	for group in groups.values():

@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "tree_source": "https://polyhaven.com/a/tree_small_02",
+  "license": "CC0 https://polyhaven.com/license",
+  "tree": {
+    "bytes": 2477388,
+    "sha256": "5c60f49d0409d46063afeb72f5331d984b3b09d8cdeeb4d0e81902a68c242bed",
+    "parts": [
+      {
+        "part": "tree_small_02_branches",
+        "source_triangles": 94814,
+        "runtime_triangles": 6261,
+        "source_grid_m": 0.03475657396931587
+      },
+      {
+        "part": "tree_small_02_leaves",
+        "source_triangles": 1939380,
+        "runtime_triangles": 28762,
+        "whole_original_leaf_components": 1774,
+        "target_leaf_m": 0.18
+      },
+      {
+        "part": "tree_small_02_trunk",
+        "source_triangles": 28293,
+        "runtime_triangles": 3526,
+        "source_grid_m": 0.058871170889483654
+      }
+    ]
+  },
+  "props": {
+    "schema": 1,
+    "sha256": "156d636b923442e33e26e32d020d1efe0bc9596bcb4e923cdf57c3aff7ea9203",
+    "bytes": 24764,
+    "assets": {
+      "GardenSeat": {
+        "source": "liberated",
+        "source_sha256": "8cadf49009b6ba7c18e38fa54bfc926a59f8a7fc97765a40985ea90a4c920938",
+        "source_node": "Back_TableA",
+        "triangles": 100,
+        "partial_source_triangles": 0,
+        "native_dimensions": [
+          0.48851871490478516,
+          0.45790413022041315,
+          1.7182703018188477
+        ],
+        "source_bounds": [
+          [
+            -7.665875625610352,
+            5.551115123125783e-17,
+            -13.041510581970215
+          ],
+          [
+            -7.177356910705567,
+            0.4579041302204132,
+            -11.323240280151367
+          ]
+        ],
+        "materials": [
+          "GH_Timber"
+        ]
+      },
+      "CurbA": {
+        "source": "foliage",
+        "source_sha256": "1c8899bdf394a821ccd4bb43ceb94847a6f13e9046fd3913e793a20fb625f089",
+        "source_node": "StoneA",
+        "triangles": 80,
+        "partial_source_triangles": 0,
+        "native_dimensions": [
+          0.24107065051794052,
+          0.13987895101308823,
+          0.19674717634916306
+        ],
+        "source_bounds": [
+          [
+            -0.11810469627380371,
+            -0.03370627760887146,
+            -0.09665656089782715
+          ],
+          [
+            0.12296595424413681,
+            0.10617267340421677,
+            0.10009061545133591
+          ]
+        ],
+        "materials": [
+          "GH_Stone"
+        ]
+      },
+      "CurbC": {
+        "source": "foliage",
+        "source_sha256": "1c8899bdf394a821ccd4bb43ceb94847a6f13e9046fd3913e793a20fb625f089",
+        "source_node": "StoneC",
+        "triangles": 80,
+        "partial_source_triangles": 0,
+        "native_dimensions": [
+          0.520219549536705,
+          0.2787517160177231,
+          0.3956288546323776
+        ],
+        "source_bounds": [
+          [
+            -0.24746982753276825,
+            -0.05889473855495453,
+            -0.2032918483018875
+          ],
+          [
+            0.27274972200393677,
+            0.21985697746276855,
+            0.1923370063304901
+          ]
+        ],
+        "materials": [
+          "GH_Stone"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "description": "A communal mature source-derived tree and stone-edged cultivated garden beside the existing Well. Well, well service point and all existing quest/encounter geometry remain unchanged. Phase-only lanterns and a few new green plants are restored after liberation.",
+  "id": "central_well_garden",
+  "at": [11.3,-25.2],
+  "size": [4.6,3.8],
+  "tree": {"offset":[0.15,-0.35],"scale":[1.83,1.75,1.83],"yaw_deg":135},
+  "herbs": [
+    {"offset":[-1.68,-1.18],"scale":1.22,"yaw_deg":42,"phase":"always"},
+    {"offset":[-1.2,-1.16],"scale":1.07,"yaw_deg":137,"phase":"always"},
+    {"offset":[-0.62,-1.24],"scale":1.14,"yaw_deg":215,"phase":"always"},
+    {"offset":[0.76,-1.13],"scale":1.23,"yaw_deg":93,"phase":"always"},
+    {"offset":[1.42,-1.13],"scale":1.12,"yaw_deg":7,"phase":"always"},
+    {"offset":[1.64,-0.52],"scale":1.14,"yaw_deg":149,"phase":"always"},
+    {"offset":[1.55,0.15],"scale":1.05,"yaw_deg":211,"phase":"always"},
+    {"offset":[-1.68,-0.52],"scale":1.12,"yaw_deg":74,"phase":"always"},
+    {"offset":[-1.52,0.10],"scale":1.2,"yaw_deg":194,"phase":"always"},
+    {"offset":[1.40,0.91],"scale":1.13,"yaw_deg":51,"phase":"liberated"},
+    {"offset":[0.7,0.62],"scale":1.19,"yaw_deg":110,"phase":"liberated"},
+    {"offset":[-0.75,0.64],"scale":1.14,"yaw_deg":160,"phase":"liberated"},
+    {"offset":[-1.46,0.68],"scale":1.06,"yaw_deg":12,"phase":"liberated"}
+  ],
+  "props":[
+    {"asset":"GardenSeat","offset":[-0.25,1.43],"scale":0.96,"yaw_deg":90,"phase":"always","y":0.0},
+    {"asset":"GardenSeat","offset":[1.90,-0.14],"scale":0.83,"yaw_deg":0,"phase":"always","y":0.0},
+    {"asset":"Woodpile","offset":[-0.95,0.58],"scale":0.40,"yaw_deg":24,"phase":"occupied","y":0.0},
+    {"asset":"Lantern","offset":[-1.96,1.55],"scale":0.78,"yaw_deg":0,"phase":"liberated","y":0.36},
+    {"asset":"Lantern","offset":[1.96,-1.55],"scale":0.78,"yaw_deg":90,"phase":"liberated","y":0.36}
+  ],
+  "baseline_flag":"--central-garden-baseline"
+}

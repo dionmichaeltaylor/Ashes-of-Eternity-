@@ -55,21 +55,21 @@ def reduce_wood(attrs,tri,target):
   out[k]=o.astype(np.float32)
  used,t2=np.unique(t.reshape(-1),return_inverse=True);return {k:v[used]for k,v in out.items()},t2.reshape(-1,3),float(step)
 
-def make_tree(root,out):
+def make_tree(root,out, mature=False):
  folder,j,read=load_source(root,'tree_small_02');wr=Writer(folder,j);report=[]
  for prim in j['meshes'][0]['primitives']:
   mat=prim['material'];name=j['materials'][mat]['name'];attrs={k:read(v) for k,v in prim['attributes'].items()};tri=read(prim['indices']).reshape(-1,3);initial=len(tri)
   if 'leaves' not in name:
-   attrs,tri,step=reduce_wood(attrs,tri,4500 if 'branches'in name else 2200);report.append({'part':name,'source_triangles':initial,'runtime_triangles':len(tri),'source_grid_m':step})
+   attrs,tri,step=reduce_wood(attrs,tri,(6500 if mature else 4500) if 'branches'in name else (3600 if mature else 2200));report.append({'part':name,'source_triangles':initial,'runtime_triangles':len(tri),'source_grid_m':step})
   else:
    pos=attrs['POSITION'];x,y,z=tri.T.astype(np.int32);g=coo_matrix((np.ones(len(x)*2,dtype=np.int8),(np.r_[x,x],np.r_[y,z])),shape=(len(pos),len(pos))).tocsr();count,labels=connected_components(g,directed=False);vc=np.bincount(labels,minlength=count);ts=np.bincount(labels[tri[:,0]],minlength=count);cent=np.zeros((count,3),np.float64);np.add.at(cent,labels,pos);cent/=vc[:,None]
    mn=np.full_like(cent,np.inf);mx=np.full_like(cent,-np.inf);np.minimum.at(mn,labels,pos);np.maximum.at(mx,labels,pos);extent=np.linalg.norm(mx-mn,axis=1);good=np.where((ts>=8)&(ts<=25)&(extent>=.018)&(extent<=.065))[0]
-   cell=.205;vox=np.floor(cent[good]/cell).astype(np.int32);dist=np.linalg.norm(cent[good]-(vox+.5)*cell,axis=1);order=np.lexsort((good,dist,vox[:,2],vox[:,1],vox[:,0]));vv=vox[order];first=np.r_[True,np.any(vv[1:]!=vv[:-1],axis=1)];chosen=good[order[first]];use=np.zeros(count,dtype=bool);use[chosen]=True;t=tri[use[labels[tri[:,0]]]];old,new=np.unique(t.reshape(-1),return_inverse=True);attrs={k:v[old].copy()for k,v in attrs.items()};cl=labels[old];scale=np.clip(.17/extent[cl],3.2,6.5);attrs['POSITION']=(cent[cl]+(pos[old]-cent[cl])*scale[:,None]).astype(np.float32);tri=new.reshape(-1,3)
+   cell=.145 if mature else .205;vox=np.floor(cent[good]/cell).astype(np.int32);dist=np.linalg.norm(cent[good]-(vox+.5)*cell,axis=1);order=np.lexsort((good,dist,vox[:,2],vox[:,1],vox[:,0]));vv=vox[order];first=np.r_[True,np.any(vv[1:]!=vv[:-1],axis=1)];chosen=good[order[first]];use=np.zeros(count,dtype=bool);use[chosen]=True;t=tri[use[labels[tri[:,0]]]];old,new=np.unique(t.reshape(-1),return_inverse=True);attrs={k:v[old].copy()for k,v in attrs.items()};cl=labels[old];scale=np.clip((.18 if mature else .17)/extent[cl],3.2,6.5);attrs['POSITION']=(cent[cl]+(pos[old]-cent[cl])*scale[:,None]).astype(np.float32);tri=new.reshape(-1,3)
    # Real leaf silhouette geometry, JPEG source maps: opaque and two-sided,
    # not expensive layers of translucent cards or screen-aligned billboards.
-   wr.j['materials'][mat]['alphaMode']='OPAQUE';wr.j['materials'][mat]['doubleSided']=True;report.append({'part':name,'source_triangles':initial,'runtime_triangles':len(tri),'whole_original_leaf_components':len(chosen),'target_leaf_m':.17})
+   wr.j['materials'][mat]['alphaMode']='OPAQUE';wr.j['materials'][mat]['doubleSided']=True;report.append({'part':name,'source_triangles':initial,'runtime_triangles':len(tri),'whole_original_leaf_components':len(chosen),'target_leaf_m':.18 if mature else .17})
   attrs={k:np.array(v,copy=True) for k,v in attrs.items()};attrs['POSITION'][:,1]+=.0241;wr.add(attrs,tri,mat)
- result=wr.save(out/'orchard_tree.glb');result['parts']=report;return result
+ result=wr.save(out/('central_garden_tree.glb' if mature else 'orchard_tree.glb'));result['parts']=report;return result
 
 def make_herb(root,out):
  folder,j,read=load_source(root,'shrub_sorrel_01');wr=Writer(folder,j);allattrs={};tri=[];offset=0

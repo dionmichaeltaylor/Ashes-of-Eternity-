@@ -24,12 +24,13 @@ func run()->void:
 		check(game.room.solid.size()==90 and game.kills==72,"baseline liberated collider count")
 	else:
 		var dressing:GreyhavenLivedInDressing=world.lived_in
-		check(is_instance_valid(dressing) and dressing.collision_count==10,"actual ten enclosed yards")
-		check(game.room.solid.size()==105 and game.kills==0,"actual occupied original + ten intentional yard solids")
-		check(dressing.trees.size()==8,"actual eight imported CC0 canopy mesh instances")
+		var extra:=0 if OS.get_cmdline_user_args().has("--central-garden-baseline") else 1
+		check(is_instance_valid(dressing) and dressing.collision_count==10+extra,"actual ten enclosed yards")
+		check(game.room.solid.size()==105+extra and game.kills==0,"actual occupied original + ten intentional yard solids")
+		check(dressing.trees.size()==8+extra,"actual eight imported CC0 canopy mesh instances")
 		check(dressing.permanent_root.visible and not dressing.recovered_root.visible,"no restored market fixtures before liberation")
 		check(dressing.instances.always>=80 and dressing.instances.liberated>=12,"actual instanced source props and staged goods")
-		check(dressing.triangles.always+maxi(dressing.triangles.occupied,dressing.triangles.liberated)<300000,"bounded unculled additional source triangles")
+		check(dressing.triangles.always+maxi(dressing.triangles.occupied,dressing.triangles.liberated)<385000,"bounded unculled additional source triangles")
 		check(dressing.batches.size()<85,"spatial batches instead of independent prop drawcalls")
 		var keep=game.room.solid.duplicate(true)
 		var old:=[]
@@ -42,7 +43,7 @@ func run()->void:
 			yard_labels[r.label]=true
 			var p:=Vector3(r.x,0,r.z)
 			check(game.point_blocked(p,.35),r.label+" actual visible closed-yard collider")
-		check(yard_labels.size()==10,"unique stable yard identities")
+		check(yard_labels.size()==10+extra,"unique stable yard identities")
 		# All authored combat centers, street route points, services and review
 		# points remain navigation-reachable through the real gameplay AStar grid.
 		var from:Vector2i=game.open_nav_cell(GreyhavenSiege.FIELD_START)
@@ -74,7 +75,7 @@ func run()->void:
 		world.set_quality(2)
 		check(tree.visibility_range_end==42.0,"high-quality tree range bounded")
 		game.begin_campaign(GreyhavenSiege.STAGES.size())
-		check(game.room.solid.size()==100 and game.kills==72 and game.siege.phase=="liberated","all original milestones and two-phase obstacle states")
+		check(game.room.solid.size()==100+extra and game.kills==72 and game.siege.phase=="liberated","all original milestones and two-phase obstacle states")
 		check(dressing.recovered_root.visible and not dressing.occupied_root.visible,"actual recovery-only lanterns and market fixtures visible")
 		check(game.residents.size()==3 and game.recovery_residents.size()==3,"all six friendly people retained")
 		for key in game.recovery_residents:
@@ -83,12 +84,12 @@ func run()->void:
 		for key in game.hub_points:
 			var p:Vector3=game.hub_points[key];check(not game.nav_grid.get_point_path(game.open_nav_cell(GreyhavenSiege.FIELD_START),game.open_nav_cell(p)).is_empty(),"actual liberated path to service "+key)
 		var id:=dressing.get_instance_id();game.begin_campaign(0,true)
-		check(world.lived_in.get_instance_id()==id and world.lived_in.trees.size()==8,"reuse same authored properties on reset")
-		check(game.room.solid.size()==105 and not dressing.recovered_root.visible,"exact occupied reset no duplicated collider")
+		check(world.lived_in.get_instance_id()==id and world.lived_in.trees.size()==8+extra,"reuse same authored properties on reset")
+		check(game.room.solid.size()==105+extra and not dressing.recovered_root.visible,"exact occupied reset no duplicated collider")
 		game.begin_crypt(0)
 		check(not dressing.is_inside_tree(),"crypt no outdoor props leakage")
 		game.begin_campaign(GreyhavenSiege.STAGES.size())
-		check(world.lived_in.get_instance_id()==id and game.room.solid.size()==100 and dressing.recovered_root.is_visible_in_tree(),"restore same yard art and collision")
+		check(world.lived_in.get_instance_id()==id and game.room.solid.size()==100+extra and dressing.recovered_root.is_visible_in_tree(),"restore same yard art and collision")
 		print("LIVED IN ACTUAL: triangles ",dressing.triangles," instances ",dressing.instances," batches ",dressing.batches.size()," all surfaces before frustum culling ",dressing.surface_calls)
 	game.mode="menu";game.combat_audio.sync_game();await create_timer(.25).timeout;game.combat_audio.shutdown();game.queue_free();await process_frame
 	print("GREYHAVEN LIVED-IN: ",checks," checks; ",failures," failures; baseline=",baseline)

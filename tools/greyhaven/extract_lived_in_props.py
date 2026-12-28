@@ -23,7 +23,20 @@ def build(root,dst):
    mat=j['materials'][prim['material']];m=mat['name']
    if slots is not None and m not in slots:continue
    pos=read(prim['attributes']['POSITION'])@R.T+t;tri=read(prim['indices']).reshape(-1,3)
-   if region:
+   if region and name=="GardenSeat":
+    # Extract only whole welded source pieces: seat board and its two original
+    # supporting legs. Nearby tabletop triangles crossing this selection are
+    # not cut, and no other source piece is partially selected.
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    v,ids=np.unique(np.round(pos,5),axis=0,return_inverse=True)
+    x,y,z=ids[tri].T
+    graph=coo_matrix((np.ones(len(x)*2),(np.r_[x,x],np.r_[y,z])),shape=(len(v),len(v))).tocsr()
+    count,labels=connected_components(graph,directed=False)
+    lo,hi=region;inside=np.all((v>=lo)&(v<=hi),axis=1)
+    included=np.bincount(labels,weights=inside.astype(float),minlength=count)==np.bincount(labels,minlength=count)
+    tri=tri[included[labels[ids[tri[:,0]]]]]
+   elif region:
     lo,hi=region;inside=np.all((pos[tri]>=lo)&(pos[tri]<=hi),axis=2);partial+=int(np.count_nonzero(inside.any(1)&~inside.all(1)));tri=tri[inside.all(1)]
    if len(tri)==0:continue
    old,inv=np.unique(tri.reshape(-1),return_inverse=True);allpos.append(pos[old]);selected.append((prim,mat,old,inv,pos[old]))
