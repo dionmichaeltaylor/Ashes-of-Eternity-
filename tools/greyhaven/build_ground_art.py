@@ -37,7 +37,7 @@ def save_pbr(src,out):
  Image.merge('RGB',(height,ao,Image.new('L',(512,512),0))).save(out/'CobbleHeightAO.png',optimize=True)
  report={'license':'CC0 https://polyhaven.com/license','source_pages':{k:'https://polyhaven.com/a/'+k for k in maps},'source_assets':{k:{a:json.loads((src/(k+'-info.json')).read_text()).get(a)for a in ['authors','dimensions']}for k in maps},'maps':maps,'height':h,'normal':'OpenGL +Y, quantized normalized 1024; roughness alpha linear from original ARM green; source RGB unchanged','height_percentiles':[float(lo),float(hi)],'files':{p.name:dict(bytes=p.stat().st_size,sha256=sha(p)) for p in out.glob('*') if p.suffix in ['.webp','.png'] and not p.name.startswith('GroundContext')}}
  (out/'PROVENANCE.json').write_text(json.dumps(report,indent=2)+'\n')
-def bake(root,central,dense=False):
+def bake(root,central,dense=False,cohesion=False):
  out=root/'ground_art';town=json.loads((root/'greyhaven.json').read_text());yards=json.loads((root/'lived_in/lived_in.json').read_text())['yards']
  if central:yards=yards+[json.loads((root/'lived_in/central_garden.json').read_text())]
  # Reproduce the actual world overlay without mutating the authoritative source manifest.
@@ -53,6 +53,16 @@ def bake(root,central,dense=False):
   town['solid']+=overlay['new_solids']
   new_ids={r['label'].lower() for r in overlay['new_solids']}
  else:new_ids=set()
+ if cohesion:
+  assert dense
+  overlay=json.loads((root/'cohesion_r9/town_cohesion.json').read_text())
+  for move in overlay['moves']:
+   records=town['occupation_solids'] if move['phase']=='occupied' else town['solid']
+   matches=[r for r in records if r['label']==move['id']]
+   assert len(matches)==1 and [matches[0]['x'],matches[0]['z']]==move['from'],move
+   matches[0]['x'],matches[0]['z']=move['at']
+  town['solid']+=overlay['new_solids']
+  new_ids|={r['label'].lower() for r in overlay['new_solids']}
  n=1024;x=np.linspace(-43+43/n,43-43/n,n,dtype=np.float32);z=np.linspace(-51+48/n,45-48/n,n,dtype=np.float32);X,Z=np.meshgrid(x,z)
  # Meter-space shape perturbation only, never invented surface grain.
  Xo=X+.115*np.sin(Z*4.3+X*1.7)+.06*np.sin(Z*10.2-X*4)
@@ -81,10 +91,10 @@ def bake(root,central,dense=False):
  wet=np.maximum(wet,(1-smooth(.22,1.2,e))*.72)
  e=ellipse(Xo,Zo,wpt[0]-.05,wpt[2]+.0,.73,.61)
  shelter*=1-.75*(1-smooth(.25,1.3,e))
- rgb=np.dstack((bed,shelter,wet));name='GroundContext'+('' if dense else 'PreDense')+('' if central else 'NoCentral')+'.png'
+ rgb=np.dstack((bed,shelter,wet));name='GroundContext'+('' if cohesion else ('R8' if dense else 'PreDense'))+('' if central else 'NoCentral')+'.png'
  Image.fromarray(np.clip(np.rint(rgb*255),0,255).astype(np.uint8),'RGB').save(out/name,optimize=True)
- return {'file':name,'size':n,'sha256':sha(out/name),'garden_count':len(yards),'world_bounds':[-43,-51,43,45],'channel_mean':[float(x) for x in rgb.mean(axis=(0,1))],'dense':dense,'structure_rects':sum(1 for b in town['solid'] if b['label'].lower() in new_ids or any(k in b['label'].lower() for k in ['home','tavern','merchant','smithy','cottage','well']))}
+ return {'file':name,'size':n,'sha256':sha(out/name),'garden_count':len(yards),'world_bounds':[-43,-51,43,45],'channel_mean':[float(x) for x in rgb.mean(axis=(0,1))],'dense':dense,'cohesion':cohesion,'structure_rects':sum(1 for b in town['solid'] if b['label'].lower() in new_ids or any(k in b['label'].lower() for k in ['home','tavern','merchant','smithy','cottage','well']))}
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--source',type=Path);a=p.parse_args();out=a.root/'ground_art';out.mkdir(exist_ok=True)
  if a.source:save_pbr(a.source,out)
- r={'masks':[bake(a.root,central,dense) for dense in (True,False) for central in (True,False)]};(out/'MASK_QA.json').write_text(json.dumps(r,indent=2)+'\n');print(json.dumps(r,indent=2))
+ r={'masks':[bake(a.root,central,dense,cohesion) for dense,cohesion in ((True,True),(True,False),(False,False)) for central in (True,False)]};(out/'MASK_QA.json').write_text(json.dumps(r,indent=2)+'\n');print(json.dumps(r,indent=2))

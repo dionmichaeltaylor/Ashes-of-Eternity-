@@ -3,6 +3,46 @@
     {
       "file": "GroundContext.png",
       "size": 1024,
+      "sha256": "2e74d10ecad83bc573933fa3c153db40442b0ab0b163fb187836bfc5cefa05be",
+      "garden_count": 11,
+      "world_bounds": [
+        -43,
+        -51,
+        43,
+        45
+      ],
+      "channel_mean": [
+        0.012907859869301319,
+        0.038523558527231216,
+        0.015755895525217056
+      ],
+      "dense": true,
+      "cohesion": true,
+      "structure_rects": 31
+    },
+    {
+      "file": "GroundContextNoCentral.png",
+      "size": 1024,
+      "sha256": "ac5ec5beedf1a3ee4d2b6b053070be90c5e0cb118856c78290a602b128f91ceb",
+      "garden_count": 10,
+      "world_bounds": [
+        -43,
+        -51,
+        43,
+        45
+      ],
+      "channel_mean": [
+        0.010851482860744,
+        0.03648011013865471,
+        0.015261534601449966
+      ],
+      "dense": true,
+      "cohesion": true,
+      "structure_rects": 31
+    },
+    {
+      "file": "GroundContextR8.png",
+      "size": 1024,
       "sha256": "62d01b23f9408af68be609ab522c2f1ae0b7dff0005bf3c63a6084020b6a9c93",
       "garden_count": 11,
       "world_bounds": [
@@ -17,10 +57,11 @@
         0.012214994989335537
       ],
       "dense": true,
+      "cohesion": false,
       "structure_rects": 22
     },
     {
-      "file": "GroundContextNoCentral.png",
+      "file": "GroundContextR8NoCentral.png",
       "size": 1024,
       "sha256": "e0800926073b62efddbf10ec510f78a0750bd6669f3baa4b02005965de539ca5",
       "garden_count": 10,
@@ -36,6 +77,7 @@
         0.011720896698534489
       ],
       "dense": true,
+      "cohesion": false,
       "structure_rects": 22
     },
     {
@@ -55,6 +97,7 @@
         0.009645426645874977
       ],
       "dense": false,
+      "cohesion": false,
       "structure_rects": 16
     },
     {
@@ -74,6 +117,7 @@
         0.009151260368525982
       ],
       "dense": false,
+      "cohesion": false,
       "structure_rects": 16
     }
   ]

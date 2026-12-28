@@ -28,19 +28,23 @@ func run()->void:
 	game.begin_campaign(0,true);game.player.god=true
 	var w:GreyhavenWorld=game.greyhaven_world
 	var baseline:=OS.get_cmdline_user_args().has("--dense-baseline")
-	assert(w.dense_collision_count==(0 if baseline else 6))
+	assert(w.dense_collision_count==(0 if baseline else (6 if OS.get_cmdline_user_args().has("--cohesion-baseline") else 15)))
 	assert(w.lived_in_collision_count==(10 if OS.get_cmdline_user_args().has("--central-garden-baseline") else 11))
 	assert(w.ground_art_enabled != OS.get_cmdline_user_args().has("--ground-art-baseline"))
 	assert(game.room.solid.size()==95+w.dense_collision_count+w.lived_in_collision_count)
 	await at(Vector3(0,0,-1.5),"01_occupied_main_street")
 	await at(Vector3(22.1,0,-20.6),"02_occupied_dense_east_lane")
 	await at(Vector3(8.1,0,-28.2),"03_occupied_central_well")
+	await at(Vector3(0,0,18.8),"08_occupied_south_gate")
 	game.begin_campaign(GreyhavenSiege.STAGES.size());game.player.god=true
 	assert(game.kills==72 and game.siege.phase=="liberated" and game.room.solid.size()==90+w.dense_collision_count+w.lived_in_collision_count)
 	await at(Vector3(8.1,0,-28.2),"04_liberated_central_well")
 	await at(Vector3(21.5,0,-27.7),"05_liberated_dense_east_upper")
 	await at(Vector3(0,0,-13.2),"06_liberated_tavern_market")
-	await at(Vector3(-15.7,0,3),"07_liberated_west_household")
+	await at(Vector3(6.8,0,-20),"07_liberated_smithy")
+	await at(Vector3(-22,0,-29.2),"09_liberated_west_upper_lane")
+	await at(Vector3(-24,0,-12),"10_liberated_west_lower_lane")
+	await at(Vector3(13.6,0,-16),"11_liberated_market_frontage")
 	# Verify the actual central landmark remains independently reversible and the normal-camera
 	# cutaway restores it instead of leaving foliage permanently transparent.
 	if w.lived_in.central_enabled:

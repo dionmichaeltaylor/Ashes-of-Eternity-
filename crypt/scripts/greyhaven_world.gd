@@ -43,6 +43,15 @@ var dense_street := architecture_r7 and not OS.get_cmdline_user_args().has("--de
 var dense_collision_count := 0
 var dense_overlay: Dictionary = {}
 var dense_lamps: Array[OmniLight3D] = []
+var cohesion_enabled := not OS.get_cmdline_user_args().has("--cohesion-baseline")
+var cohesion_r91_enabled := not OS.get_cmdline_user_args().has("--cohesion-r91-baseline")
+var cutaway_drivers: Dictionary = {}
+var cohesion_active := false
+var cohesion_overlay: Dictionary = {}
+var cohesion_prop_count := 0
+var cohesion_door: Node3D
+var cohesion_window: Node3D
+var cohesion_window_material: StandardMaterial3D
 
 func build(_game: Node3D) -> Dictionary:
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "greyhaven.json"))
@@ -53,6 +62,8 @@ func build(_game: Node3D) -> Dictionary:
 	data = parsed
 	if dense_street and architecture_r7:
 		_apply_dense_overlay()
+		if cohesion_enabled:
+			_apply_cohesion_overlay()
 	var recovery: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "recovery/recovery.json"))
 	if recovery is Dictionary:
 		recovery_specs = recovery
@@ -124,14 +135,17 @@ func build(_game: Node3D) -> Dictionary:
 	_build_fires()
 	_build_landmark_lights()
 	_build_dense_lamps()
+	_build_cohesion_door()
 	for mi in structure_meshes:
-		if is_instance_valid(mi) and mi.get_aabb().size.y > 2.0:
+		if is_instance_valid(mi) and (mi.get_aabb().size.y > 2.0 or (cohesion_active and cohesion_r91_enabled and mi.has_meta("cutaway_owner_id"))):
 			var original: Array[Material] = []
 			for i in mi.mesh.get_surface_count():
 				original.append(mi.get_surface_override_material(i))
 			mi.set_meta("opaque_materials", original)
 			mi.set_meta("opaque_shadow", mi.cast_shadow)
 			occlusion_meshes.append(mi)
+	if cohesion_active and cohesion_r91_enabled:
+		_link_house_cutaways()
 	set_liberated(false)
 	return room
 
@@ -178,6 +192,78 @@ func _apply_dense_overlay() -> void:
 					clear=false;break
 		if clear:kept.append(q)
 	data.scatter=kept;data.scatter_count=kept.size()
+
+## Optional R9 source overlay; keeps R8 and original source manifests entirely intact.
+func _apply_cohesion_overlay() -> void:
+	var spec:Variant=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"cohesion_r9/town_cohesion.json"))
+	assert(spec is Dictionary and spec.get("schema",0)==1,"Invalid town cohesion review overlay")
+	if not spec is Dictionary or spec.get("schema",0)!=1:return
+	cohesion_overlay=spec;cohesion_active=true
+	var town:Dictionary=data.town_r4
+	for item in spec.moves:
+		var found:=false
+		for record in town.props:
+			if record.id==item.id:assert(record.at==item.from,"Cohesion source move changed");record.at=item.at;found=true
+		assert(found,"Cohesion visual move missing")
+		var collider:=false
+		for record in data.solid:
+			if record.label==item.id:record.x=item.at[0];record.z=item.at[1];collider=true
+		assert(collider,"Cohesion move solid missing")
+	var placements:Array=spec.new_homes+spec.new_props
+	assert(placements.size()==spec.new_solids.size())
+	for i in placements.size():
+		var p:Dictionary=placements[i];var c:Dictionary=spec.new_solids[i]
+		assert(p.id==c.label and p.at==[c.x,c.z],"Cohesion visual/collider source mismatch")
+		if i<spec.new_homes.size():town.homes.append(p)
+		else:town.props.append(p);cohesion_prop_count+=1
+		data.solid.append(c);dense_collision_count+=1
+	dense_overlay.asset_overrides.merge(spec.asset_overrides,true)
+	data.town_r7_architecture.asset_variants.merge(spec.asset_variants,true)
+	if cohesion_r91_enabled:
+		data.town_r7_architecture.asset_variants["smithy"]="cohesion_r91/smithy_roof_r91"
+	dense_overlay.sconce_lights.append_array(spec.sconce_lights)
+	data.town_r7_architecture.mask=spec.contact_mask
+	var kept:Array=[]
+	for q in data.scatter:
+		var clear:=true
+		if not String(q[0]).begins_with("Tree"):
+			for box in spec.new_solids:
+				if absf(float(q[1])-float(box.x))<float(box.w)*.5+.10 and absf(float(q[2])-float(box.z))<float(box.d)*.5+.10:clear=false;break
+		if clear:kept.append(q)
+	data.scatter=kept;data.scatter_count=kept.size()
+
+## One actual high-to-low sculpt/baked door, aligned to the existing HomeA leaf.
+## Import preserves baked atlas and does not route through named generic project PBR.
+func _build_cohesion_door() -> void:
+	if not cohesion_active:return
+	var spec:Dictionary=cohesion_overlay.fitted_door
+	var house:=get_node_or_null(NodePath(String(spec.building))) as Node3D
+	assert(is_instance_valid(house),"Fitted doorway parent missing")
+	var packed:=load(ROOT+String(spec.asset)) as PackedScene
+	assert(packed!=null,"Baked doorway import missing")
+	cohesion_door=packed.instantiate() as Node3D;cohesion_door.name="Sculpted arched gate-quarter entrance";house.add_child(cohesion_door)
+	cohesion_door.position=Vector3(spec.native_position[0],spec.native_position[1],spec.native_position[2]);cohesion_door.scale=Vector3.ONE*float(spec.scale)
+	for mi in _mesh_instances(cohesion_door):
+		if cohesion_r91_enabled:mi.set_meta("cutaway_owner_id",String(spec.building))
+		for i in mi.mesh.get_surface_count():
+			var material:Material=mi.mesh.surface_get_material(i)
+			assert(material is StandardMaterial3D,"Baked doorway must preserve actual PBR material")
+			mi.set_surface_override_material(i,material)
+		mi.lod_bias=1.0;mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON;mi.visibility_range_end=54.0;mi.visibility_range_end_margin=5.0;structure_meshes.append(mi)
+
+	# One matching sculpt-baked Gothic window on the same approved measured facade.
+	var win_spec:Dictionary=cohesion_overlay.fitted_window
+	var win_packed:=load(ROOT+String(win_spec.asset)) as PackedScene
+	assert(win_packed!=null,"Baked Gothic window import missing")
+	cohesion_window=win_packed.instantiate() as Node3D;cohesion_window.name="Sculpted leaded Gothic window";house.add_child(cohesion_window)
+	cohesion_window.position=Vector3(win_spec.native_position[0],win_spec.native_position[1],win_spec.native_position[2]);cohesion_window.scale=Vector3.ONE*float(win_spec.scale)
+	for mi in _mesh_instances(cohesion_window):
+		if cohesion_r91_enabled:mi.set_meta("cutaway_owner_id",String(win_spec.building))
+		for i in mi.mesh.get_surface_count():
+			cohesion_window_material=mi.mesh.surface_get_material(i).duplicate() as StandardMaterial3D
+			assert(cohesion_window_material!=null and cohesion_window_material.emission_texture!=null,"Actual baked glass emission preserved")
+			mi.set_surface_override_material(i,cohesion_window_material)
+		mi.lod_bias=1.0;mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON;mi.visibility_range_end=54.0;mi.visibility_range_end_margin=5.0;structure_meshes.append(mi)
 
 func _build_dense_lamps() -> void:
 	if not dense_street or dense_overlay.is_empty():return
@@ -275,9 +361,9 @@ func _create_ground(force_old_art:bool=false) -> void:
 		var folder:=ROOT+"ground_art/"
 		for pair in [["mud_ar","DampEarth_AR.webp"],["mud_n","DampEarth_N.webp"],["setts_ar","WeatheredCobble_AR.webp"],["setts_n","WeatheredCobble_N.webp"],["litter_ar","MossLitter_AR.webp"],["litter_n","MossLitter_N.webp"],["cobble_height_ao","CobbleHeightAO.png"]]:
 			floor_material.set_shader_parameter(pair[0],load(folder+pair[1]))
-		# R8 mask overrides the original R7 R/G/B texture before shader assignment.
+		# R9/R8 mask overrides the original R7 R/G/B texture before shader assignment.
 		floor_material.set_shader_parameter("architecture_contact",1.0 if architecture_r7 else 0.0)
-		var context_name := "GroundContext" if dense_collision_count>0 else "GroundContextPreDense"
+		var context_name := "GroundContext" if cohesion_active else ("GroundContextR8" if dense_collision_count>0 else "GroundContextPreDense")
 		if OS.get_cmdline_user_args().has("--central-garden-baseline"):context_name+="NoCentral"
 		floor_material.set_shader_parameter("ground_context",load(folder+context_name+".png"))
 	floor_mesh.material_override = floor_material
@@ -313,6 +399,9 @@ func _surface_material(source_name: String) -> StandardMaterial3D:
 		if new_slots.has(name_key):
 			selected = new_slots[name_key]
 			material_folder = "town_r6/"
+	if cohesion_active and name_key=="GH_Plaster":
+		selected={"stem":"HistoricLimeWall","scale":.5,"normal_strength":.83}
+		material_folder="cohesion_r9/"
 	if not selected.is_empty():
 		# UV density was audited at roughly one UV unit per metre on these
 		# original modeled stone/slate/board surfaces. Scale each physical map
@@ -458,6 +547,8 @@ func _relocate_stage_dress(stage_root: Node3D) -> void:
 			elif child.get_parent() != stage_root:
 				child.reparent(stage_root)
 			child.transform = _placement_transform(entries[i]) * original_transform
+			if cohesion_active and cohesion_r91_enabled and label.to_lower() in ["homea","homeb","homec","homed","homee","cottage"]:
+				child.set_meta("cutaway_owner_id",String(entries[i].id))
 
 func _build_foliage() -> void:
 	# Two authored kits, shared named PBR materials; all new low cover is noncolliding.
@@ -584,6 +675,24 @@ func _build_landmark_lights() -> void:
 ## actual mobile renderer. The cutaway does not cast a stippled shadow; the
 ## original opaque shadow state and materials return when sight is clear.
 ## At most four alpha-blend opacity steps are cached per authored material.
+## R9.1: stage-specific phase boards and actual baked facade fittings are attached
+## to a placed structure's visibility, not independent floating opaque meshes.
+## Resolve once after all imported meshes exist. Driver is the largest real primary mesh.
+func _link_house_cutaways() -> void:
+	cutaway_drivers.clear()
+	for part in occlusion_meshes:
+		if not part.has_meta("cutaway_owner_id"):continue
+		var owner:=get_node_or_null(NodePath(String(part.get_meta("cutaway_owner_id")))) as Node3D
+		assert(is_instance_valid(owner),"Cutaway attachment owner missing")
+		var driver:MeshInstance3D
+		var volume:=0.0
+		for candidate in _mesh_instances(owner):
+			if candidate==part or candidate.has_meta("cutaway_owner_id") or candidate not in occlusion_meshes:continue
+			var v:Vector3=candidate.get_aabb().size
+			if v.x*v.y*v.z>volume:driver=candidate;volume=v.x*v.y*v.z
+		assert(is_instance_valid(driver),"Cutaway attachment real primary mesh missing")
+		if is_instance_valid(driver):cutaway_drivers[part]=driver
+
 func update_camera_occlusion(camera_position: Vector3, player_position: Vector3, dt: float) -> void:
 	fade_interval -= dt
 	if fade_interval <= 0.0:
@@ -597,10 +706,22 @@ func update_camera_occlusion(camera_position: Vector3, player_position: Vector3,
 				var box := mi.get_aabb().grow(0.11)
 				hit = box.intersects_segment(a, b) != null
 			occlusion_targets[mi] = 1.0 if hit else 0.0
+		# A visible attachment hit fades its primary structure too. Then every attached
+		# board/fitting inherits the same target, eliminating floating opaque leftovers.
+		for part in cutaway_drivers:
+			var driver:MeshInstance3D=cutaway_drivers[part]
+			occlusion_targets[driver]=maxf(float(occlusion_targets.get(driver,0.0)),float(occlusion_targets.get(part,0.0)))
+		for part in cutaway_drivers:occlusion_targets[part]=occlusion_targets.get(cutaway_drivers[part],0.0)
+	# Calculate all next values before applying material state: order-independent exact group sync.
+	var next_values:Dictionary={}
+	for mi in occlusion_meshes:
+		var state:Vector2=occlusion_values.get(mi,Vector2.ZERO)
+		var target:float=occlusion_targets.get(mi,0.0)
+		next_values[mi]=move_toward(state.x,target,maxf(dt,0.0)*6.5)
+	for part in cutaway_drivers:next_values[part]=next_values.get(cutaway_drivers[part],0.0)
 	for mi in occlusion_meshes:
 		var state: Vector2 = occlusion_values.get(mi, Vector2.ZERO)
-		var target: float = occlusion_targets.get(mi, 0.0)
-		var value := move_toward(state.x, target, maxf(dt,0.0) * 6.5)
+		var value:float=next_values[mi]
 		var level := roundi(value * 4.0)
 		if int(state.y) != level:
 			var originals: Array = mi.get_meta("opaque_materials")
@@ -671,6 +792,12 @@ func set_liberated(value: bool) -> void:
 		landmark_lamps[i].light_energy = landmark_strengths[i].y if value else landmark_strengths[i].x
 	for lamp in dense_lamps:
 		lamp.light_energy=float(lamp.get_meta("recovery_energy")) if value else 0.0
+	if cohesion_window_material!=null:
+		cohesion_window_material.emission_energy_multiplier=.85 if value else .035
+		if cohesion_r91_enabled:
+			for level in range(1,5):
+				var id:="%s:%d"%[cohesion_window_material.get_instance_id(),level]
+				if fade_materials.has(id):fade_materials[id].emission_energy_multiplier=cohesion_window_material.emission_energy_multiplier
 	if env:
 		if architecture_r7:
 			# Occupied combat stays slightly brighter than liberated atmosphere. One existing directional light.

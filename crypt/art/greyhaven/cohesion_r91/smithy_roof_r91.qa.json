@@ -1,0 +1,38 @@
+{
+  "source_sha256": "82db2dcd00438caef16647b4f32b37035bacba9c03b1cf5a29406d901cdd25ec",
+  "candidate_sha256": "1296ce4297c79566c699d2cfb662b5146fe9d351c7b373233ee362cc749412ef",
+  "old_coarse_roof_triangles": 1442,
+  "new_slate_triangles": 1040,
+  "new_sarking_and_eave_triangles": 32,
+  "source_triangle_delta": -370,
+  "plane_fit": [
+    0.3631354147860739,
+    -3.053871867481073e-05,
+    -3.5111488840713823
+  ],
+  "roof_geometry": {
+    "slates": 130,
+    "rows": 10,
+    "plane_bounds_uv_m": [
+      -2.3543,
+      2.3433,
+      0.0,
+      2.5795
+    ],
+    "exposure_m": 0.28,
+    "nominal_width_m": 0.38,
+    "thickness_m": 0.018,
+    "overlap_m": 0.12,
+    "sarking_thickness_m": 0.043000000000000003
+  },
+  "nonroof_primitives_exact": true,
+  "packing": {
+    "source_sha256": "e55637d86f6c2f864345a8143f00816584641a1466a805418eb59d5d618217c9",
+    "packed_sha256": "1296ce4297c79566c699d2cfb662b5146fe9d351c7b373233ee362cc749412ef",
+    "source_bytes": 1583928,
+    "packed_bytes": 1445524,
+    "verified_exact_accessors": 84,
+    "removed_accessors": 6,
+    "note": "All referenced index/vertex data exact; no topology or visual changes. Original source geometry remains in original GLB and generation scripts."
+  }
+}

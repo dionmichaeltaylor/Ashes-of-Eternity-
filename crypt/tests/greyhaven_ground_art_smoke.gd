@@ -26,11 +26,11 @@ func run()->void:
 		for key in ["litter_ar","litter_n","ground_context","cobble_height_ao"]:
 			var t=w.floor_material.get_shader_parameter(key)
 			check(t!=null and t.get_width()==(512 if key=="cobble_height_ao" else 1024),"actual extra bounded data "+key)
-		var expected_context := "GroundContext" if w.dense_collision_count>0 else "GroundContextPreDense"
+		var expected_context := "GroundContext" if w.cohesion_active else ("GroundContextR8" if w.dense_collision_count>0 else "GroundContextPreDense")
 		if central_removed:expected_context+="NoCentral"
 		expected_context+=".png"
 		check(w.floor_material.get_shader_parameter("ground_context").resource_path.ends_with(expected_context),"exact central context mask")
-		var expected_street := "DenseStreetContactMask.png" if w.dense_collision_count>0 else ("GreyhavenContactMaskTown.png" if w.architecture_r7 else "TownStreetMask.png")
+		var expected_street := "CohesiveTownContactMask.png" if w.cohesion_active else ("DenseStreetContactMask.png" if w.dense_collision_count>0 else ("GreyhavenContactMaskTown.png" if w.architecture_r7 else "TownStreetMask.png"))
 		check(w.floor_material.get_shader_parameter("street_mask").resource_path.ends_with(expected_street),"authoritative R/G/B mask survived R2 shader assignment")
 		check(is_equal_approx(w.floor_material.get_shader_parameter("architecture_contact"),1.0 if w.architecture_r7 else 0.0),"actual R7/R8 packed contact channel enabled only when present")
 	var light:=w.lived_in.recovered_root.get_node_or_null("Restored well garden lantern") as OmniLight3D

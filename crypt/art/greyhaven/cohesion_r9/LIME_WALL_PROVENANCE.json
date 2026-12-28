@@ -1,0 +1,92 @@
+{
+  "source": {
+    "asset": "medieval_wall_01",
+    "source": "https://polyhaven.com/a/medieval_wall_01",
+    "license": "CC0",
+    "maps": [
+      {
+        "map": "Diffuse",
+        "file": "medieval_wall_01_Diffuse_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/medieval_wall_01/medieval_wall_01_diff_2k.jpg",
+        "provider_md5": "a3b07276541bf7b53c58813300b55bc1",
+        "bytes": 2195783,
+        "sha256": "e30ada0ac9d631178a5bd4350c2b7fe06bf78b25fb2e72fd99f507b8c8dbd9a6",
+        "size": [
+          2048,
+          2048
+        ],
+        "verified": true
+      },
+      {
+        "map": "nor_gl",
+        "file": "medieval_wall_01_nor_gl_2k.png",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/medieval_wall_01/medieval_wall_01_nor_gl_2k.png",
+        "provider_md5": "ca117727d033c048ed09b40cb0e16ce5",
+        "bytes": 6924037,
+        "sha256": "cc53c3898d413ed144ec4a62457055ab2d72e3543d62cf351310ce4e19287d95",
+        "size": [
+          2048,
+          2048
+        ],
+        "verified": true
+      },
+      {
+        "map": "arm",
+        "file": "medieval_wall_01_arm_2k.png",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/medieval_wall_01/medieval_wall_01_arm_2k.png",
+        "provider_md5": "5ca862b295146c8e20727439f8e43f6c",
+        "bytes": 4907939,
+        "sha256": "03d69da92b3b04d678503315dece9e415c79f4452cceae8e6a6a692093a203e0",
+        "size": [
+          2048,
+          2048
+        ],
+        "verified": true
+      }
+    ]
+  },
+  "author": {
+    "Rob Tuytel": "All"
+  },
+  "dimensions_mm": [
+    2000,
+    2000
+  ],
+  "license_url": "https://polyhaven.com/en/license",
+  "runtime_size": 1024,
+  "runtime_maps": {
+    "HistoricLimeWall_ORM.webp": {
+      "bytes": 1021720,
+      "sha256": "d37e8a447461e25bfbb193671f5c2778fdfafaaa67b90de96f6d636de67cdd54",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "HistoricLimeWall_N.webp": {
+      "bytes": 1747078,
+      "sha256": "fd6fdb9ea4899243f248ddfeabe787e43b80fc45e6b97797384dad195edb3e56",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "HistoricLimeWall_A.jpg": {
+      "bytes": 655489,
+      "sha256": "539f9d96ec1943a4be6364e8d53ea54ef0709060e8718f85cee79db6b7319352",
+      "size": [
+        1024,
+        1024
+      ]
+    }
+  },
+  "normal": "OpenGL +Y normals renormalized after resize",
+  "roughness": "original ARM AO R and roughness G, non-metallic B=0",
+  "uv_scale": 0.5,
+  "purpose": "lime-plaster infill actual textured substrate; no duplicate masonry grout over geometry",
+  "tile_edge_ratio": {
+    "albedo": 1.1418622732162476,
+    "normal": 1.13834810256958
+  },
+  "budget": "3 unique 1024 maps; ~4 MiB ASTC 4x4 mipped estimate or 16 MiB raw RGBA8 mipped upper bound; no physical M2 measurement"
+}

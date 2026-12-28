@@ -1,0 +1,381 @@
+{
+  "schema": 1,
+  "base_r8": "a8b9faf94ec577af8d3b486ca543c35c8313e428",
+  "new_homes": [
+    {
+      "asset": "homea",
+      "source_label": "HomeA",
+      "id": "west_terrace_lower",
+      "from": [
+        9.6,
+        22.5
+      ],
+      "at": [
+        -29.4,
+        -14.9
+      ],
+      "yaw_deg": 90,
+      "scale": 0.83
+    },
+    {
+      "asset": "homee",
+      "source_label": "HomeE",
+      "id": "west_terrace_middle",
+      "from": [
+        -10.3,
+        11.0
+      ],
+      "at": [
+        -30.55,
+        -20.4
+      ],
+      "yaw_deg": 0,
+      "scale": 0.84
+    },
+    {
+      "asset": "homeb",
+      "source_label": "HomeB",
+      "id": "west_terrace_upper",
+      "from": [
+        -23.6,
+        3.0
+      ],
+      "at": [
+        -30.4,
+        -26.2
+      ],
+      "yaw_deg": -90,
+      "scale": 0.79
+    },
+    {
+      "asset": "homed",
+      "source_label": "HomeD",
+      "id": "northwest_corner_house",
+      "from": [
+        23.6,
+        3.0
+      ],
+      "at": [
+        -28.3,
+        -32.0
+      ],
+      "yaw_deg": 0,
+      "scale": 0.84
+    },
+    {
+      "asset": "homee",
+      "source_label": "HomeE",
+      "id": "northwest_terrace",
+      "from": [
+        -10.3,
+        11.0
+      ],
+      "at": [
+        -21.6,
+        -34.6
+      ],
+      "yaw_deg": 90,
+      "scale": 0.85
+    },
+    {
+      "asset": "homeb",
+      "source_label": "HomeB",
+      "id": "northwest_terrace_end",
+      "from": [
+        -23.6,
+        3.0
+      ],
+      "at": [
+        -16.6,
+        -36.3
+      ],
+      "yaw_deg": 180,
+      "scale": 0.8
+    },
+    {
+      "asset": "homee",
+      "source_label": "HomeE",
+      "id": "southwest_gate_fringe",
+      "from": [
+        -10.3,
+        11.0
+      ],
+      "at": [
+        -28.8,
+        12.8
+      ],
+      "yaw_deg": 0,
+      "scale": 0.8
+    },
+    {
+      "asset": "homee",
+      "source_label": "HomeE",
+      "id": "southeast_gate_fringe",
+      "from": [
+        -10.3,
+        11.0
+      ],
+      "at": [
+        29.4,
+        12.4
+      ],
+      "yaw_deg": 180,
+      "scale": 0.82
+    }
+  ],
+  "new_props": [
+    {
+      "asset": "merchant",
+      "source_label": "Merchant",
+      "id": "east_market_stall",
+      "from": [
+        7.8,
+        -15.0
+      ],
+      "at": [
+        16.1,
+        -14.4
+      ],
+      "yaw_deg": 90,
+      "scale": 0.8
+    }
+  ],
+  "new_solids": [
+    {
+      "k": "b",
+      "label": "west_terrace_lower",
+      "x": -29.4,
+      "z": -14.9,
+      "w": 4.731,
+      "d": 5.727
+    },
+    {
+      "k": "b",
+      "label": "west_terrace_middle",
+      "x": -30.55,
+      "z": -20.4,
+      "w": 5.46,
+      "d": 4.284
+    },
+    {
+      "k": "b",
+      "label": "west_terrace_upper",
+      "x": -30.4,
+      "z": -26.2,
+      "w": 5.293,
+      "d": 4.029
+    },
+    {
+      "k": "b",
+      "label": "northwest_corner_house",
+      "x": -28.3,
+      "z": -32.0,
+      "w": 4.284,
+      "d": 5.628
+    },
+    {
+      "k": "b",
+      "label": "northwest_terrace",
+      "x": -21.6,
+      "z": -34.6,
+      "w": 4.335,
+      "d": 5.525
+    },
+    {
+      "k": "b",
+      "label": "northwest_terrace_end",
+      "x": -16.6,
+      "z": -36.3,
+      "w": 4.08,
+      "d": 5.36
+    },
+    {
+      "k": "b",
+      "label": "southwest_gate_fringe",
+      "x": -28.8,
+      "z": 12.8,
+      "w": 5.2,
+      "d": 4.08
+    },
+    {
+      "k": "b",
+      "label": "southeast_gate_fringe",
+      "x": 29.4,
+      "z": 12.4,
+      "w": 5.33,
+      "d": 4.182
+    },
+    {
+      "k": "b",
+      "label": "east_market_stall",
+      "x": 16.1,
+      "z": -14.4,
+      "w": 2.88,
+      "d": 1.92
+    }
+  ],
+  "moves": [
+    {
+      "id": "yard_fence_west",
+      "from": [
+        -27.5,
+        -23
+      ],
+      "at": [
+        -26.2,
+        -23.0
+      ],
+      "phase": "permanent"
+    },
+    {
+      "id": "yard_fence_east",
+      "from": [
+        23.5,
+        -23
+      ],
+      "at": [
+        19.0,
+        -23.0
+      ],
+      "phase": "permanent"
+    }
+  ],
+  "asset_overrides": {
+    "homea": "dense_r8/homea_rowhouse_r8",
+    "homee": "dense_r8/homee_rowhouse_r8",
+    "homeb": "dense_r8/homeb_rowhouse_r8",
+    "homed": "dense_r8/homed_rowhouse_r8",
+    "homec": "dense_r8/homec_rowhouse_r8",
+    "cottage": "cohesion_r9/cottage_cohesion_r9",
+    "homeb_west_gate": "dense_r8/homeb_rowhouse_r8",
+    "homee_east_lane": "dense_r8/homee_rowhouse_r8",
+    "homed_tavern_row": "dense_r8/homed_rowhouse_r8",
+    "homeb_tavern_west": "dense_r8/homeb_rowhouse_r8",
+    "homed_smithy_row": "dense_r8/homed_rowhouse_r8",
+    "homee_north_row": "dense_r8/homee_rowhouse_r8",
+    "east_terrace_south": "dense_r8/homeb_rowhouse_r8",
+    "east_terrace_mid": "dense_r8/homee_rowhouse_r8",
+    "east_terrace_north": "dense_r8/homec_rowhouse_r8",
+    "east_terrace_upper": "dense_r8/homed_rowhouse_r8",
+    "east_terrace_corner": "dense_r8/homea_rowhouse_r8",
+    "east_inner_trade_row": "dense_r8/homeb_rowhouse_r8",
+    "west_terrace_lower": "dense_r8/homea_rowhouse_r8",
+    "west_terrace_middle": "dense_r8/homee_rowhouse_r8",
+    "west_terrace_upper": "dense_r8/homeb_rowhouse_r8",
+    "northwest_corner_house": "dense_r8/homed_rowhouse_r8",
+    "northwest_terrace": "dense_r8/homee_rowhouse_r8",
+    "northwest_terrace_end": "dense_r8/homeb_rowhouse_r8",
+    "southwest_gate_fringe": "dense_r8/homee_rowhouse_r8",
+    "southeast_gate_fringe": "dense_r8/homee_rowhouse_r8",
+    "east_market_stall": "cohesion_r9/market_cohesion_r9"
+  },
+  "asset_variants": {
+    "well": "cohesion_r9/well_cohesion_r9",
+    "gate_arch": "cohesion_r9/gate_arch_cohesion_r9",
+    "watchtower": "cohesion_r9/watchtower_cohesion_r9"
+  },
+  "sconce_lights": [
+    {
+      "id": "west_terrace_middle_wall_lantern",
+      "at": [
+        -28.0636,
+        1.7724,
+        -19.1652
+      ],
+      "range": 3.8,
+      "liberated_energy": 0.95
+    },
+    {
+      "id": "southwest_gate_fringe_wall_lantern",
+      "at": [
+        -26.432,
+        1.688,
+        13.976
+      ],
+      "range": 3.8,
+      "liberated_energy": 0.95
+    }
+  ],
+  "contact_mask": "cohesion_r9/CohesiveTownContactMask.png",
+  "mask_sha256": "32d4d0ec886be45c75f2959767c95fe86f941e90492ccd897748c7e068e848e0",
+  "review_points": {
+    "west_lower": [
+      -24.0,
+      0,
+      -12.0
+    ],
+    "west_upper": [
+      -22.0,
+      0,
+      -29.2
+    ],
+    "well": [
+      5.45,
+      0,
+      -26.0
+    ],
+    "gate_frontage": [
+      -8.15,
+      0,
+      12.1
+    ],
+    "gate": [
+      0.0,
+      0,
+      18.8
+    ],
+    "market": [
+      13.6,
+      0,
+      -16.0
+    ],
+    "market_east": [
+      18.5,
+      0,
+      -15.0
+    ]
+  },
+  "added_colliders": 9,
+  "qa": {
+    "occupied": {
+      "reachable_half_m_cells_reserved_garden": 22382,
+      "targets": 41,
+      "preserved_traversable_centerline_cells": 555,
+      "actual_without_optional_central_garden": 120,
+      "when_central_garden_merged": 121,
+      "all_routes_pass": true
+    },
+    "liberated": {
+      "reachable_half_m_cells_reserved_garden": 22559,
+      "targets": 41,
+      "preserved_traversable_centerline_cells": 572,
+      "actual_without_optional_central_garden": 115,
+      "when_central_garden_merged": 116,
+      "all_routes_pass": true
+    }
+  },
+  "fitted_door": {
+    "asset": "cohesion_r9/Greyhaven_Arched_Door_LO.glb",
+    "building": "homea",
+    "native_position": [
+      10.5,
+      0,
+      24.79
+    ],
+    "scale": 0.79,
+    "sha256": "8adab7f81e4972f799562962c3868985dd8c255bf1f083d39d980628b1678a90",
+    "description": "measured actual source HomeA original plank leaf x0.45..1.35/y0..1.99/z2.14..2.20 centered at original source [9.6,22.5]; arch center .9/2.29. Entire fitted new arch under original collider."
+  },
+  "fitted_window": {
+    "asset": "cohesion_r9/Greyhaven_Mullioned_Window_1K.glb",
+    "building": "homea",
+    "native_position": [
+      11.58,
+      1.31,
+      24.73
+    ],
+    "scale": 0.58,
+    "sha256": "87177f51556f355be4c95d65ff99311a4170b7502681ccc4296103ea055c6f87",
+    "description": "Owner-reviewed exact 5564tri sculpt-baked window geometry, one 1K atlas derivative. Measured HomeA existing adjacent pane x1.65..2.31/y1.44..2.22/z2.12..2.14; .58 scale gives .696m width and .995m height, fitted at sill. Original lantern not included."
+  }
+}
