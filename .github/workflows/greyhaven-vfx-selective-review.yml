@@ -1,0 +1,57 @@
+name: Greyhaven selective VFX deterministic baseline comparison
+on:
+  push:
+    branches: [dot/greyhaven-vfx-selective-20261228]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: greyhaven-vfx-selective
+  cancel-in-progress: true
+env:
+  GODOT: 4.7.2-stable
+jobs:
+  selective:
+    if: github.ref_name == 'dot/greyhaven-vfx-selective-20261228'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 7f4c06849ec2419b2e7a80a34f2c6c54d29cd5f3
+          path: baseline
+      - name: Install pinned Godot
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Import both exact projects and compare deterministic traces
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp crypt/tests/vfx_selective_trace.gd baseline/crypt/tests/
+          for p in baseline/crypt crypt; do
+            key=$(echo "$p" | tr / _)
+            timeout 900 godot --headless --path "$p" --import 2>&1 | tee "out/import-$key.log"
+            timeout 180 godot --headless --path "$p" --audio-driver Dummy --script res://tests/vfx_selective_trace.gd 2>&1 | tee "out/trace-$key.log"
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource|FAIL:' "out/import-$key.log" "out/trace-$key.log"; then exit 1; fi
+            grep '^TRACE ' "out/trace-$key.log" > "out/trace-$key.txt"
+            test "$(wc -l < "out/trace-$key.txt")" -eq 8
+          done
+          diff -u out/trace-baseline_crypt.txt out/trace-crypt.txt
+      - name: Exact gameplay and selective regression
+        run: |
+          set -euo pipefail
+          for s in blood_magic_smoke combat_presentation_smoke vfx_r3_smoke vfx_selective_smoke greyhaven_playthrough; do
+            timeout 900 godot --headless --path crypt --audio-driver Dummy --script "res://tests/$s.gd" 2>&1 | tee "out/$s.log"
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource|FAIL:' "out/$s.log"; then exit 1; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-selective-vfx-${{ github.sha }}
+          path: out/
+          retention-days: 14
