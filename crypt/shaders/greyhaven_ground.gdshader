@@ -72,11 +72,15 @@ void fragment() {
 	vec4 setts=texture(setts_ar,uv_setts);
 	mud.rgb*= (0.83+0.30*macro.b)*(1.0-0.095*rut);
 	scrub.rgb*= (0.77+0.39*macro.r)*vec3(.93,.98,.91);
-	setts.rgb*= (0.81+0.30*macro.b);
+	// Darker rain-worn stone, softly varied by real multiscale moisture.
+	// Leave source setts normal/roughness channel untouched; damp pockets
+	// are not uniformly blue pavement and dry crests still read in shadow.
+	float stone_damp = smoothstep(.28,.71,0.62*macro.b + 0.38*fine.b);
+	setts.rgb *= mix(.80,.58,stone_damp) * mix(vec3(1.035,1.00,.94),vec3(.97,.99,1.025),stone_damp);
 	vec4 pal=mix(mud,scrub,scrub_cover);
 	pal=mix(pal,setts,cobble);
 	ALBEDO=pal.rgb * mix(vec3(1.04,1.02,0.98),vec3(.89,.91,.93),wet);
-	ROUGHNESS=clamp(pal.a-wet*.13,.43,.98);
+	ROUGHNESS=clamp(pal.a-wet*.13-cobble*stone_damp*.06,.43,.98);
 	METALLIC=0.0;
 	SPECULAR=mix(.27,.44,wet);
 

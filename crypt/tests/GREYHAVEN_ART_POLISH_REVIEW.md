@@ -1,0 +1,8 @@
+# Narrow post-R5 renderer corrections (optional review)
+The actual R5 mobile-renderer screenshots revealed white mortar/caps at the northern postern, stippled dark cutaway shadows/geometry near the tavern and western street, and overly pale, flat stone paving. This candidate changes only the world presentation and test harness:
+
+* Fortress core material alone gets a shared, dark, warm-grey PBR stone/mortar material. The existing source GLB GH_Soot slot's dark base factor had been lost in the runtime material override; unrelated soot dressing remains unchanged. Real original 1K albedo/normal/roughness/ORM are reused, actual solid geometry is unchanged.
+* Replace alpha-hash foreground cutaway with four shared alpha-blend steps, no depth write and no cutaway shadows; terminal opacity zero for clear player sightline, and original materials/shadow modes restored once clear. No new models, occlusion-driven collisions, camera angle, navigation, combat or building transforms. Transparency and shadow costs on physical iPad not yet measured.
+* Gentle multi-scale damp/weathered cobble tint and roughness variation based on existing PBR; no new texture footprint and no street mask/normal changes.
+
+The targeted actual normal camera review `greyhaven_art_polish_review.gd` captures occupied north postern, active west combat, liberated tavern, liberated main street, liberated north postern. It can be copied unmodified onto R5 to compare identical seeded scene states. Local exact 4.7.2 world visual smoke checks actual mortar assignment, foreground visibility/zero terminal alpha, shadow disable/restore, original opaque PBR restoration, physical collider counts and real asset state. Await actual matched native pixels prior to any promotion.

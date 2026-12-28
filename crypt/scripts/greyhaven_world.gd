@@ -75,7 +75,7 @@ func build(_game: Node3D) -> Dictionary:
 	# Source dimensions were verified; only length is mildly adjusted to close
 	# exact collision joins between tower footprints. No generated runtime boxes.
 	for item in fort.get("fortifications", []):
-		var section := _build_asset(String(item.asset),String(item.id))
+		var section := _build_asset(String(item.asset),String(item.id),null,true)
 		if is_instance_valid(section):
 			var basis := Basis(Vector3.UP,deg_to_rad(float(item.yaw_deg))) * Basis.from_scale(Vector3(float(item.scale_x),1,1))
 			section.transform = Transform3D(basis,Vector3(item.at[0],0,item.at[1]))
@@ -99,6 +99,7 @@ func build(_game: Node3D) -> Dictionary:
 			for i in mi.mesh.get_surface_count():
 				original.append(mi.get_surface_override_material(i))
 			mi.set_meta("opaque_materials", original)
+			mi.set_meta("opaque_shadow", mi.cast_shadow)
 			occlusion_meshes.append(mi)
 	set_liberated(false)
 	return room
@@ -240,13 +241,32 @@ func _mesh_instances(root: Node) -> Array[MeshInstance3D]:
 		found.append(child as MeshInstance3D)
 	return found
 
-func _apply_mesh_materials(mi: MeshInstance3D) -> void:
+## The fortress kit's recessed mortar/cap GH_Soot surface is not
+## the original black soot dressing. Preserve its dedicated authored dark
+## base colour and add the same real stone maps; otherwise overriding the
+## glTF material discards its baseColorFactor and exposes a white core.
+func _fortress_mortar(_source: StandardMaterial3D) -> StandardMaterial3D:
+	if not material_cache.has("GH_FortressMortar"):
+		var mat := _surface_material("GH_Stone").duplicate() as StandardMaterial3D
+		mat.resource_name = "GH_FortressMortar"
+		# Slightly warm grey, deliberately not black polished concrete.
+		mat.albedo_color = Color(.49,.47,.43)
+		mat.normal_scale = .38
+		mat.uv1_scale = Vector3.ONE * .65
+		mat.roughness = 1.0
+		material_cache["GH_FortressMortar"] = mat
+	return material_cache["GH_FortressMortar"]
+
+func _apply_mesh_materials(mi: MeshInstance3D, fortress := false) -> void:
 	for i in mi.mesh.get_surface_count():
 		var src: Material = mi.mesh.surface_get_material(i)
 		if src == null:
 			push_error("Missing original material on %s surface %d" % [mi.name, i])
 			continue
-		mi.set_surface_override_material(i, _surface_material(src.resource_name))
+		if fortress and src.resource_name.begins_with("GH_Soot") and src is StandardMaterial3D:
+			mi.set_surface_override_material(i, _fortress_mortar(src))
+		else:
+			mi.set_surface_override_material(i, _surface_material(src.resource_name))
 
 func _placement_transform(item: Dictionary) -> Transform3D:
 	var source := Vector3(item.from[0], 0.0, item.from[1])
@@ -254,7 +274,7 @@ func _placement_transform(item: Dictionary) -> Transform3D:
 	var basis := Basis(Vector3.UP, deg_to_rad(float(item.yaw_deg))).scaled(Vector3.ONE * float(item.scale))
 	return Transform3D(basis, target - basis * source)
 
-func _build_asset(asset: String, id := "", parent: Node3D = null) -> Node3D:
+func _build_asset(asset: String, id := "", parent: Node3D = null, fortress := false) -> Node3D:
 	var packed: PackedScene = load(ROOT + asset + ".glb")
 	if packed == null:
 		push_error("Missing authored Greyhaven model: " + asset)
@@ -266,7 +286,7 @@ func _build_asset(asset: String, id := "", parent: Node3D = null) -> Node3D:
 	else:
 		add_child(root)
 	for mi in _mesh_instances(root):
-		_apply_mesh_materials(mi)
+		_apply_mesh_materials(mi, fortress)
 		mi.lod_bias = 1.0
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		mi.visibility_range_end = 54.0
@@ -413,9 +433,11 @@ func _build_landmark_lights() -> void:
 		landmark_strengths.append(Vector2(float(mark["occupied"]), float(mark["liberated"])))
 
 ## Camera cutaway for a dense settlement. Only tall actual geometry between
-## the existing fixed camera and player is dither-faded; its collision and
-## shadow structure remain. Standard PBR materials/texture resources are
-## reused, and at most four alpha-hash opacity steps are cached per material.
+## the existing fixed camera and player is transparently faded; its collision
+## remains intact. Alpha blend (not alpha hash) removes the noisy speckle in
+## actual mobile renderer. The cutaway does not cast a stippled shadow; the
+## original opaque shadow state and materials return when sight is clear.
+## At most four alpha-blend opacity steps are cached per authored material.
 func update_camera_occlusion(camera_position: Vector3, player_position: Vector3, dt: float) -> void:
 	fade_interval -= dt
 	if fade_interval <= 0.0:
@@ -436,6 +458,7 @@ func update_camera_occlusion(camera_position: Vector3, player_position: Vector3,
 		var level := roundi(value * 4.0)
 		if int(state.y) != level:
 			var originals: Array = mi.get_meta("opaque_materials")
+			mi.cast_shadow = int(mi.get_meta("opaque_shadow")) if level == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			for i in originals.size():
 				var original := originals[i] as StandardMaterial3D
 				if not is_instance_valid(original):
@@ -447,10 +470,10 @@ func _cutaway_material(original: StandardMaterial3D, level: int) -> StandardMate
 	var id := "%s:%d" % [original.get_instance_id(),level]
 	if not fade_materials.has(id):
 		var mat := original.duplicate() as StandardMaterial3D
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
-		mat.alpha_hash_scale = 1.0
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		var colour := mat.albedo_color
-		colour.a *= [1.0,.73,.49,.25,.10][clampi(level,0,4)]
+		colour.a *= [1.0,.70,.42,.16,.00][clampi(level,0,4)]
 		mat.albedo_color = colour
 		fade_materials[id] = mat
 	return fade_materials[id]
