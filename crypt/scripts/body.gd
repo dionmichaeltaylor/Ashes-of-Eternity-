@@ -49,6 +49,8 @@ func setup(game: Node3D, kind: String) -> void:
 	# Outdoor is an optional instance uniform on the Greyhaven character shaders.
 	if g.has_method("is_outdoor") and g.call("is_outdoor"):
 		mesh.set_instance_shader_parameter("outdoor", true)
+		if g.has_method("greyhaven_r2_readability") and mesh.material_override is ShaderMaterial and mesh.material_override.shader.resource_path == "res://shaders/body.gdshader":
+			mesh.set_instance_shader_parameter("greyhaven_readability",float(g.call("greyhaven_r2_readability")))
 	fit = cache[kind][1]
 	mesh.extra_cull_margin = 1.5
 	for a: AnimationPlayer in m.find_children("*", "AnimationPlayer", true, false):

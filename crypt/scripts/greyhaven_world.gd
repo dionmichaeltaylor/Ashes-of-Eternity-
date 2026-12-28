@@ -45,9 +45,11 @@ var dense_overlay: Dictionary = {}
 var dense_lamps: Array[OmniLight3D] = []
 var cohesion_enabled := not OS.get_cmdline_user_args().has("--cohesion-baseline")
 var cohesion_r91_enabled := not OS.get_cmdline_user_args().has("--cohesion-r91-baseline")
-# Review-only lighting profile: exact prior profile available with --lighting-baseline.
+# Review-only R2; --lighting-baseline restores R9.1, --lighting-r1 restores rejected R1.
 var lighting_review_requested := not OS.get_cmdline_user_args().has("--lighting-baseline")
+var lighting_r2_requested := not OS.get_cmdline_user_args().has("--lighting-r1")
 var lighting_review_active := false
+var lighting_r2_active := false
 var cutaway_drivers: Dictionary = {}
 var cohesion_active := false
 var cohesion_overlay: Dictionary = {}
@@ -81,6 +83,7 @@ func build(_game: Node3D) -> Dictionary:
 	permanent_solids = data["solid"].duplicate(true)
 	room = {"bounds": data["bounds"], "solid": permanent_solids.duplicate(true)}
 	lighting_review_active = architecture_r7 and lighting_review_requested
+	lighting_r2_active = lighting_review_active and lighting_r2_requested
 	_create_environment()
 	_create_ground()
 	# Original GLB vertices and material cache are shared. The same placement
@@ -341,6 +344,23 @@ func _create_environment() -> void:
 		env.fog_height=.25
 		env.fog_height_density=.018
 		env.fog_sky_affect=.12
+	if lighting_r2_active:
+		# Match retained R9.1 camera/key direction and AgX response rather than
+		# doubling blue wet stone with a colder key and harsher ACES shoulder.
+		sun.name = "Greyhaven neutral dusk key"
+		sun.light_color=Color(.91,.90,.87)
+		sun.look_at_from_position(Vector3(-5.2,8.5,4.2),Vector3.ZERO)
+		sun.shadow_blur=1.22
+		env.ambient_light_color=Color(.76,.78,.81)
+		env.tonemap_mode=Environment.TONE_MAPPER_AGX
+		env.adjustment_saturation=.93
+		env.adjustment_contrast=1.01
+		env.glow_intensity=.38
+		env.glow_strength=.54
+		env.glow_hdr_threshold=1.55
+		env.fog_light_color=Color(.095,.108,.125)
+		env.fog_light_energy=.49
+		env.fog_height_density=.010
 	we.environment = env
 	add_child(we)
 
@@ -390,7 +410,8 @@ func _create_ground(force_old_art:bool=false) -> void:
 		# R9/R8 mask overrides the original R7 R/G/B texture before shader assignment.
 		floor_material.set_shader_parameter("architecture_contact",1.0 if architecture_r7 else 0.0)
 		# Existing authored contact footprint mask and scan AO, no additional sampler.
-		floor_material.set_shader_parameter("contact_darkness",.27 if lighting_review_active else .18)
+		floor_material.set_shader_parameter("contact_darkness",.23 if lighting_r2_active else (.27 if lighting_review_active else .18))
+		floor_material.set_shader_parameter("ground_style_r2",1.0 if lighting_r2_active else 0.0)
 		var context_name := "GroundContext" if cohesion_active else ("GroundContextR8" if dense_collision_count>0 else "GroundContextPreDense")
 		if OS.get_cmdline_user_args().has("--central-garden-baseline"):context_name+="NoCentral"
 		floor_material.set_shader_parameter("ground_context",load(folder+context_name+".png"))
@@ -832,7 +853,13 @@ func set_liberated(value: bool) -> void:
 				var id:="%s:%d"%[cohesion_window_material.get_instance_id(),level]
 				if fade_materials.has(id):fade_materials[id].emission_energy_multiplier=cohesion_window_material.emission_energy_multiplier
 	if env:
-		if lighting_review_active:
+		if lighting_r2_active:
+			# Partial ambient lift preserves roof relief; direct key stays at least
+			# as strong as the retained R9.1 actor-lighting baseline.
+			env.fog_density=.0044 if value else .0054
+			env.ambient_light_energy=.54 if value else .51
+			sun.light_energy=1.32 if value else 1.45
+		elif lighting_review_active:
 			# Keep a readable blue-gray sky fill in both phases. The occupied phase
 			# has more haze/direct contrast; liberated warmth comes from the restored lamps.
 			env.fog_density=.0037 if value else .0050

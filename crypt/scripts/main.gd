@@ -546,6 +546,9 @@ func show_crypt() -> void:
 func is_outdoor() -> bool:
 	return campaign
 
+func greyhaven_r2_readability() -> float:
+	return 1.0 if campaign and is_instance_valid(greyhaven_world) and bool(greyhaven_world.get("lighting_r2_active")) else 0.0
+
 func reduced_flash_enabled() -> bool:
 	return bool(save.get("reduced_flash", false))
 
@@ -558,11 +561,16 @@ func update_world_rendering(outside: bool) -> void:
 		veil_material.set_shader_parameter("edge_strength", 0.32 if outside else 0.86)
 	if not is_instance_valid(player):
 		return
+	var read_fill := greyhaven_r2_readability() if outside else 0.0
 	for e in enemies:
 		if e.mesh.material_override is ShaderMaterial:
 			e.mesh.set_instance_shader_parameter("outdoor", outside)
+			if e.mesh.material_override.shader.resource_path == "res://shaders/body.gdshader":
+				e.mesh.set_instance_shader_parameter("greyhaven_readability", read_fill)
 	if player.mesh.material_override is ShaderMaterial:
 		player.mesh.set_instance_shader_parameter("outdoor", outside)
+		if player.mesh.material_override.shader.resource_path == "res://shaders/body.gdshader":
+			player.mesh.set_instance_shader_parameter("greyhaven_readability", read_fill)
 	if player.steel.material_override is ShaderMaterial:
 		player.steel.set_instance_shader_parameter("outdoor", outside)
 	if fx.has_method("update_floor_bounds"):

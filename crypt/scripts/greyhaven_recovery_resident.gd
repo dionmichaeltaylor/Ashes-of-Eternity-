@@ -78,6 +78,7 @@ func make(owner_game: Node3D,spec: Dictionary) -> bool:
 		material.set_shader_parameter(k,load("res://art/%s.png"%k))
 	mesh.material_override=material
 	mesh.set_instance_shader_parameter("outdoor",true)
+	if game.has_method("greyhaven_r2_readability"):mesh.set_instance_shader_parameter("greyhaven_readability",float(game.call("greyhaven_r2_readability")))
 	mesh.extra_cull_margin=1.5
 	mesh.visibility_range_end=31.0
 	mesh.visibility_range_end_margin=3.0

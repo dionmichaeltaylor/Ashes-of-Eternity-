@@ -13,6 +13,7 @@ instance uniform vec4 mood : source_color = vec4(1.0, 1.0, 1.0, 0.0); // colour,
 instance uniform float burn = 0.0;
 // Outdoor per-instance switch keeps the shared imported material cache intact.
 instance uniform bool outdoor = false;
+instance uniform float greyhaven_readability : hint_range(0.0, 1.0) = 0.0;
 instance uniform float arrival_visibility = 1.0;
 // Baked texture details should describe surface relief, not replace anatomical form.
 uniform sampler2D emissive_tex : source_color, hint_default_black, filter_linear_mipmap;
@@ -48,6 +49,9 @@ void fragment() {
         ROUGHNESS = clamp(max(ro * 0.95, 0.42), 0.42, 1.0);
         SPECULAR = 0.38;
         EMISSION = a * hemi * vec3(0.86, 0.92, 1.0) + vec3(0.009, 0.012, 0.016) * fr * 0.25;
+        // Low-intensity reflected-light surrogate on actual body materials:
+        // preserves each albedo, no outline or status/VFX modification.
+        EMISSION += a * (0.09 + 0.04 * max(wn.y,0.0)) * vec3(.98,.97,.94) * clamp(greyhaven_readability,0.0,1.0);
     } else {
         EMISSION = a * amb * lift + (f * fl * s * g * 1.5) + fr * (m * 0.22 + f * 0.30 + vec3(0.012, 0.014, 0.020));
     }

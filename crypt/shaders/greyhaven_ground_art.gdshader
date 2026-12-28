@@ -14,6 +14,8 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D street_mask : filter_linear_mipmap, repeat_disable;
 uniform float architecture_contact : hint_range(0.0, 1.0) = 0.0;
 uniform float contact_darkness : hint_range(0.0, 0.5) = 0.18;
+// Reversible palette/microrelief correction; no new fetch, pass or texture.
+uniform float ground_style_r2 : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2D ground_context : filter_linear_mipmap, repeat_disable;
 uniform sampler2D cobble_height_ao : filter_linear_mipmap, repeat_enable;
 uniform sampler2D litter_ar : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -99,6 +101,19 @@ void fragment() {
 	mud.rgb=mix(mud.rgb,vec3(dot(mud.rgb,vec3(.2126,.7152,.0722))),.35)*mix(.94,.84,dirt_core)*vec3(.93,.97,1.02);
 	litter.rgb=mix(litter.rgb,vec3(dot(litter.rgb,vec3(.2126,.7152,.0722))),.29)*vec3(.48,.57,.49);
 	setts.rgb=mix(setts.rgb,vec3(dot(setts.rgb,vec3(.2126,.7152,.0722))),.43)*vec3(.67,.71,.76);
+	if (ground_style_r2 > 0.0) {
+		// Correct existing palette in linear space: no blue cast on the stone.
+		// Broad weather/moisture patches interrupt the repeating setts pattern
+		// using the already sampled noise; source stone joints stay visible.
+		vec3 neutral_setts = setts.rgb * vec3(.76/.67,.73/.71,.69/.76);
+		float weather = smoothstep(.25,.76,macro.g);
+		neutral_setts *= mix(.88,1.07,weather);
+		setts.rgb = mix(setts.rgb,neutral_setts,ground_style_r2);
+		// A small albedo-dependent neutral earthy mix reduces the extreme high
+		// frequency speckle without altering the boundaries or normal texture.
+		vec3 earth_mid = vec3(.090,.076,.059)*mix(.78,1.16,patch);
+		mud.rgb = mix(mud.rgb,mix(mud.rgb*vec3(1.04,.99,.92),earth_mid,.16),ground_style_r2);
+	}
 	float stone_wet=clamp(.27+.35*smoothstep(.32,.72,macro.g)+ctx.b*.42,.08,.88);
 	wet=mix(wet,stone_wet,cobble);
 	wet=max(wet,ctx.b*.82);
@@ -107,10 +122,11 @@ void fragment() {
 	pal=mix(pal,setts,cobble);
 	// Water darkens only actual damp patches; roughness changes rather than
 	// indiscriminate blue/gloss tinting. Ambient/local lamp still drive highlights.
-	ALBEDO=pal.rgb*mix(vec3(1.025,1.015,1.0),vec3(.64,.71,.79),wet)*footprint_contact;
-	ROUGHNESS=clamp(mix(pal.a-.06*cobble,.29,wet*.86),.29,.98);
+	vec3 wet_tint=mix(vec3(.64,.71,.79),vec3(.70,.69,.66),ground_style_r2);
+	ALBEDO=pal.rgb*mix(vec3(1.025,1.015,1.0),wet_tint,wet)*footprint_contact;
+	ROUGHNESS=clamp(mix(mix(pal.a-.06*cobble,.29,wet*.86),mix(pal.a-.03*cobble,.47,wet*.66),ground_style_r2),.29,.98);
 	METALLIC=0.0;
-	SPECULAR=mix(.30,.51,wet);
+	SPECULAR=mix(mix(.30,.51,wet),mix(.26,.38,wet),ground_style_r2);
 	vec3 nm0=texture(mud_n,uv0).xyz*2.0-1.0;
 	vec3 nm1=texture(mud_n,uv1).xyz*2.0-1.0;
 	nm1.xy=unturn_normal(nm1.xy);
@@ -120,6 +136,6 @@ void fragment() {
 	vec3 ns=texture(setts_n,uv_setts).xyz*2.0-1.0;
 	vec3 nrm=mix(mix(mix(nm,ng,field_scrub),nl,litter_cover),ns,cobble);
 	NORMAL_MAP=normalize(nrm+vec3(0,0,.0001))*.5+.5;
-	NORMAL_MAP_DEPTH=mix(.88,1.09,cobble);
+	NORMAL_MAP_DEPTH=mix(mix(.88,1.09,cobble),mix(.69,.78,cobble),ground_style_r2);
 	AO=clamp(mix(.94-.06*ctx.g,.80+.20*ha.g,cobble)-.04*wet,.78,1.0)*mix(.90,1.0,footprint_contact);
 }
