@@ -56,7 +56,10 @@ func open_sheet(v: bool = true) -> void:
 		var other: Variant = _value(g, &"mastery_menu", null)
 		if other is Node and is_instance_valid(other) and other.has_method("close"):
 			other.call("close")
+	var was_open := opened
 	opened = v
+	if was_open != v and g.has_method("controller_menu_changed"):
+		g.controller_menu_changed(v)
 	refresh = 0.0
 	queue_redraw()
 
@@ -139,8 +142,15 @@ func consume_input(event: InputEvent) -> bool:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_I:
 		open_sheet(not opened)
 		return true
-	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_BACK:
-		open_sheet(not opened)
+	if event is InputEventJoypadButton:
+		if event.pressed and event.button_index == JOY_BUTTON_BACK:
+			open_sheet(not opened)
+			return true
+		if opened:
+			if event.pressed and event.button_index == JOY_BUTTON_B:
+				open_sheet(false)
+			return true
+	if opened and event is InputEventJoypadMotion:
 		return true
 	if event is InputEventScreenTouch:
 		if event.pressed:
@@ -232,7 +242,12 @@ func _draw() -> void:
 	# The button stays available even in combat, without pausing it.
 	draw_style_box(button_style, button_rect)
 	_gem(button_rect.position + Vector2(23, 24), 16, _portrait())
-	_text(BODY_FONT, button_rect.position + Vector2(47, 32), "CHARACTER", 19, IVORY)
+	if "hud" in g and is_instance_valid(g.hud) and g.hud.controller_visible():
+		var back_label := str(ControllerHotbar.face_labels(g.hud.joy_family).get("back", "Back"))
+		_text(BODY_FONT, button_rect.position + Vector2(47, 21), "CHARACTER", 18, IVORY)
+		_text(BODY_FONT, button_rect.position + Vector2(47, 38), back_label, 14, PALE_GOLD)
+	else:
+		_text(BODY_FONT, button_rect.position + Vector2(47, 32), "CHARACTER", 19, IVORY)
 	if not opened:
 		return
 	draw_set_transform(panel_rect.position, 0.0, Vector2.ONE * ui_scale)
@@ -242,7 +257,10 @@ func _draw() -> void:
 	_text(TITLE_FONT, Vector2(99, 47), "THE VESSEL", 29, Color("bac3cb"))
 	_text(BODY_FONT, Vector2(100, 72), "CHARACTER  /  FIELD RECORD", 16, PALE_GOLD)
 	draw_style_box(button_style, Rect2(402, 9, 44, 44))
-	_text(BODY_FONT, Vector2(403, 41), "×", 29, IVORY, HORIZONTAL_ALIGNMENT_CENTER, 42)
+	var close_word := "×"
+	if "hud" in g and is_instance_valid(g.hud) and g.hud.controller_visible():
+		close_word = "○" if g.hud.joy_family == "playstation" else "A" if g.hud.joy_family == "nintendo" else "B" if g.hud.joy_family == "xbox" else "East"
+	_text(BODY_FONT, Vector2(403, 41), close_word, 19 if close_word == "East" else 29, IVORY, HORIZONTAL_ALIGNMENT_CENTER, 42)
 	_rule(87)
 	if data.is_empty():
 		_text(BODY_FONT, Vector2(26, 124), "Waiting for the Vessel...", 20, MUTED)

@@ -54,6 +54,8 @@ var save_write_enabled := true
 var save_path := "user://save.json"
 var character_sheet: Control
 var mastery_menu: Control
+var controller_menu_release := 0.0
+var controller_menu_requires_neutral := false
 func _ready() -> void:
 	seed(7) if "--shots" in str(OS.get_cmdline_user_args()) else randomize()
 	Moves.init()
@@ -870,6 +872,30 @@ func waves(dt: float) -> void:
 		call_up("Crusher", 1.4)
 		if wave > 4:
 			call_up("Crusher", 2.4)
+## Controller input belongs to menus without pausing game simulation.
+## After close, do not convert an already held Select/Back or stick into combat.
+func controller_ui_captures() -> bool:
+	return mode != "play" or (is_instance_valid(character_sheet) and character_sheet.opened) or (is_instance_valid(mastery_menu) and mastery_menu.opened) or controller_menu_release > 0.0 or controller_menu_requires_neutral
+
+func controller_menu_changed(opened: bool) -> void:
+	if is_instance_valid(hud) and hud.has_method("cancel_controller_for_menu"):
+		hud.call("cancel_controller_for_menu")
+	if not opened:
+		controller_menu_release = 0.18
+		controller_menu_requires_neutral = true
+
+func controller_menu_tick(dt: float) -> void:
+	controller_menu_release = maxf(0.0, controller_menu_release - dt)
+	if not controller_menu_requires_neutral or controller_menu_release > 0.0:
+		return
+	for device in Input.get_connected_joypads():
+		for button in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+			if Input.is_joy_button_pressed(device, button):
+				return
+		if absf(Input.get_joy_axis(device, JOY_AXIS_LEFT_X)) > 0.18 or absf(Input.get_joy_axis(device, JOY_AXIS_LEFT_Y)) > 0.18 or Input.get_joy_axis(device, JOY_AXIS_TRIGGER_RIGHT) > 0.4:
+			return
+	controller_menu_requires_neutral = false
+
 func ui_blocks_attack() -> bool:
 	for panel in [character_sheet, mastery_menu]:
 		if is_instance_valid(panel) and panel.has_method("blocks_mouse_attack") and panel.call("blocks_mouse_attack"):
@@ -925,6 +951,7 @@ func write_save() -> void:
 	if not save_write_enabled or pilot:
 		return
 	save.element = player.el
+	save.vessel_appearance = player.appearance_id if not player.is_armoured() else Player.STARTING_APPEARANCE
 	# Never truncate the working save before the new payload was written.
 	var temporary := save_path + ".tmp"
 	var f := FileAccess.open(temporary, FileAccess.WRITE)
@@ -947,6 +974,7 @@ func load_save() -> void:
 		if j is Dictionary:
 			save = j
 	shaking = save.get("shake", true)
+	player.apply_starting_appearance(save.get("vessel_appearance", Player.STARTING_APPEARANCE))
 	player.choose(int(save.get("element", 0)))
 ## A small push of the view in the direction of a blow.
 func kick(d: Vector3, k: float) -> void:
@@ -962,6 +990,7 @@ func _process(dt: float) -> void:
 	if not pilot:
 		advance(minf(dt, 0.05), dt)
 func advance(dt: float, real: float) -> void:
+	controller_menu_tick(real)
 	if is_instance_valid(combat_audio):
 		combat_audio.sync_game()
 		combat_audio.tick(real)

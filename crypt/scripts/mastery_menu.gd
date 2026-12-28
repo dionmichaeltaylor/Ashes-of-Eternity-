@@ -35,6 +35,8 @@ var branch_buttons: Array[Button] = []
 var last_safe := Rect2()
 var last_play := false
 var layout_queued := false
+var nav := ControllerMenuNav.new()
+var pad_hint: Label
 
 func make(game: Node3D) -> MasteryMenu:
 	g = game
@@ -47,6 +49,7 @@ func make(game: Node3D) -> MasteryMenu:
 	_load_preview()
 	open_button = _button("Mastery", 16, false)
 	open_button.custom_minimum_size = Vector2(160, 46)
+	open_button.focus_mode = Control.FOCUS_NONE
 	open_button.pressed.connect(toggle)
 	add_child(open_button)
 	panel = PanelContainer.new()
@@ -71,6 +74,8 @@ func make(game: Node3D) -> MasteryMenu:
 	close_button.custom_minimum_size = Vector2(90, 44)
 	close_button.pressed.connect(close)
 	top.add_child(close_button)
+	pad_hint = _label("", 14, DIM)
+	content.add_child(pad_hint)
 	content.add_child(_label("REVIEW PLANNER  •  Draft node effects are not applied to live combat.  •  The world remains active.", 14, DIM))
 	content.add_child(_rule())
 	school_row = HBoxContainer.new()
@@ -98,6 +103,7 @@ func make(game: Node3D) -> MasteryMenu:
 		branch_buttons.append(tab)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.custom_minimum_size.y = 282
 	content.add_child(scroll)
@@ -235,8 +241,29 @@ func _process(_dt: float) -> void:
 	# Health changes, damage, death and ongoing combat never close/pause this panel.
 	last_play = playing
 	open_button.visible = playing
+	if "hud" in g and is_instance_valid(g.hud):
+		pad_hint.visible = g.hud.controller_visible()
+		var menu_label := "Options" if g.hud.joy_family == "playstation" else "Menu" if g.hud.joy_family == "xbox" else "Start"
+		open_button.text = "Mastery  ·  " + menu_label if g.hud.controller_visible() else "Mastery"
+		pad_hint.text = ControllerMenuNav.glyph_hint(g.hud.joy_family, "D-pad / stick")
 	if _safe() != last_safe:
 		_layout()
+
+func _input(event: InputEvent) -> void:
+	if g == null or g.mode != "play":
+		return
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if not "hud" in g or not is_instance_valid(g.hud):
+			return
+		if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START:
+			g.hud.activate_controller(event.device)
+			toggle()
+			get_viewport().set_input_as_handled()
+			return
+		if opened and nav.handle(panel, event, close):
+			if event is InputEventJoypadButton and event.pressed or event is InputEventJoypadMotion and absf(event.axis_value) > 0.55:
+				g.hud.activate_controller(event.device)
+			get_viewport().set_input_as_handled()
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if g == null or g.mode != "play":
@@ -261,11 +288,20 @@ func toggle() -> void:
 		panel.visible = true
 		_layout()
 		_refresh_branch()
+		if g.has_method("controller_menu_changed"):
+			g.controller_menu_changed(true)
+		school_buttons[school].grab_focus()
 
 func close() -> void:
+	var was_open := opened
 	opened = false
 	if is_instance_valid(panel):
+		var b := ControllerMenuNav.current(panel)
+		if b:
+			b.release_focus()
 		panel.visible = false
+	if was_open and is_instance_valid(g) and g.has_method("controller_menu_changed"):
+		g.controller_menu_changed(false)
 
 func blocks_touch(at: Vector2) -> bool:
 	return (open_button.visible and open_button.get_global_rect().has_point(at)) or (opened and panel.visible and panel.get_global_rect().has_point(at))
