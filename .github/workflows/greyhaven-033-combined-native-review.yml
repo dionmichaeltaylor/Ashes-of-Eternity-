@@ -1,0 +1,317 @@
+name: Greyhaven 0.3.3 exact combined native review (NO IPA publish)
+on:
+  push:
+    branches: ['dot/greyhaven-033-combined-native-review-20261228']
+    paths: ['.github/workflows/greyhaven-033-combined-native-review.yml']
+permissions:
+  contents: read
+env:
+  GODOT: 4.7.2-stable
+  SOURCE: df8f33ff31cc28ae2fb30d38c7dd30f32cdfaa51
+jobs:
+  complete-native-route:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact combined candidate source, workflow-only difference
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          test "$(git diff --name-only "$SOURCE" HEAD | wc -l)" -eq 2
+          git diff --name-only "$SOURCE" HEAD | grep -Fx .github/workflows/greyhaven-033-combined-native-review.yml
+          git diff --name-only "$SOURCE" HEAD | grep -Fx crypt/tests/title_menu_native_review.gd
+      - name: Install pinned Godot 4.7.2 and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Import exact combined source
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log; then exit 1; fi
+          printf '%s\n' "$SOURCE" > out/candidate-source.txt
+          git rev-parse HEAD > out/capture-commit.txt
+
+      - name: Actual full 42-frame mobile stage, landmarks, occupation/liberation, resident and UI review
+        run: |
+          set -euo pipefail
+          timeout 5400 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy -- --shots="$PWD/out" --part=greyhaven 2>&1 | tee out/render.log
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|FAIL:|Failed loading resource' out/render.log; then exit 1; fi
+          for name in greyhaven_00_sound_settings greyhaven_01_awaken greyhaven_02_road greyhaven_03_gate greyhaven_04_west greyhaven_05_east greyhaven_06_commons greyhaven_07_leader greyhaven_08_hollow_review greyhaven_09_liberated greyhaven_10_character greyhaven_11_mastery greyhaven_landmark_awakening greyhaven_landmark_gate greyhaven_landmark_west greyhaven_landmark_east greyhaven_landmark_tavern greyhaven_spell_fire_release greyhaven_spell_blood_gore_off_impact greyhaven_vessel_close greyhaven_vessel_stride greyhaven_hollow_emergence greyhaven_landmark_main_street greyhaven_landmark_west_lane greyhaven_landmark_east_lane greyhaven_landmark_north_lane greyhaven_landmark_blocked_west greyhaven_landmark_blocked_east greyhaven_landmark_outer_west_wall greyhaven_landmark_outer_east_wall greyhaven_landmark_north_postern greyhaven_liberated_main_street greyhaven_liberated_west_lane greyhaven_liberated_east_lane greyhaven_liberated_north_lane greyhaven_liberated_blocked_west greyhaven_liberated_blocked_east greyhaven_liberated_outer_west_wall greyhaven_liberated_north_postern greyhaven_resident_innkeeper greyhaven_resident_blacksmith greyhaven_resident_merchant; do test -s "out/$name.jpg"; done
+          test "$(find out -maxdepth 1 -type f -name 'greyhaven_*.jpg' | wc -l)" -eq 42
+          grep -q 'Actual spell review: Fire' out/render.log
+          grep -q 'Actual spell review: Blood' out/render.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-033-actual-full-native-route-${{ github.sha }}
+          path: out
+          retention-days: 14
+
+  controller-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact combined candidate source, workflow-only difference
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          test "$(git diff --name-only "$SOURCE" HEAD | wc -l)" -eq 2
+          git diff --name-only "$SOURCE" HEAD | grep -Fx .github/workflows/greyhaven-033-combined-native-review.yml
+          git diff --name-only "$SOURCE" HEAD | grep -Fx crypt/tests/title_menu_native_review.gd
+      - name: Install pinned Godot 4.7.2 and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Import exact combined source
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log; then exit 1; fi
+          printf '%s\n' "$SOURCE" > out/candidate-source.txt
+          git rev-parse HEAD > out/capture-commit.txt
+
+      - name: Actual controller mode and real touch fallback
+        run: |
+          set -euo pipefail
+          timeout 120 godot --headless --path crypt --script res://tests/controller_hotbar_smoke.gd 2>&1 | tee out/controller-headless.log
+          grep -Eq 'CONTROLLER HOTBAR: [0-9]+ checks, 0 failures' out/controller-headless.log
+          if grep -E 'SCRIPT ERROR|Parse Error|FAIL:|Failed loading resource' out/controller-headless.log; then exit 1; fi
+          timeout 600 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --audio-driver Dummy --script res://tests/controller_hotbar_smoke.gd -- --out="$PWD/out" 2>&1 | tee out/controller-native.log
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|FAIL:|Failed loading resource' out/controller-native.log; then exit 1; fi
+          grep -Eq 'CONTROLLER HOTBAR: [0-9]+ checks, 0 failures' out/controller-native.log
+          for n in controller_xbox controller_playstation controller_touch_fallback; do test -s "out/$n.jpg"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-033-controller-native-${{ github.sha }}
+          path: out
+          retention-days: 14
+
+  actual-magic:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: r3
+            shots: 10
+          - stage: r4
+            shots: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact combined candidate source, workflow-only difference
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          test "$(git diff --name-only "$SOURCE" HEAD | wc -l)" -eq 2
+          git diff --name-only "$SOURCE" HEAD | grep -Fx .github/workflows/greyhaven-033-combined-native-review.yml
+          git diff --name-only "$SOURCE" HEAD | grep -Fx crypt/tests/title_menu_native_review.gd
+      - name: Install pinned Godot 4.7.2 and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Import exact combined source
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log; then exit 1; fi
+          printf '%s\n' "$SOURCE" > out/candidate-source.txt
+          git rev-parse HEAD > out/capture-commit.txt
+
+      - name: True native magic stage diagnostics (cast input, animation, projectile/lifecycle)
+        run: |
+          set -euo pipefail
+          timeout 2400 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy --script "res://tests/vfx_review_${{ matrix.stage }}.gd" -- --out="$PWD/out" 2>&1 | tee out/magic-native.log
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|FAIL:|Failed loading resource' out/magic-native.log; then exit 1; fi
+          test "$(find out -maxdepth 1 -type f -name '*.jpg' | wc -l)" -eq ${{ matrix.shots }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-033-magic-native-${{ matrix.stage }}-${{ github.sha }}
+          path: out
+          retention-days: 14
+
+  full-deterministic-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact combined candidate source, workflow-only difference
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          test "$(git diff --name-only "$SOURCE" HEAD | wc -l)" -eq 2
+          git diff --name-only "$SOURCE" HEAD | grep -Fx .github/workflows/greyhaven-033-combined-native-review.yml
+          git diff --name-only "$SOURCE" HEAD | grep -Fx crypt/tests/title_menu_native_review.gd
+      - name: Install pinned Godot 4.7.2 and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Import exact combined source
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log; then exit 1; fi
+          printf '%s\n' "$SOURCE" > out/candidate-source.txt
+          git rev-parse HEAD > out/capture-commit.txt
+
+      - name: Validate actual source asset/data contracts and every required regression
+        run: |
+          set -euo pipefail
+          python3 tools/greyhaven/validate_glbs.py crypt/art/greyhaven | tee out/greyhaven-glb-validation.log
+          python3 tools/greyhaven/validate_town.py crypt/art/greyhaven | tee out/town-validation.log
+          python3 tools/characters/audit_glb.py crypt/art/Knight.glb crypt/art/AshenHollow.glb crypt/art/VesselRags.glb crypt/art/VesselRagsHeroR7.glb crypt/art/GreyhavenInnkeeper.glb crypt/art/GreyhavenBlacksmith.glb crypt/art/GreyhavenMerchant.glb | tee out/character-audit.log
+          python3 tools/audio/validate_sfx.py crypt/art/audio | tee out/audio-validation.log
+          for name in greyhaven_rules greyhaven_visual_smoke verify_character_pose verify_vessel_rags verify_greyhaven_residents combat_presentation_smoke blood_magic_smoke mastery_rules character_sheet_smoke mastery_ui_smoke combat_audio_smoke combat_audio_integration hud_layout_smoke controller_hotbar_smoke enemy_arrival_smoke vfx_selective_smoke greyhaven_smoke greyhaven_playthrough title_option_smoke verify_vessel_hero_r7 vessel_appearance_review greyhaven_art_polish_review; do
+            timeout 180 godot --headless --path crypt --script "res://tests/$name.gd" 2>&1 | tee "out/$name.log"
+            if grep -E 'SCRIPT ERROR|Parse Error|FAIL:|Failed loading resource' "out/$name.log"; then exit 1; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-033-full-deterministic-regression-${{ github.sha }}
+          path: out
+          retention-days: 14
+
+  targeted-exact-art-vessel:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scene: vessel_appearance_review
+            kind: R7
+            shots: 4
+          - scene: greyhaven_art_polish_review
+            kind: Art
+            shots: 5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact combined candidate source, workflow-only difference
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          test "$(git diff --name-only "$SOURCE" HEAD | wc -l)" -eq 2
+          git diff --name-only "$SOURCE" HEAD | grep -Fx .github/workflows/greyhaven-033-combined-native-review.yml
+          git diff --name-only "$SOURCE" HEAD | grep -Fx crypt/tests/title_menu_native_review.gd
+      - name: Install pinned Godot 4.7.2 and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Import exact combined source
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log; then exit 1; fi
+          printf '%s\n' "$SOURCE" > out/candidate-source.txt
+          git rev-parse HEAD > out/capture-commit.txt
+
+
+      - name: Actual combined 0.3.3 targeted R7 Vessel or art corrections
+        run: |
+          set -euo pipefail
+          timeout 900 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy --script "res://tests/${{ matrix.scene }}.gd" -- --out="$PWD/out" 2>&1 | tee out/native.log
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|FAIL:|Failed loading resource' out/native.log; then exit 1; fi
+          test "$(find out -maxdepth 1 -type f -name '*.jpg' | wc -l)" -eq ${{ matrix.shots }}
+          if [[ "${{ matrix.kind }}" == R7 ]]; then
+            for n in vessel_01_actual_opening vessel_02_close_idle vessel_03_close_stride vessel_04_liberated_character; do test -s "out/$n.jpg"; done
+          else
+            for n in polish_01_occupied_postern polish_02_west_combat polish_03_liberated_tavern polish_04_liberated_main_street polish_05_liberated_postern; do test -s "out/$n.jpg"; done
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-033-targeted-${{ matrix.kind }}-native-${{ github.sha }}
+          path: out
+          retention-days: 14
+  title-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact combined candidate source, workflow-only difference
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          test "$(git diff --name-only "$SOURCE" HEAD | wc -l)" -eq 2
+          git diff --name-only "$SOURCE" HEAD | grep -Fx .github/workflows/greyhaven-033-combined-native-review.yml
+          git diff --name-only "$SOURCE" HEAD | grep -Fx crypt/tests/title_menu_native_review.gd
+      - name: Install pinned Godot 4.7.2 and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Import exact combined source
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log; then exit 1; fi
+          printf '%s\n' "$SOURCE" > out/candidate-source.txt
+          git rev-parse HEAD > out/capture-commit.txt
+
+
+      - name: Exact combined title actual framebuffer, Continue fixture and Settings
+        run: |
+          set -euo pipefail
+          timeout 180 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --audio-driver Dummy --script res://tests/title_menu_native_review.gd -- --out="$PWD/out" 2>&1 | tee out/title.log
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|FAIL|Failed loading resource' out/title.log; then exit 1; fi
+          grep -q 'ACTUAL TITLE MENU REVIEW PASS' out/title.log
+          for n in greyhaven_title_fresh greyhaven_title_continue greyhaven_title_settings; do test -s "out/$n.jpg"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-033-title-native-${{ github.sha }}
+          path: out
+          retention-days: 14
