@@ -1,0 +1,150 @@
+{
+  "license": "CC0 https://polyhaven.com/license",
+  "source_pages": {
+    "forest_leaves_02": "https://polyhaven.com/a/forest_leaves_02",
+    "cobblestone_floor_03": "https://polyhaven.com/a/cobblestone_floor_03",
+    "mud_forest": "https://polyhaven.com/a/mud_forest"
+  },
+  "source_assets": {
+    "forest_leaves_02": {
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "dimensions": [
+        3000.9725093841553,
+        3000.9801387786865
+      ]
+    },
+    "cobblestone_floor_03": {
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "dimensions": [
+        2400.0000953674316,
+        2400.0000953674316
+      ]
+    },
+    "mud_forest": {
+      "authors": {
+        "eye-candy.xyz": "All"
+      },
+      "dimensions": [
+        2349.9999046325684,
+        2349.9999046325684
+      ]
+    }
+  },
+  "maps": {
+    "forest_leaves_02": {
+      "Diffuse": {
+        "size": 1668009,
+        "md5": "b7837ba1c51fb0e11af36d6b4e225c20",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_02/forest_leaves_02_diffuse_2k.jpg",
+        "sha256": "9c38b2b151a0415457a6914966422cfca5a546c94674442e5395e0b1e908a196",
+        "filename": "forest_leaves_02_Diffuse.jpg"
+      },
+      "nor_gl": {
+        "size": 2702900,
+        "md5": "bc9d39e13ec80f8db325f15e73372626",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forest_leaves_02/forest_leaves_02_nor_gl_1k.png",
+        "sha256": "e7c093e4bb65ed46b441b77fbe84e84d26587b2ac6989c4ebc21539386524c0c",
+        "filename": "forest_leaves_02_nor_gl.png"
+      },
+      "arm": {
+        "size": 1876126,
+        "md5": "cd3dc9015f6da2ccf6f76ab91fd6ad60",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forest_leaves_02/forest_leaves_02_arm_1k.png",
+        "sha256": "2f0e750e00da4c37039efc2291389d99575c0c6c3c7f6fe28dc02cb47abdf1cb",
+        "filename": "forest_leaves_02_arm.png"
+      }
+    },
+    "cobblestone_floor_03": {
+      "Diffuse": {
+        "size": 2104557,
+        "md5": "6cffb23576480d8de7feccea69fdcfd8",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_03/cobblestone_floor_03_diff_2k.jpg",
+        "sha256": "8cf0a52addc7914b78994ff41f6317955d5b4b09d7d45bd7fc71b72e3450bee6",
+        "filename": "cobblestone_floor_03_Diffuse.jpg"
+      },
+      "nor_gl": {
+        "size": 1688290,
+        "md5": "cdfd543182d648a3404cddb757ee0b3c",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cobblestone_floor_03/cobblestone_floor_03_nor_gl_1k.png",
+        "sha256": "4659e184a590c6c3ae8dd8704336fef7136b071d4604294067b0aacefa3f659c",
+        "filename": "cobblestone_floor_03_nor_gl.png"
+      },
+      "arm": {
+        "size": 1188565,
+        "md5": "798f262bfb6b1c56419874e349ad7648",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cobblestone_floor_03/cobblestone_floor_03_arm_1k.png",
+        "sha256": "62ea8233412b16cd8c2fa965b5d6c0e9a953f5999654d7f96974340148d84576",
+        "filename": "cobblestone_floor_03_arm.png"
+      }
+    },
+    "mud_forest": {
+      "Diffuse": {
+        "size": 3683329,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_forest/mud_forest_diff_2k.jpg",
+        "md5": "e78c6eae192daae3d00a677a588d1739",
+        "sha256": "6726cf9ad9b1be9bf284c629dd95d732527b18fc92be06ae9093a96a68f77628",
+        "filename": "mud_forest_Diffuse.jpg"
+      },
+      "nor_gl": {
+        "size": 6112657,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/mud_forest/mud_forest_nor_gl_1k.png",
+        "md5": "759f50724c382c6313187e09d8893f29",
+        "sha256": "ebc74891dafa8650dd6c7ec799a4e0d581355df8bfb921fad90a1b90a8dc1d13",
+        "filename": "mud_forest_nor_gl.png"
+      },
+      "arm": {
+        "size": 4165454,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/mud_forest/mud_forest_arm_1k.png",
+        "md5": "960df748c0b0e5f414cfa536dfa73fb3",
+        "sha256": "0a740fb497101bc98306aca2058b07be0449dbca1bf91f0b18a0aaa8ec7dccfb",
+        "filename": "mud_forest_arm.png"
+      }
+    }
+  },
+  "height": {
+    "size": 472534,
+    "md5": "4b2bda388a5e1c8d839fc842e5d933a4",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cobblestone_floor_03/cobblestone_floor_03_disp_1k.png",
+    "sha256": "a4fbd3a253d125ac020e72d7878a1ee3a33a5475ea083e0b833785f3c93b0fb5",
+    "filename": "cobblestone_floor_03_Displacement.png"
+  },
+  "normal": "OpenGL +Y, quantized normalized 1024; roughness alpha linear from original ARM green; source RGB unchanged",
+  "height_percentiles": [
+    32.0,
+    235.0
+  ],
+  "files": {
+    "MossLitter_AR.webp": {
+      "bytes": 2430598,
+      "sha256": "0205f8a42dbedd1f6a51215b8ef76f91de4ba4aa1f7f6834962d77575d25dde2"
+    },
+    "WeatheredCobble_N.webp": {
+      "bytes": 1282058,
+      "sha256": "d4509cc95aa615f6bd54c18792b9e3a8c27cac79ad76e66bc8a2a1c4b5873950"
+    },
+    "DampEarth_AR.webp": {
+      "bytes": 1667652,
+      "sha256": "b0848d045343d501a3a9fd2b4929824be716cea004921bd1c4fcfd4fbe9d52d4"
+    },
+    "MossLitter_N.webp": {
+      "bytes": 2771568,
+      "sha256": "927ea8f795b17472b9dc58102d0f36c074f09360a160750c67862ab3bae474a4"
+    },
+    "WeatheredCobble_AR.webp": {
+      "bytes": 1796684,
+      "sha256": "35f8f87b96d48e7c2bb9a1186be0bf9330f8bab098ade56ee8c231794ca69300"
+    },
+    "CobbleHeightAO.png": {
+      "bytes": 315384,
+      "sha256": "e6e394547408f1c56648ff00d2f8f5277f3b2461c894d110cf65216073e0c942"
+    },
+    "DampEarth_N.webp": {
+      "bytes": 2585904,
+      "sha256": "566cc7247d593b8447fe83aad4f6c21f8eea50448d60deedf5c545db7bf10cbc"
+    }
+  }
+}

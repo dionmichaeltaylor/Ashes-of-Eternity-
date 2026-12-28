@@ -1,0 +1,120 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+// Ground art: source-grade CC0 scans, height-aware irregular paving-to-earth transitions.
+// Ground remains one opaque plane, no parallax/extra draw call; authored contextual channels.
+// Same sampler count, mask, and collision geometry as R4; no expensive parallax.
+// No parallax, displacement, tessellation or transparent ground layers on mobile.
+uniform sampler2D mud_ar : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D mud_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D scrub_ar : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D scrub_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D setts_ar : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D setts_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform sampler2D street_mask : filter_linear_mipmap, repeat_disable;
+uniform sampler2D ground_context : filter_linear_mipmap, repeat_disable;
+uniform sampler2D cobble_height_ao : filter_linear_mipmap, repeat_enable;
+uniform sampler2D litter_ar : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D litter_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec3 world_position;
+
+vec2 turn_texture(vec2 v) {
+	return vec2(0.759*v.x - 0.651*v.y, 0.651*v.x + 0.759*v.y);
+}
+vec2 unturn_normal(vec2 v) {
+	return vec2(0.759*v.x + 0.651*v.y, -0.651*v.x + 0.759*v.y);
+}
+void vertex() {
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	vec2 p = world_position.xz;
+	// Existing fractal map provides organic mask boundaries and macro moisture variation.
+	vec3 macro = texture(noise_tex, p * 0.031 + vec2(0.41,0.79)).rgb;
+	vec3 fine = texture(noise_tex, p * 0.097 + vec2(0.93,0.27)).rgb;
+	float patch = 0.68*macro.g + 0.32*fine.r;
+	float edge = (macro.r - 0.5) * 2.3 + (fine.g - 0.5)*0.80;
+	vec2 warp = (macro.rb - vec2(0.5))*0.60;
+
+	// Winding mud track, branched village lanes, grassy clearing where Vessel awakens.
+	// The original quest positions remain unchanged; only the material mask changes.
+	float center = 0.42*sin(p.y*0.17) + 0.26*sin(p.y*0.39+0.60);
+	float road_dist = abs(p.x-center);
+	float road = smoothstep(1.65,4.27,road_dist + edge);
+	road = mix(road,1.0,smoothstep(31.0,36.4,p.y));
+	float cottage_lane = abs(p.y - 0.75*sin(p.x*0.13));
+	float common_lane = abs(p.y + 15.0 - 0.45*sin(p.x*0.22));
+	float lane = mix(1.0,smoothstep(1.05,3.81,min(cottage_lane,common_lane)+edge),
+		1.0-smoothstep(22.0,27.0,abs(p.x)));
+	float common = smoothstep(4.9,10.5,length(vec2((p.x+0.3)*0.78,p.y+15.0))+edge);
+	float overgrowth = min(road,min(lane,common));
+	// Irregular exposed soil in scrub, darker damp pockets near track shoulders.
+	float scrub_cover = overgrowth * (0.63+0.37*smoothstep(0.16,0.67,patch));
+	float rut_distance = (road_dist-0.90)/0.30;
+	float rut = exp(-rut_distance*rut_distance) * (1.0-smoothstep(30.5,36.0,p.y)) *
+		(0.40+0.60*macro.g);
+	float wet = (1.0-overgrowth)*clamp(smoothstep(.56,.82,patch)*.59+rut*.23,0.0,1.0);
+	// Continuous authored cobbled network from the gate, aligned to real
+	// corridors/courtyards. The mask shares exact world coordinates with the
+	// placement manifest: no stone track through a wall, no mud-only town.
+	vec2 map_uv = (p + vec2(43.0,51.0))/vec2(86.0,96.0);
+	vec2 paths = texture(street_mask,map_uv).rg;
+	// Preserve the solid stone interior; soften the authored edge only.
+	vec3 ctx=texture(ground_context,map_uv).rgb;
+	// Material choices derive from the actual planted plots and shaded foundation
+	// edges. No separate rectangular geometry overlays or full-floor fake noise.
+	float verge=4.0*paths.r*(1.0-paths.r);
+	float town=1.0-max(smoothstep(20.0,24.0,p.y),smoothstep(30.0,35.0,abs(p.x)));
+	float dirt_core=clamp(ctx.r*.97,0.0,1.0);
+	float litter_cover=max(ctx.g*.66,verge*.25*smoothstep(.31,.71,macro.g));
+	litter_cover=max(litter_cover,dirt_core*.25);
+	float field_scrub=scrub_cover*(1.0-town);
+
+	// Source-ground scales: 2.35m moist forest soil, 3m leaf litter, 2.4m source setts.
+	vec2 uv0=p*.4255+warp*.14;
+	vec2 uv1=turn_texture(p)*.365+warp.yx*.14+vec2(.37,.71);
+	vec2 uv_scrub=p*.46+warp*.23+vec2(.11,.39);
+	vec2 uv_litter=p*.333+warp*.07+vec2(.14,.43);
+	vec2 uv_setts=p*.417+vec2(.63,.19);
+	// Actual scan height enables discrete raised stone remnants at road shoulders;
+	// the cobble interior remains solid and intact. No displacement to collision.
+	vec2 ha=texture(cobble_height_ao,uv_setts).rg;
+	float edge_height=(ha.r-.47)*.44;
+	float cobble=smoothstep(.15,.85,paths.r+edge_height*verge+(fine.g-.5)*.09*verge);
+	cobble*=1.0-dirt_core*.97;
+	litter_cover*=1.0-cobble*.92;
+	field_scrub*=1.0-cobble;
+	float mud_mix=smoothstep(.28,.70,macro.r);
+	vec4 mud=mix(texture(mud_ar,uv0),texture(mud_ar,uv1),mud_mix);
+	vec4 scrub=texture(scrub_ar,uv_scrub);
+	vec4 litter=texture(litter_ar,uv_litter);
+	vec4 setts=texture(setts_ar,uv_setts);
+	// The source images retain surface-specific grain and colors; only restrained
+	// palette correction in linear space reproduces overcast gothic stone/earth.
+	mud.rgb=mix(mud.rgb,vec3(dot(mud.rgb,vec3(.2126,.7152,.0722))),.35)*mix(.94,.84,dirt_core)*vec3(.93,.97,1.02);
+	litter.rgb=mix(litter.rgb,vec3(dot(litter.rgb,vec3(.2126,.7152,.0722))),.29)*vec3(.48,.57,.49);
+	setts.rgb=mix(setts.rgb,vec3(dot(setts.rgb,vec3(.2126,.7152,.0722))),.43)*vec3(.67,.71,.76);
+	float stone_wet=clamp(.27+.35*smoothstep(.32,.72,macro.g)+ctx.b*.42,.08,.88);
+	wet=mix(wet,stone_wet,cobble);
+	wet=max(wet,ctx.b*.82);
+	vec4 pal=mix(mud,scrub,field_scrub);
+	pal=mix(pal,litter,litter_cover);
+	pal=mix(pal,setts,cobble);
+	// Water darkens only actual damp patches; roughness changes rather than
+	// indiscriminate blue/gloss tinting. Ambient/local lamp still drive highlights.
+	ALBEDO=pal.rgb*mix(vec3(1.025,1.015,1.0),vec3(.64,.71,.79),wet);
+	ROUGHNESS=clamp(mix(pal.a-.06*cobble,.29,wet*.86),.29,.98);
+	METALLIC=0.0;
+	SPECULAR=mix(.30,.51,wet);
+	vec3 nm0=texture(mud_n,uv0).xyz*2.0-1.0;
+	vec3 nm1=texture(mud_n,uv1).xyz*2.0-1.0;
+	nm1.xy=unturn_normal(nm1.xy);
+	vec3 nm=normalize(mix(nm0,nm1,mud_mix)+vec3(0,0,.0001));
+	vec3 ng=texture(scrub_n,uv_scrub).xyz*2.0-1.0;
+	vec3 nl=texture(litter_n,uv_litter).xyz*2.0-1.0;
+	vec3 ns=texture(setts_n,uv_setts).xyz*2.0-1.0;
+	vec3 nrm=mix(mix(mix(nm,ng,field_scrub),nl,litter_cover),ns,cobble);
+	NORMAL_MAP=normalize(nrm+vec3(0,0,.0001))*.5+.5;
+	NORMAL_MAP_DEPTH=mix(.88,1.09,cobble);
+	AO=clamp(mix(.94-.06*ctx.g,.80+.20*ha.g,cobble)-.04*wet,.78,1.0);
+}

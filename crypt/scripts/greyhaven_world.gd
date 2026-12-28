@@ -32,6 +32,7 @@ var is_liberated := false
 var recovery_specs: Dictionary = {}
 # Material-only R6 review. QA can request the exact retained R4 shader/material route.
 var premium_pbr := not OS.get_cmdline_user_args().has("--pbr-baseline")
+var ground_art_enabled:=false
 var recovery_dressing: Array[Node3D] = []
 var lived_in: GreyhavenLivedInDressing
 var lived_in_collision_count := 0
@@ -164,7 +165,7 @@ func _create_environment() -> void:
 	we.environment = env
 	add_child(we)
 
-func _create_ground() -> void:
+func _create_ground(force_old_art:bool=false) -> void:
 	# Theatre of combat is flat: microdetail belongs to texture/normal, never navigation obstacles.
 	var terrain := PlaneMesh.new()
 	terrain.size = Vector2(86.0, 96.0)
@@ -198,6 +199,16 @@ func _create_ground() -> void:
 		]
 	for pair in ground_maps:
 		floor_material.set_shader_parameter(pair[0], load(pair[1]))
+	# Isolated art capability, keeping the existing street mask parameter (R7
+	# and later dense-district placement can supply their own authoritative mask).
+	ground_art_enabled=premium_pbr and not force_old_art and not OS.get_cmdline_user_args().has("--ground-art-baseline") and not OS.get_cmdline_user_args().has("--lived-in-baseline")
+	if ground_art_enabled:
+		floor_material.shader=load("res://shaders/greyhaven_ground_art.gdshader")
+		for pair in ground_maps:floor_material.set_shader_parameter(pair[0],load(pair[1]))
+		var folder:=ROOT+"ground_art/"
+		for pair in [["mud_ar","DampEarth_AR.webp"],["mud_n","DampEarth_N.webp"],["setts_ar","WeatheredCobble_AR.webp"],["setts_n","WeatheredCobble_N.webp"],["litter_ar","MossLitter_AR.webp"],["litter_n","MossLitter_N.webp"],["cobble_height_ao","CobbleHeightAO.png"]]:
+			floor_material.set_shader_parameter(pair[0],load(folder+pair[1]))
+		floor_material.set_shader_parameter("ground_context",load(folder+("GroundContextNoCentral.png" if OS.get_cmdline_user_args().has("--central-garden-baseline") else "GroundContext.png")))
 	floor_mesh.material_override = floor_material
 	add_child(floor_mesh)
 

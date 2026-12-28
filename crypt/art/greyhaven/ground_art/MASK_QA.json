@@ -1,0 +1,38 @@
+{
+  "masks": [
+    {
+      "file": "GroundContext.png",
+      "size": 1024,
+      "sha256": "1cb9649a5f0a53e5293f270c2dc86e8cbed716877ea432a734fe57dd7c5a1f74",
+      "garden_count": 11,
+      "world_bounds": [
+        -43,
+        -51,
+        43,
+        45
+      ],
+      "channel_mean": [
+        0.012907859869301319,
+        0.025993790477514267,
+        0.009645426645874977
+      ]
+    },
+    {
+      "file": "GroundContextNoCentral.png",
+      "size": 1024,
+      "sha256": "f72c8b9f2260d0445b809da4a7bb94e00801d68df074928458b53ab60872f03d",
+      "garden_count": 10,
+      "world_bounds": [
+        -43,
+        -51,
+        43,
+        45
+      ],
+      "channel_mean": [
+        0.010851482860744,
+        0.02395007014274597,
+        0.009151260368525982
+      ]
+    }
+  ]
+}

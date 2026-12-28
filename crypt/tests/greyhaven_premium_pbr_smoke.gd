@@ -8,12 +8,12 @@ func run() -> void:
 	var room: Dictionary = world.build(world)
 	var baseline := OS.get_cmdline_user_args().has("--pbr-baseline")
 	assert(world.premium_pbr != baseline, "exact legacy fallback selector")
-	var expected_shader := "greyhaven_ground.gdshader" if baseline else "greyhaven_ground_r6.gdshader"
+	var expected_shader := "greyhaven_ground.gdshader" if baseline else ("greyhaven_ground_art.gdshader" if world.ground_art_enabled else "greyhaven_ground_r6.gdshader")
 	assert(world.floor_material.shader.resource_path.ends_with(expected_shader))
 	for key in ["mud_ar","mud_n","scrub_ar","scrub_n","setts_ar","setts_n"]:
 		var tex: Texture2D = world.floor_material.get_shader_parameter(key)
 		assert(tex != null and tex.get_width() == 1024 and tex.get_height() == 1024, "actual imported ground map size: " + key)
-		assert(tex.resource_path.contains("town_r6/") != baseline, "expected material branch: " + key)
+		assert((tex.resource_path.contains("town_r6/") or tex.resource_path.contains("ground_art/")) != baseline, "expected material branch: " + key)
 	var slots: Dictionary = world.data["town_r4" if baseline else "town_r6"]["material_slots"]
 	var map_ids: Dictionary = {}
 	for slot in slots:

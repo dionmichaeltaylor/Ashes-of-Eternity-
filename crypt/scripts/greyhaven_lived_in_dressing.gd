@@ -138,7 +138,7 @@ func build_yard(yard: Dictionary) -> void:
 	# No invisible open gate: the fence is continuous on all four sides.
 	world.permanent_solids.append({"k":"b","x":at.x,"z":at.z,"w":w,"d":d,"label":"lived_yard_"+String(yard.id)})
 	collision_count+=1
-	place("Soil",at+Vector3(0,-.032,0),Vector3(w-.12,1,d-.12),0)
+	if not world.ground_art_enabled:place("Soil",at+Vector3(0,-.032,0),Vector3(w-.12,1,d-.12),0)
 	var thick:=.22 if inset else .34
 	var height:=.65 if inset else .97
 	# Original timber fence panels with matching endpoints. Asymmetric source
@@ -159,7 +159,7 @@ func build_yard(yard: Dictionary) -> void:
 		world.structure_meshes.append(mi);trees.append(mi)
 		triangles.always+=triangle_count(mi.mesh);instances.always+=1;surface_calls.always+=mi.mesh.get_surface_count()
 	for patch in yard.herbs:
-		place("Herb",at+Vector3(patch.offset[0],-.012,patch.offset[1]),Vector3.ONE*float(patch.scale),float(patch.yaw_deg))
+		place("Herb",at+Vector3(patch.offset[0],-.012,patch.offset[1]),herb_scale(patch,w,d),float(patch.yaw_deg))
 	for p in yard.props:
 		place(String(p.asset),at+Vector3(p.offset[0],p.get("y",0),p.offset[1]),Vector3.ONE*float(p.scale),float(p.yaw_deg),String(p.phase))
 
@@ -176,11 +176,19 @@ func build_central_garden()->bool:
 	for key in ["GardenSeat","CurbA","CurbC"]:
 		if not mesh_cache.has(key):return false
 		var d:Array=qa.props.assets[key].native_dimensions;dimensions[key]=Vector3(d[0],d[1],d[2])
+	if world.ground_art_enabled:
+		# Same original weathered stone scan; only isolated curb instances are
+		# damp/moss-tinted, never the original town wall material.
+		for key in ["CurbA","CurbC"]:
+			var stone:Mesh=mesh_cache[key]
+			for i in stone.get_surface_count():
+				var mat:=stone.surface_get_material(i).duplicate() as StandardMaterial3D
+				mat.albedo_color=Color(.66,.72,.66);mat.roughness=.88;stone.surface_set_material(i,mat)
 	if not mesh_cache.has("CentralTree"):return false
 	var at:=Vector3(spec.at[0],0,spec.at[1]);var w:=float(spec.size[0]);var d:=float(spec.size[1])
 	world.permanent_solids.append({"k":"b","x":at.x,"z":at.z,"w":w,"d":d,"label":"lived_yard_"+String(spec.id)})
 	collision_count+=1
-	place("Soil",at+Vector3(0,-.028,0),Vector3(w-.22,1,d-.22),0)
+	if not world.ground_art_enabled:place("Soil",at+Vector3(0,-.028,0),Vector3(w-.22,1,d-.22),0)
 	# Repeated intact source masonry stones form a continuous low raised garden
 	# edge; seats are original boards and legs extracted from the common table.
 	for edge in 4:
@@ -202,10 +210,28 @@ func build_central_garden()->bool:
 	world.structure_meshes.append(mi);trees.append(mi)
 	triangles.always+=triangle_count(mi.mesh);instances.always+=1;surface_calls.always+=mi.mesh.get_surface_count()
 	for h in spec.herbs:
-		place("Herb",at+Vector3(h.offset[0],-.010,h.offset[1]),Vector3.ONE*float(h.scale),float(h.yaw_deg),String(h.phase))
+		place("Herb",at+Vector3(h.offset[0],-.010,h.offset[1]),herb_scale(h,w,d),float(h.yaw_deg),String(h.phase))
 	for p in spec.props:
 		place(String(p.asset),at+Vector3(p.offset[0],p.y,p.offset[1]),Vector3.ONE*float(p.scale),float(p.yaw_deg),String(p.phase))
+	# A single shadowless local amber light at the already-authored restored
+	# curb lantern. No extra light in occupation or when the art is disabled.
+	if world.ground_art_enabled:
+		# Art-directed clumps around the mature root, fully inside the existing
+		# garden. Intact real source plant geometry, not procedural leaf blobs.
+		var plants:Array=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"ground_art/CentralPlanting.json")).clumps
+		for h in plants:place("Herb",at+Vector3(h.offset[0],-.009,h.offset[1]),herb_scale(h,w,d),float(h.yaw_deg),"liberated")
+		var lamp:=OmniLight3D.new();lamp.name="Restored well garden lantern";lamp.light_color=Color(1,.58,.23);lamp.omni_range=3.0;lamp.omni_attenuation=1.55;lamp.light_energy=1.12;lamp.shadow_enabled=false
+		recovered_root.add_child(lamp);lamp.position=at+Vector3(-1.96,.78,1.55)
 	return true
+
+func herb_scale(h:Dictionary,w:float,d:float)->Vector3:
+	var s:=float(h.scale)
+	if not world.ground_art_enabled:return Vector3.ONE*s
+	# Existing genuine curved plant geometry; grow leaf spread only to the
+	# remaining safe enclosed footprint, and realistic 25-35cm foliage height.
+	var room:=minf(w*.5-absf(float(h.offset[0])),d*.5-absf(float(h.offset[1])))
+	var xz:=maxf(s,minf(s*float(h.get("spread",1.40)),(room-.025)/.34))
+	return Vector3(xz,s*float(h.get("height",2.05)),xz)
 
 func flush_groups() -> void:
 	for group in groups.values():
