@@ -23,7 +23,13 @@ func run() -> void:
 	for e in hollows:
 		expect(e.sk.get_bone_count() == 28 and e.mesh.mesh.get_surface_count() == 1, "actual Hollow native rig")
 		expect(bool(e.mesh.get_instance_shader_parameter("outdoor")), "Hollow outdoor lighting enabled")
-	expect(bool(game.player.mesh.get_instance_shader_parameter("outdoor")), "Knight outdoor lighting enabled")
+	expect(game.player.appearance_id == Player.STARTING_APPEARANCE and game.player.appearance_id == "VesselRags", "actual campaign starts in the Vessel's tattered rags")
+	expect(not game.player.is_armoured() and game.player.shards.is_empty(), "no Knight armour or magical armour fragments on the opening Vessel")
+	expect(game.player.sk.get_bone_count() >= 20 and game.player.mesh.mesh.get_surface_count() == 1, "actual rigged Vessel native mesh")
+	expect(bool(game.player.mesh.get_instance_shader_parameter("outdoor")), "Vessel outdoor lighting enabled")
+	expect(game.character_sheet.snapshot().armour == "Tattered starting rags", "character sheet shows actual starting garment")
+	expect(game.player.equipped_portrait_path().ends_with("ui_i_vessel.png"), "Vessel uses its own rather than Knight portrait")
+	expect(game.hud.pics.get("i_vessel") is Texture2D and game.character_sheet._portrait() is Texture2D, "actual Vessel portrait imported and drawn by HUD and character sheet")
 	game.save.reduced_flash = true
 	game.fx.flash(game.player.position, Color.WHITE, 24.0, 12.0, 0.08)
 	expect(game.fx.lights.any(func(light): return float(light.get_meta("e")) <= 4.0 and float(light.get_meta("d")) >= 0.24 and is_zero_approx(float(light.get_meta("t")))), "reduced flash clamps actual dynamic light without timing changes")
@@ -31,13 +37,21 @@ func run() -> void:
 	expect(game.crypt_root.get_parent() == null, "crypt arena detached")
 	expect(game.hub_points.size() >= 3, "hub services supplied")
 	var last := Siege.FIELD_START
+	var authored_groups := []
 	for stage_data in Siege.STAGES:
 		for group_point in stage_data.get("group_locations", [stage_data.entry]):
+			authored_groups.append([group_point.x, group_point.z])
 			var start_cell: Vector2i = game.open_nav_cell(last)
 			var end_cell: Vector2i = game.open_nav_cell(group_point)
 			var path: PackedVector2Array = game.nav_grid.get_point_path(start_cell, end_cell)
 			expect(not path.is_empty(), "authored encounter group is reachable via collision grid")
 			last = group_point
+	expect(authored_groups == game.greyhaven_world.data.group_centers, "all 10 actual encounter centers match the cohesive village manifest")
+	var blockers: Array = game.greyhaven_world.data.town_r4.blockers
+	for item in blockers:
+		var point := Vector3(item.at[0],0,item.at[1])
+		expect(game.blocked(point) and game.nav_grid.is_point_solid(Vector2i(roundi(point.x),roundi(point.z))), "actual burning route obstruction blocks movement and nav: " + item.id)
+		expect(game.greyhaven_world.occupation.get_node_or_null(NodePath(item.id)) != null, "actual visible occupation cart is present")
 	for obstacle in game.room.solid:
 		if obstacle.k == "b" and obstacle.w > 2.0:
 			var a := Vector3(obstacle.x - obstacle.w * 0.5 - 1.0, 0, obstacle.z)
@@ -59,7 +73,7 @@ func run() -> void:
 	# actual house/tavern geometry through the ordinary gameplay camera rather
 	# than a wider offline art camera. Actual rendered pixels are a separate QA.
 	var review: Dictionary = game.review_world_points()
-	for id in ["awakening", "gate", "west", "east", "tavern"]:
+	for id in ["awakening", "gate", "west", "east", "tavern", "main_street", "north_lane", "west_lane", "east_lane", "blocked_west", "blocked_east"]:
 		expect(review.has(id), "authored normal-camera landmark point: " + id)
 		if not review.has(id):
 			continue
@@ -67,7 +81,7 @@ func run() -> void:
 		expect(not game.blocked(point), "landmark approach is walkable: " + id)
 		var route: PackedVector2Array = game.nav_grid.get_point_path(game.open_nav_cell(Siege.FIELD_START), game.open_nav_cell(point))
 		expect(not route.is_empty(), "landmark reachable from field: " + id)
-	var assets := {west = "homeb", east = "homec", tavern = "tavern"}
+	var assets := {west = "homeb", east = "homed", tavern = "tavern", main_street = "homeb", gate = "homea"}
 	for id in assets:
 		if not review.has(id):
 			continue
@@ -79,6 +93,9 @@ func run() -> void:
 		var viewport: Rect2 = game.get_viewport().get_visible_rect()
 		var coverage := projected.intersection(viewport).size
 		expect(coverage.x * coverage.y >= viewport.size.x * viewport.size.y * 0.012, "actual building geometry projects into ordinary isometric view: " + id)
+		if id == "main_street":
+			var opposite := landmark_bounds(game,"homed").intersection(viewport).size
+			expect(opposite.x*opposite.y >= viewport.size.x*viewport.size.y*.012, "opposite frontage also visible at the exact normal main-street camera")
 	expect(await game.review_spell_shot(0, "", false), "actual native Fire diagnostic touch input releases real projectile/trail")
 	expect(await game.review_spell_shot(1, "", false), "actual native Blood diagnostic touch charge sacrifices health and retains liquid effect with gore off")
 	game.begin_campaign(0, true)
@@ -175,6 +192,13 @@ func run() -> void:
 				expect(game.siege.phase == "reinforcing", "reinforcement pending")
 		expect(game.siege.stage == stage + 1, "checkpoint after complete sector")
 	expect(game.siege.phase == "liberated", "all stages liberate hub")
+	for item in blockers:
+		var point := Vector3(item.at[0],0,item.at[1])
+		var cell := Vector2i(roundi(point.x),roundi(point.z))
+		expect(not game.blocked(point) and not game.nav_grid.is_point_solid(cell), "liberated burning shortcut physically reopens and nav rebuilds: " + item.id)
+		expect(not game.greyhaven_world.occupation.visible and not game.greyhaven_world.fire_root.visible, "liberated wreck and fire disappear together")
+		var path: PackedVector2Array = game.nav_grid.get_point_path(game.open_nav_cell(Siege.FIELD_START),cell)
+		expect(not path.is_empty(), "reopened shortcut genuinely reachable")
 	expect(game.kills == count and count >= 60, "substantial enemy totals")
 	expect(game.siege.checkpoint_data().liberated, "liberation save state")
 	# Exercise real atomic persistence on an isolated path, never user://save.json.
@@ -205,6 +229,9 @@ func run() -> void:
 		expect(game.save.get("greyhaven_contacts", {}).has(id), "contact interaction %s" % str(id))
 	# Death retry restores secured checkpoint, not all the way to zero.
 	game.begin_campaign(3)
+	for item in blockers:
+		var point := Vector3(item.at[0],0,item.at[1])
+		expect(game.blocked(point) and game.nav_grid.is_point_solid(Vector2i(roundi(point.x),roundi(point.z))), "reloaded earlier checkpoint restores physical blockade and nav")
 	game.player.god = false
 	game.player.position = game.siege.location()
 	game.siege_tick(0.1)

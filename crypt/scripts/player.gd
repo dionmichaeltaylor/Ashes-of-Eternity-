@@ -1,5 +1,12 @@
 class_name Player extends Body
 ## The player. Staff-driven combat presentation; character class/lore decisions are separate.
+## Appearance is a visible equipped model, not the protagonist's canonical class.
+const STARTING_APPEARANCE := "VesselRags"
+const APPEARANCES := {
+	"VesselRags": {label = "Tattered starting rags", portrait = "res://art/ui_i_vessel.png", armoured = false},
+	"Knight": {label = "Fragmented Knight armour", portrait = "res://art/ui_i_face.png", armoured = true},
+}
+var appearance_id := STARTING_APPEARANCE
 var hp := 160.0
 var max_hp := 160.0
 var mana := 100.0
@@ -43,8 +50,19 @@ var flash := 0.0
 var el := 0
 var now := []       # middle, direction, both hands, twist, lean
 var life := 0.0
-func make(game: Node3D) -> Player:
-	setup(game, "Knight")
+func equipped_appearance_label() -> String:
+	return APPEARANCES[appearance_id].label
+func equipped_portrait_path() -> String:
+	return APPEARANCES[appearance_id].portrait
+func is_armoured() -> bool:
+	return APPEARANCES[appearance_id].armoured
+
+func make(game: Node3D, appearance := STARTING_APPEARANCE) -> Player:
+	# Initial-campaign creation always uses the rags default. The Knight rig is
+	# retained as an explicitly selected future equipment option; there is no
+	# inventory/equip action exposed before progression is implemented.
+	appearance_id = appearance if APPEARANCES.has(appearance) else STARTING_APPEARANCE
+	setup(game, appearance_id)
 	idle_n = "idleB"
 	mir = false
 	for r in ["robe_l", "robe_r", "robe_f", "robe_b", "cape_1", "cape_2", "cape_3"]:
@@ -97,14 +115,15 @@ func hurt(d: float, e: Enemy) -> void:
 		return
 	hp -= d
 	if g.has_method("sfx"):
-		g.sfx("armour_hit", chest(), clampf(d / 20.0, 0.45, 1.4), get_instance_id())
+		g.sfx("armour_hit" if is_armoured() else "flesh_hit", chest(), clampf(d / 20.0, 0.45, 1.4), get_instance_id())
 	flash = 1.0
 	apart_v += 1.6
 	g.shake(0.2)
 	var v := (position - e.position).normalized()
 	vel += v * 3.0
 	jolt(v, 7.0)
-	g.fx.burst("spark", chest(), 14, {dir = v + Vector3(0, 0.4, 0), spread = 50.0, speed = 6.0, gravity = -8.0, size = 0.035, life = 0.4})
+	if is_armoured():
+		g.fx.burst("spark", chest(), 14, {dir = v + Vector3(0, 0.4, 0), spread = 50.0, speed = 6.0, gravity = -8.0, size = 0.035, life = 0.4})
 	g.fx.blood(chest(), v + Vector3(0, 0.3, 0), 8, 3.0)
 	if hp <= 0:
 		hp = 0
@@ -403,7 +422,8 @@ func void_step(dt: float) -> void:
 	apart = clampf(apart + apart_v * dt, -0.12, 1.8)
 	var p := maxf(apart, 0.0)
 	pulse = lerpf(pulse, clampf(p * 1.1 + (0.35 if move != "" else 0.0), 0.0, 1.5), minf(1, dt * 14)) 
-	mesh.set_instance_shader_parameter("pulse", pulse + 0.10 * sin(life * 1.7))
+	if is_armoured():
+		mesh.set_instance_shader_parameter("pulse", pulse + 0.10 * sin(life * 1.7))
 	steel.set_instance_shader_parameter("pulse", pulse)
 	for s in shards:
 		var t: float = life * s.w

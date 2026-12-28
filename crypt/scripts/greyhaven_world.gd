@@ -18,6 +18,15 @@ var sun: DirectionalLight3D
 var landmark_lamps: Array[OmniLight3D] = []
 var landmark_strengths: Array[Vector2] = []
 var permanent_solids: Array = []
+var structure_meshes: Array[MeshInstance3D] = []
+var placed_structures: Array[Node3D] = []
+var placement_by_asset: Dictionary = {}
+var stage_placement_by_asset: Dictionary = {}
+var occlusion_meshes: Array[MeshInstance3D] = []
+var occlusion_values: Dictionary = {}
+var occlusion_targets: Dictionary = {}
+var fade_materials: Dictionary = {}
+var fade_interval := 0.0
 var is_liberated := false
 
 func build(_game: Node3D) -> Dictionary:
@@ -37,16 +46,48 @@ func build(_game: Node3D) -> Dictionary:
 	room = {"bounds": data["bounds"], "solid": permanent_solids.duplicate(true)}
 	_create_environment()
 	_create_ground()
-	# Resource paths are explicit and immutable; no dynamic generated primitives for buildings.
+	# Original GLB vertices and material cache are shared. The same placement
+	# record supplies the scene transform and authoritative collision footprint.
+	var town: Dictionary = data.get("town_r4", {})
+	for item in town.get("homes", []) + town.get("props", []):
+		var key := String(item.asset)
+		if not placement_by_asset.has(key):
+			placement_by_asset[key] = []
+		placement_by_asset[key].append(item)
+	for item in town.get("stage_moves", []):
+		stage_placement_by_asset[String(item.asset)] = [item]
 	for asset in data["assets"]:
 		if asset in ["occupation", "liberated"] or asset in data.get("foliage_kits", ["foliage"]):
 			continue
-		_build_asset(String(asset))
+		var entries: Array = placement_by_asset.get(asset, [])
+		# A clone-only record does not remove the original permanent decoration.
+		if entries.is_empty() or not entries.any(func(q): return String(q.id) == asset):
+			_build_asset(String(asset))
+		for item in entries:
+			var root := _build_asset(String(asset), String(item.id))
+			if is_instance_valid(root):
+				root.transform = _placement_transform(item)
+				placed_structures.append(root)
 	occupation = _build_asset("occupation")
 	liberated = _build_asset("liberated")
+	_relocate_stage_dress(occupation)
+	_relocate_stage_dress(liberated)
+	# Burning cart shortcuts are physically solid only during occupation;
+	# their actual meshes and flames disappear together on liberation.
+	for item in town.get("blockers", []):
+		var blocker := _build_asset(String(item.asset), String(item.id), occupation)
+		if is_instance_valid(blocker):
+			blocker.transform = _placement_transform(item)
 	_build_foliage()
 	_build_fires()
 	_build_landmark_lights()
+	for mi in structure_meshes:
+		if is_instance_valid(mi) and mi.get_aabb().size.y > 2.0:
+			var original: Array[Material] = []
+			for i in mi.mesh.get_surface_count():
+				original.append(mi.get_surface_override_material(i))
+			mi.set_meta("opaque_materials", original)
+			occlusion_meshes.append(mi)
 	set_liberated(false)
 	return room
 
@@ -106,8 +147,9 @@ func _create_ground() -> void:
 		["mud_n", ROOT + "terrain_r3/Mud_Clay_Gravel_N.webp"],
 		["scrub_ar", ROOT + "terrain_r3/Scrub_Moss_Soil_AR.webp"],
 		["scrub_n", ROOT + "terrain_r3/Scrub_Moss_Soil_N.webp"],
-		["setts_ar", ROOT + "terrain_r3/Weathered_Fieldsetts_AR.webp"],
-		["setts_n", ROOT + "terrain_r3/Weathered_Fieldsetts_N.webp"],
+		["setts_ar", ROOT + "town_r4/Cobblestone_AR.webp"],
+		["setts_n", ROOT + "town_r4/Cobblestone_N.webp"],
+		["street_mask", ROOT + "town_r4/TownStreetMask.png"],
 		["noise_tex", "res://art/noise.png"]
 	]:
 		floor_material.set_shader_parameter(pair[0], load(pair[1]))
@@ -137,7 +179,24 @@ func _surface_material(source_name: String) -> StandardMaterial3D:
 	mat.roughness = float(d["roughness"])
 	mat.metallic = float(d["metallic"])
 	var key = d["texture"]
-	if key != null:
+	var selected: Dictionary = data.get("town_r4", {}).get("material_slots", {}).get(name_key, {})
+	if not selected.is_empty():
+		# UV density was audited at roughly one UV unit per metre on these
+		# original modeled stone/slate/board surfaces. Scale each physical map
+		# independently; no blanket replacement of every authored material.
+		var stem := ROOT + "town_r4/" + String(selected.stem)
+		mat.albedo_texture = load(stem + "_A.jpg")
+		mat.normal_texture = load(stem + "_N.webp")
+		mat.roughness_texture = load(stem + "_ORM.webp")
+		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		mat.roughness = 1.0
+		mat.ao_enabled = true
+		mat.ao_texture = mat.roughness_texture
+		mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+		mat.normal_enabled = true
+		mat.normal_scale = float(selected.normal_strength)
+		mat.uv1_scale = Vector3.ONE * float(selected.scale)
+	elif key != null:
 		if key == "rock":
 			mat.albedo_texture = load("res://art/rock.webp")
 			mat.normal_texture = load("res://art/rock_n.webp")
@@ -177,19 +236,55 @@ func _apply_mesh_materials(mi: MeshInstance3D) -> void:
 			continue
 		mi.set_surface_override_material(i, _surface_material(src.resource_name))
 
-func _build_asset(asset: String) -> Node3D:
+func _placement_transform(item: Dictionary) -> Transform3D:
+	var source := Vector3(item.from[0], 0.0, item.from[1])
+	var target := Vector3(item.at[0], 0.0, item.at[1])
+	var basis := Basis(Vector3.UP, deg_to_rad(float(item.yaw_deg))).scaled(Vector3.ONE * float(item.scale))
+	return Transform3D(basis, target - basis * source)
+
+func _build_asset(asset: String, id := "", parent: Node3D = null) -> Node3D:
 	var packed: PackedScene = load(ROOT + asset + ".glb")
 	if packed == null:
 		push_error("Missing authored Greyhaven model: " + asset)
 		return null
 	var root := packed.instantiate() as Node3D
-	root.name = asset
-	add_child(root)
+	root.name = asset if id.is_empty() else id
+	if is_instance_valid(parent):
+		parent.add_child(root)
+	else:
+		add_child(root)
 	for mi in _mesh_instances(root):
 		_apply_mesh_materials(mi)
 		mi.lod_bias = 1.0
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.visibility_range_end = 54.0
+		mi.visibility_range_end_margin = 5.0
+		structure_meshes.append(mi)
 	return root
+
+func _relocate_stage_dress(stage_root: Node3D) -> void:
+	if not is_instance_valid(stage_root):
+		return
+	# Stage-specific window boards, recovered props etc are real authored
+	# mesh nodes. Move them with their primary structure and duplicate only
+	# the matching source dressing for that structure's extra placements.
+	for mi in _mesh_instances(stage_root):
+		var label := String(mi.name).trim_prefix("Taken_").trim_prefix("Back_")
+		if label == "CottageTaken":
+			label = "Cottage"
+		var entries: Array = stage_placement_by_asset.get(label.to_lower(), placement_by_asset.get(label.to_lower(), []))
+		if entries.is_empty():
+			continue
+		var original_transform := stage_root.global_transform.affine_inverse() * mi.global_transform
+		for i in entries.size():
+			var child := mi if i == 0 else mi.duplicate(0) as MeshInstance3D
+			if i > 0:
+				child.name = String(mi.name) + "_" + String(entries[i].id)
+				stage_root.add_child(child)
+				structure_meshes.append(child)
+			elif child.get_parent() != stage_root:
+				child.reparent(stage_root)
+			child.transform = _placement_transform(entries[i]) * original_transform
 
 func _build_foliage() -> void:
 	# Two authored kits, shared named PBR materials; all new low cover is noncolliding.
@@ -266,14 +361,15 @@ func _build_fires() -> void:
 	var n := 0
 	for f in data["fires"]:
 		var p := Vector3(f[0], f[1], f[2])
+		var intensity := float(f[3]) if f.size() > 3 else 1.0
 		for k in 3:
-			var off := Vector3((k - 1) * 0.17, 0, (k % 2) * 0.14)
-			var size := Vector3(0.48 if k == 1 else 0.28, 0.96 if k == 1 else 0.69, 1)
+			var off := Vector3((k - 1) * 0.27, 0, (k % 2) * 0.14) * intensity
+			var size := Vector3(0.65 if k == 1 else 0.42, 1.25 if k == 1 else 0.9, 1) * intensity
 			mm.set_instance_transform(n, Transform3D(Basis.from_scale(size), p + off))
 			n += 1
 		var fire_light := OmniLight3D.new()
 		fire_light.light_color = Color(1.0, 0.38, 0.09)
-		fire_light.light_energy = 0.85
+		fire_light.light_energy = 0.85 * minf(intensity, 1.45)
 		fire_light.omni_range = 5.2
 		fire_light.omni_attenuation = 1.7
 		fire_light.shadow_enabled = false
@@ -283,7 +379,7 @@ func _build_fires() -> void:
 	inst.multimesh = mm
 	inst.material_override = fm
 	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	inst.custom_aabb = AABB(Vector3(-19,-1,-34), Vector3(39,6,50))
+	inst.custom_aabb = AABB(Vector3(-31,-1,-35), Vector3(62,6,60))
 	fire_root.add_child(inst)
 
 func _build_landmark_lights() -> void:
@@ -304,6 +400,49 @@ func _build_landmark_lights() -> void:
 		landmark_lamps.append(lamp)
 		landmark_strengths.append(Vector2(float(mark["occupied"]), float(mark["liberated"])))
 
+## Camera cutaway for a dense settlement. Only tall actual geometry between
+## the existing fixed camera and player is dither-faded; its collision and
+## shadow structure remain. Standard PBR materials/texture resources are
+## reused, and at most four alpha-hash opacity steps are cached per material.
+func update_camera_occlusion(camera_position: Vector3, player_position: Vector3, dt: float) -> void:
+	fade_interval -= dt
+	if fade_interval <= 0.0:
+		fade_interval = 0.05
+		for mi in occlusion_meshes:
+			var hit := false
+			if mi.is_visible_in_tree() and camera_position.distance_to(mi.global_position) < 65.0:
+				var inv := mi.global_transform.affine_inverse()
+				var a := inv * camera_position
+				var b := inv * (player_position + Vector3.UP * 1.1)
+				var box := mi.get_aabb().grow(0.11)
+				hit = box.intersects_segment(a, b) != null
+			occlusion_targets[mi] = 1.0 if hit else 0.0
+	for mi in occlusion_meshes:
+		var state: Vector2 = occlusion_values.get(mi, Vector2.ZERO)
+		var target: float = occlusion_targets.get(mi, 0.0)
+		var value := move_toward(state.x, target, maxf(dt,0.0) * 6.5)
+		var level := roundi(value * 4.0)
+		if int(state.y) != level:
+			var originals: Array = mi.get_meta("opaque_materials")
+			for i in originals.size():
+				var original := originals[i] as StandardMaterial3D
+				if not is_instance_valid(original):
+					continue
+				mi.set_surface_override_material(i, original if level == 0 else _cutaway_material(original, level))
+		occlusion_values[mi] = Vector2(value, float(level))
+
+func _cutaway_material(original: StandardMaterial3D, level: int) -> StandardMaterial3D:
+	var id := "%s:%d" % [original.get_instance_id(),level]
+	if not fade_materials.has(id):
+		var mat := original.duplicate() as StandardMaterial3D
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+		mat.alpha_hash_scale = 1.0
+		var colour := mat.albedo_color
+		colour.a *= [1.0,.73,.49,.25,.10][clampi(level,0,4)]
+		mat.albedo_color = colour
+		fade_materials[id] = mat
+	return fade_materials[id]
+
 func set_liberated(value: bool) -> void:
 	is_liberated = value
 	if is_instance_valid(occupation):
@@ -322,6 +461,10 @@ func set_liberated(value: bool) -> void:
 			var mat: StandardMaterial3D = material_cache[name_key]
 			var e: Array = data["material"][name_key]["emission"]
 			mat.emission_energy_multiplier = float(e[3]) * (1.0 if value else 0.035)
+			for level in range(1,5):
+				var id := "%s:%d" % [mat.get_instance_id(),level]
+				if fade_materials.has(id):
+					fade_materials[id].emission_energy_multiplier = mat.emission_energy_multiplier
 	for i in landmark_lamps.size():
 		landmark_lamps[i].light_energy = landmark_strengths[i].y if value else landmark_strengths[i].x
 	if env:
@@ -329,6 +472,9 @@ func set_liberated(value: bool) -> void:
 		env.ambient_light_energy = 0.54 if value else 0.46
 
 func set_quality(value: int) -> void:
+	for mi in structure_meshes:
+		if is_instance_valid(mi):
+			mi.visibility_range_end = [38.0, 46.0, 54.0][clampi(value, 0, 2)]
 	# Larger quality changes belong to existing viewport scaling; only grass-range budget here.
 	for inst in foliage:
 		if not String(inst.name).contains("Tree"):

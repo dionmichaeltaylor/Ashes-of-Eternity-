@@ -13,12 +13,19 @@ instance uniform vec4 mood : source_color = vec4(1.0, 1.0, 1.0, 0.0); // colour,
 instance uniform float burn = 0.0;
 // Outdoor per-instance switch keeps the shared imported material cache intact.
 instance uniform bool outdoor = false;
+instance uniform float arrival_visibility = 1.0;
 // Baked texture details should describe surface relief, not replace anatomical form.
 uniform sampler2D emissive_tex : source_color, hint_default_black, filter_linear_mipmap;
 instance uniform float frost = 0.0;
 varying vec3 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
+	// Staged alley entrances fade from actual moving silhouettes instead of
+	// sudden mesh pop-in. Opaque depth rendering outside the short transition.
+	if (arrival_visibility < 0.999) {
+		float threshold = fract(52.9829189 * fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))));
+		if (threshold > arrival_visibility) discard;
+	}
 	vec2 q = clamp((wpos.xz - bounds.xy) / bounds.zw, 0.01, 0.99);
 	vec3 a = texture(albedo_tex, UV).rgb * mood.rgb * (1.0 - 0.6 * burn); float ro = texture(rough_tex, UV).g;
 	vec3 nm = texture(normal_tex, UV).xyz * 2.0 - 1.0;

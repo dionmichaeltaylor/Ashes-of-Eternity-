@@ -9,3 +9,5 @@
 
 - **Title artwork:** supplied by the project owner; split into layers, extended and animated for the menu
 - **Lettering:** Uncial Antiqua (title, reshaped) and EB Garamond, both SIL Open Font License
+
+- **Native Gothic name lettering (0.3.2):** Grenze Gotisch by the Grenze Gotisch Project Authors, official Google Fonts source, static weight 600 instance. SIL Open Font License 1.1 included at `crypt/art/GrenzeGotisch-OFL.txt`. EB Garamond remains body/objective type; the supplied main title/logo is unchanged.

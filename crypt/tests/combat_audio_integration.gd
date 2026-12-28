@@ -160,7 +160,16 @@ func run() -> void:
 	p.safe = 0.0
 	p.god = false
 	p.hurt(8.0, target)
-	check(active("armour_hit"), "accepted player damage emits armour contact")
+	check(active("flesh_hit") and not active("armour_hit"), "accepted rags-clad player damage emits flesh, not metal armour contact")
+	bank.reset()
+	bank.sync_game()
+	game.save.gore = false
+	game.advance(1.0 / 60.0, 1.0 / 60.0)
+	p.safe = 0.0
+	p.hurt(8.0, target)
+	check(active("flesh_hit_soft") and not active("armour_hit"), "gore-off rags use the accessible soft impact variant")
+	game.save.gore = true
+	game.advance(1.0 / 60.0, 1.0 / 60.0)
 	before = bank.accepted_count
 	p.safe = 1.0
 	p.hurt(8.0, target)

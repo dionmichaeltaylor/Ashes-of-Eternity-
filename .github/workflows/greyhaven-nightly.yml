@@ -43,9 +43,11 @@ jobs:
             test -f tools/characters/audit_glb.py
             test -f crypt/art/Knight.glb
             test -f crypt/art/AshenHollow.glb
+            test -f crypt/art/VesselRags.glb
+            test -f crypt/art/ui_i_vessel.png
           fi
           if [[ -f tools/characters/audit_glb.py ]]; then
-            python3 tools/characters/audit_glb.py crypt/art/Knight.glb crypt/art/AshenHollow.glb | tee out/character-glb-audit.txt
+            python3 tools/characters/audit_glb.py crypt/art/Knight.glb crypt/art/AshenHollow.glb crypt/art/VesselRags.glb | tee out/character-glb-audit.txt
           fi
       - name: Verify original combat SFX assets
         run: |

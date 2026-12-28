@@ -9,6 +9,7 @@ uniform sampler2D scrub_n : hint_normal, filter_linear_mipmap_anisotropic, repea
 uniform sampler2D setts_ar : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D setts_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform sampler2D street_mask : filter_linear_mipmap, repeat_disable;
 varying vec3 world_position;
 
 vec2 turn_texture(vec2 v) {
@@ -47,21 +48,23 @@ void fragment() {
 	float rut = exp(-rut_distance*rut_distance) * (1.0-smoothstep(30.5,36.0,p.y)) *
 		(0.40+0.60*macro.g);
 	float wet = (1.0-overgrowth)*clamp(smoothstep(.56,.82,patch)*.59+rut*.23,0.0,1.0);
-	// The common's hand-laid stones are patchy and missing at the outer edges; the road
-	// receives occasional gravel/sett fragments near the gate instead of a flat concrete slab.
-	float town = 1.0-smoothstep(11.0,17.0,p.y);
-	float plaza = (1.0-common)*(0.38+0.61*smoothstep(0.23,0.73,patch));
-	float road_wear = (1.0-road)*town*(0.06+0.28*smoothstep(0.44,0.79,patch));
-	float gate_wear = (1.0-smoothstep(1.3,5.0,abs(p.y-14.9)))*(1.0-road)*
-		(0.11+0.27*smoothstep(.32,.75,patch));
-	float cobble=clamp(max(plaza,max(road_wear,gate_wear)),0.0,.95);
+	// Continuous authored cobbled network from the gate, aligned to real
+	// corridors/courtyards. The mask shares exact world coordinates with the
+	// placement manifest: no stone track through a wall, no mud-only town.
+	vec2 map_uv = (p + vec2(43.0,51.0))/vec2(86.0,96.0);
+	vec2 paths = texture(street_mask,map_uv).rg;
+	float cobble = clamp(paths.r * (0.89 + 0.10*patch),0.0,1.0);
+	scrub_cover *= 1.0-paths.g*.85;
+	scrub_cover *= 1.0-cobble;
+	wet = mix(wet,clamp(.12+.38*patch,0.0,.50),cobble);
 
 	// 4m material tiles; second rotated, incommensurate mud period breaks repetition.
 	// The authored mud itself no longer contains the source scan's diagonal track pattern.
 	vec2 uv0=p*.25+warp;
 	vec2 uv1=turn_texture(p)*.191+warp.yx+vec2(.37,.71);
 	vec2 uv_scrub=p*.25+warp*.76+vec2(.11,.39);
-	vec2 uv_setts=turn_texture(p*.25)*0.94+warp*.28+vec2(.63,.19);
+	// Photographic paved setts: roughly 0.25–0.35m individual stones.
+	vec2 uv_setts=p*.40+warp*.12+vec2(.63,.19);
 	vec4 ma=texture(mud_ar,uv0);
 	vec4 mb=texture(mud_ar,uv1);
 	vec4 mud=mix(ma,mb,0.34+0.12*macro.r);
@@ -83,7 +86,6 @@ void fragment() {
 	vec3 nm=normalize(mix(nm0,nm1,.38)+vec3(0.0,0.0,0.0001));
 	vec3 ng=texture(scrub_n,uv_scrub).xyz*2.0-1.0;
 	vec3 ns=texture(setts_n,uv_setts).xyz*2.0-1.0;
-	ns.xy=unturn_normal(ns.xy);
 	vec3 nrm=mix(mix(nm,ng,scrub_cover),ns,cobble);
 	NORMAL_MAP=normalize(nrm+vec3(0.0,0.0,.0001))*.5+.5;
 	NORMAL_MAP_DEPTH=mix(.62,.95,cobble);

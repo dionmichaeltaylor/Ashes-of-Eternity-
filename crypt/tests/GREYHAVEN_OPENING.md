@@ -2,7 +2,7 @@
 Native Godot/iPad development branch; existing Unreal work is untouched. Built from main fd9a6c015a8dfa82502d151086b501ff8b271fea.
 
 ## Play sequence
-New Game opens with the Vessel waking south of the town (not the old Chapel Crypt arena). Follow the gold objective marker; it tracks the next sector and distance. Six sectors, ten physically distinct group locations and 72 authored enemies utilize the current project's HuskMan/HuskWoman/HuskOld/Burst/Crusher asset pool, plus two explicitly provisional Ashen Hollow review-model candidates using the existing HuskOld combat template. Dressing and poses were validated separately; owner approval of reconstructed appearance remains pending. Reinforcements arrive in distinct groups, not continuously spawning from unrelated objective areas.
+New Game opens with the Vessel in tattered starting rags, not Knight armour, waking south of the town (not the old Chapel Crypt arena). Follow the gold objective marker; it tracks the next sector and distance. Six sectors, ten physically distinct group locations and 72 authored enemies utilize the current project's HuskMan/HuskWoman/HuskOld/Burst/Crusher asset pool, plus two explicitly provisional Ashen Hollow review-model candidates using the existing HuskOld combat template. Dressing and poses were validated separately; owner approval of reconstructed appearance remains pending. Reinforcements arrive in distinct groups, not continuously spawning from unrelated objective areas.
 
 1. South road: find the road and drive off the first four attackers.
 2. Gate: clear the breach and reinforcements in the inner lane (12).
@@ -36,3 +36,6 @@ The developer screenshot route samples the actual animated campaign scene. It ex
     godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy -- --shots=/absolute/output --part=greyhaven
 
 Screenshot/CI checks are required before candidate acceptance. A successful Linux import or headless simulation does not prove iPad Metal performance, 60 FPS, animation quality, or device installation; retain the IPA as candidate until those are checked.
+
+## 0.3.2 starting outfit
+The playable Vessel starts in tattered cloth clothing. The physical equipment model, HUD portrait, Character Sheet name and hit presentation share the real equipped appearance. The existing Knight model remains a potential future equipment appearance, not the initial protagonist identity or an available inventory item. No health, movement speed, cast timings, damage, resource or class mechanics were changed by this presentation correction.

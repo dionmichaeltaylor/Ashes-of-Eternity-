@@ -59,11 +59,21 @@ var travel_speed := 0.0
 var warning: MeshInstance3D # only heavy enemy attacks; no generic glowing rings
 var outdoor_arrival := false
 var hollow_ground_correction := 0.0
+var arrival_mode := ""
+var arrival_duration := 0.0
+var arrival_origin := Vector3.ZERO
+var arrival_target := Vector3.ZERO
+var arrival_started := false
+var entrance_fx: HollowEntrance
 
 func make(game: Node3D, kd: String) -> Enemy:
 	kind = kd
 	k = KINDS[kd]
 	setup(game, kd)
+	if kd == "AshenHollow" and game.fx is Fx:
+		entrance_fx = HollowEntrance.new()
+		add_child(entrance_fx)
+		entrance_fx.make(game)
 	visible = false
 	return self
 var alive: bool:
@@ -75,10 +85,17 @@ func rad() -> float:
 func chest() -> Vector3:
 	return position + Vector3(0, k.tall * 0.62 * big if crawl < 0.5 else 0.35, 0)
 
-func spawn(at: Vector3, delay := 0.0) -> void:
+func spawn(at: Vector3, delay := 0.0, presentation := {}) -> void:
 	on = true
 	outdoor_arrival = g.has_method("is_outdoor") and bool(g.call("is_outdoor"))
-	visible = not outdoor_arrival or delay <= 0.0
+	arrival_mode = String(presentation.get("mode", "")) if outdoor_arrival else ""
+	arrival_duration = 1.18 if arrival_mode == "hollow" else (0.88 if arrival_mode == "walk" else 0.0)
+	arrival_origin = presentation.get("origin",at)
+	arrival_target = at
+	arrival_started = false
+	if is_instance_valid(entrance_fx):
+		entrance_fx.reset()
+	visible = (not outdoor_arrival or delay <= 0.0) and arrival_duration <= 0.0
 	big = k.scale * randf_range(0.94, 1.07)
 	scale = Vector3.ONE
 	tilt.scale = Vector3.ONE * big
@@ -86,7 +103,7 @@ func spawn(at: Vector3, delay := 0.0) -> void:
 	hp = max_hp
 	speed = k.speed * randf_range(0.9, 1.12)
 	state = "rise"
-	time = -delay
+	time = -delay - arrival_duration
 	style = STYLE[kind].pick_random()
 	mir = randf() < 0.5
 	act = {}
@@ -127,8 +144,10 @@ func spawn(at: Vector3, delay := 0.0) -> void:
 	hvz = 0
 	for b in sk.get_bone_count():
 		sk.set_bone_pose_scale(b, Vector3.ONE)
-	position = Vector3(at.x, g.ground(at.x, at.z) - (0.0 if outdoor_arrival else 3.0), at.z)
+	var origin := arrival_origin if arrival_mode == "walk" else at
+	position = Vector3(origin.x, g.ground(origin.x, origin.z) - (0.0 if outdoor_arrival else 3.0), origin.z)
 	yaw = randf() * TAU
+	mesh.set_instance_shader_parameter("arrival_visibility",0.0 if arrival_mode == "walk" else 1.0)
 	tint = Color.WHITE if kind == "AshenHollow" else TINTS.pick_random()
 	mesh.set_instance_shader_parameter("mood", Color(tint, 0.0))
 	mesh.set_instance_shader_parameter("burn", 0.0)
@@ -213,6 +232,16 @@ func lose(b: String, dir: Vector3, burst: bool) -> void:
 func die(dir: Vector3) -> void:
 	if defeated():
 		return
+	# A forced/early fixture death must never leave an invisible corpse or
+	# an active emergence emitter on a pooled entity.
+	if arrival_duration > 0.0:
+		arrival_mode = ""
+		arrival_duration = 0.0
+		arrival_started = false
+		mesh.set_instance_shader_parameter("arrival_visibility",1.0)
+		if is_instance_valid(entrance_fx):
+			entrance_fx.release()
+		tilt.position.y = 0.0
 	hp = 0.0
 	done = true
 	hide_warning()
@@ -234,6 +263,8 @@ func shatter(dir: Vector3) -> void:
 func tick(dt: float) -> void:
 	if not on:
 		return
+	if is_instance_valid(entrance_fx):
+		entrance_fx.tick_tail(dt)
 	# If the setting changes during a fight, restore previously hidden visual
 	# limbs and remove stump visuals. Do not change limb damage/crawl mechanics.
 	if not hidden.is_empty() and not g.fx.gore_enabled():
@@ -285,14 +316,16 @@ func tick(dt: float) -> void:
 	match state:
 		"rise":
 			hide_warning()
+			if outdoor_arrival and arrival_duration > 0.0:
+				staged_arrival(dt, gy, P)
+				return
 			if time < 0:
 				visible = false
 				return
 			visible = true
 			if outdoor_arrival:
-				# Siege enemies are living, roaming attackers already on the ground.
-				# The existing staggered hidden delay is retained, but the crypt-only
-				# buried rise animation is not used for an outdoor town patrol.
+				# Direct fixture/diagnostic spawn preserves its previous immediate
+				# ground behavior. Real siege groups always request staged_arrival.
 				position.y = gy
 				state = "chase"
 				time = 0.0
@@ -442,6 +475,52 @@ func tick(dt: float) -> void:
 		cool = randf_range(0.3, 1.0)
 		time = 0.0
 		hide_warning()
+## Arrival is a separate, visibly telegraphed pre-combat phase. It never
+## selects/executes an attack or changes existing wind/strike/recovery clocks.
+## The body and hit target become active at the same completed ground pose.
+func staged_arrival(dt: float, gy: float, player: Player) -> void:
+	if time < -arrival_duration:
+		visible = false
+		return
+	var t := clampf((time + arrival_duration) / arrival_duration,0.0,1.0)
+	visible = true
+	if not arrival_started:
+		arrival_started = true
+		if arrival_mode == "hollow" and is_instance_valid(entrance_fx):
+			entrance_fx.start(Vector3(arrival_target.x,gy,arrival_target.z))
+	if arrival_mode == "hollow":
+		# Collision root/quest point stays at the actual validated ground
+		# location; only the skinned body claws up through the cracked surface.
+		var r := ease2(clampf((t-.14)/.86,0.0,1.0))
+		tilt.position.y = -(1.0-r)*k.tall*big*1.06
+		yaw += clampf(wr(atan2(player.position.x-position.x,player.position.z-position.z)-yaw),-4.0*dt,4.0*dt)
+		turn("upperarm_l",Vector3.RIGHT,-2.4*(1.0-r)+.55*sin(t*TAU*1.3)*(1-r))
+		turn("upperarm_r",Vector3.RIGHT,-2.5*(1.0-r)-.55*sin(t*TAU*1.3)*(1-r))
+		turn("spine_02",Vector3.RIGHT,.5*(1.0-r))
+		if is_instance_valid(entrance_fx):
+			entrance_fx.animate(t)
+	else:
+		var desired := arrival_origin.lerp(arrival_target,t)
+		var delta := desired-position
+		delta.y = 0.0
+		if delta.length_squared()>0.0001:
+			yaw += wr(atan2(delta.x,delta.z)-yaw)*smooth_weight(dt,12.0)
+		var walked := move_floor(delta,rad())
+		human(dt,walked/maxf(dt,.000001))
+		mesh.set_instance_shader_parameter("arrival_visibility",smoothstep(0.0,.38,t))
+	if t >= 1.0:
+		position.y = gy
+		tilt.position.y = 0.0
+		mesh.set_instance_shader_parameter("arrival_visibility",1.0)
+		if is_instance_valid(entrance_fx):
+			entrance_fx.release()
+		arrival_mode = ""
+		arrival_duration = 0.0
+		state = "chase"
+		time = 0.0
+		settle_state()
+	finish(dt)
+
 func current_reach() -> float:
 	return float(k.reach) * big * (0.7 if crawl > 0.5 else 1.0)
 func attack_contains(target: Vector3, reach: float) -> bool:

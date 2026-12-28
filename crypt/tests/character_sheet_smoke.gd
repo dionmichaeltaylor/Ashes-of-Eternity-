@@ -9,6 +9,9 @@ class FixturePlayer extends Node3D:
 	var mesh := MeshInstance3D.new()
 	var meteor_cd := 0.0
 	var dash_cd := 0.6
+	var appearance := "Tattered starting rags"
+	func equipped_appearance_label() -> String:
+		return appearance
 	func _ready() -> void:
 		add_child(staff)
 		add_child(mesh)
@@ -55,8 +58,11 @@ func _run() -> void:
 	var state := sheet.snapshot()
 	check(state.hp == 160 and state.max_hp == 160, "reads live health")
 	check(state.aether == 63 and state.capacity == 100, "reads current Aether")
-	check(state.weapon == "Staff equipped" and state.armour == "Current armour worn", "reads actual equipped model references")
+	check(state.weapon == "Staff equipped" and state.armour == "Tattered starting rags", "reads actual equipped model references")
 	check(state.kills == 7, "reads current encounter kills")
+	fixture.player.appearance = "Fragmented Knight armour"
+	check(sheet.snapshot().armour == fixture.player.appearance, "equipment name follows runtime appearance rather than fixed protagonist outfit")
+	fixture.player.appearance = "Tattered starting rags"
 	fixture.player.hp = 48
 	fixture.player.mana = 12
 	await process_frame

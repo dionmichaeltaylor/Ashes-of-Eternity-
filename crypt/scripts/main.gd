@@ -48,6 +48,7 @@ var siege_spawning := false
 var hub_contact := ""
 var hub_contact_cooldown := 0.0
 var hub_points: Dictionary = {}
+var residents: Dictionary = {}
 var save_write_enabled := true
 var save_path := "user://save.json"
 var character_sheet: Control
@@ -348,6 +349,9 @@ func crowd(e: Enemy) -> void:
 # Outdoor pursuit on the exact same collision data as movement. Routes are
 # amortized per enemy, and a clear direct path takes precedence.
 func build_navigation() -> void:
+	# Clear previously occupied cells, not just set newly occupied cells.
+	# Liberation opens both physical shortcut colliders and actual routes.
+	nav_grid.clear()
 	var bounds: Array = room.bounds
 	var origin := Vector2i(floori(bounds[0]), floori(bounds[1]))
 	var extent := Vector2i(ceili(bounds[2] - bounds[0]) + 1, ceili(bounds[3] - bounds[1]) + 1)
@@ -559,6 +563,41 @@ func update_world_rendering(outside: bool) -> void:
 	if magic.has_method("update_floor_bounds"):
 		magic.call("update_floor_bounds", room.bounds)
 
+func apply_greyhaven_state(value: bool) -> void:
+	var changed := bool(greyhaven_world.get("is_liberated")) != value
+	greyhaven_world.call("set_liberated", value)
+	sync_residents(value)
+	if changed:
+		nav_paths.clear()
+		build_navigation()
+
+func sync_residents(value: bool) -> void:
+	# Actual civilian meshes are optional only until their separate asset gate.
+	# Do not draw enemy models, armoured clones or fake name-only people.
+	if value and residents.is_empty():
+		var roles := {
+			innkeeper = {model="GreyhavenInnkeeper",offset=Vector3(-1.0,0,-.35),yaw=0.0},
+			blacksmith = {model="GreyhavenBlacksmith",offset=Vector3(-.3,0,.4),yaw=PI/2.0},
+			merchant = {model="GreyhavenMerchant",offset=Vector3(-.6,0,.55),yaw=PI/2.0},
+		}
+		for id in roles:
+			var spec: Dictionary = roles[id]
+			if not ResourceLoader.exists("res://art/%s.glb" % spec.model):
+				continue
+			var npc := GreyhavenResident.new()
+			npc.name = String(id).capitalize()
+			greyhaven_world.add_child(npc)
+			npc.make(self,String(id),String(spec.model),hub_points[id],spec.offset,spec.yaw)
+			residents[id] = npc
+	for npc in residents.values():
+		npc.set_active(value)
+
+func resident_label_position(id: String) -> Vector3:
+	var npc: Variant = residents.get(id)
+	if is_instance_valid(npc) and npc.visible:
+		return npc.global_position + Vector3.UP * 1.95
+	return hub_points[id] + Vector3.UP * 1.5
+
 func begin_campaign(checkpoint := 0, fresh := false) -> void:
 	campaign = true
 	show_greyhaven()
@@ -567,12 +606,12 @@ func begin_campaign(checkpoint := 0, fresh := false) -> void:
 	reset()
 	siege.start(checkpoint)
 	nav_paths.clear()
+	apply_greyhaven_state(siege.phase == "liberated")
 	kills = siege.total_defeated
 	player.position = siege.checkpoint_location()
 	player.yaw = PI
 	keep_in(player, 0.4)
 	view = player.position
-	greyhaven_world.call("set_liberated", siege.phase == "liberated")
 	hub_contact = ""
 	hub_contact_cooldown = 0.0
 	mode = "play"
@@ -604,7 +643,7 @@ func begin_crypt(at := 0) -> void:
 	hud.say("The Chapel Crypt", "Something under the altar has been feeding")
 func fallen() -> void:
 	end_t = 3.4
-	hud.say("You have fallen", "Return to the last secured sector" if campaign else "The crypt keeps what it kills", 3.2)
+	hud.say("You have fallen", "Return to the last secured sector" if campaign else "The crypt keeps what it kills", 3.2, "danger")
 func killed(e: Enemy) -> void:
 	if not campaign:
 		kills += 1
@@ -626,12 +665,15 @@ func killed(e: Enemy) -> void:
 		"liberated":
 			player.hp = player.max_hp
 			player.mana = 100
-			greyhaven_world.call("set_liberated", true)
+			apply_greyhaven_state(true)
 			checkpoint_campaign()
 			hud.say("Greyhaven liberated", "The survivors can return. The tavern is safe.", 5.0)
 
 func siege_tick(dt: float) -> void:
 	if siege.phase == "liberated":
+		for npc in residents.values():
+			if npc.visible and npc.position.distance_to(player.position)<42.0:
+				npc.tick_resident(dt)
 		hub_contact_cooldown = maxf(0.0, hub_contact_cooldown - dt)
 		hub_contact = near_hub_contact()
 		return
@@ -678,8 +720,12 @@ func spawn_siege_group() -> void:
 		siege_spawning = false
 		return
 	for i in selected.size():
-		# Staggered, staged arrivals instead of a burst of simultaneous overlays.
-		selected[i].spawn(positions[i], 0.10 + 0.24 * i)
+		# Visual arrival starts after the existing stagger. Walking creatures
+		# approach along a collision-validated alley/road; Hollow claws up from
+		# the actual ground point. Attack clocks begin only once fully active.
+		var mode := "hollow" if selected[i].kind == "AshenHollow" else "walk"
+		var origin := positions[i] if mode == "hollow" else siege_entrance_origin(positions[i],center)
+		selected[i].spawn(positions[i],0.10+0.24*i,{mode=mode,origin=origin})
 	siege_spawning = false
 	hud.say(siege.title(), siege.objective(), 2.4)
 
@@ -701,6 +747,21 @@ func siege_spawn_point(center: Vector3, index: int, count: int, existing: Array[
 	# checks all deterministic locations; this fallback is a last resort.
 	return center + Vector3(cos(base), 0, sin(base)) * 1.5
 
+func siege_entrance_origin(target: Vector3, center: Vector3) -> Vector3:
+	var outward := (target-center).normalized()
+	if outward.length_squared()<.01:
+		outward = Vector3.BACK
+	# Prefer approaching from beyond the encounter ring, toward the open
+	# street. Never invent a doorway inside an actual building/collision.
+	for length in [2.6,1.9,1.25]:
+		for offset in [0.0,.42,-.42,.85,-.85,1.35,-1.35,PI]:
+			var p: Vector3 = target + outward.rotated(Vector3.UP,float(offset))*float(length)
+			if p.distance_to(player.position)<2.5 or point_blocked(p,.55):
+				continue
+			if clear_attack_line(p,target,.55):
+				return p
+	return target
+
 func near_hub_contact() -> String:
 	if not campaign or siege.phase != "liberated" or player.dead:
 		return ""
@@ -708,6 +769,9 @@ func near_hub_contact() -> String:
 	var distance := 3.2
 	for id in hub_points:
 		var point: Vector3 = hub_points[id]
+		var npc: Variant = residents.get(id)
+		if is_instance_valid(npc) and npc.visible:
+			point = npc.global_position
 		var d := point.distance_to(player.position)
 		if d < distance:
 			nearest = str(id)
@@ -728,13 +792,13 @@ func interact_contact() -> void:
 		"innkeeper":
 			player.hp = player.max_hp
 			player.mana = 100
-			hud.say("Innkeeper", "Rest here. You're safe for now.", 3.5)
+			hud.say("Innkeeper", "Rest here. You're safe for now.", 3.5, "dialogue")
 		"blacksmith":
-			hud.say("Blacksmith", "The forge will burn again. Our tools need recovering.", 3.5)
+			hud.say("Blacksmith", "The forge will burn again. Our tools need recovering.", 3.5, "dialogue")
 		"merchant":
-			hud.say("Merchant", "We survived. When supplies arrive, I'll set up again.", 3.5)
+			hud.say("Merchant", "We survived. When supplies arrive, I'll set up again.", 3.5, "dialogue")
 		"well":
-			hud.say("Greyhaven Well", "The smoke is lifting. A quiet place to catch your breath.", 3.5)
+			hud.say("Greyhaven Well", "The smoke is lifting. A quiet place to catch your breath.", 3.5, "dialogue")
 	checkpoint_campaign()
 
 func call_up(k: String, delay: float, at = null) -> void:
@@ -926,6 +990,8 @@ func camera(dt: float) -> void:
 	var c := cam.global_transform.affine_inverse() * (player.position + Vector3(0, 1.0, 0))
 	for m in stone:
 		m.set_shader_parameter("cut", Vector4(c.x, c.y, c.z, 2.4))
+	if campaign and is_instance_valid(greyhaven_world) and greyhaven_world.has_method("update_camera_occlusion"):
+		greyhaven_world.call("update_camera_occlusion",cam.global_position,player.position,dt)
 
 # ---------------------------------------------------------------- keeping it smooth
 func quality_name() -> String:
@@ -1267,6 +1333,20 @@ func greyhaven_shots(dir: String) -> void:
 	player.god = true
 	await review_settle(0.6)
 	await snap(dir + "/greyhaven_01_awaken")
+	# Diagnostic only: close review of the actual equipped starting garment,
+	# then a real simulated locomotion pose. Keep ordinary gameplay zoom fixed.
+	player.yaw = 0.0
+	hud.say_t = 0.0
+	dist = 7.0
+	await review_settle(0.45)
+	await snap(dir + "/greyhaven_vessel_close")
+	var start := player.position
+	auto = Vector2(1.0, 0.0)
+	await review_settle(0.60)
+	if player.position.distance_to(start) < 0.5 or player.gait < 0.4:
+		push_error("Vessel diagnostic locomotion did not move the actual model")
+	await snap(dir + "/greyhaven_vessel_stride")
+	auto = Vector2.ZERO
 	for i in GreyhavenSiege.STAGES.size():
 		begin_campaign(i)
 		player.god = true

@@ -1,0 +1,75 @@
+{
+  "id": "cobblestone_floor_03",
+  "purpose": "Weathered irregular setts / compacted muddy joints",
+  "source": "https://polyhaven.com/a/cobblestone_floor_03",
+  "license": "CC0 1.0 Universal",
+  "files": [
+    {
+      "map": "Diffuse",
+      "path": "cobblestone_floor_03/albedo.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_03/cobblestone_floor_03_diff_1k.jpg",
+      "bytes": 531203,
+      "md5": "d5e23f634ea666527747ea22734d1984",
+      "sha256": "16d707beaa30a62c2d7338d00bdb393213a25ec55d96322c228195a69d2fb0ea",
+      "size": [
+        1024,
+        1024
+      ],
+      "resolution": "1k",
+      "colorspace": "sRGB"
+    },
+    {
+      "map": "nor_gl",
+      "path": "cobblestone_floor_03/normal_gl.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cobblestone_floor_03/cobblestone_floor_03_nor_gl_1k.png",
+      "bytes": 1688290,
+      "md5": "cdfd543182d648a3404cddb757ee0b3c",
+      "sha256": "4659e184a590c6c3ae8dd8704336fef7136b071d4604294067b0aacefa3f659c",
+      "size": [
+        1024,
+        1024
+      ],
+      "resolution": "1k",
+      "colorspace": "linear/non-color"
+    },
+    {
+      "map": "Rough",
+      "path": "cobblestone_floor_03/roughness.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_03/cobblestone_floor_03_rough_1k.jpg",
+      "bytes": 251847,
+      "md5": "e136999af6faa42d51aef4ddfe9e7b87",
+      "sha256": "e48bbcc83e119a4a334a0adc4aeb3f54d242e7d8f5d7db9f7105b8bdfb640e10",
+      "size": [
+        1024,
+        1024
+      ],
+      "resolution": "1k",
+      "colorspace": "linear/non-color"
+    },
+    {
+      "map": "arm",
+      "path": "cobblestone_floor_03/orm.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cobblestone_floor_03/cobblestone_floor_03_arm_1k.png",
+      "bytes": 1188565,
+      "md5": "798f262bfb6b1c56419874e349ad7648",
+      "sha256": "62ea8233412b16cd8c2fa965b5d6c0e9a953f5999654d7f96974340148d84576",
+      "size": [
+        1024,
+        1024
+      ],
+      "resolution": "1k",
+      "colorspace": "linear/non-color"
+    }
+  ],
+  "runtime_maps": {
+    "Cobblestone_AR.webp": {
+      "sha256": "e87dcd81f1e8c0588000551ad5cbe1de5eb872b33cd1a55f8ad4e2adee01cf4a",
+      "bytes": 1627172
+    },
+    "Cobblestone_N.webp": {
+      "sha256": "8d7c811e44105b32992acb9adc9f40af78b9b89d79d2fd7e3993cc869df49cf1",
+      "bytes": 1302654
+    }
+  },
+  "runtime_transform": "RGB original CC0 sRGB albedo, alpha verified linear roughness; normal original OpenGL +Y; lossless WebP packaging. No private source uploaded."
+}

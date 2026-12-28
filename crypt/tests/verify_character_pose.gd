@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless execution test: import actual GLBs and drive the project's Mocap
 ## retargeter across idle, walk and strike sample frames.
-const MODELS: Array[String] = ["Knight.glb", "AshenHollow.glb"]
+const MODELS: Array[String] = ["Knight.glb", "AshenHollow.glb", "VesselRags.glb"]
 const CLIPS: Array[String] = ["idleA", "walkHunch", "run", "claw", "lunge", "fallBack"]
 var failures: Array[String] = []
 

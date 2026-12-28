@@ -1,0 +1,858 @@
+{
+  "license": "CC0 source scans, user-approved authored variants",
+  "source_provenance": {
+    "credit": "Powered by Poly Haven - https://polyhaven.com",
+    "license_url": "https://polyhaven.com/license",
+    "api": "https://polyhaven.com/our-api",
+    "items": [
+      {
+        "id": "mud_forest",
+        "purpose": "Dark organic forest mud and leaf litter",
+        "source": "https://polyhaven.com/a/mud_forest",
+        "license": "CC0 1.0 Universal",
+        "files": [
+          {
+            "map": "Diffuse",
+            "path": "mud_forest/albedo.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mud_forest/mud_forest_diff_1k.jpg",
+            "bytes": 952076,
+            "md5": "d3ea8fc962bbf54d66fc5723cd0096c1",
+            "sha256": "6b874ef298dd06671624032311e0dd1456251a92e396883852bf5ec75cd099eb",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "sRGB"
+          },
+          {
+            "map": "nor_gl",
+            "path": "mud_forest/normal_gl.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/mud_forest/mud_forest_nor_gl_1k.png",
+            "bytes": 6112657,
+            "md5": "759f50724c382c6313187e09d8893f29",
+            "sha256": "ebc74891dafa8650dd6c7ec799a4e0d581355df8bfb921fad90a1b90a8dc1d13",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "Rough",
+            "path": "mud_forest/roughness.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mud_forest/mud_forest_rough_1k.jpg",
+            "bytes": 251645,
+            "md5": "7e8295bca2f2e7fe13c09b9ab0d6f67d",
+            "sha256": "311356ce27ac527a429184145a5939c015b6f1671886e6f6370591cb03331861",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "arm",
+            "path": "mud_forest/orm.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/mud_forest/mud_forest_arm_1k.png",
+            "bytes": 4165454,
+            "md5": "960df748c0b0e5f414cfa536dfa73fb3",
+            "sha256": "0a740fb497101bc98306aca2058b07be0449dbca1bf91f0b18a0aaa8ec7dccfb",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          }
+        ]
+      },
+      {
+        "id": "cobblestone_floor_03",
+        "purpose": "Weathered irregular setts / compacted muddy joints",
+        "source": "https://polyhaven.com/a/cobblestone_floor_03",
+        "license": "CC0 1.0 Universal",
+        "files": [
+          {
+            "map": "Diffuse",
+            "path": "cobblestone_floor_03/albedo.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_03/cobblestone_floor_03_diff_1k.jpg",
+            "bytes": 531203,
+            "md5": "d5e23f634ea666527747ea22734d1984",
+            "sha256": "16d707beaa30a62c2d7338d00bdb393213a25ec55d96322c228195a69d2fb0ea",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "sRGB"
+          },
+          {
+            "map": "nor_gl",
+            "path": "cobblestone_floor_03/normal_gl.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cobblestone_floor_03/cobblestone_floor_03_nor_gl_1k.png",
+            "bytes": 1688290,
+            "md5": "cdfd543182d648a3404cddb757ee0b3c",
+            "sha256": "4659e184a590c6c3ae8dd8704336fef7136b071d4604294067b0aacefa3f659c",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "Rough",
+            "path": "cobblestone_floor_03/roughness.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_03/cobblestone_floor_03_rough_1k.jpg",
+            "bytes": 251847,
+            "md5": "e136999af6faa42d51aef4ddfe9e7b87",
+            "sha256": "e48bbcc83e119a4a334a0adc4aeb3f54d242e7d8f5d7db9f7105b8bdfb640e10",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "arm",
+            "path": "cobblestone_floor_03/orm.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cobblestone_floor_03/cobblestone_floor_03_arm_1k.png",
+            "bytes": 1188565,
+            "md5": "798f262bfb6b1c56419874e349ad7648",
+            "sha256": "62ea8233412b16cd8c2fa965b5d6c0e9a953f5999654d7f96974340148d84576",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          }
+        ]
+      },
+      {
+        "id": "weathered_planks",
+        "purpose": "Weathered wood plank grain and fissures",
+        "source": "https://polyhaven.com/a/weathered_planks",
+        "license": "CC0 1.0 Universal",
+        "files": [
+          {
+            "map": "Diffuse",
+            "path": "weathered_planks/albedo.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_planks/weathered_planks_diff_1k.jpg",
+            "bytes": 599581,
+            "md5": "5d7c9e7088bfa54490ba03ba15b660d8",
+            "sha256": "01c9a372cfd7a7bf471b59c2458ed3ccecc93448aebf7ba0cc5b3b5b6ed24349",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "sRGB"
+          },
+          {
+            "map": "nor_gl",
+            "path": "weathered_planks/normal_gl.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/weathered_planks/weathered_planks_nor_gl_1k.png",
+            "bytes": 5414916,
+            "md5": "60576e594edad5cd2712f9817788d237",
+            "sha256": "29a0a65faa6f06a733a0dcb8f5854fa62b9850aaae05aa11566a17703f4e38fc",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "Rough",
+            "path": "weathered_planks/roughness.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_planks/weathered_planks_rough_1k.jpg",
+            "bytes": 218802,
+            "md5": "4ca50b076e1fc58f6862a5b039a7d5c9",
+            "sha256": "a017728183597417a350d1846a5a46db9702ee6d472a21c5da2f23015d606aa3",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "arm",
+            "path": "weathered_planks/orm.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/weathered_planks/weathered_planks_arm_1k.png",
+            "bytes": 3928777,
+            "md5": "bdb88d2380bd12c3a317cee19aaef0cd",
+            "sha256": "4c6416cfdb8d4daea645abc05d2bfd17398fe657943086d3ccb74ed547cd8461",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          }
+        ]
+      },
+      {
+        "id": "dark_planks",
+        "purpose": "Aged dark overlapping timber exterior",
+        "source": "https://polyhaven.com/a/dark_planks",
+        "license": "CC0 1.0 Universal",
+        "files": [
+          {
+            "map": "Diffuse",
+            "path": "dark_planks/albedo.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_planks/dark_planks_diff_1k.jpg",
+            "bytes": 379047,
+            "md5": "8fcc9957942c4a187269030c2cdf1342",
+            "sha256": "df66caef5af1bbd98d2efa553053e8c5700f2ebd4824832d3fa8aac3ebb85290",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "sRGB"
+          },
+          {
+            "map": "nor_gl",
+            "path": "dark_planks/normal_gl.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dark_planks/dark_planks_nor_gl_1k.png",
+            "bytes": 1528201,
+            "md5": "a07a12ffdbf5bc5092dfb0504aa55ddd",
+            "sha256": "8344125c4b1141749bf6a40537af4b03462f253936a575d3f2d0f537916cef7a",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "Rough",
+            "path": "dark_planks/roughness.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_planks/dark_planks_rough_1k.jpg",
+            "bytes": 122596,
+            "md5": "f731e0e0ac9544c74fa000497c19b674",
+            "sha256": "99ebd9b9f4c3331dab45c2259d0f4fc29d52e74109dd13648138edd96b9f2aa1",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "arm",
+            "path": "dark_planks/orm.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dark_planks/dark_planks_arm_1k.png",
+            "bytes": 1043818,
+            "md5": "18ad1d60a536072dfce941bc53e8189c",
+            "sha256": "7571cbd8fe3b3f0d668c85d449e58667be70ef3486c89445e34fa59e16e19a85",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          }
+        ]
+      },
+      {
+        "id": "mossy_stone_wall",
+        "purpose": "Damp weathered masonry and moss",
+        "source": "https://polyhaven.com/a/mossy_stone_wall",
+        "license": "CC0 1.0 Universal",
+        "files": [
+          {
+            "map": "Diffuse",
+            "path": "mossy_stone_wall/albedo.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_stone_wall/mossy_stone_wall_diff_1k.jpg",
+            "bytes": 939649,
+            "md5": "ae70425d2aec4b8f454dc1762c1ec881",
+            "sha256": "7240e55cfc662ea403600fc7d5143f72983fbe8098d55fc6ccae75d21421dce4",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "sRGB"
+          },
+          {
+            "map": "nor_gl",
+            "path": "mossy_stone_wall/normal_gl.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/mossy_stone_wall/mossy_stone_wall_nor_gl_1k.png",
+            "bytes": 6874147,
+            "md5": "f2557dea73f18196d5c51c6ee226a093",
+            "sha256": "a8f8a22381d4ae45ea0e749515bce386640a3319faf106efee4b0ec16001d105",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "Rough",
+            "path": "mossy_stone_wall/roughness.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_stone_wall/mossy_stone_wall_rough_1k.jpg",
+            "bytes": 476684,
+            "md5": "eb4161cf6559120bbcd02a24c799c02c",
+            "sha256": "06b19bedb07c6f81acdd8a461e73e7c3d5bfa0afedba8b4e9bda9cb50fb0b1fb",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "arm",
+            "path": "mossy_stone_wall/orm.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/mossy_stone_wall/mossy_stone_wall_arm_1k.png",
+            "bytes": 4125346,
+            "md5": "db562b6c82dd538273bc6e30a60c05b8",
+            "sha256": "60c6d4506195b55e164982b746b07daf1cdc5d77f2f8d47d9468bb897b2661e0",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          }
+        ]
+      },
+      {
+        "id": "roof_slates_02",
+        "purpose": "Rough chipped overlapping slate roof",
+        "source": "https://polyhaven.com/a/roof_slates_02",
+        "license": "CC0 1.0 Universal",
+        "files": [
+          {
+            "map": "Diffuse",
+            "path": "roof_slates_02/albedo.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_slates_02/roof_slates_02_diff_1k.jpg",
+            "bytes": 515626,
+            "md5": "d7683ac63f6d46159790186f2e19919f",
+            "sha256": "de3d2729ab385c5f7dd7106d3b435c737f6d2c3ea8883cea37de53cec2a34867",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "sRGB"
+          },
+          {
+            "map": "nor_gl",
+            "path": "roof_slates_02/normal_gl.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/roof_slates_02/roof_slates_02_nor_gl_1k.png",
+            "bytes": 5938579,
+            "md5": "1d3068e48dc21785e8dde02e04b223e2",
+            "sha256": "2c0f9debeb90dd8339ee6f0843b0acbb8a0d90b620c48282c9f0e8fb7d7a0ceb",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "Rough",
+            "path": "roof_slates_02/roughness.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_slates_02/roof_slates_02_rough_1k.jpg",
+            "bytes": 307076,
+            "md5": "90922aa9a6fe1bd6b6fc59548e476705",
+            "sha256": "737f95fdbb09e49670cbce09a78fe75c18bbaed597524db832f0227df0dce2cd",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "arm",
+            "path": "roof_slates_02/orm.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/roof_slates_02/roof_slates_02_arm_1k.png",
+            "bytes": 4355718,
+            "md5": "8585c40441e97889802e3cc020974be9",
+            "sha256": "b36043c4a770b7474ceb29f04f68fc23545573fa4b43fa7cddd565fff47da480",
+            "size": [
+              1024,
+              1024
+            ],
+            "resolution": "1k",
+            "colorspace": "linear/non-color"
+          }
+        ]
+      },
+      {
+        "id": "hessian_230",
+        "purpose": "Coarse woven sackcloth / starter rags source",
+        "source": "https://polyhaven.com/a/hessian_230",
+        "license": "CC0 1.0 Universal",
+        "files": [
+          {
+            "map": "Diffuse",
+            "path": "hessian_230/albedo.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_230/hessian_230_diff_2k.jpg",
+            "bytes": 3828573,
+            "md5": "e73dcb7ae06f7267f74fc5869c63233c",
+            "sha256": "1c1d66e3764dded1cfafa5147ea56a28ef7648e3c5cae6892b8dada92d408685",
+            "size": [
+              2048,
+              2036
+            ],
+            "resolution": "2k",
+            "colorspace": "sRGB"
+          },
+          {
+            "map": "nor_gl",
+            "path": "hessian_230/normal_gl.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/hessian_230/hessian_230_nor_gl_2k.png",
+            "bytes": 21834132,
+            "md5": "8f0ecd0dbbcdda92469d2eb034ba37a6",
+            "sha256": "a15dc22dfdc3a57715afca999ae417266096146f63a1f6219066a91d58d65b9d",
+            "size": [
+              2048,
+              2036
+            ],
+            "resolution": "2k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "Rough",
+            "path": "hessian_230/roughness.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_230/hessian_230_rough_2k.jpg",
+            "bytes": 3755640,
+            "md5": "ecb347b5a4299c3c39fed62b8393e008",
+            "sha256": "6c5be8aff1a36df639bf690e5acdc9116d12389614fb0db26a75ea31b65dd597",
+            "size": [
+              2048,
+              2036
+            ],
+            "resolution": "2k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "arm",
+            "path": "hessian_230/orm.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/hessian_230/hessian_230_arm_2k.png",
+            "bytes": 26353615,
+            "md5": "c03d4d3432099fdae9ec03dd2a3c47f7",
+            "sha256": "373af02e3472068a937c659bb27c8c689bbb6d9caf9d24ff0e51834717ea18c9",
+            "size": [
+              2048,
+              2036
+            ],
+            "resolution": "2k",
+            "colorspace": "linear/non-color"
+          }
+        ]
+      },
+      {
+        "id": "rock_06",
+        "purpose": "Stratified stone for terrain and cinematic fracture",
+        "source": "https://polyhaven.com/a/rock_06",
+        "license": "CC0 1.0 Universal",
+        "files": [
+          {
+            "map": "Diffuse",
+            "path": "rock_06/albedo.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_06/rock_06_diff_2k.jpg",
+            "bytes": 3266219,
+            "md5": "4372f38840b6c9d2f3741bea8c2b292b",
+            "sha256": "cd0e306ee8fb9ddc11f8d7c4dc709fa09caf91ebdd7941ab79196654f1789481",
+            "size": [
+              2048,
+              2048
+            ],
+            "resolution": "2k",
+            "colorspace": "sRGB"
+          },
+          {
+            "map": "nor_gl",
+            "path": "rock_06/normal_gl.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rock_06/rock_06_nor_gl_2k.png",
+            "bytes": 7171698,
+            "md5": "b68a3a7753345d0f7ca670c15785941d",
+            "sha256": "68740ffff9f959196fc2f18f399191bcefef4862c291c7cb23906ab242a483e5",
+            "size": [
+              2048,
+              2048
+            ],
+            "resolution": "2k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "Rough",
+            "path": "rock_06/roughness.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_06/rock_06_rough_2k.jpg",
+            "bytes": 862351,
+            "md5": "cf31fb05da7e9290959b57f675b4b0e3",
+            "sha256": "f030ddcd6b089037826bafb4f49a3999a364ae33187ff1d1e7f0b1fc4975c883",
+            "size": [
+              2048,
+              2048
+            ],
+            "resolution": "2k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "arm",
+            "path": "rock_06/orm.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rock_06/rock_06_arm_2k.png",
+            "bytes": 4379137,
+            "md5": "b176905b2467f372649767ed794c7746",
+            "sha256": "57d8746ced325e8fbf51a339c07833b7430cc30fc08c58b18663a038537e96c7",
+            "size": [
+              2048,
+              2048
+            ],
+            "resolution": "2k",
+            "colorspace": "linear/non-color"
+          }
+        ]
+      },
+      {
+        "id": "lichen_rock",
+        "purpose": "Weathered lichen stone, forest ground/rock detail",
+        "source": "https://polyhaven.com/a/lichen_rock",
+        "license": "CC0 1.0 Universal",
+        "files": [
+          {
+            "map": "Diffuse",
+            "path": "lichen_rock/albedo.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_diff_2k.jpg",
+            "bytes": 4010129,
+            "md5": "5625c90a7b55058b7d89e180376a7cda",
+            "sha256": "f2ec7a10c6cb929653278e00dcfb0e7e07aea178136a37eac7478d2b9cdd5e96",
+            "size": [
+              2048,
+              2048
+            ],
+            "resolution": "2k",
+            "colorspace": "sRGB"
+          },
+          {
+            "map": "nor_gl",
+            "path": "lichen_rock/normal_gl.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/lichen_rock/lichen_rock_nor_gl_2k.png",
+            "bytes": 23459775,
+            "md5": "d9b2ef09c5995a3427a88939aba1a4cd",
+            "sha256": "7b350e313d98cbfd29368959d3aebec4c894dda3ba1324f81c0cf117b8b6de4f",
+            "size": [
+              2048,
+              2048
+            ],
+            "resolution": "2k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "Rough",
+            "path": "lichen_rock/roughness.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_rough_2k.jpg",
+            "bytes": 2108970,
+            "md5": "0f6970ee1ff05b053b58cf9ad2451c15",
+            "sha256": "ad8a3ffad3cc15e8781958179db56dbcc9c82b50021076a0068c9e62d494a4c2",
+            "size": [
+              2048,
+              2048
+            ],
+            "resolution": "2k",
+            "colorspace": "linear/non-color"
+          },
+          {
+            "map": "arm",
+            "path": "lichen_rock/orm.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/lichen_rock/lichen_rock_arm_2k.png",
+            "bytes": 16927942,
+            "md5": "16274665ec33efe381ee7418d196a0a5",
+            "sha256": "6e232f91b54ae2dd65d4d7e905a18ce7dfdd46e2c7a710bbc97ce8cbc033997d",
+            "size": [
+              2048,
+              2048
+            ],
+            "resolution": "2k",
+            "colorspace": "linear/non-color"
+          }
+        ]
+      }
+    ]
+  },
+  "variant_manifest": {
+    "description": "Authored variants using verified CC0 scans; not invented source data",
+    "source_manifest_sha256": "dbfc538d30c6a592350d7234fe063fd644e46c346c1bec3dd833e2692490b60d",
+    "textures": {
+      "Rain_Worn_Cobblestone": {
+        "source": "cobblestone_floor_03",
+        "texture_size": [
+          1024,
+          1024
+        ],
+        "native_source_size": [
+          1024,
+          1024
+        ],
+        "license": "CC0 derived; source Poly Haven",
+        "normal_convention": "OpenGL +Y",
+        "metallic": 0,
+        "roughness_min_mean_max": [
+          0.36504003405570984,
+          0.7971296310424805,
+          0.9348785281181335
+        ],
+        "files": {
+          "orm.png": "ca9f65adb9809fa98c9b4c423d19f724b9281d8da4dc90beed0eaa12179f9fa0",
+          "roughness.png": "bcf1775f871d5feda0c40955f77c7d29582b7957a5135d577579eb66ef87b9eb",
+          "albedo.jpg": "df4c8598c9b2fbb32f5aab4f3304589ad556a975335066cc5e50a88f009df58f",
+          "normal_gl.png": "616aa3307c74e15592c800835c4e1c4f2ce340254d27d4c90ae4914c9c712581"
+        }
+      },
+      "Soot_Stained_Masonry": {
+        "source": "mossy_stone_wall",
+        "texture_size": [
+          1024,
+          1024
+        ],
+        "native_source_size": [
+          1024,
+          1024
+        ],
+        "license": "CC0 derived; source Poly Haven",
+        "normal_convention": "OpenGL +Y",
+        "metallic": 0,
+        "roughness_min_mean_max": [
+          0.7926069498062134,
+          0.8935211896896362,
+          0.9655768871307373
+        ],
+        "files": {
+          "orm.png": "e8eb8dccb0c2809df7634e9571896cbc6049c4eeeed7202824c20b25f0e8e6d0",
+          "roughness.png": "dc8458b11e95c8b80dc360506ad4fb4e8cab4fc54d65e9e17e8258d19a68350e",
+          "albedo.jpg": "b7772e4a0feb019859362d50aaacdd4f6c5052a832bfc97446a1641e60272c71",
+          "normal_gl.png": "00e36d2cbc8117e57dd733280c8b88117d063cfa26f058fd4567a5ef3418ea06"
+        }
+      },
+      "Greyhaven_Oak": {
+        "source": "weathered_planks",
+        "texture_size": [
+          1024,
+          1024
+        ],
+        "native_source_size": [
+          1024,
+          1024
+        ],
+        "license": "CC0 derived; source Poly Haven",
+        "normal_convention": "OpenGL +Y",
+        "metallic": 0,
+        "roughness_min_mean_max": [
+          0.635109007358551,
+          0.7050015926361084,
+          0.7477455735206604
+        ],
+        "files": {
+          "orm.png": "638e219ac13890dba10bc3c2478eb5628407d854c2f2165310c4193651e2141c",
+          "roughness.png": "b69651ef875132c971401267d0b6e279ba7bd97f14909ead63a57fd5da5963cc",
+          "albedo.jpg": "e5ba020d3cb803e5f0308a9f574967e47bcfabfb4b4bec9fdc7115a000321f40",
+          "normal_gl.png": "abe18a02f7216848a28f3ea0603ef809e081e8b85d9f741a4f954d35d95c211e"
+        }
+      },
+      "Weathered_Slate": {
+        "source": "roof_slates_02",
+        "texture_size": [
+          1024,
+          1024
+        ],
+        "native_source_size": [
+          1024,
+          1024
+        ],
+        "license": "CC0 derived; source Poly Haven",
+        "normal_convention": "OpenGL +Y",
+        "metallic": 0,
+        "roughness_min_mean_max": [
+          0.2861424386501312,
+          0.7738856077194214,
+          0.9425838589668274
+        ],
+        "files": {
+          "orm.png": "f78cb3f0efe4bfd33cb7434928b20570865cd42615755ecb27b2e6c871c54a4a",
+          "roughness.png": "476ec1b7645005aee2ef43aea8c5d5d27f30bd52652863ba8e0d68b072690fe2",
+          "albedo.jpg": "103a93bb2633861c461031773d10233c9360d2b98e59f7c6eb2e9a35dd656d9f",
+          "normal_gl.png": "41e56982d38117219a9c173d24bbc90dc8c9fada641a141f200111f22a9d27bd"
+        }
+      },
+      "Ash_Damp_Mud": {
+        "source": "mud_forest",
+        "texture_size": [
+          1024,
+          1024
+        ],
+        "native_source_size": [
+          1024,
+          1024
+        ],
+        "license": "CC0 derived; source Poly Haven",
+        "normal_convention": "OpenGL +Y",
+        "metallic": 0,
+        "roughness_min_mean_max": [
+          0.71111661195755,
+          0.807544469833374,
+          0.8806363940238953
+        ],
+        "files": {
+          "orm.png": "b9ed7bcb41a4c76a8004fba29695c6c6cb8776868bf478bc8b0d8e85ece123b4",
+          "roughness.png": "243cc92350d6629020835cb853d284f66f37b833150e9a1766cf53d46b75c4c1",
+          "albedo.jpg": "d7064811a310d1b73386244ce8a90b8d45618523cf732a8663b91cada2e30c5d",
+          "normal_gl.png": "fe12a6e101730a34c490dcd1bec7153b2c176c31f85f11989287d0b53438a52e"
+        }
+      },
+      "Charred_Timber": {
+        "source": "dark_planks",
+        "texture_size": [
+          1024,
+          1024
+        ],
+        "native_source_size": [
+          1024,
+          1024
+        ],
+        "license": "CC0 derived; source Poly Haven",
+        "normal_convention": "OpenGL +Y",
+        "metallic": 0,
+        "roughness_min_mean_max": [
+          0.4610266089439392,
+          0.5334652662277222,
+          0.7810578346252441
+        ],
+        "files": {
+          "orm.png": "8db261c029ce29150f5740c34acf46f1e57c0b23bc6c35832d869e17f8942d02",
+          "roughness.png": "dc55851b5001158b34cc195b3a06ec8c8e57af2c931314fcda5511b94ce90ba3",
+          "albedo.jpg": "2f321d4410ab5ba5dc4f04e57486ea202e4abdb98bb507cfe336ee5dbb425a38",
+          "normal_gl.png": "422eac80ce75369f6afbe4058a30ffb27242634119c1a8646f68e0e4f1b69579"
+        }
+      },
+      "Coarse_Weathered_Linen": {
+        "source": "hessian_230",
+        "texture_size": [
+          1024,
+          1024
+        ],
+        "native_source_size": [
+          2048,
+          2036
+        ],
+        "license": "CC0 derived; source Poly Haven",
+        "normal_convention": "OpenGL +Y",
+        "metallic": 0,
+        "roughness_min_mean_max": [
+          0.2196362465620041,
+          0.591079592704773,
+          0.9700000286102295
+        ],
+        "files": {
+          "orm.png": "7b9313e121768739760215735a1993129aebb3beae012b69506f65d77a44f721",
+          "roughness.png": "09ccd41ab3e56b5d453007aee12776595bd05168f7684f4e594e35031ed55eec",
+          "albedo.jpg": "ef6e9d8d051f9a9a034fafbfa170629cf5c81ecdece5acb95b80ecc6984ba98d",
+          "normal_gl.png": "58bea777491a53e367a980e96876c7ddc04cc79598535969935a0a6982388943"
+        }
+      },
+      "Lichen_Grey_Stone": {
+        "source": "lichen_rock",
+        "texture_size": [
+          1024,
+          1024
+        ],
+        "native_source_size": [
+          2048,
+          2048
+        ],
+        "license": "CC0 derived; source Poly Haven",
+        "normal_convention": "OpenGL +Y",
+        "metallic": 0,
+        "roughness_min_mean_max": [
+          0.6826186180114746,
+          0.7594205141067505,
+          0.9193164110183716
+        ],
+        "files": {
+          "orm.png": "911d7de1cee45a05a95af6133d4dfef075939c62f5ea0d56e3dd4eecdfd5f82f",
+          "roughness.png": "ed48d05cb406a1919fad4c14c0c9ea658dd761c2905e5f2aedd42e310ca093e9",
+          "albedo.jpg": "15f38a8864c48d807e186076bc9d7fb1e5db9864a7af3efab63f78a2a57dd1e1",
+          "normal_gl.png": "2e64bd6c93d12533a5d3c87e169cbbfabc28743c6d57f6ac08e64cfe7c58ee9c"
+        }
+      }
+    }
+  },
+  "selected_slots": {
+    "GH_Stone": [
+      "Lichen_Grey_Stone",
+      "LichenStone",
+      0.75,
+      0.55
+    ],
+    "GH_Slate": [
+      "Weathered_Slate",
+      "WeatheredSlate",
+      0.42,
+      0.48
+    ],
+    "GH_Board": [
+      "Greyhaven_Oak",
+      "GreyhavenOak",
+      0.9,
+      0.5
+    ]
+  },
+  "runtime_maps": {
+    "WeatheredSlate_A.jpg": {
+      "bytes": 548102,
+      "sha256": "103a93bb2633861c461031773d10233c9360d2b98e59f7c6eb2e9a35dd656d9f"
+    },
+    "WeatheredSlate_N.webp": {
+      "bytes": 1576554,
+      "sha256": "edce44190abc9f752948ec3a886e30fddd7abad82df22b6d690ec06b5b3c3451"
+    },
+    "GreyhavenOak_A.jpg": {
+      "bytes": 399757,
+      "sha256": "e5ba020d3cb803e5f0308a9f574967e47bcfabfb4b4bec9fdc7115a000321f40"
+    },
+    "WeatheredSlate_ORM.webp": {
+      "bytes": 1076506,
+      "sha256": "a21e8363d6175edf11f4087aab21cc7feedd9b21fa64861b9859690e1d11adeb"
+    },
+    "GreyhavenOak_ORM.webp": {
+      "bytes": 762896,
+      "sha256": "bbc37a0fc1b2dc1bbe8bbbbd0d19af82c8b6e05449c75e81483ab601b2f2df68"
+    },
+    "LichenStone_ORM.webp": {
+      "bytes": 1147414,
+      "sha256": "bd8515951d27839be81c9f29ef5b85677f77bd5e930ac155e16ba8f1019e45c0"
+    },
+    "LichenStone_A.jpg": {
+      "bytes": 762819,
+      "sha256": "15f38a8864c48d807e186076bc9d7fb1e5db9864a7af3efab63f78a2a57dd1e1"
+    },
+    "LichenStone_N.webp": {
+      "bytes": 2336594,
+      "sha256": "1c7ef0629856e3b83b0562d8dd60b4310dac30ad648c0bce4a2903c4edacc32b"
+    },
+    "Cobblestone_AR.webp": {
+      "bytes": 1440832,
+      "sha256": "164189aecf10d77374836fb71043d5f9f1b2630a4553672700ec5e7b5c057f89"
+    },
+    "GreyhavenOak_N.webp": {
+      "bytes": 1324118,
+      "sha256": "615e3f525713a5667b75591f28efa1ce71491ceabf2296218c2d35a3801dc092"
+    },
+    "Cobblestone_N.webp": {
+      "bytes": 1320146,
+      "sha256": "3b848b4febe4e5215256b8bd3a28440ee56f03d8d4a7d53d276c55a79caf9182"
+    }
+  }
+}

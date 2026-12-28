@@ -7,8 +7,10 @@ const INK := Color(0.055, 0.045, 0.05, 0.97)
 const IVORY := Color(0.94, 0.90, 0.83)
 const MUTED := Color(0.65, 0.60, 0.54)
 const BODY_FONT := preload("res://art/body.woff2")
-const TITLE_FONT := preload("res://art/title.woff2")
-const PORTRAIT := preload("res://art/ui_i_face.png")
+const TITLE_FONT := preload("res://art/grenze_gotisch_semibold.ttf")
+# Actual equipped appearance supplies its own portrait. A missing image remains
+# a neutral empty medallion, never the wrong Knight helmet.
+var portrait_cache := {}
 const MEDAL := preload("res://art/ui_medal.png")
 const STAFF_ICON := preload("res://art/ui_i_hit.png")
 const BAR_FRAME := preload("res://art/ui_bar.png")
@@ -74,7 +76,7 @@ func _value(object: Object, key: StringName, fallback: Variant) -> Variant:
 	return fallback
 
 ## Explicit snapshot: every number comes from current game state.
-## Staff/armour are identified only if the existing runtime actually has them.
+## Staff/appearance are identified only if the existing runtime actually has them.
 func snapshot() -> Dictionary:
 	var player: Object = g.get("player") if is_instance_valid(g) else null
 	if not is_instance_valid(player):
@@ -86,7 +88,9 @@ func snapshot() -> Dictionary:
 	var weapon: Variant = _value(player, &"staff", null)
 	var armour: Variant = _value(player, &"mesh", null)
 	var actual_weapon: String = "Staff equipped" if weapon is Node and is_instance_valid(weapon) else "No staff equipped"
-	var actual_armour: String = "Current armour worn" if armour is Node and is_instance_valid(armour) else "No armour model equipped"
+	var actual_armour: String = "Appearance equipped" if armour is Node and is_instance_valid(armour) else "No appearance equipped"
+	if armour is Node and is_instance_valid(armour) and player.has_method("equipped_appearance_label"):
+		actual_armour = String(player.call("equipped_appearance_label"))
 	return {"hp": hp, "max_hp": max_hp, "aether": power, "capacity": cap,
 		"weapon": actual_weapon, "armour": actual_armour,
 		"kills": maxi(0, int(_value(g, &"kills", 0))),
@@ -164,6 +168,14 @@ func consume_input(event: InputEvent) -> bool:
 
 func _input(event: InputEvent) -> void:
 	if consume_input(event):
+		# Panel-owned input may be consumed before the independent HUD sees it.
+		# It still counts as intentional device selection, not combat input.
+		var hud: Variant = _value(g, &"hud", null)
+		if is_instance_valid(hud):
+			if event is InputEventJoypadButton and event.pressed and hud.has_method("activate_controller"):
+				hud.call("activate_controller", event.device)
+			elif event is InputEventScreenTouch and event.pressed and hud.has_method("activate_touch"):
+				hud.call("activate_touch")
 		get_viewport().set_input_as_handled()
 
 func _process(dt: float) -> void:
@@ -186,9 +198,19 @@ func _rule(y: float) -> void:
 	draw_line(Vector2(22, y), Vector2(432, y), GOLD.darkened(0.4), 1.0, true)
 	draw_line(Vector2(22, y + 2), Vector2(432, y + 2), Color(0.02, 0.018, 0.022, 0.8), 1.0)
 
+func _portrait() -> Texture2D:
+	var player: Variant = g.get("player") if is_instance_valid(g) else null
+	if not is_instance_valid(player) or not player.has_method("equipped_portrait_path"):
+		return null
+	var path: String = player.call("equipped_portrait_path")
+	if not portrait_cache.has(path):
+		portrait_cache[path] = load(path) if ResourceLoader.exists(path) else null
+	return portrait_cache[path]
+
 func _gem(at: Vector2, r: float, tex: Texture2D) -> void:
 	draw_circle(at, r * 0.90, Color(0.025, 0.02, 0.025, 1), true, -1.0, true)
-	draw_texture_rect(tex, Rect2(at - Vector2.ONE * r * 0.85, Vector2.ONE * r * 1.70), false)
+	if is_instance_valid(tex):
+		draw_texture_rect(tex, Rect2(at - Vector2.ONE * r * 0.85, Vector2.ONE * r * 1.70), false)
 	draw_texture_rect(MEDAL, Rect2(at - Vector2.ONE * r * 1.20, Vector2.ONE * r * 2.40), false, Color(0.9, 0.84, 0.73))
 
 func _bar(y: float, word: String, amount: float, maximum: float, color: Color) -> void:
@@ -209,15 +231,15 @@ func _draw() -> void:
 		return
 	# The button stays available even in combat, without pausing it.
 	draw_style_box(button_style, button_rect)
-	_gem(button_rect.position + Vector2(23, 24), 16, PORTRAIT)
+	_gem(button_rect.position + Vector2(23, 24), 16, _portrait())
 	_text(BODY_FONT, button_rect.position + Vector2(47, 32), "CHARACTER", 19, IVORY)
 	if not opened:
 		return
 	draw_set_transform(panel_rect.position, 0.0, Vector2.ONE * ui_scale)
 	draw_style_box(frame_style, Rect2(0, 0, 454, 404))
 	draw_rect(Rect2(6, 6, 442, 392), GOLD.darkened(0.5), false, 1.0)
-	_gem(Vector2(53, 48), 32, PORTRAIT)
-	_text(TITLE_FONT, Vector2(99, 47), "THE VESSEL", 29, IVORY)
+	_gem(Vector2(53, 48), 32, _portrait())
+	_text(TITLE_FONT, Vector2(99, 47), "THE VESSEL", 29, Color("bac3cb"))
 	_text(BODY_FONT, Vector2(100, 72), "CHARACTER  /  FIELD RECORD", 16, PALE_GOLD)
 	draw_style_box(button_style, Rect2(402, 9, 44, 44))
 	_text(BODY_FONT, Vector2(403, 41), "×", 29, IVORY, HORIZONTAL_ALIGNMENT_CENTER, 42)
@@ -232,7 +254,7 @@ func _draw() -> void:
 		_gem(Vector2(45, 263), 18, STAFF_ICON)
 		_text(BODY_FONT, Vector2(77, 260), data.weapon, 22, IVORY)
 		_text(BODY_FONT, Vector2(78, 283), "Main hand  ·  " + _ready_word(data.staff_cooldown), 16, MUTED)
-		_gem(Vector2(45, 312), 18, PORTRAIT)
+		_gem(Vector2(45, 312), 18, _portrait())
 		_text(BODY_FONT, Vector2(77, 309), data.armour, 20, IVORY)
 		_text(BODY_FONT, Vector2(78, 330), "Current appearance  ·  No changes applied", 15, MUTED)
 		_rule(345)

@@ -28,8 +28,8 @@ const STAGES := [
 	},
 	{
 		id = "west", title = "Through the Smoke", location = "West cottages",
-		entry = Vector3(-15, 0, 0), checkpoint = Vector3(1, 0, 5), trigger = 5.0,
-		group_locations = [Vector3(-15, 0, 0), Vector3(-17, 0, -10)],
+		entry = Vector3(-20, 0, 0), checkpoint = Vector3(1, 0, 5), trigger = 5.0,
+		group_locations = [Vector3(-20, 0, 0), Vector3(-20, 0, -10)],
 		group_objectives = ["Reach the western cottages. Survivors may be hiding.", "Search the northwestern yard for the remaining pack."],
 		objective = "Reach the western cottages. Survivors may be hiding.",
 		combat = "Destroy the mobs searching the cottages.",
@@ -40,8 +40,8 @@ const STAGES := [
 	},
 	{
 		id = "east", title = "No House Left Behind", location = "East cottages",
-		entry = Vector3(15, 0, 0), checkpoint = Vector3(-17, 0, -10), trigger = 5.0,
-		group_locations = [Vector3(15, 0, 0), Vector3(17, 0, 10)],
+		entry = Vector3(20, 0, 0), checkpoint = Vector3(-20, 0, -10), trigger = 5.0,
+		group_locations = [Vector3(20, 0, 0), Vector3(20, 0, 10)],
 		group_objectives = ["Cross the lane to the eastern cottages.", "Clear the eastern houses along the southern lane."],
 		objective = "Cross the lane to the eastern cottages.",
 		combat = "Clear every remaining attacker in the east.",
@@ -52,7 +52,7 @@ const STAGES := [
 	},
 	{
 		id = "commons", title = "Hold the Hearth", location = "Tavern common",
-		entry = Vector3(0, 0, -15), checkpoint = Vector3(17, 0, 10), trigger = 5.0,
+		entry = Vector3(0, 0, -15), checkpoint = Vector3(20, 0, 10), trigger = 5.0,
 		group_locations = [Vector3(0, 0, -15), Vector3(-1, 0, -24)],
 		group_objectives = ["Reach Greyhaven's tavern at the heart of the village.", "Secure the far side of the tavern common near the well."],
 		objective = "Reach Greyhaven's tavern at the heart of the village.",
