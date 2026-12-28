@@ -1,0 +1,215 @@
+name: Greyhaven isolated nightly
+on:
+  push:
+    branches: [dot/greyhaven-opening-20261228, dot/greyhaven-build-20261228]
+    paths: ['crypt/**', '.github/workflows/greyhaven-nightly.yml']
+permissions:
+  contents: read
+concurrency:
+  group: greyhaven-nightly-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GODOT: 4.7.2-stable
+jobs:
+  validate:
+    name: Import, parser and headless opening tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Godot
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Validate Greyhaven GLB binary assets and placement manifest
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          if [[ "$GITHUB_REF_NAME" == dot/greyhaven-opening-20261228 ]]; then
+            test -f tools/greyhaven/validate_glbs.py
+            test -f crypt/art/greyhaven/greyhaven.json
+          fi
+          if [[ -f tools/greyhaven/validate_glbs.py ]]; then
+            python3 tools/greyhaven/validate_glbs.py crypt/art/greyhaven | tee out/greyhaven-glb-validation.json
+          fi
+      - name: Audit character geometry, skeleton and skin weights
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          if [[ "$GITHUB_REF_NAME" == dot/greyhaven-opening-20261228 ]]; then
+            test -f tools/characters/audit_glb.py
+            test -f crypt/art/Knight.glb
+            test -f crypt/art/AshenHollow.glb
+          fi
+          if [[ -f tools/characters/audit_glb.py ]]; then
+            python3 tools/characters/audit_glb.py crypt/art/Knight.glb crypt/art/AshenHollow.glb | tee out/character-glb-audit.txt
+          fi
+      - name: Import resources and parse GDScript
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log; then exit 1; fi
+          while IFS= read -r -d '' s; do
+            echo "Checking $s" | tee -a out/check.log
+            timeout 120 godot --headless --path crypt --check-only --script "res://${s#crypt/}" 2>&1 | tee -a out/check.log
+          done < <(find crypt/scripts -type f -name '*.gd' -print0)
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/check.log; then exit 1; fi
+      - name: Headless game scene startup
+        run: |
+          set -euo pipefail
+          timeout 600 godot --headless --path crypt --fixed-fps 60 --quit-after 240 2>&1 | tee out/scene-start.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/scene-start.log; then exit 1; fi
+      - name: Greyhaven, combat, magic and UI deterministic tests
+        run: |
+          set -euo pipefail
+          required=(greyhaven_rules greyhaven_smoke greyhaven_playthrough greyhaven_visual_smoke verify_character_pose combat_presentation_smoke blood_magic_smoke mastery_rules character_sheet_smoke mastery_ui_smoke)
+          if [[ "$GITHUB_REF_NAME" == dot/greyhaven-opening-20261228 ]]; then
+            for name in "${required[@]}"; do
+              test -f "crypt/tests/$name.gd" || { echo "Required opening test missing: $name" >&2; exit 1; }
+            done
+          fi
+          for name in "${required[@]}"; do
+            [[ -f "crypt/tests/$name.gd" ]] || continue
+            echo "Executing $name"
+            timeout 900 godot --headless --path crypt --script "res://tests/$name.gd" 2>&1 | tee "out/$name.log"
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' "out/$name.log"; then exit 1; fi
+          done
+          git rev-parse HEAD > out/commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-validation-${{ github.sha }}
+          path: out
+          retention-days: 14
+
+  visual:
+    name: Record real Godot mobile-renderer screenshots
+    if: github.ref_name == 'dot/greyhaven-opening-20261228'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Godot and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+      - name: Import and photograph Greyhaven
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          timeout 1800 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy -- --shots="$PWD/out" --part=greyhaven 2>&1 | tee out/run.log
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|Failed loading resource' out/run.log; then exit 1; fi
+          test -n "$(find out -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.png' \) -print -quit)"
+          git rev-parse HEAD > out/commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-mobile-render-screenshots-${{ github.sha }}
+          path: out
+          retention-days: 14
+
+  ipa:
+    name: Unsigned iPad package (${{ matrix.mac }})
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get pinned Godot and iOS templates
+        run: |
+          set -euo pipefail
+          B="https://github.com/godotengine/godot/releases/download/$GODOT"
+          curl --fail --location --retry 4 -o g.zip "$B/Godot_v${GODOT}_macos.universal.zip"
+          unzip -q g.zip
+          curl --fail --location --retry 4 -o t.tpz "$B/Godot_v${GODOT}_export_templates.tpz"
+          test -x Godot.app/Contents/MacOS/Godot
+          T="$HOME/Library/Application Support/Godot/export_templates/${GODOT/-/.}"
+          mkdir -p "$T"
+          unzip -o -q -j t.tpz 'templates/ios.zip' 'templates/version.txt' -d "$T"
+          test -s "$T/ios.zip"
+          rm t.tpz g.zip
+      - name: Export distinct test app to Xcode project
+        run: |
+          set -euo pipefail
+          BUILD_VERSION=$((1000 + GITHUB_RUN_NUMBER))
+          sed -i '' "s#^application/version=.*#application/version=\"$BUILD_VERSION\"#" crypt/export_presets.cfg
+          sed -i '' 's#^application/bundle_identifier=.*#application/bundle_identifier="com.ashesofeternity.valley.greyhavenbeta"#' crypt/export_presets.cfg
+          G="$PWD/Godot.app/Contents/MacOS/Godot"
+          mkdir -p build
+          "$G" --headless --path crypt --import 2>&1 | tee build/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' build/import.log; then exit 1; fi
+          "$G" --headless --path crypt --export-release iOS "$PWD/build/Ashes.xcodeproj" 2>&1 | tee build/export.log
+          test -f build/Ashes.xcodeproj/project.pbxproj
+      - name: Xcode build and verify actual ARM64 iOS bundle
+        run: |
+          set -euo pipefail
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          test -d "$X/Contents/Developer"
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version | tee build/xcode-version.txt
+          xcodebuild -showsdks | tee build/sdk-list.txt
+          cd build
+          xcodebuild -project Ashes.xcodeproj -scheme Ashes -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee xcode-build.log
+          APP=$(find dd/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          test -d "$APP"
+          ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
+          EXEC=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Info.plist")
+          test "$ID" = com.ashesofeternity.valley.greyhavenbeta
+          test -f "$APP/$EXEC"
+          xcrun lipo -archs "$APP/$EXEC" | tee architectures.txt
+          grep -w arm64 architectures.txt
+          xcrun vtool -show-build "$APP/$EXEC" | tee platform.txt
+          mkdir Payload
+          cp -R "$APP" Payload/
+          FILE="AshesOfEternity-Greyhaven-${GITHUB_SHA:0:12}-${RUNNER_ARCH}.ipa"
+          zip -qry "$FILE" Payload
+          unzip -tq "$FILE"
+          shasum -a 256 "$FILE" | tee SHA256SUMS.txt
+          git rev-parse HEAD > commit.txt
+          plutil -p "$APP/Info.plist" > Info.plist.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Greyhaven-iPad-${{ matrix.mac }}-${{ github.sha }}
+          path: |
+            build/*.ipa
+            build/SHA256SUMS.txt
+            build/commit.txt
+            build/Info.plist.txt
+            build/architectures.txt
+            build/platform.txt
+            build/xcode-version.txt
+            build/sdk-list.txt
+          retention-days: 14
+      - name: Preserve build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Greyhaven-build-logs-${{ matrix.mac }}-${{ github.sha }}
+          path: |
+            build/*.log
+            build/*version.txt
+            build/sdk-list.txt
+          retention-days: 14
+      - name: Publish distinct unsigned beta prerelease
+        if: github.ref_name == 'dot/greyhaven-opening-20261228'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="greyhaven-beta-${GITHUB_SHA:0:12}-${RUNNER_ARCH}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" build/*.ipa build/SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --latest=false --title "Greyhaven iPad beta ${GITHUB_SHA:0:12} (${RUNNER_ARCH})" --notes "Unsigned arm64 iPad build for sideloading. Isolated app ID com.ashesofeternity.valley.greyhavenbeta; does not overwrite the original app's save. Built from $GITHUB_SHA; macOS runner ${{ matrix.mac }}. Headless checks passed. Real iPad performance and device installation not yet verified."
