@@ -34,6 +34,7 @@ var school_buttons: Array[Button] = []
 var branch_buttons: Array[Button] = []
 var last_safe := Rect2()
 var last_play := false
+var layout_queued := false
 
 func make(game: Node3D) -> MasteryMenu:
 	g = game
@@ -137,6 +138,9 @@ func make(game: Node3D) -> MasteryMenu:
 	panel.visible = false
 	open_button.visible = false
 	resized.connect(_layout)
+	# Container minima change after wrapped labels receive their real width.
+	# Refit when they settle instead of keeping the oversized first-frame size.
+	panel.minimum_size_changed.connect(_queue_panel_reflow)
 	_layout()
 	return self
 
@@ -196,9 +200,31 @@ func _layout() -> void:
 	last_safe = safe
 	open_button.position = safe.position + Vector2(220, 130)
 	open_button.size = Vector2(160, 46)
-	var extent := Vector2(minf(safe.size.x - 40, 1080), minf(safe.size.y - 34, 702))
+	_fit_panel()
+	_queue_panel_reflow()
+
+func _queue_panel_reflow() -> void:
+	if layout_queued or not is_inside_tree():
+		return
+	layout_queued = true
+	call_deferred("_fit_panel_deferred")
+
+func _fit_panel_deferred() -> void:
+	layout_queued = false
+	_fit_panel()
+
+func _fit_panel() -> void:
+	if not is_instance_valid(panel):
+		return
+	var safe := _safe()
+	var extent := Vector2(maxf(1.0, minf(safe.size.x - 40, 1080)), maxf(1.0, minf(safe.size.y - 34, 702)))
+	# A wrapped Label can report a transient 1987px minimum height before its
+	# width is laid out. Always shrink/refit after minimum-size changes, and
+	# scale only if the true minimum cannot fit the available safe area.
 	panel.size = extent.max(panel.get_combined_minimum_size())
-	panel.position = safe.position + (safe.size - panel.size) * 0.5
+	var fit := minf(1.0, minf(extent.x / maxf(1.0, panel.size.x), extent.y / maxf(1.0, panel.size.y)))
+	panel.scale = Vector2.ONE * fit
+	panel.position = safe.position + (safe.size - panel.size * fit) * 0.5
 
 func _process(_dt: float) -> void:
 	if not is_instance_valid(g):
