@@ -1,0 +1,53 @@
+name: Greyhaven VFX R6 focused Fire and Blood review
+on:
+  push:
+    branches: [dot/greyhaven-vfx-r6-20261228]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: greyhaven-vfx-r6-review
+  cancel-in-progress: true
+env:
+  GODOT: 4.7.2-stable
+jobs:
+  review:
+    if: github.ref_name == 'dot/greyhaven-vfx-r6-20261228'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Godot and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Native import and regression
+        run: |
+          set -euo pipefail
+          mkdir -p out/stages
+          git rev-parse HEAD > out/commit.txt
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log; then exit 1; fi
+          for s in blood_magic_smoke combat_presentation_smoke vfx_r3_smoke greyhaven_playthrough; do
+            timeout 900 godot --headless --path crypt --audio-driver Dummy --script "res://tests/$s.gd" 2>&1 | tee "out/$s.log"
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource|FAIL:' "out/$s.log"; then exit 1; fi
+          done
+      - name: Identical staged touch renders from R3
+        run: |
+          set -euo pipefail
+          timeout 1200 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy --script res://tests/vfx_review_r3.gd -- --out="$PWD/out/stages" 2>&1 | tee out/render.log
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|Failed loading resource' out/render.log; then exit 1; fi
+          for s in r3_fire_01_gather r3_fire_02_release r3_fire_03_travel r3_fire_04_delayed_contact_or_travel r3_blood_01_basic r3_blood_02_charge r3_blood_03_surge r3_blood_04_recession greyhaven_spell_fire_release greyhaven_spell_blood_gore_off_impact; do
+            test -s "out/stages/$s.jpg"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-vfx-r6-review-${{ github.sha }}
+          path: out/
+          retention-days: 14
