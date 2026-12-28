@@ -31,15 +31,17 @@ func make(game: Node3D) -> Menu:
 	mat.set_shader_parameter("back", load("res://art/menu_back.png"))
 	mat.set_shader_parameter("knight", load("res://art/menu_knight.png"))
 	fmat.shader = load("res://shaders/menu_front.gdshader")
-	lmat.shader = load("res://shaders/logo.gdshader")
-	lmat.set_shader_parameter("sway", load("res://art/logo_w.png"))
-	for m in [mat, fmat, lmat]:
+	lmat.shader = load("res://shaders/logo_r2.gdshader")
+	# Owner-reviewed R2 letters retain their exact alpha silhouette. The old
+	# logo's tentacle sway mask is deliberately not applied to the new art.
+	for m in [mat, fmat]:
 		m.set_shader_parameter("noise_tex", load("res://art/noise.png"))
 	back.material = mat
 	front.material = fmat
 	front.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	logo.texture = load("res://art/logo.png")
+	logo.texture = load("res://art/logo_r2.png")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.material = lmat
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	shards.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -68,9 +70,9 @@ func place() -> void:
 		m.set_shader_parameter("size", size)
 		m.set_shader_parameter("scale", s)
 		m.set_shader_parameter("shift", Vector2(bx, kx))
-	logo.position = Vector2(146 - bx, 2) * s
-	logo.size = Vector2(590, 354) * s
-	sub.position = Vector2(146 - bx, 322) * s
+	logo.position = Vector2(146 - bx, 4) * s
+	logo.size = Vector2(590, 370) * s
+	sub.position = Vector2(146 - bx, 378) * s
 	sub.size = Vector2(590, 34) * s
 	sub.add_theme_font_size_override("font_size", int(17 * s))
 	if page == "sound":
@@ -83,7 +85,7 @@ func settings(on: bool) -> void:
 	for c in box.get_children():
 		box.remove_child(c)
 		c.queue_free()
-	var y := 388.0
+	var y := 424.0
 	if on:
 		y = plate(g.quality_name(), y, true, func(): g.next_quality(); settings(true))
 		y = plate("Camera Shake: " + ("On" if g.shaking else "Off"), y, false, func(): g.shaking = not g.shaking; g.save.shake = g.shaking; g.write_save(); settings(true))
@@ -99,6 +101,16 @@ func settings(on: bool) -> void:
 			y = plate("Continue", y, true, func(): go(cp + 1))
 		y = plate("New Game", y, not can_continue, func(): go(0))
 		y = plate("Settings", y, false, func(): settings(true))
+		var review := Label.new()
+		review.text = "Combat preview · spell access unlocked for review"
+		review.position = Vector2(146 - bx, y + 15.0) * s
+		review.size = Vector2(590.0, 26.0) * s
+		review.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		review.add_theme_font_override("font",load("res://art/body.woff2"))
+		review.add_theme_font_size_override("font_size",maxi(10,int(16*s)))
+		review.add_theme_color_override("font_color",Color("a2aeb4"))
+		review.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		box.add_child(review)
 	box.get_child(0).grab_focus()
 # Use a separate page rather than adding two more rows off the iPad's
 # bottom edge. Existing quality, gore and reduced-flash controls remain.
@@ -124,7 +136,7 @@ func sound_settings() -> void:
 	for c in box.get_children():
 		box.remove_child(c)
 		c.queue_free()
-	var y := 388.0
+	var y := 424.0
 	var labels := ["Off", "Quiet", "Normal", "Full"]
 	var sfx_levels := [0.0, 0.35, 0.75, 1.0]
 	var ambient_levels := [0.0, 0.25, 0.45, 0.80]
