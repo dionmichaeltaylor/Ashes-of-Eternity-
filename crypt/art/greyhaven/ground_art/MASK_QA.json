@@ -1,0 +1,80 @@
+{
+  "masks": [
+    {
+      "file": "GroundContext.png",
+      "size": 1024,
+      "sha256": "62d01b23f9408af68be609ab522c2f1ae0b7dff0005bf3c63a6084020b6a9c93",
+      "garden_count": 11,
+      "world_bounds": [
+        -43,
+        -51,
+        43,
+        45
+      ],
+      "channel_mean": [
+        0.012907859869301319,
+        0.031374990940093994,
+        0.012214994989335537
+      ],
+      "dense": true,
+      "structure_rects": 22
+    },
+    {
+      "file": "GroundContextNoCentral.png",
+      "size": 1024,
+      "sha256": "e0800926073b62efddbf10ec510f78a0750bd6669f3baa4b02005965de539ca5",
+      "garden_count": 10,
+      "world_bounds": [
+        -43,
+        -51,
+        43,
+        45
+      ],
+      "channel_mean": [
+        0.010851482860744,
+        0.02933124452829361,
+        0.011720896698534489
+      ],
+      "dense": true,
+      "structure_rects": 22
+    },
+    {
+      "file": "GroundContextPreDense.png",
+      "size": 1024,
+      "sha256": "1cb9649a5f0a53e5293f270c2dc86e8cbed716877ea432a734fe57dd7c5a1f74",
+      "garden_count": 11,
+      "world_bounds": [
+        -43,
+        -51,
+        43,
+        45
+      ],
+      "channel_mean": [
+        0.012907859869301319,
+        0.025993790477514267,
+        0.009645426645874977
+      ],
+      "dense": false,
+      "structure_rects": 16
+    },
+    {
+      "file": "GroundContextPreDenseNoCentral.png",
+      "size": 1024,
+      "sha256": "f72c8b9f2260d0445b809da4a7bb94e00801d68df074928458b53ab60872f03d",
+      "garden_count": 10,
+      "world_bounds": [
+        -43,
+        -51,
+        43,
+        45
+      ],
+      "channel_mean": [
+        0.010851482860744,
+        0.02395007014274597,
+        0.009151260368525982
+      ],
+      "dense": false,
+      "structure_rects": 16
+    }
+  ]
+}

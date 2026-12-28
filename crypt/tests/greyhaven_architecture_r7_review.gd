@@ -33,11 +33,11 @@ func run()->void:
 	await at(points.main_street,"arch_02_occupied_main_street")
 	game.begin_campaign(GreyhavenSiege.STAGES.size())
 	game.player.god=true
-	assert(game.siege.phase=="liberated" and game.kills==72 and game.room.solid.size()==90+game.greyhaven_world.lived_in_collision_count)
+	assert(game.siege.phase=="liberated" and game.kills==72 and game.room.solid.size()==90+game.greyhaven_world.lived_in_collision_count+game.greyhaven_world.dense_collision_count)
 	await at(points.tavern,"arch_03_liberated_tavern")
 	await at(points.main_street,"arch_04_liberated_main_street")
 	await at(points.north_lane,"arch_05_liberated_north_lane")
-	assert(game.siege.phase=="liberated" and game.kills==72 and game.room.solid.size()==90+game.greyhaven_world.lived_in_collision_count)
+	assert(game.siege.phase=="liberated" and game.kills==72 and game.room.solid.size()==90+game.greyhaven_world.lived_in_collision_count+game.greyhaven_world.dense_collision_count)
 	print("GREYHAVEN ARCHITECTURE REAL REVIEW PASS candidate=",game.greyhaven_world.architecture_r7," stage=",game.siege.stage," kills=",game.kills," colliders=",game.room.solid.size())
 	game.mode="menu"
 	game.combat_audio.sync_game()

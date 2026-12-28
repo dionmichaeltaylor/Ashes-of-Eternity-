@@ -29,7 +29,7 @@ func run()->void:
 	await at(points.tavern,"pbr_01_tavern")
 	await at(points.main_street,"pbr_02_main_street")
 	await at(points.north_lane,"pbr_03_north_lane")
-	assert(game.siege.phase=="liberated" and game.kills==72 and game.room.solid.size()==90+game.greyhaven_world.lived_in_collision_count)
+	assert(game.siege.phase=="liberated" and game.kills==72 and game.room.solid.size()==90+game.greyhaven_world.lived_in_collision_count+game.greyhaven_world.dense_collision_count)
 	print("GREYHAVEN PBR REVIEW PASS material mode=", not OS.get_cmdline_user_args().has("--pbr-baseline")," stage=",game.siege.stage," kills=",game.kills," colliders=",game.room.solid.size())
 	game.mode="menu"
 	game.combat_audio.sync_game()

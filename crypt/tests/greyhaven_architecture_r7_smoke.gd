@@ -16,6 +16,8 @@ func view_transforms(world:GreyhavenWorld)->Dictionary:
 func run()->void:
 	var world := GreyhavenWorld.new()
 	world.architecture_r7 = true
+	world.dense_street = false
+	world.ground_art_requested = false
 	root.add_child(world)
 	var room:Dictionary=world.build(world)
 	var initial: Array = room.solid.duplicate(true)
@@ -55,6 +57,8 @@ func run()->void:
 	await process_frame
 	var baseline:=GreyhavenWorld.new()
 	baseline.architecture_r7=false
+	baseline.dense_street=false
+	baseline.ground_art_requested=false
 	root.add_child(baseline)
 	var baseline_room:Dictionary=baseline.build(baseline)
 	check(baseline_room.solid==initial,"candidate and baseline occupied collision arrays exact")
