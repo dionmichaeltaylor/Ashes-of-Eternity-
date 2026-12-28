@@ -8,6 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 import build
+import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ART = HERE.parent.parent / 'crypt' / 'art'
@@ -28,7 +29,26 @@ assert len(base) == (meta['clips'][-1]['off'] + meta['clips'][-1]['n']*(len(meta
 # the existing capture converter; both loops use relaxed arms at the sides.
 build.loop('civilianIdleA','113_21',145,219,60,67,10,True)
 build.loop('civilianIdleB','113_21',225,299,60,67,10,True)
-for row in build.out:
+# Subject 113_21 was standing with her head turned to one side. Recenter
+# only the mean yaw of neck/head in these two civilian clips; preserve the
+# recorded varying pitch/roll and small horizontal glance, every other bone
+# and root/feet. Runtime attention now starts from a forward-looking stance.
+for i, row in enumerate(build.out):
+    stride = len(meta['bones'])*4+3
+    a = np.frombuffer(build.data[i], dtype='<i2').copy().reshape(-1,stride)
+    for name in ('neck_01','head'):
+        at = meta['bones'].index(name)*4
+        q = a[:,at:at+4]/32000.0
+        q = q/np.linalg.norm(q,axis=-1,keepdims=True)
+        x,y,z,w = q.T
+        yaw = np.arctan2(2*(x*z+y*w),1-2*(x*x+y*y))
+        centre = np.arctan2(np.sin(yaw).mean(),np.cos(yaw).mean())
+        r = -centre/2.0
+        c, d = np.cos(r), np.sin(r)
+        corrected = np.stack([c*x+d*z, c*y+d*w, c*z-d*x, c*w-d*y], axis=-1)
+        a[:,at:at+4] = np.round(corrected*32000.0).astype('<i2')
+        print(row['name'], name, 'centred mean yaw', round(float(np.degrees(centre)),2))
+    build.data[i] = a.tobytes()
     row['off'] += len(base)//2
 meta['clips'].extend(build.out)
 (ART / 'moves.bin').write_bytes(base+b''.join(build.data))
