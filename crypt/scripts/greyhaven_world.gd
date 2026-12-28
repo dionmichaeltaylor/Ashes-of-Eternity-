@@ -32,6 +32,8 @@ var is_liberated := false
 var recovery_specs: Dictionary = {}
 # Material-only R6 review. QA can request the exact retained R4 shader/material route.
 var premium_pbr := not OS.get_cmdline_user_args().has("--pbr-baseline")
+# Owner-reviewed R7 architectural style. QA can still load exact R6.1 art in matched views.
+var architecture_r7 := premium_pbr and not OS.get_cmdline_user_args().has("--architecture-baseline")
 var recovery_dressing: Array[Node3D] = []
 
 func build(_game: Node3D) -> Dictionary:
@@ -125,7 +127,7 @@ func _create_environment() -> void:
 	sun.shadow_normal_bias = 1.0
 	sun.shadow_blur = 1.1
 	add_child(sun)
-	sun.look_at_from_position(Vector3(-2.3, 9.7, 3.3), Vector3.ZERO)
+	sun.look_at_from_position(Vector3(-5.2, 8.5, 4.2) if architecture_r7 else Vector3(-2.3, 9.7, 3.3), Vector3.ZERO)
 	var we := WorldEnvironment.new()
 	we.name = "Greyhaven dusk environment"
 	env = Environment.new()
@@ -150,6 +152,10 @@ func _create_environment() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 0.91
 	env.adjustment_contrast = 1.02
+	if architecture_r7:
+		# More directional moonlight, but retain combat contrast/readability rather than dimming everything.
+		env.ambient_light_color = Color(.57,.64,.75)
+		env.tonemap_exposure = 1.12
 	we.environment = env
 	add_child(we)
 
@@ -163,7 +169,7 @@ func _create_ground() -> void:
 	floor_mesh.position = Vector3(0.0, -0.045, -3.0)
 	floor_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	floor_material = ShaderMaterial.new()
-	floor_material.shader = load("res://shaders/greyhaven_ground_r6.gdshader" if premium_pbr else "res://shaders/greyhaven_ground.gdshader")
+	floor_material.shader = load("res://shaders/greyhaven_ground_r7_review.gdshader" if architecture_r7 else ("res://shaders/greyhaven_ground_r6.gdshader" if premium_pbr else "res://shaders/greyhaven_ground.gdshader"))
 	var ground_maps := [
 		["mud_ar", ROOT + "terrain_r3/Mud_Clay_Gravel_AR.webp"],
 		["mud_n", ROOT + "terrain_r3/Mud_Clay_Gravel_N.webp"],
@@ -182,7 +188,7 @@ func _create_ground() -> void:
 			["scrub_n", ROOT + "town_r6/SparseGround_N.webp"],
 			["setts_ar", ROOT + "town_r6/IrregularSetts_AR.webp"],
 			["setts_n", ROOT + "town_r6/IrregularSetts_N.webp"],
-			["street_mask", ROOT + "town_r4/TownStreetMask.png"],
+			["street_mask", ROOT + (String(data.get("town_r7_architecture", {}).get("mask", "town_r4/TownStreetMask.png")) if architecture_r7 else "town_r4/TownStreetMask.png")],
 			["noise_tex", "res://art/noise.png"]
 		]
 	for pair in ground_maps:
@@ -256,6 +262,15 @@ func _surface_material(source_name: String) -> StandardMaterial3D:
 		mat.emission_enabled = true
 		mat.emission = Color(e[0], e[1], e[2])
 		mat.emission_energy_multiplier = float(e[3])
+	if architecture_r7 and name_key == "GH_Pane":
+		# Actual pane geometry/mullions remain; subtle mottled amber obscured glass.
+		mat.emission = Color(.85,.53,.20)
+		mat.emission_energy_multiplier = .85
+		mat.emission_texture = load(ROOT + String(data.get("town_r7_architecture", {}).get("glass", "architecture_r7/ObscuredGlassEmission.png")))
+		mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		mat.albedo_color = Color(.86,.66,.44)
+	elif architecture_r7 and name_key == "GH_Glow":
+		mat.emission_energy_multiplier = 1.25
 	if name_key in ["GH_Grass", "GH_Fern", "GH_Herb", "GH_Leaf", "GH_Canvas", "GH_Red", "GH_Cloth", "GH_FieldGrass", "GH_DryGrass", "GH_LeafLitter"]:
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if name_key in ["GH_Grass", "GH_Fern"]:
@@ -305,12 +320,19 @@ func _placement_transform(item: Dictionary) -> Transform3D:
 	return Transform3D(basis, target - basis * source)
 
 func _build_asset(asset: String, id := "", parent: Node3D = null, fortress := false) -> Node3D:
-	var packed: PackedScene = load(ROOT + asset + ".glb")
+	# Only routing the visual asset; source IDs and exact placement/collision manifest remain authoritative.
+	var variant := asset
+	if architecture_r7:
+		var variants: Dictionary = data.get("town_r7_architecture", {}).get("asset_variants", {})
+		variant = String(variants.get(asset, asset))
+	var packed: PackedScene = load(ROOT + variant + ".glb")
 	if packed == null:
 		push_error("Missing authored Greyhaven model: " + asset)
 		return null
 	var root := packed.instantiate() as Node3D
 	root.name = asset if id.is_empty() else id
+	root.set_meta("architecture_source_asset", asset)
+	root.set_meta("architecture_variant_asset", variant)
 	if is_instance_valid(parent):
 		parent.add_child(root)
 	else:
@@ -460,7 +482,12 @@ func _build_landmark_lights() -> void:
 		add_child(lamp)
 		lamp.position = Vector3(p[0], p[1], p[2])
 		landmark_lamps.append(lamp)
-		landmark_strengths.append(Vector2(float(mark["occupied"]), float(mark["liberated"])))
+		if architecture_r7 and String(mark["name"]) == "TavernPorchLamp":
+			lamp.light_color = Color(.99,.48,.18)
+			lamp.omni_range = 5.2
+			landmark_strengths.append(Vector2(.32,1.65))
+		else:
+			landmark_strengths.append(Vector2(float(mark["occupied"]), float(mark["liberated"])))
 
 ## Camera cutaway for a dense settlement. Only tall actual geometry between
 ## the existing fixed camera and player is transparently faded; its collision
@@ -540,7 +567,12 @@ func set_liberated(value: bool) -> void:
 		if material_cache.has(name_key):
 			var mat: StandardMaterial3D = material_cache[name_key]
 			var e: Array = data["material"][name_key]["emission"]
-			mat.emission_energy_multiplier = float(e[3]) * (1.0 if value else 0.035)
+			var strength := float(e[3])
+			if architecture_r7 and name_key == "GH_Pane":
+				strength = .85
+			elif architecture_r7 and name_key == "GH_Glow":
+				strength = 1.25
+			mat.emission_energy_multiplier = strength * (1.0 if value else 0.035)
 			for level in range(1,5):
 				var id := "%s:%d" % [mat.get_instance_id(),level]
 				if fade_materials.has(id):
@@ -548,8 +580,15 @@ func set_liberated(value: bool) -> void:
 	for i in landmark_lamps.size():
 		landmark_lamps[i].light_energy = landmark_strengths[i].y if value else landmark_strengths[i].x
 	if env:
-		env.fog_density = 0.0044 if value else 0.0059
-		env.ambient_light_energy = 0.54 if value else 0.46
+		if architecture_r7:
+			# Occupied combat stays slightly brighter than liberated atmosphere. One existing directional light.
+			env.fog_density = .0055 if value else .0065
+			env.ambient_light_energy = .37 if value else .40
+			if sun:
+				sun.light_energy = 1.25 if value else 1.37
+		else:
+			env.fog_density = 0.0044 if value else 0.0059
+			env.ambient_light_energy = 0.54 if value else 0.46
 
 func set_quality(value: int) -> void:
 	for mi in structure_meshes:

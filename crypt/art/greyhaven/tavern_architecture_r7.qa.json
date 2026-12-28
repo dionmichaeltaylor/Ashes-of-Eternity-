@@ -1,0 +1,12 @@
+{
+  "source_roof_variant_sha256": "dd89dbd02ccbcdd070e76953de590c4eede092722bd01ebce155c561e293e9ae",
+  "architecture_variant_sha256": "13f23662bde32749d0ffa9ec69aa7161a92d89fa9a4cb687f4f075bacce8f06b",
+  "stone_trim_triangles": 698,
+  "timber_trim_triangles": 120,
+  "total_added_triangles": 818,
+  "arch_voussoirs": 13,
+  "arch_jamb_courses": 10,
+  "small_window_sills": 7,
+  "eave_reveal_boards": 3,
+  "preserved": "All pre-existing roof variant primitives/materials/nodes/bytes unchanged; separate optional art experiment. Original collider unchanged."
+}

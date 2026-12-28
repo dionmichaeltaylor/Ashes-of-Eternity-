@@ -4,6 +4,8 @@ func _initialize() -> void:
 	call_deferred("run")
 func run() -> void:
 	var world := GreyhavenWorld.new()
+	# This regression isolates the R6.1 material families; R7 routing has its own world smoke.
+	world.architecture_r7 = false
 	root.add_child(world)
 	var room: Dictionary = world.build(world)
 	var baseline := OS.get_cmdline_user_args().has("--pbr-baseline")

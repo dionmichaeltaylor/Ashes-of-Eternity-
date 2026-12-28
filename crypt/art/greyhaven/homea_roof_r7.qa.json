@@ -1,0 +1,61 @@
+{
+  "source_sha256": "ca7c629b6cd1a45217249dcd4130a0bd0557f91e7a7421686893b45a4fe36912",
+  "candidate_sha256": "3d171a89d0c54c42860f995c897a006ade15f217b22b19c519c081da7a779fa5",
+  "asset": "homea",
+  "roof_slot": "GH_Slate",
+  "old_roof_triangles": 5982,
+  "replaced_triangles": 5862,
+  "new_roof_triangles": 4656,
+  "triangle_delta": -1326,
+  "planes": [
+    {
+      "slates": 272,
+      "rows": 16,
+      "plane_bounds_uv_m": [
+        -2.8793,
+        3.3614,
+        0.0,
+        4.2469
+      ],
+      "exposure_m": 0.28,
+      "nominal_width_m": 0.38,
+      "thickness_m": 0.018,
+      "overlap_m": 0.12,
+      "sarking_thickness_m": 0.043000000000000003,
+      "source_islands": 333,
+      "replaced_triangles": 3190,
+      "plane": 0,
+      "source_top_area_to_rect_ratio": 1.453,
+      "plane_fit": [
+        -0.17882265899607178,
+        -1.1880550812010018,
+        22.802636128614708
+      ]
+    },
+    {
+      "slates": 292,
+      "rows": 16,
+      "plane_bounds_uv_m": [
+        -3.2905,
+        3.404,
+        0.0,
+        4.2551
+      ],
+      "exposure_m": 0.28,
+      "nominal_width_m": 0.38,
+      "thickness_m": 0.018,
+      "overlap_m": 0.12,
+      "sarking_thickness_m": 0.043000000000000003,
+      "source_islands": 355,
+      "replaced_triangles": 3404,
+      "plane": 1,
+      "source_top_area_to_rect_ratio": 1.3726,
+      "plane_fit": [
+        0.19395936965092678,
+        1.1897999697056245,
+        -12.003444816665745
+      ]
+    }
+  ],
+  "note": "Measured original gable envelopes; all non-principal-roof source primitives, nodes, materials and original binary bytes retained unchanged."
+}

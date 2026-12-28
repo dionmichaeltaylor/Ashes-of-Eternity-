@@ -14230,5 +14230,56 @@
         "normal_strength": 0.68
       }
     }
+  },
+  "town_r7_architecture": {
+    "note": "Owner-approved R7 architectural language, expanded to measured principal gables and retained dormers. Visual-only route; no original collider/placement/path/progression changes. All instances use existing placement transforms and material slots.",
+    "asset_variants": {
+      "tavern": "tavern_architecture_complete_r7",
+      "homed": "homed_roof_r7",
+      "homea": "homea_roof_r7",
+      "homeb": "homeb_roof_r7",
+      "homec": "homec_roof_r7",
+      "homee": "homee_roof_r7",
+      "cottage": "cottage_roof_r7"
+    },
+    "source": {
+      "tavern": {
+        "source_sha256": "e98166205394304be8d0d001a751d297c451a63829b637e9116f2e8befa36cbe",
+        "active_sha256": "6973e0edba1d14c1a49e5bfda0c86494bfad09beaff651e0c0f71d2a54e14c6b",
+        "active_bytes": 5925088
+      },
+      "homed": {
+        "source_sha256": "88f02f4c1a3e0e9895c4a6387d6d4b34248b4d0a9d167321504ce2f039d1b326",
+        "active_sha256": "ace2fcb9633a7040fcd82bd93e867c8ae8f4bd23838c4fd86cef65a3d9e0f608",
+        "active_bytes": 2229232
+      },
+      "homea": {
+        "source_sha256": "ca7c629b6cd1a45217249dcd4130a0bd0557f91e7a7421686893b45a4fe36912",
+        "active_sha256": "be9174861373c8f840f2e7b149d28e1bb9c2c2e13cadbe4c44c9cdbbf2268e41",
+        "active_bytes": 1548852
+      },
+      "homeb": {
+        "source_sha256": "fdb050944fd6f35d5e4dc9a08de6ca168474f22094f045cba8d9d921b55b1107",
+        "active_sha256": "71fb8f4539adf6210aec9e069911a279546db151cc6d3d0a61252cdfc6192723",
+        "active_bytes": 1562664
+      },
+      "homec": {
+        "source_sha256": "ff92197926cb1736f4a0a8f5f42e8704f63dbc89d30fd66d42e49ca89b69efc8",
+        "active_sha256": "a01b6acf74146c395390181d683ba1de9ca55c2629c54c1ed6cf31739bd3ddc0",
+        "active_bytes": 1899440
+      },
+      "homee": {
+        "source_sha256": "7f2b5a12cdde3887ed14d1394df8dd7234fa4baf404d84448ed2a7a6e32dc0d2",
+        "active_sha256": "ab4d484577b96cbfded01aebaa887db5d9723ac55e4a9a19188ff7cbed15d67f",
+        "active_bytes": 1508560
+      },
+      "cottage": {
+        "source_sha256": "ba065fe3fd4983008016d0d672586e8968e1912091b1c546808cc1676fca26fe",
+        "active_sha256": "f7217d5ecb5cb47c91c290ecfee01c3f32123d9ffa6cedddf9ae3c2c7e09a6ce",
+        "active_bytes": 2367884
+      }
+    },
+    "mask": "architecture_r7/GreyhavenContactMaskTown.png",
+    "glass": "architecture_r7/ObscuredGlassEmission.png"
   }
 }

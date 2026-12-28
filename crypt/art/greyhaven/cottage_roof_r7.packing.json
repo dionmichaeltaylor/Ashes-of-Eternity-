@@ -1,0 +1,9 @@
+{
+  "source_sha256": "fd10eebf4488cc6f1ed261229ab395b842d3dd9fd64c7c0b12068d97e7e0eca1",
+  "packed_sha256": "f7217d5ecb5cb47c91c290ecfee01c3f32123d9ffa6cedddf9ae3c2c7e09a6ce",
+  "source_bytes": 3299080,
+  "packed_bytes": 2367884,
+  "verified_exact_accessors": 48,
+  "removed_accessors": 6,
+  "note": "All referenced index/vertex data exact; no topology or visual changes. Original source geometry remains in original GLB and generation scripts."
+}
