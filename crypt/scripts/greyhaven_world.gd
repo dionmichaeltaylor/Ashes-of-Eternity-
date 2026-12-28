@@ -30,6 +30,8 @@ var fade_materials: Dictionary = {}
 var fade_interval := 0.0
 var is_liberated := false
 var recovery_specs: Dictionary = {}
+# Material-only R6 review. QA can request the exact retained R4 shader/material route.
+var premium_pbr := not OS.get_cmdline_user_args().has("--pbr-baseline")
 var recovery_dressing: Array[Node3D] = []
 
 func build(_game: Node3D) -> Dictionary:
@@ -161,8 +163,8 @@ func _create_ground() -> void:
 	floor_mesh.position = Vector3(0.0, -0.045, -3.0)
 	floor_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	floor_material = ShaderMaterial.new()
-	floor_material.shader = load("res://shaders/greyhaven_ground.gdshader")
-	for pair in [
+	floor_material.shader = load("res://shaders/greyhaven_ground_r6.gdshader" if premium_pbr else "res://shaders/greyhaven_ground.gdshader")
+	var ground_maps := [
 		["mud_ar", ROOT + "terrain_r3/Mud_Clay_Gravel_AR.webp"],
 		["mud_n", ROOT + "terrain_r3/Mud_Clay_Gravel_N.webp"],
 		["scrub_ar", ROOT + "terrain_r3/Scrub_Moss_Soil_AR.webp"],
@@ -171,7 +173,19 @@ func _create_ground() -> void:
 		["setts_n", ROOT + "town_r4/Cobblestone_N.webp"],
 		["street_mask", ROOT + "town_r4/TownStreetMask.png"],
 		["noise_tex", "res://art/noise.png"]
-	]:
+	]
+	if premium_pbr:
+		ground_maps = [
+			["mud_ar", ROOT + "town_r6/StonyDirt_AR.webp"],
+			["mud_n", ROOT + "town_r6/StonyDirt_N.webp"],
+			["scrub_ar", ROOT + "town_r6/SparseGround_AR.webp"],
+			["scrub_n", ROOT + "town_r6/SparseGround_N.webp"],
+			["setts_ar", ROOT + "town_r6/IrregularSetts_AR.webp"],
+			["setts_n", ROOT + "town_r6/IrregularSetts_N.webp"],
+			["street_mask", ROOT + "town_r4/TownStreetMask.png"],
+			["noise_tex", "res://art/noise.png"]
+		]
+	for pair in ground_maps:
 		floor_material.set_shader_parameter(pair[0], load(pair[1]))
 	floor_mesh.material_override = floor_material
 	add_child(floor_mesh)
@@ -200,11 +214,17 @@ func _surface_material(source_name: String) -> StandardMaterial3D:
 	mat.metallic = float(d["metallic"])
 	var key = d["texture"]
 	var selected: Dictionary = data.get("town_r4", {}).get("material_slots", {}).get(name_key, {})
+	var material_folder := "town_r4/"
+	if premium_pbr:
+		var new_slots: Dictionary = data.get("town_r6", {}).get("material_slots", {})
+		if new_slots.has(name_key):
+			selected = new_slots[name_key]
+			material_folder = "town_r6/"
 	if not selected.is_empty():
 		# UV density was audited at roughly one UV unit per metre on these
 		# original modeled stone/slate/board surfaces. Scale each physical map
 		# independently; no blanket replacement of every authored material.
-		var stem := ROOT + "town_r4/" + String(selected.stem)
+		var stem := ROOT + material_folder + String(selected.stem)
 		mat.albedo_texture = load(stem + "_A.jpg")
 		mat.normal_texture = load(stem + "_N.webp")
 		mat.roughness_texture = load(stem + "_ORM.webp")

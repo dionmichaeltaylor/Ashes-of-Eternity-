@@ -14195,5 +14195,40 @@
       "both_routes_pass": true,
       "occupied_blocks": 2
     }
+  },
+  "town_r6": {
+    "note": "Premium PBR R6 review: material-only, same authored mesh, vertex tint, collisions, camera and light. Source photoscans have natural detail rather than nested brick/roof/board joint patterns.",
+    "material_slots": {
+      "GH_Stone": {
+        "stem": "WeatheredMasonry",
+        "scale": 0.75,
+        "normal_strength": 0.82
+      },
+      "GH_Slate": {
+        "stem": "SlateFace",
+        "scale": 0.85,
+        "normal_strength": 0.75
+      },
+      "GH_Board": {
+        "stem": "WeatheredTimber",
+        "scale": 1.65,
+        "normal_strength": 0.82
+      },
+      "GH_Timber": {
+        "stem": "WeatheredTimber",
+        "scale": 1.65,
+        "normal_strength": 0.82
+      },
+      "GH_Shake": {
+        "stem": "WeatheredTimber",
+        "scale": 1.65,
+        "normal_strength": 0.7
+      },
+      "GH_Willow": {
+        "stem": "WeatheredTimber",
+        "scale": 1.65,
+        "normal_strength": 0.68
+      }
+    }
   }
 }
