@@ -37,7 +37,7 @@ def grade(a,key):
     # Retain source detail; material color grading modifies hue/contrast, never bakes lighting.
     y=gray(a)[...,None]
     if key=='SlateFace':
-        a=(y*.84+a*.16)*1.10*np.array([.98,1.015,1.055])
+        a=(y*.84+a*.16)*1.10*np.array([1.095,1.04,.965])
     elif key=='WeatheredMasonry':
         a=(y*.66+a*.34)*.98*np.array([1.02,1.,.95])
     elif key=='WeatheredTimber':
@@ -45,7 +45,10 @@ def grade(a,key):
     elif key=='IrregularSetts':
         a=(y*.22+a*.78)*.96*np.array([1.015,1.,.975])
     elif key=='StonyDirt':
-        a=(y*.44+a*.56)*1.22*np.array([1.035,1.,.95])
+        a=y*.50+a*.50
+        # Subdue over-bright isolated gravel without discarding photographed grain.
+        # Tone around a mineral-earth average; raw scan was visibly speckled at game camera.
+        a=np.array([.34,.305,.27])+(a-a.mean(axis=(0,1)))*.48
     elif key=='SparseGround':
         a=(y*.25+a*.75)*.97
     return a
@@ -63,13 +66,17 @@ def seam(a):
 
 def make(root,out):
     out.mkdir(parents=True,exist_ok=True)
-    manifest={'license':'CC0 1.0 Universal','license_url':'https://polyhaven.com/en/license','credit':'Poly Haven, https://polyhaven.com','pack':'Greyhaven texture-only R6 review. 2K real source -> 1024 x 1024 runtime. No AI upscaling, no displacement, no geometry changes.','source_resolution':2048,'runtime_resolution':SIZE,'materials':{},'maps':{}}
+    manifest={'license':'CC0 1.0 Universal','license_url':'https://polyhaven.com/en/license','credit':'Poly Haven, https://polyhaven.com','pack':'Greyhaven texture-only R6.1 review (matte roof/wood and subdued dirt after actual native R6 visual QA). 2K real source -> 1024 x 1024 runtime. No AI upscaling, no displacement, no geometry changes.','source_resolution':2048,'runtime_resolution':SIZE,'materials':{},'maps':{}}
     for key,(source,typ,purpose) in FAMILIES.items():
         path=root/source;api=json.loads((path/'api.json').read_text());info=json.loads((path/'info.json').read_text());
         a,ad=scan(path,'Diffuse','jpg',api);n,nd=scan(path,'nor_gl','png',api);kind,ext=('arm','png') if typ=='structure' else ('Rough','jpg');r,rd=scan(path,kind,ext,api)
         base=srgb(grade(rgb(a),key));norm=normal(n);rough=rgb(r)
         stem=out/key
         if typ=='structure':
+            if key in ("SlateFace","WeatheredTimber"):
+                # Raw photo roughness (~.51 mean) looked plasticky under project lights.
+                # Preserve scanned local roughness variation within dry weathered matte material.
+                rough[...,1]=.68+.27*rough[...,1]
             orm=srgb(rough);orm[...,2]=0 # nonmetallic natural surfaces
             Image.fromarray(base,'RGB').save(str(stem)+'_A.jpg',quality=97,subsampling=0,optimize=True)
             save_webp(orm,Path(str(stem)+'_ORM.webp'),'RGB')

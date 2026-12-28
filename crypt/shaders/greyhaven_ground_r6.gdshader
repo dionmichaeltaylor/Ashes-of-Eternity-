@@ -80,7 +80,7 @@ void fragment() {
 	// Leave source setts normal/roughness channel untouched; damp pockets
 	// are not uniformly blue pavement and dry crests still read in shadow.
 	float stone_damp = smoothstep(.28,.71,0.62*macro.b + 0.38*fine.b);
-	setts.rgb *= mix(.91,.74,stone_damp) * mix(vec3(1.025,1.00,.97),vec3(.99,1.00,1.01),stone_damp);
+	setts.rgb *= mix(.86,.70,stone_damp) * mix(vec3(1.025,1.00,.97),vec3(.99,1.00,1.01),stone_damp);
 	vec4 pal=mix(mud,scrub,scrub_cover);
 	pal=mix(pal,setts,cobble);
 	ALBEDO=pal.rgb * mix(vec3(1.04,1.02,0.98),vec3(.89,.91,.93),wet);

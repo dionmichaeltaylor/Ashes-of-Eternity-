@@ -235,6 +235,9 @@ func _surface_material(source_name: String) -> StandardMaterial3D:
 		mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 		mat.normal_enabled = true
 		mat.normal_scale = float(selected.normal_strength)
+		if material_folder == "town_r6/" and name_key in ["GH_Slate", "GH_Board", "GH_Timber", "GH_Shake", "GH_Willow"]:
+			# R6 native material lab exposed glossy plastic highlights, so matte dry timber/slate only.
+			mat.metallic_specular = .29
 		mat.uv1_scale = Vector3.ONE * float(selected.scale)
 	elif key != null:
 		if key == "rock":

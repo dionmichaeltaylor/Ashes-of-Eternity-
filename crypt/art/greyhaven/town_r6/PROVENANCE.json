@@ -2,7 +2,7 @@
   "license": "CC0 1.0 Universal",
   "license_url": "https://polyhaven.com/en/license",
   "credit": "Poly Haven, https://polyhaven.com",
-  "pack": "Greyhaven texture-only R6 review. 2K real source -> 1024 x 1024 runtime. No AI upscaling, no displacement, no geometry changes.",
+  "pack": "Greyhaven texture-only R6.1 review (matte roof/wood and subdued dirt after actual native R6 visual QA). 2K real source -> 1024 x 1024 runtime. No AI upscaling, no displacement, no geometry changes.",
   "source_resolution": 2048,
   "runtime_resolution": 1024,
   "materials": {
@@ -47,10 +47,10 @@
       "normal_convention": "OpenGL +Y; renormalized after resize",
       "packing": "separate sRGB RGB albedo; packed linear AO/Roughness/0 metallic",
       "tile_edge_to_interior_difference": {
-        "albedo": 1.2089,
+        "albedo": 1.2095,
         "normal": 1.1602
       },
-      "roughness_mean": 0.516
+      "roughness_mean": 0.8193
     },
     "WeatheredTimber": {
       "source": "rough_wood",
@@ -96,7 +96,7 @@
         "albedo": 1.0191,
         "normal": 0.8733
       },
-      "roughness_mean": 0.5095
+      "roughness_mean": 0.8176
     },
     "WeatheredMasonry": {
       "source": "rock_04",
@@ -231,7 +231,7 @@
       "normal_convention": "OpenGL +Y; renormalized after resize",
       "packing": "sRGB albedo + independent linear roughness alpha",
       "tile_edge_to_interior_difference": {
-        "albedo": 0.9954,
+        "albedo": 0.9955,
         "normal": 1.0013
       },
       "roughness_mean": 0.874
@@ -305,8 +305,8 @@
         1024,
         1024
       ],
-      "bytes": 752922,
-      "sha256": "4a44114398cc2e4ab7d25fa6307772edb9968e9313b041f85d64d47b07dc7785"
+      "bytes": 823576,
+      "sha256": "b96739693a64f2c12d3261ef9b5ad84ef190526574903b573a8190538e76a2dd"
     },
     "SlateFace_N.webp": {
       "size": [
@@ -321,8 +321,8 @@
         1024,
         1024
       ],
-      "bytes": 1325892,
-      "sha256": "3290fa4814ad6ca4236a6c8859b6d3c88945aa43b80e16facacd6cb3d1b367a0"
+      "bytes": 1083806,
+      "sha256": "ae8feeaf4489ffa0055cf5d0b1e822823d4e541ddba3d60d102b96b66c376027"
     },
     "SparseGround_AR.webp": {
       "size": [
@@ -345,8 +345,8 @@
         1024,
         1024
       ],
-      "bytes": 2066252,
-      "sha256": "2768bc054297033f35afb9519da28c0fc203763cf9bd4d9d5c42fca1002013be"
+      "bytes": 1550684,
+      "sha256": "848d4ab8376564bda5131eb93c4d8620d10bfa74912fcd655634bb35320a2b7a"
     },
     "StonyDirt_N.webp": {
       "size": [
@@ -401,13 +401,13 @@
         1024,
         1024
       ],
-      "bytes": 1055504,
-      "sha256": "50f774fd09d18d4d47cdbe30347da9947df501e88fc142221350858631c35ab2"
+      "bytes": 871836,
+      "sha256": "e61145cd4f4fb0b2df119b1fd22f2d1596ee34e2945181f6fa0fd174fa2a8f8b"
     }
   },
   "budget": {
     "unique_runtime_maps": 15,
-    "source_disk_bytes": 24903548,
+    "source_disk_bytes": 24032880,
     "1k_rgba8_mipped_mib_upper_bound": 80.0,
     "astc_4x4_8bpp_mipped_mib_estimate": 20.0,
     "note": "Estimated active maps only, not measured device VRAM or FPS. R4/R3 old sources retained for provenance/fallback; export-all adds storage."
