@@ -1133,6 +1133,9 @@ func move_shots(dir: String) -> void:
 
 ## Diagnostic scene capture only; actual quest play uses normal controls.
 func greyhaven_shots(dir: String) -> void:
+	# Review-only accelerator; normal gameplay is untouched. Same 108 fixed
+	# simulation ticks per staged screenshot, but only the last six render.
+	var fast_capture := "--fast-screenshots" in OS.get_cmdline_user_args()
 	begin_campaign(0, true)
 	player.god = true
 	go(0.6)
@@ -1142,7 +1145,11 @@ func greyhaven_shots(dir: String) -> void:
 		player.god = true
 		player.position = siege.location() + Vector3(0, 0, 4.0)
 		view = player.position
-		await roll(1.8)
+		if fast_capture:
+			go(1.7)
+			await roll(0.1)
+		else:
+			await roll(1.8)
 		await snap(dir + "/greyhaven_%02d_%s" % [i + 2, GreyhavenSiege.STAGES[i].id])
 		if i == GreyhavenSiege.STAGES.size() - 1:
 			for e in enemies:
