@@ -1,0 +1,62 @@
+name: Greyhaven actual render fallback
+on:
+  push:
+    branches: [dot/greyhaven-render-fallback-20261228]
+    paths: ['crypt/scripts/main.gd', '.github/workflows/greyhaven-render-fallback.yml']
+permissions:
+  contents: read
+concurrency:
+  group: greyhaven-render-fallback-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GODOT: 4.7.2-stable
+  IPA_SOURCE: b206c38ec925efb80160c8aeec096693afd41ed2
+jobs:
+  mobile-render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - name: Verify this is the released source plus review-only harness
+        run: |
+          set -euo pipefail
+          git diff --name-only "$IPA_SOURCE" HEAD | sort
+          test "$(git diff --name-only "$IPA_SOURCE" HEAD | sort)" = "$(printf '.github/workflows/greyhaven-render-fallback.yml\ncrypt/scripts/main.gd')"
+          python3 - <<'PY'
+          import subprocess,pathlib
+          base='b206c38ec925efb80160c8aeec096693afd41ed2'
+          old=subprocess.check_output(['git','show',base+':crypt/scripts/main.gd'],text=True)
+          new=pathlib.Path('crypt/scripts/main.gd').read_text()
+          start='func greyhaven_shots(dir: String) -> void:'
+          end='func _exit_tree() -> void:'
+          assert old.split(start)[0]==new.split(start)[0]
+          assert old.split(end)[1]==new.split(end)[1]
+          print('PASS: exact released gameplay outside review-only screenshot function')
+          PY
+      - name: Install pinned Godot and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Actual full-resolution screenshots with accelerated hidden-frame review harness
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          timeout 1500 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy -- --shots="$PWD/out" --part=greyhaven --fast-screenshots 2>&1 | tee out/run.log
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|Failed loading resource' out/run.log; then exit 1; fi
+          test "$(find out -maxdepth 1 -type f -name 'greyhaven_*.jpg' | wc -l)" -ge 10
+          printf '%s\n' "$IPA_SOURCE" > out/ipa-source.txt
+          git rev-parse HEAD > out/capture-commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-mobile-actual-review-${{ github.sha }}
+          path: out
+          retention-days: 14
