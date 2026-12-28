@@ -1,0 +1,29 @@
+[
+  {
+    "source": "https://polyhaven.com/a/brown_leather",
+    "license": "CC0",
+    "map": "Diffuse",
+    "filename": "albedo.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_albedo_1k.jpg",
+    "md5": "080b3bf1372766ff2c7ff121ed07b5e8",
+    "sha256": "7e9e1d6566d1fd91d4ceb4966c4820361e85d53a7a828b6bab3b2a093a876cd1"
+  },
+  {
+    "source": "https://polyhaven.com/a/brown_leather",
+    "license": "CC0",
+    "map": "nor_gl",
+    "filename": "normal.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brown_leather/brown_leather_nor_gl_1k.png",
+    "md5": "dce9f0828b9dd7c3fb560f6c27b7c6d0",
+    "sha256": "6354daff40330a2fcd6c1061912876ddc79889c960975adba336b013db5edcd5"
+  },
+  {
+    "source": "https://polyhaven.com/a/brown_leather",
+    "license": "CC0",
+    "map": "Rough",
+    "filename": "roughness.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_rough_1k.jpg",
+    "md5": "0f3a0148c8d2d25fbeca67e64e79bca0",
+    "sha256": "f9739ef2da2e3d17b9ec253f5042f61b10dc10f3ae28f6cf6491650d3d1b0ca3"
+  }
+]

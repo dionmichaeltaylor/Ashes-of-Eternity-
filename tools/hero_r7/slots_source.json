@@ -1,0 +1,284 @@
+{
+  "schema": 1,
+  "source_attribute": "aeg_slot",
+  "slots": {
+    "body_skin": {
+      "id": 1,
+      "faces": 8238
+    },
+    "head_hair": {
+      "id": 2,
+      "faces": 2261
+    },
+    "head_eyes": {
+      "id": 3,
+      "faces": 86
+    },
+    "torso_outer": {
+      "id": 4,
+      "faces": 5349
+    },
+    "legs_outer": {
+      "id": 5,
+      "faces": 4330
+    },
+    "waist_binding": {
+      "id": 6,
+      "faces": 1800
+    },
+    "hip_panels": {
+      "id": 7,
+      "faces": 1460
+    },
+    "forearm_l_wrap": {
+      "id": 8,
+      "faces": 321
+    },
+    "forearm_r_wrap": {
+      "id": 9,
+      "faces": 321
+    },
+    "ankle_l_wrap": {
+      "id": 10,
+      "faces": 809
+    },
+    "ankle_r_wrap": {
+      "id": 11,
+      "faces": 809
+    },
+    "shoe_l": {
+      "id": 12,
+      "faces": 1032
+    },
+    "shoe_r": {
+      "id": 13,
+      "faces": 1032
+    }
+  },
+  "rig_rest": {
+    "root": {
+      "parent": null,
+      "head_m": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "pelvis": {
+      "parent": "root",
+      "head_m": [
+        0.0,
+        0.0,
+        1.02
+      ]
+    },
+    "spine_01": {
+      "parent": "pelvis",
+      "head_m": [
+        0.0,
+        0.0,
+        1.12
+      ]
+    },
+    "spine_02": {
+      "parent": "spine_01",
+      "head_m": [
+        0.0,
+        0.0,
+        1.26
+      ]
+    },
+    "spine_03": {
+      "parent": "spine_02",
+      "head_m": [
+        0.0,
+        0.0,
+        1.4
+      ]
+    },
+    "neck_01": {
+      "parent": "spine_03",
+      "head_m": [
+        0.0,
+        0.0,
+        1.61
+      ]
+    },
+    "head": {
+      "parent": "neck_01",
+      "head_m": [
+        0.0,
+        -0.01,
+        1.69
+      ]
+    },
+    "clavicle_l": {
+      "parent": "spine_03",
+      "head_m": [
+        0.04,
+        0.0,
+        1.55
+      ]
+    },
+    "upperarm_l": {
+      "parent": "clavicle_l",
+      "head_m": [
+        0.245,
+        0.01,
+        1.535
+      ]
+    },
+    "lowerarm_l": {
+      "parent": "upperarm_l",
+      "head_m": [
+        0.42,
+        0.03,
+        1.285
+      ]
+    },
+    "hand_l": {
+      "parent": "lowerarm_l",
+      "head_m": [
+        0.555,
+        -0.03,
+        1.065
+      ]
+    },
+    "thigh_l": {
+      "parent": "pelvis",
+      "head_m": [
+        0.115,
+        0.0,
+        0.99
+      ]
+    },
+    "calf_l": {
+      "parent": "thigh_l",
+      "head_m": [
+        0.145,
+        -0.01,
+        0.54
+      ]
+    },
+    "foot_l": {
+      "parent": "calf_l",
+      "head_m": [
+        0.165,
+        0.03,
+        0.105
+      ]
+    },
+    "robe_l": {
+      "parent": "pelvis",
+      "head_m": [
+        0.17,
+        0.0,
+        1.03
+      ]
+    },
+    "clavicle_r": {
+      "parent": "spine_03",
+      "head_m": [
+        -0.04,
+        0.0,
+        1.55
+      ]
+    },
+    "upperarm_r": {
+      "parent": "clavicle_r",
+      "head_m": [
+        -0.245,
+        0.01,
+        1.535
+      ]
+    },
+    "lowerarm_r": {
+      "parent": "upperarm_r",
+      "head_m": [
+        -0.42,
+        0.03,
+        1.285
+      ]
+    },
+    "hand_r": {
+      "parent": "lowerarm_r",
+      "head_m": [
+        -0.555,
+        -0.03,
+        1.065
+      ]
+    },
+    "thigh_r": {
+      "parent": "pelvis",
+      "head_m": [
+        -0.115,
+        0.0,
+        0.99
+      ]
+    },
+    "calf_r": {
+      "parent": "thigh_r",
+      "head_m": [
+        -0.145,
+        -0.01,
+        0.54
+      ]
+    },
+    "foot_r": {
+      "parent": "calf_r",
+      "head_m": [
+        -0.165,
+        0.03,
+        0.105
+      ]
+    },
+    "robe_r": {
+      "parent": "pelvis",
+      "head_m": [
+        -0.17,
+        0.0,
+        1.03
+      ]
+    },
+    "robe_f": {
+      "parent": "pelvis",
+      "head_m": [
+        0.0,
+        -0.15,
+        1.02
+      ]
+    },
+    "robe_b": {
+      "parent": "pelvis",
+      "head_m": [
+        0.0,
+        0.14,
+        1.02
+      ]
+    },
+    "cape_1": {
+      "parent": "spine_03",
+      "head_m": [
+        0.0,
+        0.17,
+        1.52
+      ]
+    },
+    "cape_2": {
+      "parent": "cape_1",
+      "head_m": [
+        0.0,
+        0.24,
+        1.08
+      ]
+    },
+    "cape_3": {
+      "parent": "cape_2",
+      "head_m": [
+        0.0,
+        0.31,
+        0.64
+      ]
+    }
+  }
+}

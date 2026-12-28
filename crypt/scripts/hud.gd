@@ -26,7 +26,7 @@ func make(game: Node3D) -> Hud:
 	g = game
 	font = load("res://art/body.woff2")
 	title = load("res://art/grenze_gotisch_semibold.ttf")
-	for n in ["medal", "bar", "i_hit", "i_fire", "i_blood", "i_earth", "i_storm", "i_stars", "i_step", "i_face", "i_vessel"]:
+	for n in ["medal", "bar", "i_hit", "i_fire", "i_blood", "i_earth", "i_storm", "i_stars", "i_step", "i_face", "i_vessel", "i_vessel_hero_r7"]:
 		var path := "res://art/ui_%s.png" % n
 		pics[n] = load(path) if ResourceLoader.exists(path) else null
 	pics.noise = load("res://art/noise.png")
@@ -253,7 +253,7 @@ func _draw() -> void:
 	var o := a.position + Vector2(74, 74)
 	vial(o + Vector2(28, -44), 372.0, hp_show, Color(0.50, 0.018, 0.030))
 	vial(o + Vector2(38, -6), 268.0, P.mana / 100.0, Color(0.20, 0.10, 0.46))
-	medal(o, 46.0, "i_face" if P.is_armoured() else "i_vessel")
+	medal(o, 46.0, P.equipped_portrait_path().get_file().get_basename().trim_prefix("ui_"))
 	if g.campaign:
 		draw_siege(a)
 	else:

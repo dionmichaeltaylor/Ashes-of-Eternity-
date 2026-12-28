@@ -3,8 +3,8 @@ class_name Player extends Body
 ## Appearance is a visible equipped model, not the protagonist's canonical class.
 const STARTING_APPEARANCE := "VesselRags"
 const APPEARANCES := {
-	"VesselRags": {label = "Tattered starting rags", portrait = "res://art/ui_i_vessel.png", armoured = false},
-	"Knight": {label = "Fragmented Knight armour", portrait = "res://art/ui_i_face.png", armoured = true},
+	"VesselRags": {label = "Tattered starting rags", model = "VesselRagsHeroR7", portrait = "res://art/ui_i_vessel_hero_r7.png", armoured = false},
+	"Knight": {label = "Fragmented Knight armour", model = "Knight", portrait = "res://art/ui_i_face.png", armoured = true},
 }
 var appearance_id := STARTING_APPEARANCE
 var hp := 160.0
@@ -62,7 +62,7 @@ func make(game: Node3D, appearance := STARTING_APPEARANCE) -> Player:
 	# retained as an explicitly selected future equipment option; there is no
 	# inventory/equip action exposed before progression is implemented.
 	appearance_id = appearance if APPEARANCES.has(appearance) else STARTING_APPEARANCE
-	setup(game, appearance_id)
+	setup(game, APPEARANCES[appearance_id].model)
 	idle_n = "idleB"
 	mir = false
 	for r in ["robe_l", "robe_r", "robe_f", "robe_b", "cape_1", "cape_2", "cape_3"]:
