@@ -1,0 +1,99 @@
+{
+  "title": "Awakening benchmark — 10 seconds, not final opening",
+  "fps": 24,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "total_frames": 240,
+  "canon": {
+    "vessel": {
+      "status": "locked",
+      "text": "Vessel wakes in field without memory of arrival, in starting rags, no starter weapon equipped; current Greyhaven attacked."
+    }
+  },
+  "continuity": {
+    "vessel": "Use actual Vessel mesh, hair and rags from current game, no new fixed identity or armor. Face rig needs validation.",
+    "present": "Current Taken state, smoke and fire, no ordinary civilian services."
+  },
+  "global_constraints": "Original or properly licensed production. No copied assets, logos, music, actor imitations, generic glossy faces, morphing, or unapproved spoilers. No new canon without owner approval.",
+  "narrator": {
+    "profile_label": "Private profile not distributed; no narration in this benchmark",
+    "audition_sha256": "NOT_DISTRIBUTED"
+  },
+  "shots": [
+    {
+      "id": "A01",
+      "in_frame": 0,
+      "out_frame": 72,
+      "purpose": "Hand awakens",
+      "picture": "Actual Vessel hand against grass, rags visible",
+      "camera": "85mm close",
+      "motion": "Small finger motion and breathing",
+      "light": "Motivated natural light; match connected references; no artificial bloom.",
+      "sound": "Separate ambience; no score or dialogue in benchmark.",
+      "references": [
+        "vessel",
+        "present"
+      ],
+      "claims": [
+        "vessel"
+      ],
+      "entry": "Current distant smoke",
+      "exit": "Hand in grass",
+      "takes": []
+    },
+    {
+      "id": "A02",
+      "in_frame": 72,
+      "out_frame": 144,
+      "purpose": "Eyes open",
+      "picture": "Actual face, blink and gaze; no glow",
+      "camera": "85mm intimate",
+      "motion": "Restrained wake response",
+      "light": "Motivated natural light; match connected references; no artificial bloom.",
+      "sound": "Separate ambience; no score or dialogue in benchmark.",
+      "references": [
+        "vessel"
+      ],
+      "claims": [
+        "vessel"
+      ],
+      "entry": "Hand in grass",
+      "exit": "Eyes open",
+      "takes": []
+    },
+    {
+      "id": "A03",
+      "in_frame": 144,
+      "out_frame": 240,
+      "purpose": "Awareness, not full rise",
+      "picture": "Actual Vessel registers his surroundings; remain grounded, no required stand",
+      "camera": "50mm settle",
+      "motion": "Subtle breath, eye/head motion; no forced rise",
+      "light": "Motivated natural light; match connected references; no artificial bloom.",
+      "sound": "Separate ambience; no score or dialogue in benchmark.",
+      "references": [
+        "vessel",
+        "present"
+      ],
+      "claims": [
+        "vessel"
+      ],
+      "entry": "Eyes open",
+      "exit": "Aware in field",
+      "takes": []
+    }
+  ],
+  "audio_cues": [
+    {
+      "id": "AMBIENCE",
+      "kind": "foley",
+      "start_frame": 0,
+      "end_frame": 240,
+      "text": "Original or licensed wind, cloth, breathing; no music or narration",
+      "claims": [],
+      "gain_db": -12
+    }
+  ]
+}
