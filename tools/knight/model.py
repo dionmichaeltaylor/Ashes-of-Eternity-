@@ -116,37 +116,88 @@ shell([(1.685,.105,.110,.0),(1.62,.118,.118,.0),(1.545,.165,.145,.0)], -PI, PI, 
 for s, a in ((1,.55),(-1,.65),(1,1.5),(-1,1.5)): spike((s*math.sin(a)*.125, -math.cos(a)*.125, 1.60), (s*math.sin(a)*1., -math.cos(a), .9), .12, .030, 'spine_03', (0,0,.3), n=4, flat=.35)
 # ------------------------------------------------ shoulders: a great one on the left, a broken one on the right
 def pauldron(s, scale, lames, w, w2):
-    R = rot(0, s*.52, 0)
-    for i in range(lames)[::-1]: r = (.108 + .017*i) * scale; z = (.085 - .064*i) * scale; shell([(z+.062, r*.10 if i == 0 else r*.80, r*.10 if i == 0 else r*.80, 0), (z+.042, r*.70 if i == 0 else r*.93, r*.70 if i == 0 else r*.93, 0), (z, r*1.05, r*1.08, 0), (z-.052*scale, r*1.17, r*1.18, 0)], -PI*.98 if s > 0 else -PI*.98, PI*.98, w if i < 2 else w2, n=34, k=7, jag=.030, teeth=5, c=(s*(.262 + .020*i), .005, 1.545), R=R, power=1.8, rim=.0065, thick=.011)
-pauldron(1, 1.22, 4, 'clavicle_l', 'upperarm_l'); pauldron(-1, .98, 3, 'clavicle_r', 'upperarm_r')
-for p, d, L, r, b in (((.300,.0,1.665),(.30,.05,1.),.30,.050,(-.05,.0,.1)), ((.255,-.02,1.66),(-.12,-.1,1.),.15,.032,(0,0,.1)), ((.375,.0,1.625),(1.,.05,.75),.16,.034,(-.1,0,.35)), ((.33,.10,1.62),(.3,.9,.6),.13,.030,(0,0,.3))): spike(p, d, L, r, 'clavicle_l', b, IRON, 5, .6)
-for p, d, L, r, b in (((-.31,.02,1.615),(-.55,.2,1.),.16,.032,(.1,0,.2)), ((-.35,-.05,1.59),(-1.,-.2,.5),.11,.026,(0,0,.3))): spike(p, d, L, r, 'clavicle_r', b, IRON, 5, .6)
+    # An articulated pauldron covers the shoulder joint rather than swallowing
+    # the entire humerus. Short overlapping lames follow the upper-arm angle.
+    R = rot(0, s*.44, 0)
+    for i in range(lames)[::-1]:
+        r=(.112 + .012*i)*scale
+        z=(.080 - .052*i)*scale
+        first=i==0
+        shell([(z+.050, r*(.13 if first else .83), r*(.20 if first else .86), 0),
+               (z+.026, r*(.77 if first else .94), r*(.80 if first else .98), 0),
+               (z, r*.97, r*1.06, 0),
+               (z-.038*scale, r*1.04, r*1.11, -.006)],
+              -PI*.89, PI*.89, w if i<2 else w2, n=32, k=6,
+              jag=.015, teeth=3, c=(s*(.252 + .019*i), .008, 1.545),
+              R=R,power=2.25,rim=.0042,thick=.008)
+pauldron(1, 1.04, 4, 'clavicle_l', 'upperarm_l')
+pauldron(-1, .93, 3, 'clavicle_r', 'upperarm_r')
+# The largest broken shoulder spine remains a silhouette landmark; secondary
+# spikes are deliberately smaller and follow the outer forged plate.
+for p,d,L,r,b in (((.290,.015,1.65),(.30,.05,1.),.21,.035,(-.05,.03,.08)),
+                  ((.337,.04,1.605),(1.,.10,.70),.105,.023,(-.08,.01,.2)),
+                  ((.286,.10,1.615),(.30,.9,.6),.095,.022,(0,0,.2))):
+    spike(p,d,L,r,'clavicle_l',b,IRON,5,.44)
+for p,d,L,r,b in (((-.29,.02,1.61),(-.55,.2,1.),.12,.025,(.1,0,.15)),
+                  ((-.31,-.04,1.58),(-1.,-.2,.5),.07,.018,(0,0,.15))):
+    spike(p,d,L,r,'clavicle_r',b,IRON,5,.44)
 # ------------------------------------------------ arms, hands closed on a staff, legs
 for s, k in ((1,'_l'),(-1,'_r')):
     a, b, c = [B[n+k][1] for n in ('upperarm','lowerarm','hand')]; g = 1.10 if s > 0 else 1.; ax = norm(b-a); d = norm(c-b)
     tube([a, (a+b)/2, b, b+(c-b)*.06], [.066,.062,.050,.048], 'upperarm'+k, MAIL, 12, k=9, col=(.1,.8,0)); tube([b-(c-b)*.05, (b+c)/2, c], [.050,.052,.038], 'lowerarm'+k, MAIL, 12, k=7, col=(.1,.8,0))
     for i in range(3): p = a + (b-a)*(.36+.17*i); tube([p, p+ax*.030, p+ax*.062], [.066*g,.074*g,.080*g], 'upperarm'+k, IRON, 14, cap=False, k=4, col=(.3,1,0)); tube([p+ax*.060, p+ax*.066], [.082*g,.082*g], 'upperarm'+k, TRIM, 14, cap=False, col=(.9,1,0))
-    out = norm(A(s*.9,.35,.15)); tube([b-ax*.055, b, b+d*.055], [.060*g,.080*g,.064*g], 'lowerarm'+k, IRON, 12, k=7); spike(b+out*.05, out+A(0,.2,.4), .15*g, .038, 'lowerarm'+k, (0,0,.3), n=4, flat=.5); spike(b+out*.05-d*.01, out*.6-d, .11, .028, 'lowerarm'+k, n=4, flat=.5)
+    out = norm(A(s*.9,.35,.15)); tube([b-ax*.055, b, b+d*.055], [.060*g,.080*g,.064*g], 'lowerarm'+k, IRON, 12, k=7); spike(b+out*.05, out+A(0,.2,.4), .11*g, .028, 'lowerarm'+k, (0,0,.3), n=4, flat=.5); spike(b+out*.05-d*.01, out*.6-d, .075, .022, 'lowerarm'+k, n=4, flat=.5)
     q = b+d*.055; L = np.linalg.norm(c-b); tube([q, q+d*L*.30, q+d*L*.62], [.060*g,.069*g,.055*g], 'lowerarm'+k, IRON, 14, .92, k=9, col=(.3,1,0)); tube([q+d*L*.50, q+d*L*.68, q+d*L*.78], [.055*g,.070*g,.080*g], 'lowerarm'+k, IRON, 14, .92, cap=False, k=5, col=(.6,1,0)); tube([q+d*L*.775, q+d*L*.795], [.082*g]*2, 'lowerarm'+k, TRIM, 14, .92, cap=False, col=(.95,1,0))
-    for i in range(3): spike(q+d*L*(.18+.18*i)+out*.055*g, out-d*.7, .075, .018, 'lowerarm'+k, m=TRIM, n=4, flat=.4)
-    side = norm(np.cross(d, out)); tube([c, c+d*.045, c+d*.085], [.040,.050,.044], 'hand'+k, IRON, 10, .75, k=5)
-    for i in range(4):
-        P = [c + d*.080 + side*(i-1.5)*.023]; h = d.copy()
-        for l, an in ((.036,.9),(.030,1.0),(.024,1.0)): h = norm(h*math.cos(an) - out*math.sin(an)); P.append(P[-1]+h*l)
-        tube(P, [.0145,.0145,.012,.006], 'hand'+k, IRON, 6, k=8, col=(.7,1,0), up=tuple(side))
-    tube([c+d*.03+side*.045, c+d*.065+side*.060-out*.02, c+d*.080+side*.040-out*.055], [.017,.015,.008], 'hand'+k, IRON, 6, col=(.6,1,0))
+    for i in range(2): spike(q+d*L*(.22+.28*i)+out*.055*g, out-d*.7, .055, .014, 'lowerarm'+k, m=TRIM, n=4, flat=.4)
+    side = norm(np.cross(d, out))
+    # True wrist-to-palm taper and four different finger lengths. Dorsal plate
+    # stops before the gripping knuckles, with flexible dark mail at joints.
+    tube([c,c+d*.035,c+d*.067,c+d*.081],[.030,.041,.043,.035], 'hand'+k, MAIL, 12,.58,k=8,col=(.12,.82,0),up=tuple(out))
+    tube([c+d*.013,c+d*.035,c+d*.062,c+d*.074],[.034,.043,.045,.036], 'hand'+k, IRON, 12,.60,k=7,up=tuple(out),col=(.37,1,0))
+    finger_lengths=[.082,.099,.094,.071]
+    for i,Lf in enumerate(finger_lengths):
+        P=[c+d*(.071-.006*abs(i-1.5))+side*(i-1.5)*.020]
+        h=d.copy()
+        for l,an in ((Lf*.42,.75),(Lf*.34,.95),(Lf*.24,1.10)):
+            h=norm(h*math.cos(an)-out*math.sin(an));P.append(P[-1]+h*l)
+        rr=.0105 if i==3 else .012
+        tube(P,[rr,rr*.94,rr*.81,rr*.52], 'hand'+k, MAIL,7,k=8,
+             col=(.26,.88,0),up=tuple(side))
+        # Forged knuckle scales, following the metacarpal silhouette instead
+        # of four identical claws. Still rigid to hand as the original rig.
+        tube([P[0]+out*.006,(P[0]+P[1])*.5+out*.005,P[1]+out*.003],
+             [rr*.79,rr*1.00,rr*.77], 'hand'+k, IRON,6,.62,k=4,
+             col=(.46,1,0),up=tuple(side))
+    ts=side*(1 if s>0 else -1)
+    tube([c+d*.025+ts*.037,c+d*.046+ts*.052-out*.014,
+          c+d*.071+ts*.039-out*.047,c+d*.075+ts*.017-out*.053],
+          [.016,.014,.012,.007], 'hand'+k, IRON, 8,.80,k=8,col=(.40,1,0),up=tuple(ts))
     h, n, f = [B[x+k][1] for x in ('thigh','calf','foot')]; t = norm(n-h); u = norm(f-n)
     tube([h+A(0,0,.03),(h+n)/2,n], [.100,.088,.062], 'thigh'+k, MAIL, 14, k=9, col=(.1,.7,0)); tube([n,(n+f)/2,f], [.060,.062,.045], 'calf'+k, MAIL, 12, k=7, col=(.1,.7,0))
     for i in range(3): p = h+(n-h)*(.34+.19*i); tube([p,p+t*.05,p+t*.095], [.100-.007*i,.102-.007*i,.106-.008*i], 'thigh'+k, IRON, 16, cap=False, k=4); tube([p+t*.092,p+t*.099], [.108-.008*i]*2, 'thigh'+k, TRIM, 16, cap=False, col=(.9,1,0))
-    tube([n-t*.075,n,n+u*.075], [.074,.090,.074], 'calf'+k, IRON, 14, k=7); spike(n+A(0,-.07,.01),(s*.15,-1,.45),.14,.040,'calf'+k,(0,0,.35),n=4,flat=.6); spike(n+A(s*.07,-.02,0),(s*1,-.1,.3),.09,.030,'calf'+k,(0,0,.3),n=4,flat=.6)
+    tube([n-t*.075,n,n+u*.075], [.074,.090,.074], 'calf'+k, IRON, 14, k=7); spike(n+A(0,-.07,.01),(s*.15,-1,.45),.095,.028,'calf'+k,(0,0,.35),n=4,flat=.6); spike(n+A(s*.07,-.02,0),(s*1,-.1,.3),.06,.020,'calf'+k,(0,0,.3),n=4,flat=.6)
     Lg = np.linalg.norm(f-n); tube([n+u*.06,n+u*Lg*.42,n+u*Lg*.80,n+u*Lg*.92], [.074,.084,.062,.070], 'calf'+k, IRON, 16, k=13); tube([n+u*Lg*.90,n+u*Lg*.925], [.073]*2, 'calf'+k, TRIM, 14, cap=False, col=(.95,1,0)); tube([n+u*.08+A(0,-.080,0),n+u*Lg*.45+A(0,-.090,0),n+u*Lg*.86+A(0,-.066,0)], [.004,.012,.004], 'calf'+k, TRIM, 6, col=(.9,1,0), up=(1,0,0), k=7)
     tube([f+A(0,.075,-.050),f+A(0,.0,-.030),f+A(s*.012,-.09,-.040),f+A(s*.02,-.17,-.062),f+A(s*.026,-.245,-.082)], [.050,.064,.058,.046,.012], 'foot'+k, IRON, 12, .78, k=16, up=(0,0,1), col=(.5,1,0))
     for i in range(4): p = f+A(s*.004*i, -.01-.047*i, -.026-.010*i); tube([p,p+A(0,-.010,-.002)], [.066-.004*i]*2, 'foot'+k, TRIM, 12, .78, cap=False, up=(0,0,1), col=(.85,1,0))
+    # Flat boot sole: heel, arch, ball, and tapered toe. Physically grounded
+    # contact points prevent the original rounded sabot from reading as a toy.
+    profile=A((-.037,.070),(.037,.070),(.049,.022),(.051,-.079),
+              (.058,-.156),(.045,-.217),(.019,-.244),(-.027,-.237),
+              (-.051,-.186),(-.044,-.086),(-.035,-.006))
+    profile[:,0] *= s
+    sole=[]
+    for z,fac in ((.013,.92),(.019,1.),(.037,.97)):
+        sole.append(np.stack([f[0]+profile[:,0]*fac, f[1]+profile[:,1],
+                              np.full(len(profile),z)],1))
+    Q=np.concatenate(sole); nsole=len(profile)
+    faces=grid(3,nsole,True)+[tuple(range(nsole))[::-1],tuple(2*nsole+j for j in range(nsole))]
+    if s<0: faces=[q[::-1] for q in faces]
+    add(Q,faces,'foot'+k,MAIL,(.12,.82,0))
 # ------------------------------------------------ into Blender: skeleton, skin, shade, export
 V = np.concatenate(VV); C = np.concatenate(CC); print('vertices', len(V), 'faces', len(FF)); me = bpy.data.meshes.new('Knight'); me.from_pydata(V.tolist(), [], FF); me.update(); ob = bpy.data.objects.new('Knight', me); S.collection.objects.link(ob); me.polygons.foreach_set('use_smooth', [True]*len(me.polygons)); bpy.context.view_layer.objects.active = ob; ob.select_set(True)
 li = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', li); fn = np.empty(len(me.polygons)*3); me.polygons.foreach_get('normal', fn); fn = np.abs(fn.reshape(-1, 3)); lt = np.empty(len(me.polygons), int); me.polygons.foreach_get('loop_total', lt); pi_ = np.repeat(np.arange(len(lt)), lt); ax = fn.argmax(1)[pi_]; P = V[li]; uv = np.where((ax == 0)[:, None], P[:, [1, 2]], np.where((ax == 1)[:, None], P[:, [0, 2]], P[:, [0, 1]]))
 l1 = me.uv_layers.new(name='uv'); l1.data.foreach_set('uv', uv.ravel()); l2 = me.uv_layers.new(name='id'); l2.data.foreach_set('uv', np.stack([np.array(MM)[pi_] / 8 + .0625, np.zeros(len(pi_))], 1).ravel())
-S.render.engine = 'CYCLES'; S.cycles.samples = 24; S.world = bpy.data.worlds.new('w'); S.world.light_settings.distance = .16; ao = me.color_attributes.new('ao', 'FLOAT_COLOR', 'POINT'); me.color_attributes.active_color = ao; S.render.bake.target = 'VERTEX_COLORS'; bpy.ops.object.bake(type='AO', target='VERTEX_COLORS'); a = np.empty(len(V)*4); ao.data.foreach_get('color', a); a = np.clip(a.reshape(-1, 4)[:, 0] * 1.25, 0, 1); me.color_attributes.remove(ao)
+S.render.engine = 'CYCLES'; S.cycles.samples = 12; S.render.threads_mode = "FIXED"; S.render.threads = 2; S.world = bpy.data.worlds.new('w'); S.world.light_settings.distance = .16; ao = me.color_attributes.new('ao', 'FLOAT_COLOR', 'POINT'); me.color_attributes.active_color = ao; S.render.bake.target = 'VERTEX_COLORS'; bpy.ops.object.bake(type='AO', target='VERTEX_COLORS'); a = np.empty(len(V)*4); ao.data.foreach_get('color', a); a = np.clip(a.reshape(-1, 4)[:, 0] * 1.25, 0, 1); me.color_attributes.remove(ao)
 q = np.ones((len(V), 4)); q[:, 0] = np.clip(C[:, 0], 0, 1); q[:, 1] = C[:, 1] * (.25 + .75 * a); q[:, 2] = np.sqrt(np.clip(C[:, 2], 0, 9) / 9); at = me.color_attributes.new('Color', 'BYTE_COLOR', 'POINT'); at.data.foreach_set('color', q.ravel()); me.color_attributes.active_color = at
 arm = bpy.data.armatures.new('rig'); ro = bpy.data.objects.new('Armature', arm); S.collection.objects.link(ro); ob.select_set(False); ro.select_set(True); bpy.context.view_layer.objects.active = ro; bpy.ops.object.mode_set(mode='EDIT'); eb = {}
 for n, (p, h) in B.items(): b = arm.edit_bones.new(n); b.head = h; b.tail = h + A(0, 0, .08); b.parent = eb.get(p); eb[n] = b
