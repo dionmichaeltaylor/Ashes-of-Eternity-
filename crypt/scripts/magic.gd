@@ -640,8 +640,6 @@ func fire(at: Vector3, d: Vector3, v: float, life_: float, amp: float, i: int) -
 	q.rib = ribbon(0, TINT[0], 0.13, 12, 0.21)
 	q.m = fire_piece()
 	q.m.set_instance_shader_parameter("seed", float(i) * 0.173 + fposmod(life * 0.37, 1.0))
-	q.wake_wait = 0.04
-	q.wake_lane = i
 	add_child(q.m)
 	shape_fire(q.m, at, d, 1.37 if amp > 0 else 1.20, 0.50 if amp > 0 else 0.42)
 	shots.append(q)
@@ -680,7 +678,7 @@ func chain(at: Vector3, a: Vector3, jumps: int, dmg: float, used: Dictionary) ->
 		p = c
 func zap(at: Vector3, k: float) -> void:
 	fx.flash(at, Color(0.69, 0.82, 1.0), 4.8 * k, 5.5, 0.13)
-	fx.burst("mote", at, int(9 * k), {speed = 7.0 * k, gravity = -9.0, damp = 1.0, size = 0.026, life = 0.4, color = [[0.0, Color(0.85, 0.92, 1)], [0.5, Color(0.45, 0.6, 1)], [1.0, Color(0.2, 0.2, 1.0, 0)]]})
+	fx.burst("mote", at, int(16 * k), {speed = 7.0 * k, gravity = -9.0, damp = 1.0, size = 0.026, life = 0.4, color = [[0.0, Color(0.85, 0.92, 1)], [0.5, Color(0.45, 0.6, 1)], [1.0, Color(0.2, 0.2, 1.0, 0)]]})
 func earth_contact_fracture(at: Vector3, d: Vector3) -> void:
 	var center := Vector3(at.x, g.ground(at.x, at.z) + 0.055, at.z)
 	for i in 3:
@@ -721,6 +719,7 @@ func land(q: Dictionary, e: Enemy) -> void:
 		"stone":
 			fx.dust(q.p - Vector3(0, 0.15, 0), 6, 0.7)
 			fx.rocks(q.p, 3, 2.6, false, 0.5)
+			fx.burst("spark", q.p, 8, {speed = 4.0, gravity = -9.0, size = 0.022, life = 0.35})
 			earth_contact_fracture(q.p, d)
 			g.shake(0.10)
 			if e:
@@ -932,9 +931,6 @@ func wake(P: Player) -> void:
 		blood_droplets(P.tip(), Vector3.DOWN, 4)
 		orb.visible = false
 		return
-	if P.el == 2:
-		fx.dust(P.position, 3, 0.35)
-		return
 	fx.flash(P.tip(), c, 5.0, 6.0, 0.4)
 	fx.burst(["spark", "", "mote", "mote", "star"][P.el], P.tip(), 16, {speed = 2.8, damp = 2.0, size = [0.03, 0.04, 0.03, 0.025, 0.07][P.el], life = 0.6, color = HOT if P.el == 0 else [[0.0, Color(c.lerp(Color.WHITE, 0.5), 1.0)], [1.0, Color(c, 0.0)]]})
 func temper(P: Player, dt: float) -> void:
@@ -970,8 +966,8 @@ func temper(P: Player, dt: float) -> void:
 				var a := randf() * TAU
 				var o := Vector3(cos(a), 0, sin(a))
 				var q := P.position + o * randf_range(0.45, 0.95)
-				grow(q, randf_range(0.10, 0.24), randf_range(0.03, 0.06), o * 0.5, Color(0.34,0.29,0.23), 1.6, 0.0, 0.0, true)
-				line(4, PackedVector3Array([P.position + o * 0.2 + Vector3(0, 0.05, 0), P.position + o * 0.4 + o.cross(Vector3.UP) * 0.1 + Vector3(0, 0.05, 0), q + Vector3(0, 0.05, 0)]), Color(0.12,0.09,0.07), 0.030, 1.6, true)
+				grow(q, randf_range(0.10, 0.24), randf_range(0.03, 0.06), o * 0.5, Color(0.34,0.29,0.23), 3.0, 0.0, 0.0, true)
+				line(4, PackedVector3Array([P.position + o * 0.2 + Vector3(0, 0.05, 0), P.position + o * 0.4 + o.cross(Vector3.UP) * 0.1 + Vector3(0, 0.05, 0), q + Vector3(0, 0.05, 0)]), Color(0.12,0.09,0.07), 0.030, 2.2, true)
 		3:
 			wait = randf_range(0.05, 0.38)
 			var a := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized()
@@ -1076,14 +1072,6 @@ func tick(dt: float) -> void:
 			elif q.k == "fire":
 				var d: Vector3 = q.v.normalized()
 				shape_fire(q.m, at, d, 1.38 if q.amp > 0.0 else 1.20, 0.51 if q.amp > 0.0 else 0.44)
-				q.wake_wait -= dt
-				if q.wake_wait <= 0.0:
-					q.wake_wait = 0.14
-					# Secondary particles budgeted to one/two lanes; core survives Low.
-					if int(g.quality) > 0 and int(q.wake_lane) % 2 == 0:
-						fx.burst("spark", at - d * 0.24, 2, {dir = -d + Vector3.UP * 0.12, spread = 28.0, speed = 2.8, gravity = -4.0, damp = 1.8, size = 0.022, life = 0.36, color = HOT})
-					if int(g.quality) > 1 and int(q.wake_lane) == 0:
-						fx.burst("smoke", at - d * 0.43, 1, {dir = Vector3.UP, spread = 30.0, speed = 0.9, gravity = 0.9, damp = 1.8, size = 0.22, life = 0.46, offset = 0.16, color = [[0.0, Color(0.07, 0.045, 0.035, 0.20)], [1.0, Color(0.045, 0.035, 0.03, 0.0)]]})
 			elif q.k == "blood":
 				q.drop_wait -= dt
 				if q.drop_wait < 0:

@@ -19,15 +19,27 @@ func run() -> void:
 			g.player.choose(school)
 			g.save.gore = false
 			var a := Vector3.FORWARD
-			var target: Vector3 = g.player.position+a*3.0
-			for e in g.enemies:
-				if e.alive:
-					target = e.position
-					var delta: Vector3 = target-g.player.position
-					delta.y = 0
-					if delta.length_squared()>0.01:
-						a = delta.normalized()
+			for dir_ in [Vector3.FORWARD,Vector3.BACK,Vector3.LEFT,Vector3.RIGHT]:
+				var end: Vector3 = g.player.position+dir_*4.0
+				if not g.blocked(end) and g.clear_attack_line(g.player.position,end):
+					a = dir_
 					break
+			var actors: Array = []
+			for j in 2:
+				var e: Enemy = g.enemies[j]
+				var point: Vector3 = g.player.position+a*(2.1+1.5*j)
+				point.y = g.ground(point.x,point.z)
+				e.spawn(point,0.0)
+				e.position = point
+				e.state = "chase"
+				e.time = 0.0
+				e.hp = 300.0
+				actors.append(e)
+			if not actors.all(func(e):return e.alive):
+				push_error("FAIL: active enemy fixture unavailable")
+				quit(1)
+				return
+			var target: Vector3 = actors[0].position
 			seed(41799+school)
 			if charged:
 				g.magic.special(g.player,target,a,1.0)
@@ -41,7 +53,7 @@ func run() -> void:
 				g.magic.tick(0.02)
 				g.fx.tick(0.02)
 			var enemies := []
-			for e in g.enemies:
+			for e in actors:
 				enemies.append([e.alive,snappedf(e.hp,0.001),snappedf(e.vel.x,0.001),snappedf(e.vel.y,0.001),snappedf(e.vel.z,0.001)])
 			print("TRACE "+JSON.stringify([school,charged,initial,rng_after_cast,randi(),snappedf(g.player.hp,0.001),snappedf(g.player.mana,0.001),enemies]))
 			g.magic.clear()
