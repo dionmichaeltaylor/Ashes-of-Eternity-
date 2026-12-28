@@ -28,21 +28,21 @@ disabled campaign entry.
   `636a3ed7fc3e4b02978c53895e61738069dd4a26`, SHA256
   `1a963efee44c5d1748f36c7ebf9c5221ce4bc6943549e7cae5f5dcf78c9479fa`, existing
   shared rig, single actual PBR surface, original approved starter-rags direction.
-- Optional authentic female `art/VesselFemaleRags.glb` (R6 verified by separate
-  character production; SHA256
+- Authentic female `art/VesselFemaleRags.glb` (R6 verified by separate
+  character production at isolated commit b94ad6ecedd016ac5cb31b31c6f74b274e72cb66; SHA256
   `0a6e2164cdab02fec341b608f1a677de7e9bf72de153b68df3572b94b03ab8c0`).
   Button disabled if model absent; actual rig, PBR and weighted sole checks
   before atomic swap. Both appearances are review candidates, not finalized.
 - Existing captured idle Motion: `Moves.gd`/moves.bin, CMU mocap per root CREDITS.
-  Fixed reference lower-body pose and real upper-body clip masked/blended with
-  small torso breathing and weight shift; cached sole contact anchored to
+  Upright captured idleA reference frame 46, fixed lower-body pose and actual upper-body clip masked/blended with
+  small torso breathing and weight shift, modest cached anatomical shoulder/arm relaxation; cached sole contact anchored to
   actual imported weighted geometry. No procedural mesh distortion.
-- 850 deterministic masonry pieces (~50.8k actual triangles across five
+- 877 weathered deterministic masonry pieces (52,396 actual triangles across five
   architectural batches), cut pointed arches and window tracery, beveled
   flagstones, layered stone pillars, ruin debris and true folded cloth forms.
-  Existing repo-authorized CC0 rock, Greyhaven cobble, burlap and timber maps.
+  Existing repo-authorized CC0 rock, Greyhaven burlap/timber and real verified Poly Haven lichen-rock photo-scan normal/albedo/roughness blend. Derivation and original source URL/hash attribution in materials/MATERIAL_PROVENANCE.json.
   No copyrighted game art, no static painted backdrop or duplicated sprites.
-- Actual scene shadow-casting window key/directional and spot, constrained
+- Actual procedural sky through genuine apertures, exterior leafless geometry, shadow-casting window key/directional and spot, constrained
   additional non-shadow local flame clusters, 16 animated candle forms, 44
   moving ash instances, PBR and atmospheric depth. Cost budget still requires
   physical M2 iPad GPU/thermal measurements. No device-performance claim.

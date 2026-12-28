@@ -136,6 +136,13 @@ func run()->void:
 	stage.ui.select_class(2)
 	stage.yaw_target=stage.initial_yaw;stage.turntable.rotation.y=stage.initial_yaw
 	stage.stage_time=0.6;stage.tick(0.0)
+	var bottom:=0.0
+	for n in stage.soles:
+		var bi:=stage.sk.find_bone(n)
+		var correction:=stage.sk.get_bone_global_pose(bi)*stage.sk.get_bone_global_rest(bi).affine_inverse()
+		for local:Vector3 in stage.soles[n]:
+			bottom=maxf(bottom,stage.camera.unproject_position(stage.sk.global_transform*correction*local).y)
+	check(bottom+4.0<stage.ui.inspect.get_global_rect().position.y,"actual projected boot soles clear inspection/footer controls")
 	if not output.is_empty():DirAccess.make_dir_recursive_absolute(output)
 	await shot("creator_front")
 	stage.tick(1.40)

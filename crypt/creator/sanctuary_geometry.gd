@@ -39,7 +39,11 @@ class Batch:
 			var y:float=[-hy,-hy+by,hy-by,hy][row]
 			var k:=minf(b,minf(x,z)*0.25)
 			var points: Array[Vector3]=[Vector3(-x+k,y,-z),Vector3(x-k,y,-z),Vector3(x,y,-z+k),Vector3(x,y,z-k),Vector3(x-k,y,z),Vector3(-x+k,y,z),Vector3(-x,y,z-k),Vector3(-x,y,-z+k)]
-			for i in points.size():points[i]=c+points[i].rotated(Vector3.UP,rotation)
+			for i in points.size():
+				# Shared corner-specific irregularity (continuous through all
+				# bevel rings), subtle chipped masonry rather than plastic cubes.
+				var jitter:=Vector3(sin(c.x*13.1+c.z*11.4+i*2.7),sin(c.y*9.6+c.x*8.8+i*1.9)*0.35,cos(c.z*14.2+c.x*5.8+i*2.3))*b*0.22
+				points[i]=c+(points[i]+jitter).rotated(Vector3.UP,rotation)
 			rings.append(points)
 		face(rings[0],Vector3.DOWN)
 		face(rings[3],Vector3.UP)
@@ -87,10 +91,11 @@ var candle_points:Array[Vector3]=[]
 static func stone_material(base:Color,rough:float,rock:=true) -> StandardMaterial3D:
 	var m:=StandardMaterial3D.new()
 	m.albedo_color=base
-	m.albedo_texture=load("res://art/rock.webp" if rock else "res://art/greyhaven/textures/Cobble_BaseColor.png")
+	m.albedo_texture=load("res://creator/materials/aged_stone_albedo.webp")
 	m.normal_enabled=true
-	m.normal_texture=load("res://art/rock_n.webp" if rock else "res://art/greyhaven/textures/Cobble_NormalGL.png")
-	m.normal_scale=0.85
+	m.normal_texture=load("res://creator/materials/aged_stone_normal.png")
+	m.normal_scale=0.95
+	m.roughness_texture=load("res://creator/materials/aged_stone_roughness.png")
 	m.roughness=rough
 	m.metallic_specular=0.55
 	m.vertex_color_use_as_albedo=true
@@ -170,9 +175,9 @@ func window(x:float,z:float,w:float) -> void:
 
 func build(parent:Node3D) -> void:
 	rng.seed=781323
-	wall=Batch.new(stone_material(Color(0.76,0.77,0.74),0.85))
-	trim=Batch.new(stone_material(Color(0.84,0.83,0.77),0.68))
-	floor_=Batch.new(stone_material(Color(0.68,0.65,0.58),0.45,false))
+	wall=Batch.new(stone_material(Color(0.76,0.73,0.69),0.91))
+	trim=Batch.new(stone_material(Color(0.90,0.87,0.80),0.79))
+	floor_=Batch.new(stone_material(Color(0.75,0.72,0.67),0.48,false))
 	debris=Batch.new(stone_material(Color(0.62,0.63,0.59),0.88))
 	var wood:=StandardMaterial3D.new()
 	wood.albedo_texture=load("res://art/greyhaven/textures/Timber_BaseColor.png")
@@ -180,12 +185,17 @@ func build(parent:Node3D) -> void:
 	wood.albedo_color=Color(0.42,0.34,0.26);wood.roughness=0.9;wood.vertex_color_use_as_albedo=true
 	timber=Batch.new(wood)
 	# Flagstone pavement, solid uneven top surfaces with inlaid joints.
+	block(debris,Vector3(0,-0.22,0),Vector3(11,0.16,12),0.013)
+	var z0:=-4.7
 	for zidx in 16:
-		for xidx in 14:
-			var x:=-4.2+0.6*xidx+(0.30 if zidx%2 else 0.0)
-			var z:=-4.7+0.61*zidx
-			var top:=rng.randf_range(-0.025,0.002)
-			block(floor_,Vector3(x,top-0.072,z),Vector3(0.586,0.144,0.592),0.021,rng.randf_range(-0.023,0.023))
+		var h:=rng.randf_range(0.47,0.73)
+		var x0:=-4.5+(0.27 if zidx%2 else 0.0)
+		while x0<4.6:
+			var w:=rng.randf_range(0.44,0.80)
+			var top:=rng.randf_range(-0.017,0.002)
+			block(floor_,Vector3(x0+w*0.5,top-0.072,z0+h*0.5),Vector3(w-0.015,0.144,h-0.018),0.028,rng.randf_range(-0.013,0.013))
+			x0+=w
+		z0+=h
 	# Deep cloister back with actual window apertures.
 	var bz:=-3.5
 	wall_field(-5.1,5.1,0.0,1.05,bz)

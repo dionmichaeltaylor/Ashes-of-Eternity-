@@ -4,6 +4,7 @@ class_name VesselCreatorStage extends Node3D
 const MALE_PATH:="res://art/VesselRags.glb"
 const FEMALE_PATH:="res://art/VesselFemaleRags.glb"
 const FLOOR_Y:=0.018
+const IDLE_REFERENCE:=46.0
 var architecture:=CreatorSanctuary.new()
 var scenery:=Node3D.new()
 var turntable:=Node3D.new()
@@ -34,6 +35,7 @@ var ash_data:Array[Vector4]=[]
 var ash_positions:PackedVector3Array
 var idle_mask:PackedFloat32Array
 var grounded:=false
+var relaxed_arm_deltas:Dictionary={}
 var rng:=RandomNumberGenerator.new()
 var atmosphere:WorldEnvironment
 var focus_light:SpotLight3D
@@ -49,6 +51,7 @@ func _ready()->void:
 	architecture.build(scenery)
 	make_environment()
 	make_banners()
+	make_exterior_ruins()
 	make_candles()
 	make_ash()
 	turntable.name="Rigged Vessel turntable"
@@ -59,9 +62,9 @@ func _ready()->void:
 	if not set_model(0):push_error("Actual male Vessel import failed");return
 	add_child(camera)
 	camera.name="Creator perspective camera"
-	camera.position=Vector3(0.0,1.22,4.65)
+	camera.position=Vector3(0.48,1.16,4.70)
 	camera.fov=33.0;camera.near=0.08;camera.far=24.0
-	camera.look_at_from_position(camera.position,Vector3(-0.08,1.09,-0.1),Vector3.UP)
+	camera.look_at_from_position(camera.position,Vector3(-0.12,0.94,-0.22),Vector3.UP)
 	camera.make_current()
 	canvas.layer=2;add_child(canvas)
 	ui=CreatorReviewUI.new()
@@ -75,18 +78,28 @@ func _ready()->void:
 func make_environment()->void:
 	atmosphere=WorldEnvironment.new()
 	var e:=Environment.new()
-	e.background_mode=Environment.BG_COLOR
-	e.background_color=Color(0.48,0.53,0.60)
-	e.background_energy_multiplier=0.82
+	# True procedural sky seen through actual open windows, with layered
+	# stone and tree silhouettes beyond. No painted/static backdrop.
+	e.background_mode=Environment.BG_SKY
+	var sky:=Sky.new()
+	var sky_mat:=ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color=Color(0.40,0.48,0.57)
+	sky_mat.sky_horizon_color=Color(0.81,0.85,0.86)
+	sky_mat.ground_bottom_color=Color(0.15,0.18,0.22)
+	sky_mat.ground_horizon_color=Color(0.56,0.61,0.65)
+	sky_mat.sun_angle_max=12.0
+	sky.sky_material=sky_mat
+	e.sky=sky
+	e.background_energy_multiplier=0.70
 	e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color=Color(0.52,0.57,0.66)
-	e.ambient_light_energy=0.46
+	e.ambient_light_color=Color(0.52,0.57,0.65)
+	e.ambient_light_energy=0.24
 	e.tonemap_mode=Environment.TONE_MAPPER_FILMIC
-	e.tonemap_exposure=1.05
+	e.tonemap_exposure=0.93
 	e.fog_enabled=true
-	e.fog_light_color=Color(0.40,0.43,0.48)
-	e.fog_light_energy=0.60
-	e.fog_density=0.034
+	e.fog_light_color=Color(0.27,0.31,0.38)
+	e.fog_light_energy=0.45
+	e.fog_density=0.027
 	e.fog_sky_affect=0.6
 	atmosphere.environment=e
 	add_child(atmosphere)
@@ -94,15 +107,15 @@ func make_environment()->void:
 	key_light=DirectionalLight3D.new()
 	add_child(key_light)
 	key_light.light_color=Color(0.73,0.84,1.0)
-	key_light.light_energy=1.35
+	key_light.light_energy=0.72
 	key_light.shadow_enabled=true
 	key_light.directional_shadow_max_distance=12.0
 	key_light.rotation_degrees=Vector3(-43,-35,0)
 	focus_light=SpotLight3D.new()
 	add_child(focus_light)
-	focus_light.position=Vector3(-1.8,2.6,2.3)
+	focus_light.position=Vector3(-1.15,2.6,2.0)
 	focus_light.light_color=Color(1.0,0.86,0.70)
-	focus_light.light_energy=3.1
+	focus_light.light_energy=1.90
 	focus_light.spot_range=6.0
 	focus_light.spot_angle=43
 	focus_light.spot_attenuation=1.1
@@ -110,7 +123,7 @@ func make_environment()->void:
 	focus_light.look_at(Vector3(0.43,1.1,0),Vector3.UP)
 	var rim:=OmniLight3D.new()
 	add_child(rim);rim.position=Vector3(1.8,2.3,-1.1)
-	rim.light_color=Color(0.67,0.79,1.0);rim.light_energy=2.5;rim.omni_range=4.1
+	rim.light_color=Color(0.67,0.79,1.0);rim.light_energy=1.65;rim.omni_range=4.1
 	rim.shadow_enabled=false
 
 func make_banners()->void:
@@ -140,6 +153,25 @@ func make_banners()->void:
 		var origin:=Vector3(px,2.89,-1.285)
 		for seg in [[Vector3(0,-0.38,0),Vector3(0,0.30,0)],[Vector3(0,0.05,0),Vector3(-0.18,0.23,0)],[Vector3(0,0.04,0),Vector3(0.16,0.25,0)],[Vector3(0,-0.10,0),Vector3(-0.24,0.08,0)],[Vector3(0,-0.14,0),Vector3(0.23,0.02,0)]]:
 			link(origin+seg[0],origin+seg[1],0.008,stitch,scenery)
+
+func make_exterior_ruins()->void:
+	# Actual twisted leafless silhouettes visible through the deep windows;
+	# thin tapered linked geometry, dark aged bark and no imported illustration.
+	var bark:=StandardMaterial3D.new()
+	bark.albedo_color=Color(0.13,0.105,0.09);bark.roughness=0.95
+	for x in [-2.15,0.78,2.90]:
+		var base:=Vector3(x,-0.2,-5.90)
+		var a:=base+Vector3(-0.12,1.1,0.10)
+		var b:=base+Vector3(0.10,2.2,-0.02)
+		var c:=base+Vector3(-0.04,3.20,0.03)
+		link(base,a,0.10,bark,scenery)
+		link(a,b,0.074,bark,scenery)
+		link(b,c,0.045,bark,scenery)
+		for sign in [-1.0,1.0]:
+			var end:=b+Vector3(sign*0.68,0.67,0.08)
+			link(b,end,0.032,bark,scenery)
+			link(end,end+Vector3(sign*0.26,0.42,-0.13),0.017,bark,scenery)
+			link(end,end+Vector3(-sign*0.17,0.29,0.13),0.014,bark,scenery)
 
 func link(a:Vector3,b:Vector3,r:float,m:Material,parent:Node3D)->MeshInstance3D:
 	var cyl:=CylinderMesh.new();cyl.top_radius=r;cyl.bottom_radius=r;cyl.height=a.distance_to(b);cyl.radial_segments=6;cyl.rings=1
@@ -220,6 +252,7 @@ func set_model(index:int)->bool:
 	pose=Moves.Pose.new()
 	soles=candidate_soles
 	grounded=false
+	calibrate_relaxed_arms()
 	pose_idle(0.0)
 	return true
 
@@ -250,19 +283,49 @@ func low_sole()->float:
 		for v:Vector3 in soles[n]:y=minf(y,(p*v).y)
 	return y+avatar.position.y
 
+func arm_delta(bone_name:String,next_name:String,desired:Vector3,weight:float)->Quaternion:
+	var a:=sk.get_bone_global_pose(sk.find_bone(bone_name)).origin
+	var b:=sk.get_bone_global_pose(sk.find_bone(next_name)).origin
+	var from:=(b-a).normalized()
+	return Quaternion.IDENTITY.slerp(Quaternion(from,desired.normalized()),weight)
+
+func apply_arm_delta(name:String,q:Quaternion)->void:
+	for index in fit.kids[name]:
+		pose.q[index]=q*pose.q[index]
+
+func calibrate_relaxed_arms()->void:
+	# Creator stance only. Fit a modest anatomical relaxation correction to
+	# the authentic capture's bent combat arms. Joint lengths/feet/rig remain
+	# unchanged; cache corrections so render ticks retain real upper-body motion.
+	relaxed_arm_deltas.clear()
+	pose.mix("idleA",IDLE_REFERENCE,1.0,Moves.full,false)
+	pose.write(fit,sk,0.0);sk.force_update_all_bone_transforms()
+	for side in ["_l","_r"]:
+		var sign:=1.0 if side=="_l" else -1.0
+		var n:String="upperarm"+side
+		var q:=arm_delta(n,"lowerarm"+side,Vector3(sign*0.16,-0.98,0.015),0.46)
+		relaxed_arm_deltas[n]=q;apply_arm_delta(n,q)
+	pose.write(fit,sk,0.0);sk.force_update_all_bone_transforms()
+	for side in ["_l","_r"]:
+		var sign:=1.0 if side=="_l" else -1.0
+		var n:String="lowerarm"+side
+		var q:=arm_delta(n,"hand"+side,Vector3(sign*0.05,-0.99,0.12),0.70)
+		relaxed_arm_deltas[n]=q;apply_arm_delta(n,q)
+
 func pose_idle(dt:float)->void:
 	if not is_instance_valid(sk):return
 	# Preserve a real captured grounded stance at a single reference frame.
 	# Only the upper-body mask is animated, so pelvis and both leg chains remain
 	# anchored. Slow real idle variation + tiny anatomical breathing: no shape
 	# interpolation or fake still-image pan.
-	pose.mix("idleA",26.0,1.0,Moves.full,false)
-	pose.mix("idleA",26.0+stage_time*15.0,0.25,idle_mask,false)
+	pose.mix("idleA",IDLE_REFERENCE,1.0,Moves.full,false)
+	pose.mix("idleA",IDLE_REFERENCE+stage_time*15.0,0.25,idle_mask,false)
 	var breath:=sin(stage_time*TAU/4.1)
 	pose.swing(fit.kids["spine_02"],Vector3.RIGHT,0.011*breath)
 	pose.swing(fit.kids["spine_03"],Vector3.RIGHT,0.010*breath)
 	pose.swing(fit.kids["head"],Vector3.RIGHT,-0.008*breath)
 	pose.swing(fit.kids["spine_01"],Vector3.FORWARD,0.012*sin(stage_time*0.82))
+	for n in relaxed_arm_deltas:apply_arm_delta(n,relaxed_arm_deltas[n])
 	pose.write(fit,sk,dt)
 	sk.force_update_all_bone_transforms()
 	# Sample actual sole geometry; correct only the static grounded pose.
