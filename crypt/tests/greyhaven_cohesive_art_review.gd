@@ -3,14 +3,17 @@ extends SceneTree
 ## With no --out, all actual route and collision assertions still execute headless.
 var game:Node3D
 var out:=""
+var failures:=0
 func _initialize()->void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):out=arg.trim_prefix("--out=")
 	call_deferred("run")
 func at(p:Vector3,label:String)->void:
-	assert(not game.point_blocked(p,.44),"actual accessible camera point "+label)
+	if game.point_blocked(p,.44):
+		failures+=1;push_error("COHESIVE CAMERA FAIL: blocked actual point "+label);return
 	var start:Vector2i=game.open_nav_cell(GreyhavenSiege.FIELD_START)
-	assert(not game.nav_grid.get_point_path(start,game.open_nav_cell(p)).is_empty(),"actual field approach path "+label)
+	if game.nav_grid.get_point_path(start,game.open_nav_cell(p)).is_empty():
+		failures+=1;push_error("COHESIVE CAMERA FAIL: missing actual field approach path "+label);return
 	if out.is_empty():
 		game.player.position=p;game.view=p;game.dist=18;game.go(.75)
 	else:
@@ -31,10 +34,10 @@ func run()->void:
 	assert(game.room.solid.size()==95+w.dense_collision_count+w.lived_in_collision_count)
 	await at(Vector3(0,0,-1.5),"01_occupied_main_street")
 	await at(Vector3(22.1,0,-20.6),"02_occupied_dense_east_lane")
-	await at(Vector3(7.65,0,-26),"03_occupied_central_well")
+	await at(Vector3(8.1,0,-28.2),"03_occupied_central_well")
 	game.begin_campaign(GreyhavenSiege.STAGES.size());game.player.god=true
 	assert(game.kills==72 and game.siege.phase=="liberated" and game.room.solid.size()==90+w.dense_collision_count+w.lived_in_collision_count)
-	await at(Vector3(7.65,0,-26),"04_liberated_central_well")
+	await at(Vector3(8.1,0,-28.2),"04_liberated_central_well")
 	await at(Vector3(21.5,0,-27.7),"05_liberated_dense_east_upper")
 	await at(Vector3(0,0,-13.2),"06_liberated_tavern_market")
 	await at(Vector3(-15.7,0,3),"07_liberated_west_household")
@@ -47,6 +50,6 @@ func run()->void:
 		assert(int(w.occlusion_values.get(tree,Vector2.ZERO).y)>0,"central canopy camera cutaway activates")
 		w.update_camera_occlusion(Vector3(0,90,90),Vector3(0,90,95),.8)
 		assert(int(w.occlusion_values.get(tree,Vector2.ZERO).y)==0,"central canopy cutaway restores")
-	print("COHESIVE ACTUAL REVIEW PASS: stage=",game.siege.stage," kills=",game.kills," colliders=",game.room.solid.size()," dense=",w.dense_collision_count," yard=",w.lived_in_collision_count," ground=",w.ground_art_enabled)
+	print("COHESIVE ACTUAL REVIEW: failures=",failures," stage=",game.siege.stage," kills=",game.kills," colliders=",game.room.solid.size()," dense=",w.dense_collision_count," yard=",w.lived_in_collision_count," ground=",w.ground_art_enabled)
 	game.mode="menu";game.combat_audio.sync_game();await create_timer(.25).timeout;game.combat_audio.shutdown();game.queue_free();await process_frame
-	quit(0)
+	quit(1 if failures else 0)
