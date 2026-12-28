@@ -35,7 +35,7 @@ func run() -> void:
 		assert(is_instance_valid(actual) and actual.find_children("*", "MeshInstance3D", true, false).size()>=1, "missing actual masonry module")
 		assert(actual.position.distance_to(Vector3(item.at[0],0,item.at[1]))<.001,"fortification module/collider transform mismatch")
 		assert(room["solid"].any(func(r): return r.get("label","")==item.id) == bool(item.collision), "fortification collision differs from actual gate/tower/wall")
-	assert(town.homes.size() == 12+world.dense_collision_count and town.streets.size() == 9 and town.blockers.size() == 2)
+	assert(town.homes.size() == 12+world.dense_collision_count-world.cohesion_prop_count and town.streets.size() == 9 and town.blockers.size() == 2)
 	assert(world.data["scatter_count"] == world.data["scatter"].size())
 	for item in town.homes:
 		var actual := world.get_node_or_null(NodePath(String(item.id))) as Node3D

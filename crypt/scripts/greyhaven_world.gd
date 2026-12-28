@@ -41,6 +41,13 @@ var dense_street := architecture_r7 and not OS.get_cmdline_user_args().has("--de
 var dense_collision_count := 0
 var dense_overlay: Dictionary = {}
 var dense_lamps: Array[OmniLight3D] = []
+var cohesion_enabled := not OS.get_cmdline_user_args().has("--cohesion-baseline")
+var cohesion_active := false
+var cohesion_overlay: Dictionary = {}
+var cohesion_prop_count := 0
+var cohesion_door: Node3D
+var cohesion_window: Node3D
+var cohesion_window_material: StandardMaterial3D
 
 func build(_game: Node3D) -> Dictionary:
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "greyhaven.json"))
@@ -51,6 +58,8 @@ func build(_game: Node3D) -> Dictionary:
 	data = parsed
 	if dense_street and architecture_r7:
 		_apply_dense_overlay()
+		if cohesion_enabled:
+			_apply_cohesion_overlay()
 	var recovery: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "recovery/recovery.json"))
 	if recovery is Dictionary:
 		recovery_specs = recovery
@@ -122,6 +131,7 @@ func build(_game: Node3D) -> Dictionary:
 	_build_fires()
 	_build_landmark_lights()
 	_build_dense_lamps()
+	_build_cohesion_door()
 	for mi in structure_meshes:
 		if is_instance_valid(mi) and mi.get_aabb().size.y > 2.0:
 			var original: Array[Material] = []
@@ -176,6 +186,74 @@ func _apply_dense_overlay() -> void:
 					clear=false;break
 		if clear:kept.append(q)
 	data.scatter=kept;data.scatter_count=kept.size()
+
+## Optional R9 source overlay; keeps R8 and original source manifests entirely intact.
+func _apply_cohesion_overlay() -> void:
+	var spec:Variant=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"cohesion_r9/town_cohesion.json"))
+	assert(spec is Dictionary and spec.get("schema",0)==1,"Invalid town cohesion review overlay")
+	if not spec is Dictionary or spec.get("schema",0)!=1:return
+	cohesion_overlay=spec;cohesion_active=true
+	var town:Dictionary=data.town_r4
+	for item in spec.moves:
+		var found:=false
+		for record in town.props:
+			if record.id==item.id:assert(record.at==item.from,"Cohesion source move changed");record.at=item.at;found=true
+		assert(found,"Cohesion visual move missing")
+		var collider:=false
+		for record in data.solid:
+			if record.label==item.id:record.x=item.at[0];record.z=item.at[1];collider=true
+		assert(collider,"Cohesion move solid missing")
+	var placements:Array=spec.new_homes+spec.new_props
+	assert(placements.size()==spec.new_solids.size())
+	for i in placements.size():
+		var p:Dictionary=placements[i];var c:Dictionary=spec.new_solids[i]
+		assert(p.id==c.label and p.at==[c.x,c.z],"Cohesion visual/collider source mismatch")
+		if i<spec.new_homes.size():town.homes.append(p)
+		else:town.props.append(p);cohesion_prop_count+=1
+		data.solid.append(c);dense_collision_count+=1
+	dense_overlay.asset_overrides.merge(spec.asset_overrides,true)
+	data.town_r7_architecture.asset_variants.merge(spec.asset_variants,true)
+	dense_overlay.sconce_lights.append_array(spec.sconce_lights)
+	data.town_r7_architecture.mask=spec.contact_mask
+	var kept:Array=[]
+	for q in data.scatter:
+		var clear:=true
+		if not String(q[0]).begins_with("Tree"):
+			for box in spec.new_solids:
+				if absf(float(q[1])-float(box.x))<float(box.w)*.5+.10 and absf(float(q[2])-float(box.z))<float(box.d)*.5+.10:clear=false;break
+		if clear:kept.append(q)
+	data.scatter=kept;data.scatter_count=kept.size()
+
+## One actual high-to-low sculpt/baked door, aligned to the existing HomeA leaf.
+## Import preserves baked atlas and does not route through named generic project PBR.
+func _build_cohesion_door() -> void:
+	if not cohesion_active:return
+	var spec:Dictionary=cohesion_overlay.fitted_door
+	var house:=get_node_or_null(NodePath(String(spec.building))) as Node3D
+	assert(is_instance_valid(house),"Fitted doorway parent missing")
+	var packed:=load(ROOT+String(spec.asset)) as PackedScene
+	assert(packed!=null,"Baked doorway import missing")
+	cohesion_door=packed.instantiate() as Node3D;cohesion_door.name="Sculpted arched gate-quarter entrance";house.add_child(cohesion_door)
+	cohesion_door.position=Vector3(spec.native_position[0],spec.native_position[1],spec.native_position[2]);cohesion_door.scale=Vector3.ONE*float(spec.scale)
+	for mi in _mesh_instances(cohesion_door):
+		for i in mi.mesh.get_surface_count():
+			var material:Material=mi.mesh.surface_get_material(i)
+			assert(material is StandardMaterial3D,"Baked doorway must preserve actual PBR material")
+			mi.set_surface_override_material(i,material)
+		mi.lod_bias=1.0;mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON;mi.visibility_range_end=54.0;mi.visibility_range_end_margin=5.0;structure_meshes.append(mi)
+
+	# One matching sculpt-baked Gothic window on the same approved measured facade.
+	var win_spec:Dictionary=cohesion_overlay.fitted_window
+	var win_packed:=load(ROOT+String(win_spec.asset)) as PackedScene
+	assert(win_packed!=null,"Baked Gothic window import missing")
+	cohesion_window=win_packed.instantiate() as Node3D;cohesion_window.name="Sculpted leaded Gothic window";house.add_child(cohesion_window)
+	cohesion_window.position=Vector3(win_spec.native_position[0],win_spec.native_position[1],win_spec.native_position[2]);cohesion_window.scale=Vector3.ONE*float(win_spec.scale)
+	for mi in _mesh_instances(cohesion_window):
+		for i in mi.mesh.get_surface_count():
+			cohesion_window_material=mi.mesh.surface_get_material(i).duplicate() as StandardMaterial3D
+			assert(cohesion_window_material!=null and cohesion_window_material.emission_texture!=null,"Actual baked glass emission preserved")
+			mi.set_surface_override_material(i,cohesion_window_material)
+		mi.lod_bias=1.0;mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON;mi.visibility_range_end=54.0;mi.visibility_range_end_margin=5.0;structure_meshes.append(mi)
 
 func _build_dense_lamps() -> void:
 	if not dense_street or dense_overlay.is_empty():return
@@ -297,6 +375,9 @@ func _surface_material(source_name: String) -> StandardMaterial3D:
 		if new_slots.has(name_key):
 			selected = new_slots[name_key]
 			material_folder = "town_r6/"
+	if cohesion_active and name_key=="GH_Plaster":
+		selected={"stem":"HistoricLimeWall","scale":.5,"normal_strength":.83}
+		material_folder="cohesion_r9/"
 	if not selected.is_empty():
 		# UV density was audited at roughly one UV unit per metre on these
 		# original modeled stone/slate/board surfaces. Scale each physical map
@@ -655,6 +736,8 @@ func set_liberated(value: bool) -> void:
 		landmark_lamps[i].light_energy = landmark_strengths[i].y if value else landmark_strengths[i].x
 	for lamp in dense_lamps:
 		lamp.light_energy=float(lamp.get_meta("recovery_energy")) if value else 0.0
+	if cohesion_window_material!=null:
+		cohesion_window_material.emission_energy_multiplier=.85 if value else .035
 	if env:
 		if architecture_r7:
 			# Occupied combat stays slightly brighter than liberated atmosphere. One existing directional light.

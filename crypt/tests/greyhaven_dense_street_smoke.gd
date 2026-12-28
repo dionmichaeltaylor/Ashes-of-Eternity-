@@ -11,10 +11,11 @@ func run()->void:
 	game.begin_campaign(0,true)
 	var world:GreyhavenWorld=game.greyhaven_world
 	var active:=not OS.get_cmdline_user_args().has("--dense-baseline")
+	var extended:=world.cohesion_active
 	var spec:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://art/greyhaven/dense_r8/dense_street.json"))
-	check(world.dense_collision_count==(6 if active else 0),"exact six intentional new solid structures")
-	check(world.data.town_r4.homes.size()==(18 if active else 12),"actual home placement count")
-	check(game.room.solid.size()==(111 if active else 105),"exact occupied collision count retained/yards/dense")
+	check(world.dense_collision_count==(15 if extended else (6 if active else 0)),"exact six intentional new solid structures")
+	check(world.data.town_r4.homes.size()==(26 if extended else (18 if active else 12)),"actual home placement count")
+	check(game.room.solid.size()==(120 if extended else (111 if active else 105)),"exact occupied collision count retained/yards/dense")
 	check(game.kills==0 and game.siege.stage==0,"original starting quest")
 	var t0:Array=game.room.solid.duplicate(true)
 	var targets:=Array(world.data.group_centers).map(func(q):return Vector3(q[0],0,q[1]))
@@ -35,15 +36,15 @@ func run()->void:
 			var detail:=world.get_node(NodePath(String(id)))
 			check(detail.get_meta("architecture_variant_asset")==spec.asset_overrides[id],"eleven detailed asset routes "+id)
 		var mask:Texture2D=world.floor_material.get_shader_parameter("street_mask")
-		check(mask.resource_path.ends_with("DenseStreetContactMask.png") and mask.get_width()==768,"existing packed road mask with rebaked footprint contact")
+		check(mask.resource_path.ends_with("CohesiveTownContactMask.png" if extended else "DenseStreetContactMask.png") and mask.get_width()==768,"existing packed road mask with rebaked footprint contact")
 		for item in spec.moves:
 			var rects:Array=world.data.occupation_solids if item.phase=="occupied" else world.data.solid
 			check(rects.any(func(r):return r.label==item.id and r.x==item.at[0] and r.z==item.at[1]),"moved geometry collider record same "+item.id)
-	check(world.dense_lamps.size()==(2 if active else 0),"exact bounded practical light count")
+	check(world.dense_lamps.size()==(4 if extended else (2 if active else 0)),"exact bounded practical light count")
 	for phase in [false,true]:
 		if phase:game.begin_campaign(GreyhavenSiege.STAGES.size())
 		var start:Vector2i=game.open_nav_cell(GreyhavenSiege.FIELD_START)
-		check(game.room.solid.size()==((106 if active else 100) if phase else (111 if active else 105)),"both phases counts")
+		check(game.room.solid.size()==((115 if extended else (106 if active else 100)) if phase else (120 if extended else (111 if active else 105))),"both phases counts")
 		for q in targets:
 			check(not game.point_blocked(q,.44),"actual combat/service/review cell clear "+str(q))
 			check(not game.nav_grid.get_point_path(start,game.open_nav_cell(q)).is_empty(),"actual AStar path intact "+str(q))

@@ -1,0 +1,37 @@
+{
+  "result": "PASS",
+  "houses_before": 18,
+  "houses_after": 26,
+  "new_houses": 8,
+  "new_market_stalls": 1,
+  "new_colliders": 9,
+  "total_dense_colliders": 15,
+  "clone_source_triangles": 179840,
+  "existing_house_detail_triangle_delta": 11702,
+  "landmark_fitted_door_detail_delta": 18854,
+  "increment_source_triangles": 210396,
+  "increment_source_surfaces": 93,
+  "new_1K_plaster_maps": 3,
+  "new_1K_door_atlas_maps": 3,
+  "new_1K_window_atlas_maps": 4,
+  "new_unshadowed_recovery_lights": 2,
+  "both_states": {
+    "occupied": {
+      "reachable_half_m_cells_reserved_garden": 22382,
+      "targets": 41,
+      "preserved_traversable_centerline_cells": 555,
+      "actual_without_optional_central_garden": 120,
+      "when_central_garden_merged": 121,
+      "all_routes_pass": true
+    },
+    "liberated": {
+      "reachable_half_m_cells_reserved_garden": 22559,
+      "targets": 41,
+      "preserved_traversable_centerline_cells": 572,
+      "actual_without_optional_central_garden": 115,
+      "when_central_garden_merged": 116,
+      "all_routes_pass": true
+    }
+  },
+  "note": "Source-weighted totals before camera culling/LOD; not measured draw calls, VRAM or iPad FPS. Reserved garden is compatible but not actually loaded in this R9-only branch."
+}

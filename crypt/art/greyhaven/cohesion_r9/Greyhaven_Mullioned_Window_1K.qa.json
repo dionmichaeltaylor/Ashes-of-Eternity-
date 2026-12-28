@@ -1,0 +1,63 @@
+{
+  "source_sha256": "6bafe65e9e1c338ab985f936a95283ec3475e648fa5682c5bc5ddf2a92debd40",
+  "result_sha256": "87177f51556f355be4c95d65ff99311a4170b7502681ccc4296103ea055c6f87",
+  "actual_triangles": 5564,
+  "exact_accessors_verified": 5,
+  "material_surfaces": 1,
+  "runtime_maps": [
+    {
+      "name": "Kit_Emission",
+      "source_size": [
+        2048,
+        2048
+      ],
+      "runtime_size": [
+        1024,
+        1024
+      ],
+      "runtime_sha256": "b9794992761514a3da09058c52934a6a9b73d40cda767538ac99bf06a74b9c10",
+      "bytes": 381096
+    },
+    {
+      "name": "Kit_Normal",
+      "source_size": [
+        2048,
+        2048
+      ],
+      "runtime_size": [
+        1024,
+        1024
+      ],
+      "runtime_sha256": "23afce846af98d1b9278ca27ecf2b9aeb1ea50e3ac0a4e18fdad6096130d2aa7",
+      "bytes": 1468599
+    },
+    {
+      "name": "Kit_ORM",
+      "source_size": [
+        2048,
+        2048
+      ],
+      "runtime_size": [
+        1024,
+        1024
+      ],
+      "runtime_sha256": "766dcafd0519b37f53bf8017566c750bab312c475d4d8977b5ee821452386c60",
+      "bytes": 1285468
+    },
+    {
+      "name": "Kit_BaseColor",
+      "source_size": [
+        2048,
+        2048
+      ],
+      "runtime_size": [
+        1024,
+        1024
+      ],
+      "runtime_sha256": "5be76c43ec5d58edad557aeaec24b88a4b9b48dcb269edfeba1498f57a311a28",
+      "bytes": 1542025
+    }
+  ],
+  "original_source_2K_shared_window_lantern_retained_separately": true,
+  "notes": "Actual 1K mobile window-only derivative; no source geometry/UVs/material parameters changed. Source baked window geometry/texture rights and CC0 scan credits from original sculpt-bake kit. Original lantern unpromoted."
+}

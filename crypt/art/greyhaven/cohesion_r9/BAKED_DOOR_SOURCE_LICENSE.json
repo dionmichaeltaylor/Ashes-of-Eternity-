@@ -1,0 +1,415 @@
+{
+  "license": "CC0 1.0 Universal",
+  "license_url": "https://polyhaven.com/en/license",
+  "credit": "Poly Haven, https://polyhaven.com",
+  "pack": "Greyhaven texture-only R6.1 review (matte roof/wood and subdued dirt after actual native R6 visual QA). 2K real source -> 1024 x 1024 runtime. No AI upscaling, no displacement, no geometry changes.",
+  "source_resolution": 2048,
+  "runtime_resolution": 1024,
+  "materials": {
+    "SlateFace": {
+      "source": "rock_01",
+      "url": "https://polyhaven.com/a/rock_01",
+      "purpose": "A weathered granite-like neutral-grey surface; no baked shingle grid on modeled slate tiles.",
+      "author": {
+        "Rob Tuytel": "All"
+      },
+      "source_dimensions_mm": [
+        1500,
+        1500
+      ],
+      "original_max_resolution": [
+        8192,
+        8192
+      ],
+      "maps": [
+        {
+          "kind": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_01/rock_01_diff_2k.jpg",
+          "md5": "fd84a894b55e56b17bdfdeec99277f92",
+          "bytes": 3020379,
+          "sha256": "fe9013368539b5604602e64bfa48bef1a2a4c452fcb6894868fb556d0b14501c"
+        },
+        {
+          "kind": "nor_gl",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rock_01/rock_01_nor_gl_2k.png",
+          "md5": "54248364773ad198e43f6bab4c176371",
+          "bytes": 7379889,
+          "sha256": "62334aa81d4779fe5a28ebffc36143063d708aa99cc3530896a6e5414c443686"
+        },
+        {
+          "kind": "arm",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rock_01/rock_01_arm_2k.png",
+          "md5": "e6f7084584aa54bf8801c126b3bb5f0c",
+          "bytes": 6419601,
+          "sha256": "30fc9030a22a1c4c506e711c61d17fd9e9de6952862826da3c6812e9ec815f2b"
+        }
+      ],
+      "normal_convention": "OpenGL +Y; renormalized after resize",
+      "packing": "separate sRGB RGB albedo; packed linear AO/Roughness/0 metallic",
+      "tile_edge_to_interior_difference": {
+        "albedo": 1.2095,
+        "normal": 1.1602
+      },
+      "roughness_mean": 0.8193
+    },
+    "WeatheredTimber": {
+      "source": "rough_wood",
+      "url": "https://polyhaven.com/a/rough_wood",
+      "purpose": "Natural cracked timber, not a photo of several already-modeled boards.",
+      "author": {
+        "Rob Tuytel": "All"
+      },
+      "source_dimensions_mm": [
+        500,
+        500
+      ],
+      "original_max_resolution": [
+        8192,
+        8192
+      ],
+      "maps": [
+        {
+          "kind": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_wood/rough_wood_diff_2k.jpg",
+          "md5": "f5f9c55696f047ceaa49dc97c5aa5526",
+          "bytes": 2223327,
+          "sha256": "0bd2b3195db9b54d55aa0f842801220ec5e1d389f5fc1e670b378bdaca3f8e7b"
+        },
+        {
+          "kind": "nor_gl",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rough_wood/rough_wood_nor_gl_2k.png",
+          "md5": "198eec08d20acddfd651956fba2fc538",
+          "bytes": 6604342,
+          "sha256": "5507853e98e893d739e77c7a1662bb28fb976fc450fb66715733e66f9b1d15f0"
+        },
+        {
+          "kind": "arm",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rough_wood/rough_wood_arm_2k.png",
+          "md5": "a79660c915557e8530d44e0c2fa0fceb",
+          "bytes": 5106123,
+          "sha256": "68b8282b67ae8e248da99fa4cf115ee8b755d8a92f0da5e1daeba29322a54d27"
+        }
+      ],
+      "normal_convention": "OpenGL +Y; renormalized after resize",
+      "packing": "separate sRGB RGB albedo; packed linear AO/Roughness/0 metallic",
+      "tile_edge_to_interior_difference": {
+        "albedo": 1.0191,
+        "normal": 0.8733
+      },
+      "roughness_mean": 0.8176
+    },
+    "WeatheredMasonry": {
+      "source": "rock_04",
+      "url": "https://polyhaven.com/a/rock_04",
+      "purpose": "Coarse weathered rock, neutral earth tones; masonry seams are supplied by mesh geometry.",
+      "author": {
+        "Rob Tuytel": "All"
+      },
+      "source_dimensions_mm": [
+        1500,
+        1500
+      ],
+      "original_max_resolution": [
+        8192,
+        8192
+      ],
+      "maps": [
+        {
+          "kind": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_04/rock_04_diff_2k.jpg",
+          "md5": "89573333315e9539188b94e5fdb4908d",
+          "bytes": 2980194,
+          "sha256": "c5956655dbc6dd7f72569ed318fdacd88b8efe1a7a9958d13e54a23397defef2"
+        },
+        {
+          "kind": "nor_gl",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rock_04/rock_04_nor_gl_2k.png",
+          "md5": "e10dd07b51b8e7110b42238d95544179",
+          "bytes": 8165927,
+          "sha256": "1ec4f5cd8c7546361331c22a9976e4c3e15d3f5d39efe0c7ec7fbcced13f3bc8"
+        },
+        {
+          "kind": "arm",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rock_04/rock_04_arm_2k.png",
+          "md5": "ba04cc8268a9941542bfb1d4ef5d5be1",
+          "bytes": 6109976,
+          "sha256": "dc76ad2caf04fe67345a759c25d44bc2655ca6ebd71ec0f57290032fa0aea3cc"
+        }
+      ],
+      "normal_convention": "OpenGL +Y; renormalized after resize",
+      "packing": "separate sRGB RGB albedo; packed linear AO/Roughness/0 metallic",
+      "tile_edge_to_interior_difference": {
+        "albedo": 1.1328,
+        "normal": 0.9874
+      },
+      "roughness_mean": 0.9561
+    },
+    "IrregularSetts": {
+      "source": "cobblestone_floor_001",
+      "url": "https://polyhaven.com/a/cobblestone_floor_001",
+      "purpose": "Uneven worn paving stones with dirt, moss and coherent stone/joint normals.",
+      "author": {
+        "Rob Tuytel": "All"
+      },
+      "source_dimensions_mm": [
+        2400.0000953674316,
+        2400.0000953674316
+      ],
+      "original_max_resolution": [
+        8192,
+        8192
+      ],
+      "maps": [
+        {
+          "kind": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_001/cobblestone_floor_001_diff_2k.jpg",
+          "md5": "273c075d7e7cab056a36a23969924c6a",
+          "bytes": 2394580,
+          "sha256": "cb290db525b86cb9ce398fc42b5547ee79943b68fa2e35c9cf2c4ad3abd3f3bc"
+        },
+        {
+          "kind": "nor_gl",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/cobblestone_floor_001/cobblestone_floor_001_nor_gl_2k.png",
+          "md5": "8dc579e62c5c56d46dd22455ecdd8a41",
+          "bytes": 8070168,
+          "sha256": "2d31038e4dabb6878bf5522dde4081c8cc5184e6da32bc9efe3f0b54e6c2cc1b"
+        },
+        {
+          "kind": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_001/cobblestone_floor_001_rough_2k.jpg",
+          "md5": "61d580da0cc46795151065c4776b6aba",
+          "bytes": 1581274,
+          "sha256": "8fb9fe5f128f9878dd0858c18ae83864acad2492562175b9d62ba6df9f93693d"
+        }
+      ],
+      "normal_convention": "OpenGL +Y; renormalized after resize",
+      "packing": "sRGB albedo + independent linear roughness alpha",
+      "tile_edge_to_interior_difference": {
+        "albedo": 1.2857,
+        "normal": 1.4819
+      },
+      "roughness_mean": 0.674
+    },
+    "StonyDirt": {
+      "source": "stony_dirt_path",
+      "url": "https://polyhaven.com/a/stony_dirt_path",
+      "purpose": "Real gravel, fine organic debris and packed dirt with distinct roughness.",
+      "author": {
+        "eye-candy.xyz": "All"
+      },
+      "source_dimensions_mm": [
+        2170.0000762939453,
+        2170.0000762939453
+      ],
+      "original_max_resolution": [
+        8192,
+        8192
+      ],
+      "maps": [
+        {
+          "kind": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stony_dirt_path/stony_dirt_path_diff_2k.jpg",
+          "md5": "5e290f60a7b4a57337ee3f82714c29f2",
+          "bytes": 4722246,
+          "sha256": "9c35b98628c17382b3a494ae15f17f95410edcaaac2e5922e50e5878f98d4a20"
+        },
+        {
+          "kind": "nor_gl",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/stony_dirt_path/stony_dirt_path_nor_gl_2k.png",
+          "md5": "9661ff038d3bdab1bfc8fd0757109ff2",
+          "bytes": 24326653,
+          "sha256": "a8fc8c810f97fcbc1088f09b4d506a1acf4638ba25fbca871cf3f618b20ce53c"
+        },
+        {
+          "kind": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stony_dirt_path/stony_dirt_path_rough_2k.jpg",
+          "md5": "116511fcae7bd6c767ff89ff9f511733",
+          "bytes": 1876917,
+          "sha256": "2b9507b060ef9031bd94e97efc6bf876d88583d31bc0a25cb3d16aa8c4bd31c9"
+        }
+      ],
+      "normal_convention": "OpenGL +Y; renormalized after resize",
+      "packing": "sRGB albedo + independent linear roughness alpha",
+      "tile_edge_to_interior_difference": {
+        "albedo": 0.9955,
+        "normal": 1.0013
+      },
+      "roughness_mean": 0.874
+    },
+    "SparseGround": {
+      "source": "sparse_grass",
+      "url": "https://polyhaven.com/a/sparse_grass",
+      "purpose": "Real roots, sparse grass tufts and damp soil; no cloudy painted noise.",
+      "author": {
+        "Amal Kumar": "All"
+      },
+      "source_dimensions_mm": [
+        2000,
+        2000
+      ],
+      "original_max_resolution": [
+        8192,
+        8192
+      ],
+      "maps": [
+        {
+          "kind": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_diff_2k.jpg",
+          "md5": "b181e9c61bae87c1bb9b14eecd767d65",
+          "bytes": 3733797,
+          "sha256": "3b655de96161164bf2324e136b3409ad8417c9f94750bc008e9c93ee507c2fac"
+        },
+        {
+          "kind": "nor_gl",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/sparse_grass/sparse_grass_nor_gl_2k.png",
+          "md5": "890a75197a9aa1e44a29a0af64634576",
+          "bytes": 24333251,
+          "sha256": "3295cf5ca9db4ed1888d94ebf7e69295c1c6607beeb1e3bd5373c7cd20c9318e"
+        },
+        {
+          "kind": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_rough_2k.jpg",
+          "md5": "446cbe6254b1b210de44ef7c53da6204",
+          "bytes": 1729786,
+          "sha256": "b023f187999956449b5f25df19f4eaae1c891f474e0a599b23d986118fe706d7"
+        }
+      ],
+      "normal_convention": "OpenGL +Y; renormalized after resize",
+      "packing": "sRGB albedo + independent linear roughness alpha",
+      "tile_edge_to_interior_difference": {
+        "albedo": 0.996,
+        "normal": 1.0454
+      },
+      "roughness_mean": 0.9433
+    }
+  },
+  "maps": {
+    "IrregularSetts_AR.webp": {
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 2081742,
+      "sha256": "59206894f4fa1adb08a1e254aaae93ccfd66e503ba6d591a930dae47be4241af"
+    },
+    "IrregularSetts_N.webp": {
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 1939024,
+      "sha256": "b0734b52de99197ba0cdeaf3da9558c35b49aee744c12e00d121924dc9177e72"
+    },
+    "SlateFace_A.jpg": {
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 823576,
+      "sha256": "b96739693a64f2c12d3261ef9b5ad84ef190526574903b573a8190538e76a2dd"
+    },
+    "SlateFace_N.webp": {
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 1653818,
+      "sha256": "138edbc945b15b99ea4b08197088081eba40bb4394dad3875bcd786ed318e959"
+    },
+    "SlateFace_ORM.webp": {
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 1083806,
+      "sha256": "ae8feeaf4489ffa0055cf5d0b1e822823d4e541ddba3d60d102b96b66c376027"
+    },
+    "SparseGround_AR.webp": {
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 2099502,
+      "sha256": "991ec5e2a0aa99b6344a0294ae5c7720eae7b1c9746c7c34d2633c05b3723145"
+    },
+    "SparseGround_N.webp": {
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 2588262,
+      "sha256": "6f8bc2eaafb4ae6e963eb336e5f220bdf1d492446008896379c12b8664aeb9f2"
+    },
+    "StonyDirt_AR.webp": {
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 1550684,
+      "sha256": "848d4ab8376564bda5131eb93c4d8620d10bfa74912fcd655634bb35320a2b7a"
+    },
+    "StonyDirt_N.webp": {
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 2582494,
+      "sha256": "453cab117c85b165a979f4f1a479c08780d61e87da521878b5004c98106df4bc"
+    },
+    "WeatheredMasonry_A.jpg": {
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 874536,
+      "sha256": "20021a4df18d6ad962fee9ea76c3334c9fa080a29d8f09a4729c1d03b755144c"
+    },
+    "WeatheredMasonry_N.webp": {
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 2001372,
+      "sha256": "67d0b109335cc9bf67565af5daa36fccf0c5e740fa086ce462b9f4feded1f923"
+    },
+    "WeatheredMasonry_ORM.webp": {
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 1321272,
+      "sha256": "d61fa1261655c72c4c82d0d25ff8e3e7633a3f2d3ffc9354a7ce6a7234bed425"
+    },
+    "WeatheredTimber_A.jpg": {
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 757214,
+      "sha256": "3726e9eb21ea0ab781791998119f81bd3544c163c6ee4d0d3fc68b93edec1a18"
+    },
+    "WeatheredTimber_N.webp": {
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 1803742,
+      "sha256": "338b352a7f199bb007cbe1580f5910d8d27afb738005b0fbe121af73ef9a766a"
+    },
+    "WeatheredTimber_ORM.webp": {
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 871836,
+      "sha256": "e61145cd4f4fb0b2df119b1fd22f2d1596ee34e2945181f6fa0fd174fa2a8f8b"
+    }
+  },
+  "budget": {
+    "unique_runtime_maps": 15,
+    "source_disk_bytes": 24032880,
+    "1k_rgba8_mipped_mib_upper_bound": 80.0,
+    "astc_4x4_8bpp_mipped_mib_estimate": 20.0,
+    "note": "Estimated active maps only, not measured device VRAM or FPS. R4/R3 old sources retained for provenance/fallback; export-all adds storage."
+  }
+}

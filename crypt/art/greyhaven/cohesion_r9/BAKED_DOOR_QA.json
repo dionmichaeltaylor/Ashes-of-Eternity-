@@ -1,0 +1,106 @@
+{
+  "status": "PASS",
+  "asset": {
+    "bytes": 5301188,
+    "sha256": "8adab7f81e4972f799562962c3868985dd8c255bf1f083d39d980628b1678a90",
+    "vertices_expanded_at_uv_seams": 11003,
+    "triangles": 5096,
+    "nondegenerate_geometry_tris": 5096,
+    "nondegenerate_uv_tris": 5096,
+    "uv_area_fraction_sum": 0.6429387331008911,
+    "one_mesh": true,
+    "one_material": true,
+    "one_surface_draw_submission_per_visible_instance_before_batching": true,
+    "normalized_normal_max_error": 1.1920928955078125e-07,
+    "normalized_tangent_max_error": 8.064508438110352e-05,
+    "tangent_handedness": [
+      -1.0,
+      1.0
+    ],
+    "bounds_gltf_m": [
+      [
+        -0.9120000004768372,
+        0.006000000052154064,
+        -0.11999999731779099
+      ],
+      [
+        0.9120000004768372,
+        2.7156219482421875,
+        0.23499999940395355
+      ]
+    ],
+    "images": {
+      "Door_Normal_1K": {
+        "size": [
+          1024,
+          1024
+        ],
+        "sha256": "4799e1a8d3219f19e8bca6d60b6bf2ab6c8d5403e497b5773c66121199df3892",
+        "mean_rgb": [
+          125.24,
+          126.3,
+          194.37
+        ],
+        "std_rgb": [
+          27.5,
+          20.26,
+          103.04
+        ],
+        "bytes": 1765385
+      },
+      "Door_ORM_1K": {
+        "size": [
+          1024,
+          1024
+        ],
+        "sha256": "892d1523e61ce7c342b38d96f36cdbeb8f070e9886ff555852f6f82e0e3ac283",
+        "mean_rgb": [
+          105.14,
+          208.76,
+          9.98
+        ],
+        "std_rgb": [
+          107.32,
+          53.5,
+          40.64
+        ],
+        "bytes": 1274707
+      },
+      "Door_BaseColor_1K": {
+        "size": [
+          1024,
+          1024
+        ],
+        "sha256": "59e92e320346d2a7c972d3445af261433a9b1b7e91a8f40c6efa70b75e1c6e94",
+        "mean_rgb": [
+          84.4,
+          72.2,
+          57.23
+        ],
+        "std_rgb": [
+          34.78,
+          32.23,
+          28.83
+        ],
+        "bytes": 1700308
+      }
+    },
+    "backface_culling": true,
+    "shared_orm": true
+  },
+  "texture_budget_estimate_mipped": {
+    "ASTC_4x4_MiB": 4.0000762939453125,
+    "ASTC_6x6_MiB": 1.7918243408203125,
+    "uncompressed_RGBA8_MiB": 16.0,
+    "note": "Three unique 1K maps, full mip chain, shared per reused asset. Actual platform import/VRAM/FPS still must be measured."
+  },
+  "cc0_source_hashes_verified": {
+    "WeatheredMasonry_ORM.webp": "d61fa1261655c72c4c82d0d25ff8e3e7633a3f2d3ffc9354a7ce6a7234bed425",
+    "WeatheredTimber_N.webp": "338b352a7f199bb007cbe1580f5910d8d27afb738005b0fbe121af73ef9a766a",
+    "WeatheredTimber_A.jpg": "3726e9eb21ea0ab781791998119f81bd3544c163c6ee4d0d3fc68b93edec1a18",
+    "WeatheredTimber_ORM.webp": "e61145cd4f4fb0b2df119b1fd22f2d1596ee34e2945181f6fa0fd174fa2a8f8b",
+    "WeatheredMasonry_A.jpg": "20021a4df18d6ad962fee9ea76c3334c9fa080a29d8f09a4729c1d03b755144c",
+    "WeatheredMasonry_N.webp": "67d0b109335cc9bf67565af5daa36fccf0c5e740fa086ce462b9f4feded1f923"
+  },
+  "license": "CC0 1.0 Universal (Poly Haven; Rob Tuytel rough_wood and rock_04; exact R6 provenance included). New geometry and shader authored for Greyhaven."
+}

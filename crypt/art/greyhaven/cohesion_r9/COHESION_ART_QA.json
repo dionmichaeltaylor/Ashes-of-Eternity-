@@ -1,0 +1,117 @@
+{
+  "well": {
+    "source": "well.glb",
+    "source_sha256": "4aea8a65d3d248a0084122bf399ef555933832920c56950a07572ff713214d0f",
+    "candidate": "well_cohesion_r9.glb",
+    "sha256": "3d9fc8c06e8cefc7227712ae8461295ef53dcea9a19a00b88c4775c04a25d43d",
+    "old_triangles": 8412,
+    "new_triangles": 9732,
+    "delta_triangles": 1320,
+    "old_surfaces": 7,
+    "new_surfaces": 8,
+    "description": [
+      "two fitted thin-slate slopes, continuous sarking, eaves, post, braces and ridge cap; original well geometry and service preserved"
+    ],
+    "packing": {
+      "source_sha256": "a7a465b7bf01bb2fd9555614a4d63640fb0d4dd5d501a9a760f672a081f21977",
+      "packed_sha256": "3d9fc8c06e8cefc7227712ae8461295ef53dcea9a19a00b88c4775c04a25d43d",
+      "source_bytes": 823652,
+      "packed_bytes": 747636,
+      "verified_exact_accessors": 48,
+      "removed_accessors": 12,
+      "note": "All referenced index/vertex data exact; no topology or visual changes. Original source geometry remains in original GLB and generation scripts."
+    }
+  },
+  "gate_arch": {
+    "source": "gate_arch.glb",
+    "source_sha256": "0bb7958d82d8ee3040247cf2e6a09a30ea995890f3d40fcc7d68f918bc912c51",
+    "candidate": "gate_arch_cohesion_r9.glb",
+    "sha256": "d462306020e7eb1190d7cecff6c24488b9199257b6021909020399cf24e5b772",
+    "old_triangles": 696,
+    "new_triangles": 2290,
+    "delta_triangles": 1594,
+    "old_surfaces": 1,
+    "new_surfaces": 2,
+    "description": [
+      "48 actual chamfered dressed voussoir segments and raised ironwork; lowest new bar 4.40m, no obstacle added"
+    ],
+    "packing": {
+      "source_sha256": "56515a39abbc6863d3fdd7da4aa94b642b0614598db3753b2d95190c1d0c26f6",
+      "packed_sha256": "d462306020e7eb1190d7cecff6c24488b9199257b6021909020399cf24e5b772",
+      "source_bytes": 494672,
+      "packed_bytes": 268656,
+      "verified_exact_accessors": 12,
+      "removed_accessors": 12,
+      "note": "All referenced index/vertex data exact; no topology or visual changes. Original source geometry remains in original GLB and generation scripts."
+    }
+  },
+  "watchtower": {
+    "source": "watchtower.glb",
+    "source_sha256": "f2534c3d505c6cf0c44bb4fb25d3611cca1f908dbb1cb7984560963f00f12d63",
+    "candidate": "watchtower_cohesion_r9.glb",
+    "sha256": "282cf9f9ddf1bf10eca1a61c8a78951f4e6bbfe56a1b53a4647ccf5d4bc1f1ae",
+    "old_triangles": 8940,
+    "new_triangles": 9820,
+    "delta_triangles": 880,
+    "old_surfaces": 2,
+    "new_surfaces": 2,
+    "description": [
+      "measured true arrow-slit relief frames and horizontal dressed protective stone course, all original tower shells kept"
+    ],
+    "packing": {
+      "source_sha256": "f500f279e587fce803767fd56ceb70e9cd2856d0e752fd0d342efd82a8290571",
+      "packed_sha256": "282cf9f9ddf1bf10eca1a61c8a78951f4e6bbfe56a1b53a4647ccf5d4bc1f1ae",
+      "source_bytes": 2189400,
+      "packed_bytes": 1126996,
+      "verified_exact_accessors": 12,
+      "removed_accessors": 12,
+      "note": "All referenced index/vertex data exact; no topology or visual changes. Original source geometry remains in original GLB and generation scripts."
+    }
+  },
+  "cottage": {
+    "source": "cottage_roof_r7.glb",
+    "source_sha256": "f7217d5ecb5cb47c91c290ecfee01c3f32123d9ffa6cedddf9ae3c2c7e09a6ce",
+    "candidate": "cottage_cohesion_r9.glb",
+    "sha256": "b9dda99645e48538e3a39b771c880c247a445fcfc5e4ba16d8278758292689f9",
+    "old_triangles": 30057,
+    "new_triangles": 30705,
+    "delta_triangles": 648,
+    "old_surfaces": 8,
+    "new_surfaces": 9,
+    "description": [
+      "four original designed opaque facade windows on measured wall planes and slate-only tint/material change; original massing retained"
+    ],
+    "packing": {
+      "source_sha256": "6ef9f0fe9689a7813af49757f532dfe8835c40c2bcf7e3b1da3941c82a22193f",
+      "packed_sha256": "b9dda99645e48538e3a39b771c880c247a445fcfc5e4ba16d8278758292689f9",
+      "source_bytes": 3778256,
+      "packed_bytes": 2446084,
+      "verified_exact_accessors": 54,
+      "removed_accessors": 31,
+      "note": "All referenced index/vertex data exact; no topology or visual changes. Original source geometry remains in original GLB and generation scripts."
+    }
+  },
+  "market": {
+    "source": "merchant.glb",
+    "source_sha256": "848359f29cb438913925f16286bfdc4d4ceaa548fe3547e8cdb58a11d142bcee",
+    "candidate": "market_cohesion_r9.glb",
+    "sha256": "2b5cf14e16e44412443a1a88e5aab70b0e3f34496869082adf6ba83d80a4746c",
+    "old_triangles": 9500,
+    "new_triangles": 9500,
+    "delta_triangles": 0,
+    "old_surfaces": 12,
+    "new_surfaces": 12,
+    "description": [
+      "existing actual merchant canopy geometry, distinct muted burgundy fabric tint; independent visual stall only"
+    ],
+    "packing": {
+      "source_sha256": "492c67f276fef6856f7ec4626b3595bda730ce4d3aab5a9604ea10e178d325e9",
+      "packed_sha256": "2b5cf14e16e44412443a1a88e5aab70b0e3f34496869082adf6ba83d80a4746c",
+      "source_bytes": 802376,
+      "packed_bytes": 797396,
+      "verified_exact_accessors": 72,
+      "removed_accessors": 1,
+      "note": "All referenced index/vertex data exact; no topology or visual changes. Original source geometry remains in original GLB and generation scripts."
+    }
+  }
+}
