@@ -29,6 +29,7 @@ var earth_pillar: ArrayMesh
 var earth_gather: MeshInstance3D
 var celestial_prism: ArrayMesh
 var celestial_gather: MeshInstance3D
+var celestial_orbit_mesh: ArrayMesh
 var blood_charge: MeshInstance3D
 var blood_drops: Array[Dictionary] = []
 var blood_drop_pool: Array[MeshInstance3D] = []
@@ -80,6 +81,9 @@ func make(game: Node3D) -> Magic:
 	mats.earth_stone = fx.sh("earth_shard")
 	mats.celestial = ShaderMaterial.new()
 	mats.celestial.shader = preload("res://shaders/celestial_prism.gdshader")
+	mats.orbit = ShaderMaterial.new()
+	mats.orbit.shader = preload("res://shaders/celestial_orbit.gdshader")
+	celestial_orbit_mesh = make_celestial_orbit()
 	for i in 3:
 		earth_shards.append(make_earth_shape(i, false))
 	earth_pillar = make_earth_shape(1, true)
@@ -180,6 +184,42 @@ func make_celestial_prism() -> ArrayMesh:
 			st.add_vertex(p)
 	st.generate_normals()
 	return st.commit()
+
+## Low-poly genuine 3D segmented armature. Three arcs and their inset brass/ivory
+## collars form a rotating astronomical instrument, not a flat screen glyph.
+func make_celestial_orbit() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	const PARTS := 48
+	const SIDES := 4
+	for i in PARTS:
+		if i % 16 >= 14:
+			continue
+		for j in SIDES:
+			var points := []
+			var tint := Color(0.92,0.61,0.22,0.90) if i % 8 else Color(1.0,0.90,0.57,1.0)
+			for pair in [[i,j],[i+1,j],[i+1,j+1],[i,j+1]]:
+				var phase := float(pair[0])*TAU/PARTS
+				var roll := float(pair[1])*TAU/SIDES
+				var arc := posmod(pair[0],16)
+				var taper := clampf(minf(float(arc),14.0-float(arc))*0.45+0.25,0.25,1.0)
+				var width := (0.046 if i%8 else 0.075)*taper
+				var radius := 1.0+cos(roll)*width
+				points.append(Vector3(cos(phase)*radius,sin(roll)*width,sin(phase)*radius))
+			for n in [0,2,1,0,3,2]:
+				st.set_color(tint)
+				st.add_vertex(points[n])
+	st.generate_normals()
+	return st.commit()
+
+func orbit_piece() -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = celestial_orbit_mesh
+	m.material_override = mats.orbit
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.set_instance_shader_parameter("reveal", 0.0)
+	return m
 
 func celestial_piece() -> MeshInstance3D:
 	var m := MeshInstance3D.new()
@@ -927,7 +967,7 @@ func segmented_outline(at: Vector3, radius: float, c: Color, last: float, school
 			line(school_kind,points,c,0.032,last,true,{seed_override=float(i)*0.087})
 
 func storm(at: Vector3, k: float) -> void:
-	segmented_outline(at, 3.6, TINT[3], 1.7, 2)
+	circle(at, 3.6, TINT[3], 1.7) # retain rich readable original storm radius
 	fx.burst("smoke", at + Vector3(0, 6.5, 0), 16, {speed = 2.0, damp = 1.0, size = 1.7, life = 1.9, rad = 2.6, offset = 0.3, color = [[0.0, Color(0.05, 0.055, 0.09, 0.0)], [0.3, Color(0.04, 0.045, 0.075, 0.55)], [1.0, Color(0.03, 0.03, 0.05, 0.0)]]})
 	for i in int(9 * k):
 		fx.after(0.18 + i * 0.105 + randf() * 0.05, func():
@@ -958,7 +998,12 @@ func star_fall(at: Vector3, k: float) -> void:
 	var R := []
 	for i in 6:
 		R.append(ribbon(3, TINT[4] if i % 2 else Color(1.0, 0.82, 0.5), 0.055, 26, 0.4))
-	wells.append({m = m, at = at, t = 0.0, k = k, r = R})
+	var arms: Array[MeshInstance3D] = []
+	for i in 3:
+		var arm := orbit_piece()
+		m.add_child(arm)
+		arms.append(arm)
+	wells.append({m = m, at = at, t = 0.0, k = k, r = R, arms = arms})
 func collapse(w: Dictionary) -> void:
 	var at: Vector3 = w.at + Vector3(0, 1.3, 0)
 	g.shake(0.9)
@@ -1205,7 +1250,15 @@ func tick(dt: float) -> void:
 		var w: Dictionary = wells[i]
 		w.t += dt
 		var u: float = w.t / 1.55
-		w.m.set_instance_shader_parameter("k", smoothstep(0.0, 0.25, u) * (1.0 - smoothstep(0.93, 1.0, u)))
+		var reveal := smoothstep(0.0, 0.25, u) * (1.0 - smoothstep(0.93, 1.0, u))
+		w.m.set_instance_shader_parameter("k", reveal)
+		for j in w.arms.size():
+			var arm: MeshInstance3D = w.arms[j]
+			var axis := Vector3.UP if j == 0 else Vector3(0.93*cos(j*2.2),0.58,0.93*sin(j*2.2)).normalized()
+			var basis_ := Basis(Quaternion(Vector3.UP,axis)) * Basis(Vector3.UP, w.t*(0.85+j*0.34)*(1.0 if j%2==0 else -1.0))
+			var radius := (2.45-float(j)*0.46)*(1.0-0.55*u)
+			arm.basis = basis_.scaled(Vector3.ONE*radius)
+			arm.set_instance_shader_parameter("reveal", reveal*(1.0-float(j)*0.10))
 		for j in w.r.size():
 			var a: float = j * TAU / 6 - w.t * (2.9 + 2.2 * u)
 			var r := 2.9 * (1.0 - u * 0.75)

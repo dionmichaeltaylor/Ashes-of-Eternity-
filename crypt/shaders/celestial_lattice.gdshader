@@ -1,7 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled, cull_disabled;
-// Open precisely aligned orbital facets, rather than a full-screen lens copy.
-// The underlying real gameplay pull is visible through the empty aperture.
+// Narrow luminous eclipse corona. The centre remains open to enemies.
 instance uniform float k = 0.0;
 void vertex() {
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
@@ -9,23 +8,21 @@ void vertex() {
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r = length(p);
-	float a = atan(p.y, p.x);
-	float phase = TIME * 0.58;
-	float sector = 1.04719755;
-	float poly = r * cos(mod(a + phase + sector * 0.5, sector) - sector * 0.5);
-	float poly2 = r * cos(mod(a - phase * 0.68 + sector * 0.5, sector) - sector * 0.5);
-	float outer = 1.0 - smoothstep(0.008, 0.023, abs(poly - 0.69));
-	float inner = 1.0 - smoothstep(0.008, 0.018, abs(poly2 - (0.31 + 0.10 * k)));
-	float segment = smoothstep(0.22, 0.46, abs(sin(a * 3.0 + phase)));
-	float threads = (1.0 - smoothstep(0.019, 0.045, abs(sin(a * 3.0 + phase))))
-		* smoothstep(0.39, 0.48, r) * (1.0 - smoothstep(0.74, 0.82, r));
-	float nodes = (1.0 - smoothstep(0.0, 0.047, abs(poly - 0.69)))
-		* (1.0 - smoothstep(0.0, 0.11, abs(sin(a * 3.0 + phase))));
-	float pin = (1.0 - smoothstep(0.016, 0.057, r)) * 0.48;
-	float m = max(max(outer * segment, inner * 0.72), max(threads * 0.55, nodes)) + pin;
-	vec3 gold = vec3(0.64,0.39,0.10);
-	vec3 ivory = vec3(1.06,0.92,0.56);
-	vec3 steelblue = vec3(0.39,0.45,0.61);
-	ALBEDO = mix(mix(gold, steelblue, inner * 0.55), ivory, max(nodes, inner * 0.45));
-	ALPHA = clamp(m * k * 0.92, 0.0, 0.90);
+	float a = atan(p.y,p.x);
+	float phase = TIME * 1.45;
+	float wrinkle = sin(a * 7.0 - phase * 1.2) * 0.012 + sin(a * 17.0 + phase * 1.1) * 0.007;
+	float ring_radius = 0.25 + wrinkle;
+	float edge = 1.0 - smoothstep(0.004,0.018,abs(r - ring_radius));
+	float inner_haze = (1.0 - smoothstep(0.01,0.10,abs(r - ring_radius))) * 0.19;
+	float arm = sin(4.0*a - phase*0.74 - 10.0*r + sin(a*9.0)*0.22);
+	float wisp = smoothstep(0.38,0.98,arm) * smoothstep(0.23,0.34,r) * (1.0 - smoothstep(0.39,0.69,r));
+	float secondary = smoothstep(0.55,0.98,sin(7.0*a+phase*0.88-16.0*r)) *
+		smoothstep(0.30,0.41,r)*(1.0-smoothstep(0.46,0.72,r));
+	float spokes = smoothstep(0.78,1.0,sin(a*19.0 + phase)) * smoothstep(0.26,0.33,r) * (1.0-smoothstep(0.34,0.54,r));
+	float aperture = smoothstep(0.12,0.22,r);
+	vec3 bronze = vec3(0.47,0.23,0.07);
+	vec3 gold = vec3(0.99,0.66,0.22);
+	vec3 ivory = vec3(1.18,1.02,0.67);
+	ALBEDO = mix(mix(bronze,gold,max(wisp,secondary)),ivory,max(edge,spokes*0.4));
+	ALPHA = aperture * clamp(edge*0.69+inner_haze+wisp*0.27+secondary*0.10+spokes*0.14,0.0,0.75) * k;
 }
