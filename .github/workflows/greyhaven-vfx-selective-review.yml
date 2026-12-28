@@ -42,9 +42,10 @@ jobs:
             test "$(wc -l < "out/trace-$key.txt")" -eq 8
             timeout 180 godot --headless --path "$p" --audio-driver Dummy --script res://tests/vfx_selective_trace.gd 2>&1 | tee "out/repeat-$key.log"
             grep '^TRACE ' "out/repeat-$key.log" > "out/repeat-$key.txt"
-            diff -u "out/trace-$key.txt" "out/repeat-$key.txt"
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource|FAIL:' "out/repeat-$key.log"; then exit 1; fi
+            test "$(wc -l < "out/repeat-$key.txt")" -eq 8
           done
-          diff -u out/trace-baseline_crypt.txt out/trace-crypt.txt
+          python3 tools/validate_vfx_trace.py out/trace-baseline_crypt.txt out/repeat-baseline_crypt.txt out/trace-crypt.txt out/repeat-crypt.txt | tee out/determinism-verdict.txt
       - name: Exact gameplay and selective regression
         run: |
           set -euo pipefail
