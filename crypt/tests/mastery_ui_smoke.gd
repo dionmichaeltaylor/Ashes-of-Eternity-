@@ -21,6 +21,12 @@ func run() -> void:
 	ui.planner.reset()
 	ui._process(0.0)
 	ui.toggle()
+	# Container minima may be transient before wrapped labels have their width.
+	for i in 8:
+		await process_frame
+	var safe: Rect2 = ui._safe()
+	check(safe.encloses(ui.panel.get_global_rect()), "settled Mastery panel fits the safe viewport")
+	check(safe.encloses(ui.school_buttons[0].get_global_rect()) and safe.encloses(ui.node_buttons["0-0-01"].get_global_rect()) and safe.encloses(ui.details_title.get_global_rect()), "tabs, first node and details are actually on screen")
 	check(ui.opened and ui.panel.visible and not paused, "mastery opens without pausing scene")
 	check(ui.school_buttons.size()==5 and ui.branch_buttons.size()==3 and ui.node_buttons.size()==21, "five school tabs / 3 branch tabs / 21 selectable nodes")
 	ui._select_school(1)
