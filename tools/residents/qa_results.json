@@ -1,0 +1,364 @@
+{
+  "godot_version": "4.7.2.stable.official.ed1daf0bf",
+  "actual_import_pose_test": "PASS",
+  "models": {
+    "GreyhavenBlacksmith": {
+      "pose_samples": 70,
+      "actual_shoe_sole_counts": [
+        237,
+        245
+      ],
+      "sole_summary": {
+        "getup": [
+          0.0121728405356407,
+          0.0335883423686028
+        ],
+        "hack": [
+          0.0132713168859482,
+          0.043950866907835
+        ],
+        "idleA": [
+          -0.0122819058597088,
+          -0.000662222504615784
+        ],
+        "idleB": [
+          -0.0186751894652843,
+          -0.00317303463816643
+        ],
+        "jog": [
+          -0.00811522454023361,
+          0.104616537690163
+        ],
+        "punch": [
+          0.0241278856992722,
+          0.0413812026381493
+        ],
+        "slash": [
+          -0.0107375681400299,
+          0.00371043384075165
+        ],
+        "throw": [
+          0.0254209097474813,
+          0.0397324226796627
+        ],
+        "walk": [
+          -0.0020940899848938,
+          0.0207309629768133
+        ],
+        "walkArms": [
+          -0.0127625949680805,
+          0.0106854811310768
+        ]
+      },
+      "structural_audit": {
+        "asset": "GreyhavenBlacksmith.glb",
+        "bytes": 1740740,
+        "vertices": 11931,
+        "triangles": 18702,
+        "bones": 28,
+        "height_m": 1.875,
+        "rest_bone_names": [
+          "root",
+          "pelvis",
+          "spine_01",
+          "spine_02",
+          "spine_03",
+          "neck_01",
+          "head",
+          "clavicle_l",
+          "upperarm_l",
+          "lowerarm_l",
+          "hand_l",
+          "clavicle_r",
+          "upperarm_r",
+          "lowerarm_r",
+          "hand_r",
+          "cape_1",
+          "cape_2",
+          "cape_3",
+          "thigh_l",
+          "calf_l",
+          "foot_l",
+          "robe_l",
+          "thigh_r",
+          "calf_r",
+          "foot_r",
+          "robe_r",
+          "robe_f",
+          "robe_b"
+        ],
+        "images": 3,
+        "weight_min": 1.0,
+        "weight_max": 1.0,
+        "mesh_surfaces": 1,
+        "result": "PASS structural audit (not final visual approval)"
+      },
+      "compression": {
+        "original_bytes": 3305628,
+        "compact_bytes": 1740740,
+        "texture_metrics": [
+          {
+            "name": "normal",
+            "original_bytes": 635218,
+            "jpeg_bytes": 270451,
+            "mean_abs_channel_error_255": 0.849,
+            "normal_angle_mean_deg": 0.661,
+            "normal_angle_p95_deg": 1.629
+          },
+          {
+            "name": "albedo",
+            "original_bytes": 1154458,
+            "jpeg_bytes": 244994,
+            "mean_abs_channel_error_255": 0.941
+          },
+          {
+            "name": "roughness",
+            "original_bytes": 585671,
+            "jpeg_bytes": 295009,
+            "mean_abs_channel_error_255": 0.502
+          }
+        ]
+      }
+    },
+    "GreyhavenInnkeeper": {
+      "pose_samples": 70,
+      "actual_shoe_sole_counts": [
+        247,
+        247
+      ],
+      "sole_summary": {
+        "getup": [
+          0.0115214232355356,
+          0.03262759745121
+        ],
+        "hack": [
+          0.0141872428357601,
+          0.0499176643788815
+        ],
+        "idleA": [
+          -0.0117176529020071,
+          -0.000216268002986908
+        ],
+        "idleB": [
+          -0.0178078263998032,
+          -0.0024956651031971
+        ],
+        "jog": [
+          -0.0107695609331131,
+          0.109089568257332
+        ],
+        "punch": [
+          0.0234896428883076,
+          0.0397786647081375
+        ],
+        "slash": [
+          -0.010382148437202,
+          0.00312941148877144
+        ],
+        "throw": [
+          0.0263571031391621,
+          0.042371142655611
+        ],
+        "walk": [
+          -0.00655525922775269,
+          0.0229588616639376
+        ],
+        "walkArms": [
+          -0.0120118260383606,
+          0.0116168726235628
+        ]
+      },
+      "structural_audit": {
+        "asset": "GreyhavenInnkeeper.glb",
+        "bytes": 1599144,
+        "vertices": 10476,
+        "triangles": 17241,
+        "bones": 28,
+        "height_m": 1.8617,
+        "rest_bone_names": [
+          "root",
+          "pelvis",
+          "spine_01",
+          "spine_02",
+          "spine_03",
+          "neck_01",
+          "head",
+          "clavicle_l",
+          "upperarm_l",
+          "lowerarm_l",
+          "hand_l",
+          "clavicle_r",
+          "upperarm_r",
+          "lowerarm_r",
+          "hand_r",
+          "cape_1",
+          "cape_2",
+          "cape_3",
+          "thigh_l",
+          "calf_l",
+          "foot_l",
+          "robe_l",
+          "thigh_r",
+          "calf_r",
+          "foot_r",
+          "robe_r",
+          "robe_f",
+          "robe_b"
+        ],
+        "images": 3,
+        "weight_min": 1.0,
+        "weight_max": 1.0,
+        "mesh_surfaces": 1,
+        "result": "PASS structural audit (not final visual approval)"
+      },
+      "compression": {
+        "original_bytes": 3296944,
+        "compact_bytes": 1599144,
+        "texture_metrics": [
+          {
+            "name": "normal",
+            "original_bytes": 634508,
+            "jpeg_bytes": 216085,
+            "mean_abs_channel_error_255": 0.746,
+            "normal_angle_mean_deg": 0.588,
+            "normal_angle_p95_deg": 1.432
+          },
+          {
+            "name": "albedo",
+            "original_bytes": 1309409,
+            "jpeg_bytes": 299365,
+            "mean_abs_channel_error_255": 1.102
+          },
+          {
+            "name": "roughness",
+            "original_bytes": 530456,
+            "jpeg_bytes": 261113,
+            "mean_abs_channel_error_255": 0.463
+          }
+        ]
+      }
+    },
+    "GreyhavenMerchant": {
+      "pose_samples": 70,
+      "actual_shoe_sole_counts": [
+        235,
+        233
+      ],
+      "sole_summary": {
+        "getup": [
+          0.0117352642118931,
+          0.0329039990901947
+        ],
+        "hack": [
+          0.0144844483584166,
+          0.0516107678413391
+        ],
+        "idleA": [
+          -0.0113645531237125,
+          0.00015728548169136
+        ],
+        "idleB": [
+          -0.0174947194755077,
+          -0.00222844630479813
+        ],
+        "jog": [
+          -0.0107614286243916,
+          0.11186172068119
+        ],
+        "punch": [
+          0.0236748661845922,
+          0.0444081164896488
+        ],
+        "slash": [
+          -0.0104231778532267,
+          0.00321060232818127
+        ],
+        "throw": [
+          0.0272047240287066,
+          0.0444693863391876
+        ],
+        "walk": [
+          -0.00613456219434738,
+          0.0228109173476696
+        ],
+        "walkArms": [
+          -0.0116824023425579,
+          0.0119035504758358
+        ]
+      },
+      "structural_audit": {
+        "asset": "GreyhavenMerchant.glb",
+        "bytes": 1662376,
+        "vertices": 11264,
+        "triangles": 19103,
+        "bones": 28,
+        "height_m": 1.8757,
+        "rest_bone_names": [
+          "root",
+          "pelvis",
+          "spine_01",
+          "spine_02",
+          "spine_03",
+          "neck_01",
+          "head",
+          "clavicle_l",
+          "upperarm_l",
+          "lowerarm_l",
+          "hand_l",
+          "clavicle_r",
+          "upperarm_r",
+          "lowerarm_r",
+          "hand_r",
+          "cape_1",
+          "cape_2",
+          "cape_3",
+          "thigh_l",
+          "calf_l",
+          "foot_l",
+          "robe_l",
+          "thigh_r",
+          "calf_r",
+          "foot_r",
+          "robe_r",
+          "robe_f",
+          "robe_b"
+        ],
+        "images": 3,
+        "weight_min": 1.0,
+        "weight_max": 1.0,
+        "mesh_surfaces": 1,
+        "result": "PASS structural audit (not final visual approval)"
+      },
+      "compression": {
+        "original_bytes": 3320224,
+        "compact_bytes": 1662376,
+        "texture_metrics": [
+          {
+            "name": "normal",
+            "original_bytes": 627239,
+            "jpeg_bytes": 214655,
+            "mean_abs_channel_error_255": 0.781,
+            "normal_angle_mean_deg": 0.614,
+            "normal_angle_p95_deg": 1.432
+          },
+          {
+            "name": "albedo",
+            "original_bytes": 1234450,
+            "jpeg_bytes": 275544,
+            "mean_abs_channel_error_255": 1.027
+          },
+          {
+            "name": "roughness",
+            "original_bytes": 571205,
+            "jpeg_bytes": 284846,
+            "mean_abs_channel_error_255": 0.492
+          }
+        ]
+      }
+    }
+  },
+  "total_pose_samples": 210,
+  "failures": [],
+  "hammer": "PASS separate rigid MeshInstance/no skeleton",
+  "native_integrated_visual": "pending integration; offline posed review uses actual Godot skin matrices, not runtime screenshots"
+}
