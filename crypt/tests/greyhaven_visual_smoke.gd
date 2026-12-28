@@ -19,6 +19,17 @@ func run() -> void:
 	var qa: Dictionary = fort.qa
 	assert(room["solid"].size() == int(qa.occupied_colliders))
 	assert(world.fortification_nodes.size()==41 and fort.fortifications.size()==41)
+	var mortar: StandardMaterial3D = world.material_cache["GH_FortressMortar"]
+	assert(mortar.albedo_color.r < .50 and mortar.albedo_texture != null and mortar.normal_enabled and mortar.normal_texture != null and mortar.roughness_texture != null and mortar.ao_enabled, "fortress mortar/caps need real dark PBR instead of white")
+	assert(mortar != world.material_cache.get("GH_Soot"), "fortress core may not alter original soot dressing")
+	var mortar_surfaces := 0
+	for section in world.fortification_nodes:
+		for mesh in section.find_children("*","MeshInstance3D",true,false):
+			for si in mesh.mesh.get_surface_count():
+				if mesh.mesh.surface_get_material(si).resource_name.begins_with("GH_Soot"):
+					assert(mesh.get_surface_override_material(si)==mortar,"every fortress mortar cap/face uses corrected material")
+					mortar_surfaces += 1
+	assert(mortar_surfaces>10,"all real wall/tower core surfaces audited")
 	for item in fort.fortifications:
 		var actual := world.get_node_or_null(NodePath(String(item.id))) as Node3D
 		assert(is_instance_valid(actual) and actual.find_children("*", "MeshInstance3D", true, false).size()>=1, "missing actual masonry module")
@@ -36,15 +47,27 @@ func run() -> void:
 		assert(is_instance_valid(world.occupation.get_node_or_null(NodePath(String(item.id)))), "occupied shortcut wreck must visibly exist")
 	for key in ["mud_ar","mud_n","scrub_ar","scrub_n","setts_ar","setts_n","street_mask"]:
 		assert(world.floor_material.get_shader_parameter(key) != null, "missing PBR texture: " + key)
-	# Actual tall built geometry triggers a bounded alpha-hash cutaway, never
+	# Actual tall built geometry triggers a bounded smooth cutaway, never
 	# removes a collider or permanently changes the shared opaque material.
 	var first: MeshInstance3D = world.occlusion_meshes[0]
 	var middle := first.global_transform * first.get_aabb().get_center()
 	world.update_camera_occlusion(middle+Vector3(0,8,6),middle-Vector3(0,1.1,3),.8)
 	assert(world.occlusion_values.values().any(func(v): return v.y == 4.0), "actual foreground structure cutaway never activated")
+	for mi in world.occlusion_meshes:
+		if world.occlusion_values[mi].y > 0.0:
+			assert(mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"faded geometry must not stipple a shadow across the road")
+			for si in mi.mesh.get_surface_count():
+				var mat: StandardMaterial3D = mi.get_surface_override_material(si)
+				assert(mat.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and mat.depth_draw_mode==BaseMaterial3D.DEPTH_DRAW_DISABLED,"actual cutaway must blend, not hash")
+				if world.occlusion_values[mi].y==4.0:
+					assert(is_zero_approx(mat.albedo_color.a),"terminal cutaway fully clears player sightline")
 	assert(room["solid"].size()==int(qa.liberated_colliders) if world.is_liberated else room["solid"].size()==int(qa.occupied_colliders))
 	world.update_camera_occlusion(Vector3(0,90,90),Vector3(0,90,95),.8)
 	assert(not world.occlusion_values.values().any(func(v): return v.y>0.0), "clear camera restores original opaque PBR")
+	for mi in world.occlusion_meshes:
+		assert(mi.cast_shadow==int(mi.get_meta("opaque_shadow")),"original opaque shadow restored")
+		for si in mi.mesh.get_surface_count():
+			assert(mi.get_surface_override_material(si)==mi.get_meta("opaque_materials")[si],"original opaque PBR restored")
 	assert(world.material_cache.size() >= 20)
 	assert(is_instance_valid(world.sun) and world.env != null)
 	assert(world.foliage.size() > 10)
