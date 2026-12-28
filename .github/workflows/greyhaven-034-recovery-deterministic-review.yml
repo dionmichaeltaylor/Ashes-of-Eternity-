@@ -1,0 +1,67 @@
+name: Optional Greyhaven 0.3.4 recovery population deterministic gate (NO release)
+on:
+  push:
+    branches: ['dot/greyhaven-034-recovery-deterministic-review-20261228']
+    paths: ['.github/workflows/greyhaven-034-recovery-deterministic-review.yml']
+permissions:
+  contents: read
+env:
+  GODOT: 4.7.2-stable
+  SOURCE: d24ab6b1c928d87650b0642d2e33c747d87f050d
+jobs:
+  recovery-headless:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify exact optional candidate and workflow-only change
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          test "$(git diff --name-only "$SOURCE" HEAD)" = .github/workflows/greyhaven-034-recovery-deterministic-review.yml
+      - name: Install exact Godot
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Five exact binary/data/asset validators
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          printf '%s\n' "$SOURCE" > out/candidate-source.txt
+          git rev-parse HEAD > out/capture-commit.txt
+          python3 tools/greyhaven/validate_glbs.py crypt/art/greyhaven | tee out/greyhaven-glb-validation.log
+          python3 tools/greyhaven/validate_town.py crypt/art/greyhaven | tee out/town-validation.log
+          python3 tools/greyhaven/validate_recovery.py crypt/art/greyhaven | tee out/recovery-validation.log
+          python3 tools/characters/audit_glb.py crypt/art/Knight.glb crypt/art/AshenHollow.glb crypt/art/VesselRags.glb crypt/art/VesselRagsHeroR7.glb crypt/art/GreyhavenInnkeeper.glb crypt/art/GreyhavenBlacksmith.glb crypt/art/GreyhavenMerchant.glb crypt/art/GreyhavenTownswoman.glb crypt/art/GreyhavenRecoveryHelper.glb crypt/art/GreyhavenRubbleWorker.glb | tee out/character-audit.log
+          python3 tools/audio/validate_sfx.py crypt/art/audio | tee out/audio-validation.log
+      - name: Native importer, parser and normal startup
+        run: |
+          set -euo pipefail
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log; then exit 1; fi
+          while IFS= read -r -d '' s; do
+            echo "Checking $s" | tee -a out/check.log
+            timeout 120 godot --headless --path crypt --check-only --script "res://${s#crypt/}" 2>&1 | tee -a out/check.log
+          done < <(find crypt/scripts -type f -name '*.gd' -print0)
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/check.log; then exit 1; fi
+          timeout 300 godot --headless --path crypt --fixed-fps 60 --quit-after 240 2>&1 | tee out/scene-start.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/scene-start.log; then exit 1; fi
+      - name: All 25 required deterministic regressions (fail fast on any failure)
+        run: |
+          set -euo pipefail
+          for name in greyhaven_rules greyhaven_smoke greyhaven_playthrough greyhaven_visual_smoke verify_character_pose combat_presentation_smoke blood_magic_smoke mastery_rules character_sheet_smoke mastery_ui_smoke combat_audio_smoke combat_audio_integration hud_layout_smoke controller_hotbar_smoke enemy_arrival_smoke vfx_selective_smoke verify_vessel_rags verify_greyhaven_residents title_option_smoke verify_vessel_hero_r7 vessel_appearance_review greyhaven_art_polish_review verify_recovery_civilians greyhaven_recovery_smoke greyhaven_recovery_review; do
+            test -f "crypt/tests/$name.gd"
+            timeout 180 godot --headless --path crypt --audio-driver Dummy --script "res://tests/$name.gd" 2>&1 | tee "out/$name.log"
+            if grep -E 'SCRIPT ERROR|Parse Error|FAIL:|Failed loading resource' "out/$name.log"; then exit 1; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-034-recovery-deterministic-${{ github.sha }}
+          path: out
+          retention-days: 14
