@@ -10,10 +10,12 @@ const BLOOD_SACRIFICE_FRACTION := 0.06
 const BLOOD_HP_FLOOR := 0.10
 const BLOOD_PROJECTILE_DAMAGE := 15.0
 const BLOOD_BURST_DAMAGE := 44.0
-const BLOOD_TINT := Color(0.42, 0.045, 0.065)
-const BLOOD_EDGE := Color(0.57, 0.09, 0.13)
+const BLOOD_TINT := Color(0.44, 0.040, 0.060)
+const BLOOD_EDGE := Color(0.56, 0.065, 0.098)
 const BLOOD_RIBBON_CAP := 48
 const BLOOD_DROPLET_CAP := 48
+const BLOOD_TUBE_SIDES := 6
+const FIRE_LOBE_CAP := 24
 var g: Node3D
 var fx: Fx
 var am := ArrayMesh.new()
@@ -24,6 +26,11 @@ var blood_charge: MeshInstance3D
 var blood_drops: Array[Dictionary] = []
 var blood_drop_pool: Array[MeshInstance3D] = []
 var blood_spear: ArrayMesh
+var blood_drop_mesh: ArrayMesh
+var fire_quad := QuadMesh.new()
+var fire_gather: MeshInstance3D
+var fire_lobes: Array[Dictionary] = []
+var fire_lobe_pool: Array[MeshInstance3D] = []
 var floor_bounds := [-11.6, -9.6, 11.6, 8.8]
 var ribbons: Array = []
 var shots: Array = []
@@ -60,13 +67,19 @@ func make(game: Node3D) -> Magic:
 	# Separate physical liquid: no emission, no red light, no injury mark interaction.
 	var blood := StandardMaterial3D.new()
 	blood.albedo_color = BLOOD_TINT
-	blood.roughness = 0.29
+	blood.roughness = 0.24
 	blood.metallic = 0.0
-	blood.metallic_specular = 0.60
+	blood.metallic_specular = 0.70
 	blood.emission_enabled = false
 	blood.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mats.blood_liquid = blood
 	blood_spear = make_blood_spear()
+	blood_drop_mesh = make_liquid_mesh([[-0.54, 0.003], [-0.43, 0.28], [-0.15, 0.43], [0.14, 0.35], [0.58, 0.003]], 8)
+	mats.fire_body = fx.sh("fire_bolt_body")
+	fire_quad.size = Vector2.ONE
+	fire_gather = fire_piece()
+	fire_gather.visible = false
+	add_child(fire_gather)
 	blood_charge = blood_piece()
 	blood_charge.visible = false
 	add_child(blood_charge)
@@ -102,22 +115,46 @@ func pay_blood(P: Player) -> bool:
 
 ## Tapered aerodynamic liquid mass, generated once; +Y points toward the tip.
 func make_blood_spear() -> ArrayMesh:
-	var mesh_tool := SurfaceTool.new()
-	mesh_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var profile := [[-0.50, 0.018], [-0.26, 0.08], [0.02, 0.095], [0.25, 0.065], [0.52, 0.004]]
-	const SEG := 8
+	return make_liquid_mesh([[-0.55, 0.004], [-0.42, 0.050], [-0.24, 0.112], [0.03, 0.135], [0.26, 0.090], [0.55, 0.003]], 10)
+
+## Closed tapered lathe, smooth analytic normals and irregular organic cross section.
+func make_liquid_mesh(profile: Array, seg: int) -> ArrayMesh:
+	var V := PackedVector3Array()
+	var N := PackedVector3Array()
+	var I := PackedInt32Array()
+	for i in profile.size():
+		var slope: float = (profile[mini(i + 1, profile.size() - 1)][1] - profile[maxi(i - 1, 0)][1]) / maxf(0.001, profile[mini(i + 1, profile.size() - 1)][0] - profile[maxi(i - 1, 0)][0])
+		for j in seg:
+			var angle := float(j) * TAU / seg
+			var h: float = profile[i][0]
+			var r: float = profile[i][1] * (1.0 + 0.075 * sin(angle * 3.0 + h * 7.0))
+			V.append(Vector3(cos(angle) * r, h, sin(angle) * r))
+			N.append(Vector3(cos(angle), -slope, sin(angle)).normalized())
 	for i in profile.size() - 1:
-		for j in SEG:
-			var p := []
-			for pair in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
-				var angle := float(pair[1]) * TAU / SEG
-				var y: float = profile[pair[0]][0]
-				var r: float = profile[pair[0]][1] * (1.0 + 0.10 * sin(angle * 3 + y * 4))
-				p.append(Vector3(cos(angle) * r, y, sin(angle) * r))
-			for k in [0, 2, 1, 0, 3, 2]:
-				mesh_tool.add_vertex(p[k])
-	mesh_tool.generate_normals()
-	return mesh_tool.commit()
+		for j in seg:
+			var a := i * seg + j
+			var b := i * seg + posmod(j + 1, seg)
+			var c := (i + 1) * seg + j
+			var d := (i + 1) * seg + posmod(j + 1, seg)
+			I.append_array(PackedInt32Array([a, d, c, a, b, d]))
+	var low := V.size()
+	V.append(Vector3(0.0, float(profile[0][0]), 0.0))
+	N.append(Vector3.DOWN)
+	var high := V.size()
+	V.append(Vector3(0.0, float(profile[-1][0]), 0.0))
+	N.append(Vector3.UP)
+	var last_ring := (profile.size() - 1) * seg
+	for j in seg:
+		var next := posmod(j + 1, seg)
+		I.append_array(PackedInt32Array([low, j, next, high, last_ring + next, last_ring + j]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = V
+	arrays[Mesh.ARRAY_NORMAL] = N
+	arrays[Mesh.ARRAY_INDEX] = I
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 func blood_piece() -> MeshInstance3D:
 	var m := MeshInstance3D.new()
@@ -133,7 +170,7 @@ func blood_droplets(at: Vector3, d: Vector3, count: int) -> void:
 		var m: MeshInstance3D
 		if blood_drop_pool.is_empty():
 			m = MeshInstance3D.new()
-			m.mesh = fx.drop_mesh()
+			m.mesh = blood_drop_mesh
 			m.material_override = mats.blood_liquid
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(m)
@@ -143,9 +180,11 @@ func blood_droplets(at: Vector3, d: Vector3, count: int) -> void:
 		var speed := randf_range(1.7, 4.5)
 		var size_ := randf_range(0.036, 0.082)
 		m.global_position = at
-		m.scale = Vector3(size_, size_ * 1.45, size_)
+		aim_blood_piece(m, forward)
+		m.scale = Vector3(size_ * 1.30, size_ * 1.88, size_ * 1.30)
 		m.visible = true
-		blood_drops.append({m = m, v = forward * speed, t = randf_range(0.23, 0.43)})
+		var duration := randf_range(0.23, 0.43)
+		blood_drops.append({m = m, v = forward * speed, t = duration, max_t = duration, sz = size_})
 func tick_blood_drops(dt: float) -> void:
 	for i in range(blood_drops.size() - 1, -1, -1):
 		var b: Dictionary = blood_drops[i]
@@ -153,6 +192,11 @@ func tick_blood_drops(dt: float) -> void:
 		b.v *= maxf(0.0, 1.0 - dt * 2.5)
 		b.v.y -= dt * 9.8
 		b.m.global_position += b.v * dt
+		if b.v.length_squared() > 0.001:
+			aim_blood_piece(b.m, b.v)
+		var shrink := clampf(b.t / 0.15, 0.22, 1.0)
+		var width: float = b.sz * 1.30 * shrink
+		b.m.scale = Vector3(width, width * (1.20 + minf(0.65, b.v.length() * 0.09)), width)
 		var p: Vector3 = b.m.global_position
 		if b.t <= 0.0 or p.y <= g.ground(p.x, p.z) + 0.015:
 			b.m.visible = false
@@ -197,10 +241,13 @@ func ribbon(kind: int, c: Color, w: float, keep: int, last := 0.35) -> Dictionar
 	var r := {k = kind, c = c, w = w, n = keep, p = PackedVector3Array(), t = 0.0, last = last, live = true, s = randf(), fade = 1.0, flat = false}
 	ribbons.append(r)
 	return r
-func line(kind: int, pts: PackedVector3Array, c: Color, w: float, last: float, flat := false) -> void:
+func line(kind: int, pts: PackedVector3Array, c: Color, w: float, last: float, flat := false, presentation := {}) -> void:
 	if kind == 1:
 		prune_blood_ribbons()
-	ribbons.append({k = kind, c = c, w = w, n = pts.size(), p = pts, t = 0.0, last = last, live = false, s = randf(), fade = 1.0, flat = flat})
+	var seed_ := float(presentation.seed_override) if presentation.has("seed_override") else randf()
+	var r := {k = kind, c = c, w = w, n = pts.size(), p = pts, t = 0.0, last = last, live = false, s = seed_, fade = 1.0, flat = flat}
+	r.merge(presentation, false)
+	ribbons.append(r)
 func prune_blood_ribbons() -> void:
 	var count := 0
 	var first_finished := -1
@@ -223,7 +270,101 @@ func draw_ribbons(dt: float) -> void:
 				ribbons.remove_at(i)
 				continue
 	draw_ribbon_group(am, false)
-	draw_ribbon_group(blood_am, true)
+	draw_blood_tubes()
+
+## One pooled opaque draw surface for all occult-liquid tendrils. Cross sections
+## are actual six-sided tubes with smooth radial normals rather than billboards.
+func draw_blood_tubes() -> void:
+	# Count first so the mobile render path allocates one packed buffer per
+	# attribute, not temporary arrays per segment.
+	var active: Array = []
+	var vertex_count := 0
+	var index_count := 0
+	for r in ribbons:
+		if r.k != 1 or r.p.size() < 2:
+			continue
+		if active.size() >= BLOOD_RIBBON_CAP:
+			break
+		active.append(r)
+		vertex_count += r.p.size() * BLOOD_TUBE_SIDES
+		index_count += (r.p.size() - 1) * BLOOD_TUBE_SIDES * 6
+	if vertex_count == 0:
+		return
+	var V := PackedVector3Array()
+	var N := PackedVector3Array()
+	var C := PackedColorArray()
+	var U := PackedVector2Array()
+	var W := PackedVector2Array()
+	var I := PackedInt32Array()
+	V.resize(vertex_count)
+	N.resize(vertex_count)
+	C.resize(vertex_count)
+	U.resize(vertex_count)
+	W.resize(vertex_count)
+	I.resize(index_count)
+	var v := 0
+	var qi := 0
+	for r in active:
+		var P: PackedVector3Array = r.p
+		var n := P.size()
+		var base := v
+		var L := 0.0
+		var fade := pow(clampf(float(r.fade), 0.0, 1.0), 0.62)
+		var col: Color = r.c
+		var extend := 1.0
+		if r.has("burst_origin"):
+			extend = 1.0 - pow(1.0 - clampf((r.t + 0.025) / 0.095, 0.0, 1.0), 2.0)
+			extend *= 1.0 - 0.12 * smoothstep(0.30, float(r.last), r.t)
+		for j in n:
+			var tangent := (P[mini(j + 1, n - 1)] - P[maxi(j - 1, 0)]).normalized()
+			if tangent.length_squared() < 0.001:
+				tangent = Vector3.FORWARD
+			var side := tangent.cross(Vector3.UP).normalized()
+			if side.length_squared() < 0.001:
+				side = tangent.cross(Vector3.RIGHT).normalized()
+			var up := tangent.cross(side).normalized()
+			var t := float(j) / float(n - 1)
+			if j > 0:
+				L += P[j].distance_to(P[j - 1])
+			var envelope := pow(maxf(0.015, sin(PI * t)), 0.62)
+			var thick := float(r.w) * envelope * fade * (0.88 + 0.12 * sin(L * 14.0 - life * 6.0 + r.s * TAU))
+			var center: Vector3 = P[j]
+			if r.has("burst_origin"):
+				var origin: Vector3 = r.burst_origin
+				center = origin.lerp(center, extend)
+			center += up * (envelope * thick * 0.12 * sin(L * 11.0 + life * 5.0 + r.s * TAU))
+			for k in BLOOD_TUBE_SIDES:
+				var a := TAU * float(k) / BLOOD_TUBE_SIDES
+				var radial := (side * cos(a) + up * sin(a)).normalized()
+				var r2 := thick * (1.0 + 0.07 * sin(a * 2.0 + L * 6.0 + r.s * TAU))
+				V[v] = center + radial * r2
+				N[v] = radial
+				C[v] = col
+				U[v] = Vector2(L, float(k) / BLOOD_TUBE_SIDES)
+				W[v] = Vector2(1.0, r.s)
+				v += 1
+			if j > 0:
+				for k in BLOOD_TUBE_SIDES:
+					var a := base + (j - 1) * BLOOD_TUBE_SIDES + k
+					var b := base + (j - 1) * BLOOD_TUBE_SIDES + posmod(k + 1, BLOOD_TUBE_SIDES)
+					var c := base + j * BLOOD_TUBE_SIDES + k
+					var d := base + j * BLOOD_TUBE_SIDES + posmod(k + 1, BLOOD_TUBE_SIDES)
+					I[qi] = a
+					I[qi + 1] = d
+					I[qi + 2] = c
+					I[qi + 3] = a
+					I[qi + 4] = b
+					I[qi + 5] = d
+					qi += 6
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = V
+	arrays[Mesh.ARRAY_NORMAL] = N
+	arrays[Mesh.ARRAY_COLOR] = C
+	arrays[Mesh.ARRAY_TEX_UV] = U
+	arrays[Mesh.ARRAY_TEX_UV2] = W
+	arrays[Mesh.ARRAY_INDEX] = I
+	blood_am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 
 func draw_ribbon_group(target: ArrayMesh, blood: bool) -> void:
 	var total := 0
@@ -360,7 +501,7 @@ func basic(P: Player, a: Vector3, combo: String) -> void:
 			for i in shown:
 				var d := a.rotated(Vector3.UP, (i - 1) * 0.30 if fan else (i - 0.5) * 0.03).normalized()
 				var q := {k = "blood", p = at, v = d * 13.0, t = 0.0, life = 0.62 if fan else 0.85, dmg = BLOOD_PROJECTILE_DAMAGE, amp = 0.0, pierce = true, hit = {}, drop_wait = 0.06}
-				q.rib = ribbon(1, BLOOD_EDGE, 0.095, 13, 0.25)
+				q.rib = ribbon(1, BLOOD_EDGE, 0.102, 13, 0.25)
 				q.m = blood_piece()
 				add_child(q.m)
 				q.m.global_position = at
@@ -396,12 +537,68 @@ func aim_blood_piece(m: MeshInstance3D, d: Vector3) -> void:
 		x = y.cross(Vector3.RIGHT).normalized()
 	m.basis = Basis(x, y, x.cross(y))
 
+## Shared one-quad material, replaces the old additive orb head. The mesh is
+## projected onto the actual game camera then aligned with world travel.
+func fire_piece() -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = fire_quad
+	m.material_override = mats.fire_body
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+func shape_fire(m: MeshInstance3D, at: Vector3, direction: Vector3, length_: float, width: float) -> void:
+	var z: Vector3 = (g.cam.global_position - at).normalized()
+	if z.length_squared() < 0.001:
+		z = Vector3.UP
+	var x: Vector3 = (direction - z * direction.dot(z)).normalized()
+	if x.length_squared() < 0.001:
+		x = Vector3.RIGHT
+	var y: Vector3 = z.cross(x).normalized()
+	m.global_transform = Transform3D(Basis(x * length_, y * width, z), at - x * length_ * 0.22)
+
+## Bounded contact tongues. Their time and positions are presentation only.
+func fire_impact_lobes(at: Vector3, d: Vector3, strength := 1.0) -> void:
+	var count := 3 if int(g.quality) == 0 else 5
+	for i in mini(count, FIRE_LOBE_CAP - fire_lobes.size()):
+		var m: MeshInstance3D
+		if fire_lobe_pool.is_empty():
+			m = fire_piece()
+			add_child(m)
+		else:
+			m = fire_lobe_pool.pop_back()
+		var a := TAU * float(i) / count
+		var side := Vector3(cos(a), 0.0, sin(a)) * 0.60
+		var v := (side + Vector3.UP * (0.64 + 0.18 * sin(a * 2.0)) - d * 0.30).normalized()
+		m.visible = true
+		m.set_instance_shader_parameter("seed", fposmod(float(i) * 0.237 + life * 0.31, 1.0))
+		m.set_instance_shader_parameter("fade", 1.0)
+		m.set_instance_shader_parameter("power", 0.86)
+		shape_fire(m, at + v * 0.18, v, 0.70 * strength, 0.46 * strength)
+		fire_lobes.append({m = m, at = at, d = v, age = 0.0, end = 0.38 + 0.04 * (i % 3), power = strength})
+func tick_fire_lobes(dt: float) -> void:
+	for i in range(fire_lobes.size() - 1, -1, -1):
+		var b: Dictionary = fire_lobes[i]
+		b.age += dt
+		var u := clampf(b.age / b.end, 0.0, 1.0)
+		if u >= 1.0:
+			b.m.visible = false
+			fire_lobe_pool.append(b.m)
+			fire_lobes.remove_at(i)
+			continue
+		var v: Vector3 = b.d
+		var p: Vector3 = b.at + v * (0.12 + 0.60 * sin(u * PI * 0.5))
+		var fade := 1.0 - smoothstep(0.23, 1.0, u)
+		b.m.set_instance_shader_parameter("fade", fade)
+		shape_fire(b.m, p, v, float(b.power) * (0.65 + 0.38 * sin(u * PI)), float(b.power) * (0.37 + 0.16 * sin(u * PI)))
+
 func fire(at: Vector3, d: Vector3, v: float, life_: float, amp: float, i: int) -> void:
 	var q := {k = "fire", p = at, v = d * v, t = 0.0, life = life_, dmg = 20.0, amp = amp, ph = i * PI, w = 13.0, hit = {}}
-	q.rib = ribbon(0, TINT[0], 0.15, 12, 0.25)
-	q.m = ball(0.15)
-	q.m.set_instance_shader_parameter("tint", Color(1.0, 0.42, 0.10, 1.0))
+	q.rib = ribbon(0, TINT[0], 0.13, 12, 0.21)
+	q.m = fire_piece()
+	q.m.set_instance_shader_parameter("seed", float(i) * 0.173 + fposmod(life * 0.37, 1.0))
+	q.wake_wait = 0.04
+	q.wake_lane = i
 	add_child(q.m)
+	shape_fire(q.m, at, d, 1.37 if amp > 0 else 1.20, 0.50 if amp > 0 else 0.42)
 	shots.append(q)
 func chain(at: Vector3, a: Vector3, jumps: int, dmg: float, used: Dictionary) -> void:
 	var p := at
@@ -445,7 +642,8 @@ func land(q: Dictionary, e: Enemy) -> void:
 	d = d.normalized()
 	match q.k:
 		"fire":
-			fx.flash(q.p, TINT[0], 6.0, 6.5, 0.25)
+			fx.flash(q.p, TINT[0], 3.8, 5.5, 0.16)
+			fire_impact_lobes(q.p, d)
 			fx.burst("fire", q.p, 10, {speed = 4.0, damp = 5.0, size = 0.42, life = 0.45, rad = 0.12, offset = 0.12, grow = [[0.0, 0.5], [1.0, 1.2]]})
 			fx.burst("spark", q.p, 24, {dir = -d + Vector3(0, 0.8, 0), spread = 75.0, speed = 8.0, gravity = -10.0, size = 0.035, life = 0.55, color = HOT})
 			fx.burst("smoke", q.p, 4, {speed = 1.2, gravity = 1.0, damp = 1.5, size = 0.45, life = 0.9, rad = 0.1, offset = 0.2, color = [[0.0, Color(0.10, 0.05, 0.03, 0.0)], [0.2, Color(0.06, 0.05, 0.045, 0.45)], [1.0, Color(0.03, 0.03, 0.03, 0.0)]]})
@@ -524,19 +722,41 @@ func blood_clear_line(from: Vector3, to: Vector3) -> bool:
 	return not g.has_method("clear_attack_line") or bool(g.call("clear_attack_line", from, to))
 func sanguine_burst(at: Vector3, k: float) -> void:
 	const RADIUS := 3.9
-	# Distinct broken radial tendrils; no red flash or glowing ground sigil.
+	# Fluid streams expand unevenly in bounded arcs. Opaque dimensional tubes
+	# preserve the Blood school even with injury-gore turned off.
 	for i in 8:
-		var angle := i * TAU / 8
+		# Preserve the original single RNG draw per radial strand, even if
+		# the new cosmetic path clips at a wall. Forks use derived seeds.
+		var strand_seed := randf()
+		var angle := i * TAU / 8.0 + 0.13 * sin(i * 5.1)
 		var pts := PackedVector3Array()
-		for j in 9:
-			var u := float(j) / 8.0
-			var a := angle + sin(u * PI) * 0.42
-			var r := RADIUS * u
-			var h := 0.05 + sin(u * PI) * 0.68
+		var length_: float = RADIUS * (0.78 + 0.20 * (0.5 + 0.5 * sin(i * 2.3)))
+		for j in 12:
+			var u := float(j) / 11.0
+			var a := angle + sin(u * PI) * (0.32 + 0.17 * sin(i * 2.7)) - sin(u * TAU) * 0.12
+			var r := length_ * u
+			var h := 0.16 + sin(u * PI) * (0.65 + 0.29 * sin(i * 2.9)) + 0.12 * sin(u * PI * 2.0)
 			var q := at + Vector3(cos(a) * r, h, sin(a) * r)
 			q.y = g.ground(q.x, q.z) + h
+			if j > 0 and (g.blocked(q) or not blood_clear_line(pts[-1], q)):
+				break
 			pts.append(q)
-		line(1, pts, BLOOD_EDGE if i % 2 else BLOOD_TINT, 0.16, 0.58)
+		if pts.size() < 2:
+			continue
+		line(1, pts, BLOOD_EDGE if i % 2 else BLOOD_TINT, 0.19 + 0.025 * sin(i * 4.2), 0.58, false, {burst_origin = at, seed_override = strand_seed})
+		# A small secondary fork on alternating thick strands, no injury particles.
+		if i % 2 == 0 and pts.size() > 5:
+			var secondary := PackedVector3Array()
+			var hinge := pts[5]
+			var out := Vector3(cos(angle + 0.28), 0, sin(angle + 0.28))
+			for j in 6:
+				var u := float(j) / 5.0
+				var q := hinge + out * (0.85 * u) + Vector3.UP * (sin(PI * u) * 0.22)
+				if j > 0 and (g.blocked(q) or not blood_clear_line(secondary[-1], q)):
+					break
+				secondary.append(q)
+			if secondary.size() > 1:
+				line(1, secondary, BLOOD_TINT, 0.075, 0.43, false, {burst_origin = at, seed_override = fposmod(strand_seed + 0.37, 1.0)})
 	blood_droplets(at + Vector3(0, 0.36, 0), Vector3.UP, 18)
 	g.shake(0.38)
 	g.stop(0.025)
@@ -693,7 +913,17 @@ func temper(P: Player, dt: float) -> void:
 func charge(P: Player, dt: float) -> void:
 	var k := P.charge if P.charging and not P.dead else 0.0
 	var t := P.tip()
-	orb.visible = k > 0.02 and P.el != 1
+	var ready_fire := not P.dead and (P.el == 0 and P.charging or (not P.pending_action.is_empty() and int(P.pending_action.element) == 0))
+	var windup := k if P.charging else (clampf(P.move_t / maxf(0.01, float(P.pending_action.get("hit", 1.0))), 0.0, 1.0) if ready_fire else 0.0)
+	fire_gather.visible = ready_fire and windup > 0.025
+	if fire_gather.visible:
+		var aim_: Vector3 = P.pending_action.get("aim", Vector3(sin(P.yaw), 0, cos(P.yaw)))
+		var d := (aim_ * 0.32 + Vector3.UP).normalized()
+		fire_gather.set_instance_shader_parameter("seed", fposmod(life * 0.21, 1.0))
+		fire_gather.set_instance_shader_parameter("fade", minf(1.0, windup * 3.0))
+		fire_gather.set_instance_shader_parameter("power", 0.91)
+		shape_fire(fire_gather, t, d, 0.29 + windup * 0.66, 0.18 + windup * 0.32)
+	orb.visible = k > 0.02 and P.el != 0 and P.el != 1
 	blood_charge.visible = k > 0.02 and P.el == 1
 	blood_charge.global_position = t
 	if blood_charge.visible:
@@ -726,6 +956,7 @@ func tick(dt: float) -> void:
 	if g.room.bounds != floor_bounds:
 		update_floor_bounds(g.room.bounds)
 	tick_blood_drops(dt)
+	tick_fire_lobes(dt)
 	temper(P, dt)
 	charge(P, dt)
 	for i in range(shots.size() - 1, -1, -1):
@@ -762,6 +993,17 @@ func tick(dt: float) -> void:
 			q.m.global_position = at
 			if q.k == "stone":
 				q.m.rotate(q.spin, dt * 13)
+			elif q.k == "fire":
+				var d: Vector3 = q.v.normalized()
+				shape_fire(q.m, at, d, 1.38 if q.amp > 0.0 else 1.20, 0.51 if q.amp > 0.0 else 0.44)
+				q.wake_wait -= dt
+				if q.wake_wait <= 0.0:
+					q.wake_wait = 0.14
+					# Secondary particles budgeted to one/two lanes; core survives Low.
+					if int(g.quality) > 0 and int(q.wake_lane) % 2 == 0:
+						fx.burst("spark", at - d * 0.24, 2, {dir = -d + Vector3.UP * 0.12, spread = 28.0, speed = 2.8, gravity = -4.0, damp = 1.8, size = 0.022, life = 0.36, color = HOT})
+					if int(g.quality) > 1 and int(q.wake_lane) == 0:
+						fx.burst("smoke", at - d * 0.43, 1, {dir = Vector3.UP, spread = 30.0, speed = 0.9, gravity = 0.9, damp = 1.8, size = 0.22, life = 0.46, offset = 0.16, color = [[0.0, Color(0.07, 0.045, 0.035, 0.20)], [1.0, Color(0.045, 0.035, 0.03, 0.0)]]})
 			elif q.k == "blood":
 				q.drop_wait -= dt
 				if q.drop_wait < 0:
@@ -831,6 +1073,11 @@ func clear() -> void:
 		b.m.visible = false
 		blood_drop_pool.append(b.m)
 	blood_drops.clear()
+	for b in fire_lobes:
+		b.m.visible = false
+		fire_lobe_pool.append(b.m)
+	fire_lobes.clear()
+	fire_gather.visible = false
 	blood_charge.visible = false
 	orb.visible = false
 	sign_.visible = false

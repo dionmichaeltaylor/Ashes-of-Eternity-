@@ -1,13 +1,12 @@
 shader_type spatial;
-render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
-// Scene-lit tapered occult fluid. No EMISSION, additive blend, or colored point light.
+render_mode cull_disabled, shadows_disabled;
+// Opaque, scene-lit occult fluid tube. Depth is written by real mesh geometry.
+// No additive blend, EMISSION, colored light or flat translucent ribbon.
 void fragment() {
-	float edge = abs(UV.y * 2.0 - 1.0);
-	float swell = 0.92 + 0.08 * sin(UV.x * 13.0 - TIME * 8.0 + UV2.y * 6.283);
-	float mask = 1.0 - smoothstep(0.70, 1.0, edge / swell);
-	ALBEDO = COLOR.rgb * (0.73 + 0.27 * pow(1.0 - edge, 2.0));
-	ROUGHNESS = 0.30;
-	SPECULAR = 0.56;
-	METALLIC = 0.0;
-	ALPHA = mask * COLOR.a;
+    float streak = sin(UV.x * 28.0 - TIME * 6.0 + UV.y * 9.0 + UV2.y * 6.283);
+    float broad = 0.93 + 0.07 * streak;
+    ALBEDO = COLOR.rgb * broad;
+    ROUGHNESS = 0.23 + 0.055 * streak;
+    SPECULAR = 0.68;
+    METALLIC = 0.0;
 }
