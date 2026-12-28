@@ -1,0 +1,74 @@
+name: Greyhaven premium street art review (Linux only)
+on:
+  push:
+    branches: [dot/review-greyhaven-premium-street-20261228]
+    paths: ['.github/workflows/greyhaven-premium-street-review.yml']
+permissions:
+  contents: read
+concurrency:
+  group: greyhaven-premium-street-review
+  cancel-in-progress: false
+env:
+  GODOT: 4.7.2-stable
+jobs:
+  matched-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Godot and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2 python3-numpy python3-scipy python3-pil
+          curl --fail --location --retry 4 -o /tmp/g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q /tmp/g.zip -d /tmp/godot
+          sudo install "/tmp/godot/Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Verify imported exact art and deterministic gates
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          git rev-parse HEAD > out/commit.txt
+          git rev-parse HEAD:crypt > out/crypt-tree.txt
+          python3 tools/greyhaven/validate_glbs.py crypt/art/greyhaven | tee out/legacy-and-declared-variant-static.log
+          python3 tools/greyhaven/validate_town.py crypt/art/greyhaven | tee out/town-static.log
+          python3 tools/greyhaven/validate_recovery.py crypt/art/greyhaven | tee out/recovery-static.log
+          python3 tools/greyhaven/validate_architecture_r7.py crypt/art/greyhaven | tee out/architecture-static.log
+          python3 tools/greyhaven/validate_lived_in.py crypt/art/greyhaven | tee out/lived-in-static.log
+          timeout 1200 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log; then exit 1; fi
+          for t in greyhaven_architecture_r7_smoke greyhaven_lived_in_smoke greyhaven_visual_smoke greyhaven_playthrough greyhaven_recovery_smoke controller_creator_smoke controller_integration_smoke; do
+            timeout 900 godot --headless --path crypt --audio-driver Dummy --script "res://tests/$t.gd" 2>&1 | tee "out/$t.log"
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource|LIVED-IN FAIL' "out/$t.log"; then exit 1; fi
+          done
+          timeout 900 godot --headless --path crypt --audio-driver Dummy --script res://tests/greyhaven_lived_in_smoke.gd -- --architecture-baseline --lived-in-baseline 2>&1 | tee out/baseline.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource|LIVED-IN FAIL' out/baseline.log; then exit 1; fi
+      - name: Record paired original and combined production game cameras
+        run: |
+          set -u
+          fail=0
+          capture() {
+            local set="$1" script="$2"; shift 2
+            mkdir -p "out/$set"
+            timeout 900 xvfb-run -a -s '-screen 0 1280x900x24' godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy --script "res://tests/$script.gd" -- --out="$PWD/out/$set" "$@" 2>&1 | tee "out/$set.log"
+            local rc=${PIPESTATUS[0]}
+            echo "$set rc=$rc" | tee -a out/native-status.txt
+            if [[ $rc != 0 ]] || grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|Failed loading resource' "out/$set.log"; then fail=1; fi
+          }
+          capture combined greyhaven_lived_in_review
+          capture baseline greyhaven_lived_in_review --architecture-baseline --lived-in-baseline
+          capture arch_combined greyhaven_architecture_r7_review
+          capture arch_baseline greyhaven_architecture_r7_review --architecture-baseline --lived-in-baseline
+          for set in combined baseline arch_combined arch_baseline; do
+            count=$(find "out/$set" -maxdepth 1 -name '*.jpg' -size +10k | wc -l)
+            echo "$set $count originals" | tee -a out/native-status.txt
+            if [[ "$count" -ne 5 ]]; then fail=1; fi
+          done
+          exit "$fail"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-premium-street-native-${{ github.sha }}
+          path: out
+          retention-days: 14
