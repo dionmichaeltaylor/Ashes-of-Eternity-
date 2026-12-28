@@ -42,6 +42,8 @@ var dense_collision_count := 0
 var dense_overlay: Dictionary = {}
 var dense_lamps: Array[OmniLight3D] = []
 var cohesion_enabled := not OS.get_cmdline_user_args().has("--cohesion-baseline")
+var cohesion_r91_enabled := not OS.get_cmdline_user_args().has("--cohesion-r91-baseline")
+var cutaway_drivers: Dictionary = {}
 var cohesion_active := false
 var cohesion_overlay: Dictionary = {}
 var cohesion_prop_count := 0
@@ -133,13 +135,15 @@ func build(_game: Node3D) -> Dictionary:
 	_build_dense_lamps()
 	_build_cohesion_door()
 	for mi in structure_meshes:
-		if is_instance_valid(mi) and mi.get_aabb().size.y > 2.0:
+		if is_instance_valid(mi) and (mi.get_aabb().size.y > 2.0 or (cohesion_active and cohesion_r91_enabled and mi.has_meta("cutaway_owner_id"))):
 			var original: Array[Material] = []
 			for i in mi.mesh.get_surface_count():
 				original.append(mi.get_surface_override_material(i))
 			mi.set_meta("opaque_materials", original)
 			mi.set_meta("opaque_shadow", mi.cast_shadow)
 			occlusion_meshes.append(mi)
+	if cohesion_active and cohesion_r91_enabled:
+		_link_house_cutaways()
 	set_liberated(false)
 	return room
 
@@ -213,6 +217,8 @@ func _apply_cohesion_overlay() -> void:
 		data.solid.append(c);dense_collision_count+=1
 	dense_overlay.asset_overrides.merge(spec.asset_overrides,true)
 	data.town_r7_architecture.asset_variants.merge(spec.asset_variants,true)
+	if cohesion_r91_enabled:
+		data.town_r7_architecture.asset_variants["smithy"]="cohesion_r91/smithy_roof_r91"
 	dense_overlay.sconce_lights.append_array(spec.sconce_lights)
 	data.town_r7_architecture.mask=spec.contact_mask
 	var kept:Array=[]
@@ -236,6 +242,7 @@ func _build_cohesion_door() -> void:
 	cohesion_door=packed.instantiate() as Node3D;cohesion_door.name="Sculpted arched gate-quarter entrance";house.add_child(cohesion_door)
 	cohesion_door.position=Vector3(spec.native_position[0],spec.native_position[1],spec.native_position[2]);cohesion_door.scale=Vector3.ONE*float(spec.scale)
 	for mi in _mesh_instances(cohesion_door):
+		if cohesion_r91_enabled:mi.set_meta("cutaway_owner_id",String(spec.building))
 		for i in mi.mesh.get_surface_count():
 			var material:Material=mi.mesh.surface_get_material(i)
 			assert(material is StandardMaterial3D,"Baked doorway must preserve actual PBR material")
@@ -249,6 +256,7 @@ func _build_cohesion_door() -> void:
 	cohesion_window=win_packed.instantiate() as Node3D;cohesion_window.name="Sculpted leaded Gothic window";house.add_child(cohesion_window)
 	cohesion_window.position=Vector3(win_spec.native_position[0],win_spec.native_position[1],win_spec.native_position[2]);cohesion_window.scale=Vector3.ONE*float(win_spec.scale)
 	for mi in _mesh_instances(cohesion_window):
+		if cohesion_r91_enabled:mi.set_meta("cutaway_owner_id",String(win_spec.building))
 		for i in mi.mesh.get_surface_count():
 			cohesion_window_material=mi.mesh.surface_get_material(i).duplicate() as StandardMaterial3D
 			assert(cohesion_window_material!=null and cohesion_window_material.emission_texture!=null,"Actual baked glass emission preserved")
@@ -523,6 +531,8 @@ func _relocate_stage_dress(stage_root: Node3D) -> void:
 			elif child.get_parent() != stage_root:
 				child.reparent(stage_root)
 			child.transform = _placement_transform(entries[i]) * original_transform
+			if cohesion_active and cohesion_r91_enabled and label.to_lower() in ["homea","homeb","homec","homed","homee","cottage"]:
+				child.set_meta("cutaway_owner_id",String(entries[i].id))
 
 func _build_foliage() -> void:
 	# Two authored kits, shared named PBR materials; all new low cover is noncolliding.
@@ -649,6 +659,24 @@ func _build_landmark_lights() -> void:
 ## actual mobile renderer. The cutaway does not cast a stippled shadow; the
 ## original opaque shadow state and materials return when sight is clear.
 ## At most four alpha-blend opacity steps are cached per authored material.
+## R9.1: stage-specific phase boards and actual baked facade fittings are attached
+## to a placed structure's visibility, not independent floating opaque meshes.
+## Resolve once after all imported meshes exist. Driver is the largest real primary mesh.
+func _link_house_cutaways() -> void:
+	cutaway_drivers.clear()
+	for part in occlusion_meshes:
+		if not part.has_meta("cutaway_owner_id"):continue
+		var owner:=get_node_or_null(NodePath(String(part.get_meta("cutaway_owner_id")))) as Node3D
+		assert(is_instance_valid(owner),"Cutaway attachment owner missing")
+		var driver:MeshInstance3D
+		var volume:=0.0
+		for candidate in _mesh_instances(owner):
+			if candidate==part or candidate.has_meta("cutaway_owner_id") or candidate not in occlusion_meshes:continue
+			var v:Vector3=candidate.get_aabb().size
+			if v.x*v.y*v.z>volume:driver=candidate;volume=v.x*v.y*v.z
+		assert(is_instance_valid(driver),"Cutaway attachment real primary mesh missing")
+		if is_instance_valid(driver):cutaway_drivers[part]=driver
+
 func update_camera_occlusion(camera_position: Vector3, player_position: Vector3, dt: float) -> void:
 	fade_interval -= dt
 	if fade_interval <= 0.0:
@@ -662,10 +690,22 @@ func update_camera_occlusion(camera_position: Vector3, player_position: Vector3,
 				var box := mi.get_aabb().grow(0.11)
 				hit = box.intersects_segment(a, b) != null
 			occlusion_targets[mi] = 1.0 if hit else 0.0
+		# A visible attachment hit fades its primary structure too. Then every attached
+		# board/fitting inherits the same target, eliminating floating opaque leftovers.
+		for part in cutaway_drivers:
+			var driver:MeshInstance3D=cutaway_drivers[part]
+			occlusion_targets[driver]=maxf(float(occlusion_targets.get(driver,0.0)),float(occlusion_targets.get(part,0.0)))
+		for part in cutaway_drivers:occlusion_targets[part]=occlusion_targets.get(cutaway_drivers[part],0.0)
+	# Calculate all next values before applying material state: order-independent exact group sync.
+	var next_values:Dictionary={}
+	for mi in occlusion_meshes:
+		var state:Vector2=occlusion_values.get(mi,Vector2.ZERO)
+		var target:float=occlusion_targets.get(mi,0.0)
+		next_values[mi]=move_toward(state.x,target,maxf(dt,0.0)*6.5)
+	for part in cutaway_drivers:next_values[part]=next_values.get(cutaway_drivers[part],0.0)
 	for mi in occlusion_meshes:
 		var state: Vector2 = occlusion_values.get(mi, Vector2.ZERO)
-		var target: float = occlusion_targets.get(mi, 0.0)
-		var value := move_toward(state.x, target, maxf(dt,0.0) * 6.5)
+		var value:float=next_values[mi]
 		var level := roundi(value * 4.0)
 		if int(state.y) != level:
 			var originals: Array = mi.get_meta("opaque_materials")
@@ -738,6 +778,10 @@ func set_liberated(value: bool) -> void:
 		lamp.light_energy=float(lamp.get_meta("recovery_energy")) if value else 0.0
 	if cohesion_window_material!=null:
 		cohesion_window_material.emission_energy_multiplier=.85 if value else .035
+		if cohesion_r91_enabled:
+			for level in range(1,5):
+				var id:="%s:%d"%[cohesion_window_material.get_instance_id(),level]
+				if fade_materials.has(id):fade_materials[id].emission_energy_multiplier=cohesion_window_material.emission_energy_multiplier
 	if env:
 		if architecture_r7:
 			# Occupied combat stays slightly brighter than liberated atmosphere. One existing directional light.
