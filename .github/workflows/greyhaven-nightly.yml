@@ -35,6 +35,7 @@ jobs:
           if [[ -f tools/greyhaven/validate_glbs.py ]]; then
             python3 tools/greyhaven/validate_glbs.py crypt/art/greyhaven | tee out/greyhaven-glb-validation.json
             python3 tools/greyhaven/validate_town.py crypt/art/greyhaven | tee out/greyhaven-town-validation.json
+            python3 tools/greyhaven/validate_recovery.py crypt/art/greyhaven | tee out/greyhaven-recovery-validation.json
           fi
       - name: Audit character geometry, skeleton and skin weights
         run: |
@@ -54,7 +55,7 @@ jobs:
             test -f crypt/art/GreyhavenSmithHammer.glb
           fi
           if [[ -f tools/characters/audit_glb.py ]]; then
-            python3 tools/characters/audit_glb.py crypt/art/Knight.glb crypt/art/AshenHollow.glb crypt/art/VesselRags.glb crypt/art/VesselRagsHeroR7.glb crypt/art/GreyhavenInnkeeper.glb crypt/art/GreyhavenBlacksmith.glb crypt/art/GreyhavenMerchant.glb | tee out/character-glb-audit.txt
+            python3 tools/characters/audit_glb.py crypt/art/Knight.glb crypt/art/AshenHollow.glb crypt/art/VesselRags.glb crypt/art/VesselRagsHeroR7.glb crypt/art/GreyhavenInnkeeper.glb crypt/art/GreyhavenBlacksmith.glb crypt/art/GreyhavenMerchant.glb crypt/art/GreyhavenTownswoman.glb crypt/art/GreyhavenRecoveryHelper.glb crypt/art/GreyhavenRubbleWorker.glb | tee out/character-glb-audit.txt
           fi
       - name: Verify original combat SFX assets
         run: |
@@ -81,7 +82,7 @@ jobs:
       - name: Greyhaven, combat, magic and UI deterministic tests
         run: |
           set -euo pipefail
-          required=(greyhaven_rules greyhaven_smoke greyhaven_playthrough greyhaven_visual_smoke verify_character_pose combat_presentation_smoke blood_magic_smoke mastery_rules character_sheet_smoke mastery_ui_smoke combat_audio_smoke combat_audio_integration hud_layout_smoke controller_hotbar_smoke enemy_arrival_smoke vfx_selective_smoke verify_vessel_rags verify_greyhaven_residents title_option_smoke verify_vessel_hero_r7 vessel_appearance_review greyhaven_art_polish_review)
+          required=(greyhaven_rules greyhaven_smoke greyhaven_playthrough greyhaven_visual_smoke verify_character_pose combat_presentation_smoke blood_magic_smoke mastery_rules character_sheet_smoke mastery_ui_smoke combat_audio_smoke combat_audio_integration hud_layout_smoke controller_hotbar_smoke enemy_arrival_smoke vfx_selective_smoke verify_vessel_rags verify_greyhaven_residents title_option_smoke verify_vessel_hero_r7 vessel_appearance_review greyhaven_art_polish_review verify_recovery_civilians greyhaven_recovery_smoke greyhaven_recovery_review)
           if [[ "$GITHUB_REF_NAME" == dot/greyhaven-opening-20261228 ]]; then
             for name in "${required[@]}"; do
               test -f "crypt/tests/$name.gd" || { echo "Required opening test missing: $name" >&2; exit 1; }

@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "source": "original project tavern.glb",
+  "source_sha256": "e98166205394304be8d0d001a751d297c451a63829b637e9116f2e8befa36cbe",
+  "assets": {
+    "supply_kegs": {
+      "triangles": 2223,
+      "partial_triangles": 0,
+      "native_size": [
+        0.9729121270639371,
+        0.870481051504612,
+        0.9702747773867735
+      ],
+      "source_world_bounds": [
+        [
+          -7.714798651143385,
+          -0.008815770968794823,
+          -18.457140761992783
+        ],
+        [
+          -6.741886524079447,
+          0.8616652805358171,
+          -17.48686598460601
+        ]
+      ],
+      "sha256": "0966c6eac49eddf2d7983dfc0e68b9a8bc6094ed5e7abfe0a4b0c1a7c4fbc72e",
+      "surface_slots": [
+        "GH_Iron",
+        "GH_Board",
+        "GH_EndGrain"
+      ]
+    },
+    "supply_crates": {
+      "triangles": 2850,
+      "partial_triangles": 0,
+      "native_size": [
+        1.9545252551343513,
+        0.9125486798584461,
+        1.5550356278321544
+      ],
+      "source_world_bounds": [
+        [
+          -17.427180646768882,
+          -0.007931279018521309,
+          -18.577231519547432
+        ],
+        [
+          -15.47265539163453,
+          0.9046174008399248,
+          -17.022195891715278
+        ]
+      ],
+      "sha256": "3630d1cdcaecc47552825da65c2e46227f77a3504a90097537cf66fcb1edf98e",
+      "surface_slots": [
+        "GH_Iron",
+        "GH_Board",
+        "GH_EndGrain"
+      ]
+    }
+  }
+}

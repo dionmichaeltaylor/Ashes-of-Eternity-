@@ -1,0 +1,13 @@
+{
+  "schema":1,
+  "status":"provisional, noninteractive recovery presentation; no canonical names or new quests",
+  "people":[
+    {"id":"townswoman","model":"GreyhavenTownswoman","route":[[-8.4,0,-15.25],[-8.4,0,-14.0]],"idle":"idleA","speed":0.76,"dwell":[3.3,4.5],"initial_wait":0.5,"idle_phase":21.0,"look":[-6.8,0,-12.0],"inspection":0.04},
+    {"id":"recovery_helper","model":"GreyhavenRecoveryHelper","route":[[2.2,0,-1.0],[2.2,0,-6.5]],"idle":"idleB","speed":1.10,"dwell":[2.25,3.0],"initial_wait":0.25,"idle_phase":83.0,"look":[5.8,0,-15.0],"inspection":0.0},
+    {"id":"rubble_worker","model":"GreyhavenRubbleWorker","route":[[3.3,0,-36.7],[5.5,0,-36.7]],"idle":"idleB","speed":0.88,"dwell":[2.2,4.6],"initial_wait":1.0,"idle_phase":53.0,"look":[5.2,0,-39.8],"inspection":0.13}
+  ],
+  "supplies":[
+    {"id":"recovery_table_a_kegs","asset":"supply_kegs","at":[-7.03,0.770,-12.75],"scale":0.30,"yaw_deg":0,"support":"TableA","surface_top_bounds":[-7.22584,-12.93084,-6.36423,-11.09673]},
+    {"id":"recovery_table_b_crates","asset":"supply_crates","at":[6.80,0.770,-11.65],"scale":0.30,"yaw_deg":0,"support":"TableB","surface_top_bounds":[6.28878,-11.92438,7.31110,-10.09497]}
+  ]
+}

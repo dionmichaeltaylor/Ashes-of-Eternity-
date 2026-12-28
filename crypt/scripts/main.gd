@@ -49,6 +49,7 @@ var hub_contact := ""
 var hub_contact_cooldown := 0.0
 var hub_points: Dictionary = {}
 var residents: Dictionary = {}
+var recovery_residents: Dictionary = {}
 var save_write_enabled := true
 var save_path := "user://save.json"
 var character_sheet: Control
@@ -591,6 +592,22 @@ func sync_residents(value: bool) -> void:
 			residents[id] = npc
 	for npc in residents.values():
 		npc.set_active(value)
+	sync_recovery_residents(value)
+
+func sync_recovery_residents(value: bool) -> void:
+	# Independent presentation registry. No hub service or quest identity.
+	if value and recovery_residents.is_empty():
+		var manifest: Dictionary = greyhaven_world.recovery_specs
+		for spec in manifest.get("people", []):
+			var actor := GreyhavenRecoveryResident.new()
+			actor.name = String(spec.id)
+			greyhaven_world.add_child(actor)
+			if actor.make(self,spec):
+				recovery_residents[spec.id] = actor
+			else:
+				actor.queue_free()
+	for actor in recovery_residents.values():
+		actor.set_active(value)
 
 func resident_label_position(id: String) -> Vector3:
 	var npc: Variant = residents.get(id)
@@ -674,6 +691,9 @@ func siege_tick(dt: float) -> void:
 		for npc in residents.values():
 			if npc.visible and npc.position.distance_to(player.position)<42.0:
 				npc.tick_resident(dt)
+		for actor in recovery_residents.values():
+			if actor.visible and actor.position.distance_to(player.position)<GreyhavenRecoveryResident.POSE_DISTANCE:
+				actor.tick_recovery(dt)
 		hub_contact_cooldown = maxf(0.0, hub_contact_cooldown - dt)
 		hub_contact = near_hub_contact()
 		return

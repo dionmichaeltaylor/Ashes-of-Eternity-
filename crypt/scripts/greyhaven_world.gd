@@ -29,6 +29,8 @@ var occlusion_targets: Dictionary = {}
 var fade_materials: Dictionary = {}
 var fade_interval := 0.0
 var is_liberated := false
+var recovery_specs: Dictionary = {}
+var recovery_dressing: Array[Node3D] = []
 
 func build(_game: Node3D) -> Dictionary:
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "greyhaven.json"))
@@ -37,6 +39,11 @@ func build(_game: Node3D) -> Dictionary:
 		push_error("Greyhaven resource manifest missing or invalid")
 		return {"bounds": [-42.0, -50.0, 42.0, 44.0], "solid": []}
 	data = parsed
+	var recovery: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "recovery/recovery.json"))
+	if recovery is Dictionary:
+		recovery_specs = recovery
+	else:
+		push_error("Greyhaven recovery presentation manifest invalid")
 	for name in data["hub_points"]:
 		var p: Array = data["hub_points"][name]
 		hub_points[name] = Vector3(p[0], p[1], p[2])
@@ -478,8 +485,23 @@ func _cutaway_material(original: StandardMaterial3D, level: int) -> StandardMate
 		fade_materials[id] = mat
 	return fade_materials[id]
 
+## Real source-derived tabletop supplies; no new solid or navigation entry.
+func _build_recovery_dressing() -> void:
+	for item in recovery_specs.get("supplies", []):
+		var root := _build_asset("recovery/" + String(item.asset), String(item.id), liberated)
+		if not is_instance_valid(root):
+			continue
+		root.position = Vector3(item.at[0],item.at[1],item.at[2])
+		root.rotation.y = deg_to_rad(float(item.yaw_deg))
+		root.scale = Vector3.ONE * float(item.scale)
+		for mi in _mesh_instances(root):
+			mi.visibility_range_end = 30.0
+		recovery_dressing.append(root)
+
 func set_liberated(value: bool) -> void:
 	is_liberated = value
+	if value and recovery_dressing.is_empty() and is_instance_valid(liberated):
+		_build_recovery_dressing()
 	if is_instance_valid(occupation):
 		occupation.visible = not value
 	if is_instance_valid(liberated):
