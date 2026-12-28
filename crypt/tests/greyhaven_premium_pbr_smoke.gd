@@ -26,9 +26,9 @@ func run() -> void:
 			map_ids[tex.resource_path] = true
 	assert(map_ids.size() == 9, "shared PBR maps stay at 9, even with additional material slots")
 	assert(world.fortification_nodes.size() == 41 and world.data.town_r4.homes.size() == 12)
-	assert(room.solid.size() == 95 and not world.is_liberated)
+	assert(room.solid.size() == 95+world.lived_in_collision_count and not world.is_liberated)
 	world.set_liberated(true)
-	assert(room.solid.size() == 90 and world.is_liberated)
-	print("GREYHAVEN PREMIUM PBR SMOKE PASS: baseline=",baseline,"; nine unique structural maps; six ground maps; actual 95->90 colliders; all maps 1K")
+	assert(room.solid.size() == 90+world.lived_in_collision_count and world.is_liberated)
+	print("GREYHAVEN PREMIUM PBR SMOKE PASS: baseline=",baseline,"; nine unique structural maps; six ground maps; actual original 95->90 plus intentional enclosed yards; all maps 1K")
 	await process_frame
 	quit(0)

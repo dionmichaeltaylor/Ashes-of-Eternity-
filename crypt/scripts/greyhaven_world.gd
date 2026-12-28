@@ -33,6 +33,8 @@ var recovery_specs: Dictionary = {}
 # Material-only R6 review. QA can request the exact retained R4 shader/material route.
 var premium_pbr := not OS.get_cmdline_user_args().has("--pbr-baseline")
 var recovery_dressing: Array[Node3D] = []
+var lived_in: GreyhavenLivedInDressing
+var lived_in_collision_count := 0
 
 func build(_game: Node3D) -> Dictionary:
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "greyhaven.json"))
@@ -100,6 +102,15 @@ func build(_game: Node3D) -> Dictionary:
 		if is_instance_valid(blocker):
 			blocker.transform = _placement_transform(item)
 	_build_foliage()
+	# Independent authored yard art hook before existing occlusion initialization.
+	if not OS.get_cmdline_user_args().has("--lived-in-baseline"):
+		lived_in=GreyhavenLivedInDressing.new()
+		lived_in.name="Greyhaven household gardens"
+		add_child(lived_in)
+		if lived_in.build(self):
+			lived_in_collision_count=lived_in.collision_count
+		else:
+			push_error("Greyhaven lived-in source failed its build gate")
 	_build_fires()
 	_build_landmark_lights()
 	for mi in structure_meshes:
@@ -523,6 +534,7 @@ func _build_recovery_dressing() -> void:
 
 func set_liberated(value: bool) -> void:
 	is_liberated = value
+	if is_instance_valid(lived_in):lived_in.set_liberated(value)
 	if value and recovery_dressing.is_empty() and is_instance_valid(liberated):
 		_build_recovery_dressing()
 	if is_instance_valid(occupation):
@@ -562,3 +574,4 @@ func set_quality(value: int) -> void:
 			inst.visibility_range_end = [12.0, 16.0, 20.0][clampi(value, 0, 2)] if is_cover else [16.0, 20.0, 25.0][clampi(value, 0, 2)]
 	if sun:
 		sun.directional_shadow_max_distance = [28.0, 37.0, 46.0][clampi(value, 0, 2)]
+	if is_instance_valid(lived_in):lived_in.set_quality(value)
