@@ -1,0 +1,147 @@
+name: Greyhaven cohesive R9.1 native review (Linux only)
+on:
+  push:
+    branches: [dot/review-greyhaven-cohesive-art-20261228]
+    paths: ['.github/workflows/greyhaven-cohesive-native-review.yml']
+permissions:
+  contents: read
+concurrency:
+  group: greyhaven-cohesive-native-review
+  cancel-in-progress: false
+env:
+  GODOT: 4.7.2-stable
+jobs:
+  cohesive-reviewed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Godot and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2 python3-numpy python3-scipy python3-pil fonts-dejavu-core
+          curl --fail --location --retry 4 -o /tmp/g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q /tmp/g.zip -d /tmp/godot
+          sudo install "/tmp/godot/Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Exact offline asset and route validation (mandatory)
+        run: |
+          set -euo pipefail
+          mkdir -p out /tmp/rebuild/dense_r8 /tmp/rebuild/cohesion_r9
+          git rev-parse HEAD > out/commit.txt
+          git rev-parse HEAD:crypt > out/crypt-tree.txt
+          for t in validate_glbs validate_town validate_recovery validate_premium_pbr validate_architecture_r7 validate_lived_in validate_central_garden validate_ground_art validate_cohesive_art; do
+            python3 "tools/greyhaven/$t.py" crypt/art/greyhaven | tee "out/$t.log"
+          done
+          for branch in dense_r8 cohesion_r9; do
+            for f in "$PWD"/crypt/art/greyhaven/$branch/*.glb; do ln -s "$f" /tmp/rebuild/$branch/; done
+          done
+          cp crypt/art/greyhaven/dense_r8/ROWHOUSE_ART_QA.json /tmp/rebuild/dense_r8/
+          cp crypt/art/greyhaven/cohesion_r9/COHESION_ART_QA.json /tmp/rebuild/cohesion_r9/
+          python3 tools/greyhaven/build_dense_street_r8.py crypt/art/greyhaven /tmp/rebuild/dense_r8 /tmp/rebuild/dense_r8 | tee out/dense_rebuild.log
+          cmp crypt/art/greyhaven/dense_r8/DENSE_LAYOUT_QA.json /tmp/rebuild/dense_r8/DENSE_LAYOUT_QA.json
+          python3 tools/greyhaven/build_town_cohesion_r9.py crypt/art/greyhaven /tmp/rebuild/cohesion_r9 /tmp/rebuild/cohesion_r9 | tee out/cohesion_rebuild.log
+          cmp crypt/art/greyhaven/cohesion_r9/COHESION_LAYOUT_QA.json /tmp/rebuild/cohesion_r9/COHESION_LAYOUT_QA.json
+          python3 tools/greyhaven/refine_smithy_roof_r91.py crypt/art/greyhaven /tmp/rebuild/smithy_roof_r91.glb | tee out/smithy_rebuild.log
+          # Exact committed SHA/GLB topology was verified above. Lossless decoded pixels
+          # and array equivalence are reproducible across runner PNG/BLAS versions,
+          # even when file encoding or roundoff in QA JSON changes.
+          PYTHONPATH=tools/greyhaven python3 - <<'PY' | tee out/regeneration-equivalence.log
+          import json,numpy as np
+          from pathlib import Path
+          from PIL import Image
+          import refine_tavern_roof_r7 as mesh
+          root=Path('crypt/art/greyhaven')
+          for folder,manifest,mask in [('dense_r8','dense_street.json','DenseStreetContactMask.png'),('cohesion_r9','town_cohesion.json','CohesiveTownContactMask.png')]:
+              a=json.loads((root/folder/manifest).read_text()); b=json.loads((Path('/tmp/rebuild')/folder/manifest).read_text())
+              a.pop('mask_sha256'); b.pop('mask_sha256')
+              assert a==b,folder
+              assert np.array_equal(np.array(Image.open(root/folder/mask)),np.array(Image.open(Path('/tmp/rebuild')/folder/mask))),mask
+              print('MATCH exact layout records and decoded packed mask',folder)
+          a,ar=mesh.load(root/'cohesion_r91/smithy_roof_r91.glb')
+          b,br=mesh.load(Path('/tmp/rebuild/smithy_roof_r91.glb'))
+          assert a['materials']==b['materials'] and a['nodes']==b['nodes'] and a['scenes']==b['scenes']
+          assert len(a['meshes'])==len(b['meshes'])
+          for m,n in zip(a['meshes'],b['meshes']):
+              assert len(m['primitives'])==len(n['primitives'])
+              for p,q in zip(m['primitives'],n['primitives']):
+                  assert p['material']==q['material'] and set(p['attributes'])==set(q['attributes'])
+                  assert np.array_equal(mesh.accessor(a,ar,p['indices']),mesh.accessor(b,br,q['indices']))
+                  for k in p['attributes']:
+                      v=mesh.accessor(a,ar,p['attributes'][k]); w=mesh.accessor(b,br,q['attributes'][k])
+                      assert v.shape==w.shape and np.allclose(v,w,rtol=1e-6,atol=1e-6),k
+          print('MATCH actual R9.1 smithy index data, all vertex attributes and source material/node records')
+          PY
+          python3 tools/characters/audit_glb.py crypt/art/Knight.glb crypt/art/AshenHollow.glb crypt/art/VesselRags.glb crypt/art/VesselRagsHeroR7.glb crypt/art/VesselFemaleRags.glb crypt/art/GreyhavenInnkeeper.glb crypt/art/GreyhavenBlacksmith.glb crypt/art/GreyhavenMerchant.glb crypt/art/GreyhavenTownswoman.glb crypt/art/GreyhavenRecoveryHelper.glb crypt/art/GreyhavenRubbleWorker.glb | tee out/character-static.log
+          python3 tools/audio/validate_sfx.py crypt/art/audio | tee out/audio-static.log
+      - name: Exact engine import, parser and startup (mandatory)
+        run: |
+          set -euo pipefail
+          errors='SCRIPT ERROR|Parse Error|Failed loading resource|Assertion failed|LIVED-IN FAIL|GROUND ART FAIL|CENTRAL GARDEN FAIL|COHESIVE CAMERA FAIL'
+          timeout 1200 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E "$errors" out/import.log; then exit 1; fi
+          for s in crypt/scripts/*.gd; do
+            timeout 180 godot --headless --path crypt --check-only --script "res://${s#crypt/}" 2>&1 | tee -a out/parser.log
+          done
+          if grep -E "$errors" out/parser.log; then exit 1; fi
+          timeout 600 godot --headless --path crypt --fixed-fps 60 --quit-after 240 2>&1 | tee out/scene-start.log
+          if grep -E "$errors" out/scene-start.log; then exit 1; fi
+      - name: Entire deterministic game and art regression matrix (mandatory)
+        run: |
+          set -euo pipefail
+          errors='SCRIPT ERROR|Parse Error|Failed loading resource|Assertion failed|LIVED-IN FAIL|GROUND ART FAIL|CENTRAL GARDEN FAIL|COHESIVE CAMERA FAIL'
+          run() {
+            local name="$1" script="$2"; shift 2
+            timeout 900 godot --headless --path crypt --audio-driver Dummy --script "res://tests/$script.gd" "$@" 2>&1 | tee "out/$name.log"
+            if grep -E "$errors" "out/$name.log"; then exit 1; fi
+            echo "PASS $name" | tee -a out/gates.txt
+          }
+          for t in greyhaven_architecture_r7_smoke greyhaven_dense_street_smoke greyhaven_cohesion_smoke greyhaven_cohesion_r91_smoke greyhaven_lived_in_smoke greyhaven_central_garden_smoke greyhaven_ground_art_smoke greyhaven_cohesive_art_review greyhaven_visual_smoke greyhaven_premium_pbr_smoke greyhaven_rules greyhaven_smoke greyhaven_playthrough greyhaven_recovery_smoke greyhaven_recovery_review controller_hotbar_smoke controller_creator_smoke controller_integration_smoke title_option_smoke character_sheet_smoke mastery_rules mastery_ui_smoke hud_layout_smoke verify_character_pose combat_presentation_smoke combat_audio_smoke combat_audio_integration blood_magic_smoke enemy_arrival_smoke vfx_selective_smoke verify_vessel_rags verify_greyhaven_residents verify_vessel_hero_r7 vessel_appearance_review greyhaven_art_polish_review verify_recovery_civilians; do
+            run "$t" "$t"
+          done
+          run architecture_legacy_yards greyhaven_architecture_r7_smoke -- --lived-in-baseline
+          run lived_in_baseline greyhaven_lived_in_smoke -- --lived-in-baseline --architecture-baseline
+          run lived_in_no_central greyhaven_lived_in_smoke -- --central-garden-baseline
+          run cohesion_baseline greyhaven_cohesion_smoke -- --cohesion-baseline
+          run r91_baseline greyhaven_cohesion_r91_smoke -- --cohesion-r91-baseline
+          run dense_baseline greyhaven_dense_street_smoke -- --dense-baseline
+          run central_baseline greyhaven_central_garden_smoke -- --central-garden-baseline
+          run ground_baseline greyhaven_ground_art_smoke -- --ground-art-baseline
+          run ground_r8 greyhaven_ground_art_smoke -- --cohesion-baseline
+          run ground_r8_no_central greyhaven_ground_art_smoke -- --cohesion-baseline --central-garden-baseline
+          run ground_no_dense greyhaven_ground_art_smoke -- --dense-baseline
+          run ground_no_central greyhaven_ground_art_smoke -- --central-garden-baseline
+          run ground_no_dense_no_central greyhaven_ground_art_smoke -- --dense-baseline --central-garden-baseline
+          run cohesive_art_baseline greyhaven_cohesive_art_review -- --dense-baseline --central-garden-baseline --ground-art-baseline
+          run pbr_baseline greyhaven_premium_pbr_smoke -- --pbr-baseline
+          run civilian_strict greyhaven_civilian_motion_review -- --strict --summary="$PWD/out/civilians.json"
+          grep -q 'success=true kills=72/72 stage=6' out/greyhaven_playthrough.log
+          grep -q 'failures=0 stage=6 kills=72 colliders=116 dense=15 yard=11 ground=true' out/greyhaven_cohesive_art_review.log
+          grep -q 'failures=0 stage=6 kills=72 colliders=100 dense=0 yard=10 ground=false' out/cohesive_art_baseline.log
+      - name: Capture eleven matched production camera views (native only after all gates green)
+        run: |
+          set -u
+          fail=0
+          capture() {
+            local set="$1"; shift
+            mkdir -p "out/$set"
+            timeout 2400 xvfb-run -a -s '-screen 0 1280x900x24' godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy --script res://tests/greyhaven_cohesive_art_review.gd -- --out="$PWD/out/$set" "$@" 2>&1 | tee "out/$set.log"
+            local rc=${PIPESTATUS[0]}
+            echo "$set rc=$rc" | tee -a out/native-status.txt
+            if [[ $rc != 0 ]] || grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|Failed loading resource|COHESIVE CAMERA FAIL' "out/$set.log"; then fail=1; fi
+          }
+          capture candidate
+          capture baseline --dense-baseline --central-garden-baseline --ground-art-baseline
+          for set in candidate baseline; do
+            count=$(find "out/$set" -maxdepth 1 -name '*.jpg' -size +10k | wc -l)
+            echo "$set $count originals" | tee -a out/native-status.txt
+            if [[ "$count" -ne 11 ]]; then fail=1; fi
+          done
+          exit "$fail"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-cohesive-R91-native-${{ github.sha }}
+          path: out
+          retention-days: 14
