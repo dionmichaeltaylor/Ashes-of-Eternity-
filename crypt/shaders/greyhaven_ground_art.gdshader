@@ -13,6 +13,7 @@ uniform sampler2D setts_n : hint_normal, filter_linear_mipmap_anisotropic, repea
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D street_mask : filter_linear_mipmap, repeat_disable;
 uniform float architecture_contact : hint_range(0.0, 1.0) = 0.0;
+uniform float contact_darkness : hint_range(0.0, 0.5) = 0.18;
 uniform sampler2D ground_context : filter_linear_mipmap, repeat_disable;
 uniform sampler2D cobble_height_ao : filter_linear_mipmap, repeat_enable;
 uniform sampler2D litter_ar : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -62,7 +63,7 @@ void fragment() {
 	vec3 paths = texture(street_mask,map_uv).rgb;
 	// R7/R8 packed B is actual footprint-contact shading; retain it with
 	// slightly softer attenuation in the R2 damp, source-scanned ground.
-	float footprint_contact=mix(1.0,mix(.82,1.0,paths.b),architecture_contact);
+	float footprint_contact=mix(1.0,mix(1.0-contact_darkness,1.0,paths.b),architecture_contact);
 	// Preserve the solid stone interior; soften the authored edge only.
 	vec3 ctx=texture(ground_context,map_uv).rgb;
 	// Material choices derive from the actual planted plots and shaded foundation

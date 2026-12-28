@@ -45,6 +45,9 @@ var dense_overlay: Dictionary = {}
 var dense_lamps: Array[OmniLight3D] = []
 var cohesion_enabled := not OS.get_cmdline_user_args().has("--cohesion-baseline")
 var cohesion_r91_enabled := not OS.get_cmdline_user_args().has("--cohesion-r91-baseline")
+# Review-only lighting profile: exact prior profile available with --lighting-baseline.
+var lighting_review_requested := not OS.get_cmdline_user_args().has("--lighting-baseline")
+var lighting_review_active := false
 var cutaway_drivers: Dictionary = {}
 var cohesion_active := false
 var cohesion_overlay: Dictionary = {}
@@ -77,6 +80,7 @@ func build(_game: Node3D) -> Dictionary:
 		review_points[name] = Vector3(p[0], p[1], p[2])
 	permanent_solids = data["solid"].duplicate(true)
 	room = {"bounds": data["bounds"], "solid": permanent_solids.duplicate(true)}
+	lighting_review_active = architecture_r7 and lighting_review_requested
 	_create_environment()
 	_create_ground()
 	# Original GLB vertices and material cache are shared. The same placement
@@ -271,8 +275,8 @@ func _build_dense_lamps() -> void:
 	# No light for every window/house; all others use the existing shared phased emission material.
 	for record in dense_overlay.get("sconce_lights",[]):
 		var lamp:=OmniLight3D.new()
-		lamp.name=String(record.id);lamp.light_color=Color(.99,.53,.21);lamp.omni_range=float(record.range);lamp.omni_attenuation=1.65;lamp.shadow_enabled=false;lamp.light_energy=0.0
-		add_child(lamp);lamp.position=Vector3(record.at[0],record.at[1],record.at[2]);lamp.set_meta("recovery_energy",float(record.liberated_energy));dense_lamps.append(lamp)
+		lamp.name=String(record.id);lamp.light_color=Color(1.0,.57,.27) if lighting_review_active else Color(.99,.53,.21);lamp.omni_range=float(record.range);lamp.omni_attenuation=1.65;lamp.shadow_enabled=false;lamp.light_energy=0.0
+		add_child(lamp);lamp.position=Vector3(record.at[0],record.at[1],record.at[2]);lamp.set_meta("recovery_energy",float(record.liberated_energy)*(1.25 if lighting_review_active else 1.0));dense_lamps.append(lamp)
 
 func _create_environment() -> void:
 	sun = DirectionalLight3D.new()
@@ -315,6 +319,28 @@ func _create_environment() -> void:
 		# More directional moonlight, but retain combat contrast/readability rather than dimming everything.
 		env.ambient_light_color = Color(.57,.64,.75)
 		env.tonemap_exposure = 1.12
+	if lighting_review_active:
+		# Supported Mobile features only: no SSAO/SSIL, SSR, or volumetric fog.
+		# The fill is indirect-sky ambience, not an extra shadow-casting light.
+		# A/B preserves camera, source PBR maps and existing 1.12 exposure.
+		sun.name = "Greyhaven cool moon key"
+		sun.light_color = Color(.69,.79,1.0)
+		sun.look_at_from_position(Vector3(-4.8,10.5,4.0),Vector3.ZERO)
+		sun.shadow_blur=1.35
+		env.ambient_light_color=Color(.69,.75,.88)
+		env.tonemap_mode=Environment.TONE_MAPPER_ACES
+		env.tonemap_white=5.0
+		env.adjustment_saturation=.90
+		env.adjustment_contrast=1.0
+		env.glow_intensity=.34
+		env.glow_strength=.48
+		env.glow_hdr_threshold=1.75
+		env.glow_bloom=0.0
+		env.fog_light_color=Color(.12,.15,.20)
+		env.fog_light_energy=.52
+		env.fog_height=.25
+		env.fog_height_density=.018
+		env.fog_sky_affect=.12
 	we.environment = env
 	add_child(we)
 
@@ -363,6 +389,8 @@ func _create_ground(force_old_art:bool=false) -> void:
 			floor_material.set_shader_parameter(pair[0],load(folder+pair[1]))
 		# R9/R8 mask overrides the original R7 R/G/B texture before shader assignment.
 		floor_material.set_shader_parameter("architecture_contact",1.0 if architecture_r7 else 0.0)
+		# Existing authored contact footprint mask and scan AO, no additional sampler.
+		floor_material.set_shader_parameter("contact_darkness",.27 if lighting_review_active else .18)
 		var context_name := "GroundContext" if cohesion_active else ("GroundContextR8" if dense_collision_count>0 else "GroundContextPreDense")
 		if OS.get_cmdline_user_args().has("--central-garden-baseline"):context_name+="NoCentral"
 		floor_material.set_shader_parameter("ground_context",load(folder+context_name+".png"))
@@ -662,12 +690,17 @@ func _build_landmark_lights() -> void:
 		add_child(lamp)
 		lamp.position = Vector3(p[0], p[1], p[2])
 		landmark_lamps.append(lamp)
+		if lighting_review_active:
+			# Existing lantern fixtures only; warm practicals illuminate their own vicinity.
+			lamp.light_color=Color(1.0,.57,.27)
+			lamp.omni_attenuation=1.70
 		if architecture_r7 and String(mark["name"]) == "TavernPorchLamp":
-			lamp.light_color = Color(.99,.48,.18)
+			lamp.light_color = Color(1.0,.57,.27) if lighting_review_active else Color(.99,.48,.18)
 			lamp.omni_range = 5.2
-			landmark_strengths.append(Vector2(.32,1.65))
+			landmark_strengths.append(Vector2(.43,2.05) if lighting_review_active else Vector2(.32,1.65))
 		else:
-			landmark_strengths.append(Vector2(float(mark["occupied"]), float(mark["liberated"])))
+			var energy_scale:=1.22 if lighting_review_active else 1.0
+			landmark_strengths.append(Vector2(float(mark["occupied"]), float(mark["liberated"]))*energy_scale)
 
 ## Camera cutaway for a dense settlement. Only tall actual geometry between
 ## the existing fixed camera and player is transparently faded; its collision
@@ -799,7 +832,13 @@ func set_liberated(value: bool) -> void:
 				var id:="%s:%d"%[cohesion_window_material.get_instance_id(),level]
 				if fade_materials.has(id):fade_materials[id].emission_energy_multiplier=cohesion_window_material.emission_energy_multiplier
 	if env:
-		if architecture_r7:
+		if lighting_review_active:
+			# Keep a readable blue-gray sky fill in both phases. The occupied phase
+			# has more haze/direct contrast; liberated warmth comes from the restored lamps.
+			env.fog_density=.0037 if value else .0050
+			env.ambient_light_energy=.65 if value else .62
+			sun.light_energy=1.08 if value else 1.19
+		elif architecture_r7:
 			# Occupied combat stays slightly brighter than liberated atmosphere. One existing directional light.
 			env.fog_density = .0055 if value else .0065
 			env.ambient_light_energy = .37 if value else .40
