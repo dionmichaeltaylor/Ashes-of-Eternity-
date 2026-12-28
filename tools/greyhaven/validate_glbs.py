@@ -62,8 +62,20 @@ def main():
         for k,(x,_,z) in {**manifest["hub_points"],**manifest.get("review_points",{})}.items():
             assert dist(x,z,r)>.5,(k,r)
     actual={f.stem for f in D.glob("*.glb")}
-    assert actual==set(manifest["assets"]),(actual,manifest["assets"])
-    rows={f.stem:inspect_glb(f,manifest["material"]) for f in sorted(D.glob("*.glb"))}
+    legacy=set(manifest["assets"])
+    architecture=manifest.get("town_r7_architecture",{})
+    mapping=architecture.get("asset_variants",{})
+    variants=set(mapping.values())
+    assert set(mapping)<=legacy and len(variants)==len(mapping) and not variants.intersection(legacy)
+    assert actual==legacy|variants,(actual,legacy,variants)
+    # Keep the original binary checks for every asset; additionally audit all
+    # explicitly declared variants rather than treating them as undocumented.
+    all_rows={f.stem:inspect_glb(f,manifest["material"]) for f in sorted(D.glob("*.glb"))}
+    rows={name:r for name,r in all_rows.items() if name in legacy}
+    variant_rows={name:r for name,r in all_rows.items() if name in variants}
+    for original,variant in mapping.items():
+        assert rows[original]["sha256"]==architecture["source"][original]["source_sha256"]
+        assert variant_rows[variant]["sha256"]==architecture["source"][original]["active_sha256"]
     scatter=manifest["scatter"]
     assert manifest["scatter_count"]==len(scatter)
     for name,x,z,size,yaw in scatter:
@@ -71,5 +83,6 @@ def main():
     static=sum(r["triangles"] for name,r in rows.items() if name not in {"occupation","liberated",*manifest.get("foliage_kits",["foliage"])})
     print(json.dumps({"status":"PASS","asset_files":len(rows),"static_triangles":static,
         "glb_total_bytes":sum(r["bytes"] for r in rows.values()),"scatter_instances":len(scatter),
-        "all_centers_clear_radius_m":6.0,"assets":rows},indent=2))
+        "all_centers_clear_radius_m":6.0,"assets":rows,
+        "declared_variant_files":len(variant_rows),"variant_assets":variant_rows},indent=2))
 if __name__=="__main__":main()

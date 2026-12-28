@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "license": "CC0 https://polyhaven.com/license",
+  "tree_source": "https://polyhaven.com/a/tree_small_02",
+  "herb_source": "https://polyhaven.com/a/shrub_sorrel_01",
+  "tree": {
+    "bytes": 1707836,
+    "sha256": "31f9e8599a01f9f680e820b3d296a9eb160a486585e6ac0e28b9319f3c00157f",
+    "parts": [
+      {
+        "part": "tree_small_02_branches",
+        "source_triangles": 94814,
+        "runtime_triangles": 4190,
+        "source_grid_m": 0.04143101104473861
+      },
+      {
+        "part": "tree_small_02_leaves",
+        "source_triangles": 1939380,
+        "runtime_triangles": 15743,
+        "whole_original_leaf_components": 961,
+        "target_leaf_m": 0.17
+      },
+      {
+        "part": "tree_small_02_trunk",
+        "source_triangles": 28293,
+        "runtime_triangles": 2162,
+        "source_grid_m": 0.08365267162214039
+      }
+    ]
+  },
+  "herb": {
+    "bytes": 150484,
+    "sha256": "b8b56f9b1a66de578f73ae3f56a8318277f11359db38c9d5bc25b4c716a4d2a3",
+    "triangles": 1053,
+    "source_variants": 3
+  }
+}

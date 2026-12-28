@@ -1,0 +1,730 @@
+{
+  "schema": 1,
+  "description": "Authored protected home gardens and household workyards; visual trees and genuine original props. Enclosed fenced yards add one permanent collision footprint each; no obstacle in streets or encounter circles. Existing core world/mission layout unchanged.",
+  "yards": [
+    {
+      "id": "west_gate_household",
+      "at": [
+        -14.15,
+        8.4
+      ],
+      "size": [
+        2.8,
+        3.0
+      ],
+      "kind": "household",
+      "tree": {
+        "offset": [
+          -0.25,
+          -0.25
+        ],
+        "scale": 0.75,
+        "yaw_deg": 184
+      },
+      "herbs": [
+        {
+          "offset": [
+            0.48,
+            0.75
+          ],
+          "scale": 0.85,
+          "yaw_deg": 27
+        },
+        {
+          "offset": [
+            -0.45,
+            0.75
+          ],
+          "scale": 0.65,
+          "yaw_deg": 83
+        }
+      ],
+      "props": [
+        {
+          "asset": "Woodpile",
+          "offset": [
+            -0.18,
+            0.75
+          ],
+          "scale": 0.58,
+          "yaw_deg": 90,
+          "phase": "always",
+          "y": 0
+        },
+        {
+          "asset": "Kegs",
+          "offset": [
+            0.65,
+            -0.75
+          ],
+          "scale": 0.52,
+          "yaw_deg": 14,
+          "phase": "liberated",
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "west_lane_garden",
+      "at": [
+        -13.1,
+        -4.4
+      ],
+      "size": [
+        3.1,
+        3.0
+      ],
+      "kind": "garden",
+      "tree": {
+        "offset": [
+          -0.37,
+          -0.5
+        ],
+        "scale": 0.83,
+        "yaw_deg": -90
+      },
+      "herbs": [
+        {
+          "offset": [
+            0.65,
+            -0.64
+          ],
+          "scale": 0.9,
+          "yaw_deg": 12
+        },
+        {
+          "offset": [
+            0.65,
+            0.05
+          ],
+          "scale": 0.85,
+          "yaw_deg": 72
+        },
+        {
+          "offset": [
+            0.55,
+            0.75
+          ],
+          "scale": 0.9,
+          "yaw_deg": 126
+        },
+        {
+          "offset": [
+            -0.35,
+            0.85
+          ],
+          "scale": 0.72,
+          "yaw_deg": 35
+        }
+      ],
+      "props": [
+        {
+          "asset": "Crates",
+          "offset": [
+            -0.75,
+            0.62
+          ],
+          "scale": 0.43,
+          "yaw_deg": 4,
+          "phase": "liberated",
+          "y": 0
+        },
+        {
+          "asset": "Lantern",
+          "offset": [
+            -1.085,
+            1.2000000000000002
+          ],
+          "scale": 0.74,
+          "yaw_deg": 0,
+          "phase": "liberated",
+          "y": 0.8
+        }
+      ]
+    },
+    {
+      "id": "western_orchard",
+      "at": [
+        -28.5,
+        -7.7
+      ],
+      "size": [
+        4.3,
+        3.5
+      ],
+      "kind": "orchard",
+      "tree": {
+        "offset": [
+          -0.7,
+          -0.4
+        ],
+        "scale": 1.06,
+        "yaw_deg": 214
+      },
+      "herbs": [
+        {
+          "offset": [
+            1.0,
+            -0.7
+          ],
+          "scale": 0.9,
+          "yaw_deg": 18
+        },
+        {
+          "offset": [
+            1.0,
+            0.05
+          ],
+          "scale": 0.85,
+          "yaw_deg": 90
+        },
+        {
+          "offset": [
+            1.0,
+            0.8
+          ],
+          "scale": 0.9,
+          "yaw_deg": 145
+        },
+        {
+          "offset": [
+            -0.68,
+            0.95
+          ],
+          "scale": 0.86,
+          "yaw_deg": 72
+        }
+      ],
+      "props": [
+        {
+          "asset": "Woodpile",
+          "offset": [
+            -0.6,
+            0.9
+          ],
+          "scale": 0.73,
+          "yaw_deg": 0,
+          "phase": "always",
+          "y": 0
+        },
+        {
+          "asset": "Kegs",
+          "offset": [
+            1.2,
+            0.95
+          ],
+          "scale": 0.61,
+          "yaw_deg": 24,
+          "phase": "liberated",
+          "y": 0
+        },
+        {
+          "asset": "Lantern",
+          "offset": [
+            -1.505,
+            1.4000000000000001
+          ],
+          "scale": 0.74,
+          "yaw_deg": 0,
+          "phase": "liberated",
+          "y": 0.8
+        }
+      ]
+    },
+    {
+      "id": "west_cottage_workyard",
+      "at": [
+        -28.4,
+        8.7
+      ],
+      "size": [
+        4.0,
+        3.8
+      ],
+      "kind": "workyard",
+      "tree": null,
+      "herbs": [
+        {
+          "offset": [
+            -1.0,
+            -0.95
+          ],
+          "scale": 0.85,
+          "yaw_deg": 19
+        },
+        {
+          "offset": [
+            -1.0,
+            0.1
+          ],
+          "scale": 0.7,
+          "yaw_deg": 85
+        },
+        {
+          "offset": [
+            -1.0,
+            0.88
+          ],
+          "scale": 0.9,
+          "yaw_deg": 155
+        }
+      ],
+      "props": [
+        {
+          "asset": "Woodpile",
+          "offset": [
+            0.55,
+            -0.73
+          ],
+          "scale": 0.9,
+          "yaw_deg": 0,
+          "phase": "always",
+          "y": 0
+        },
+        {
+          "asset": "Crates",
+          "offset": [
+            0.65,
+            0.6
+          ],
+          "scale": 0.66,
+          "yaw_deg": 10,
+          "phase": "always",
+          "y": 0
+        },
+        {
+          "asset": "Kegs",
+          "offset": [
+            -0.4,
+            0.8
+          ],
+          "scale": 0.65,
+          "yaw_deg": 28,
+          "phase": "liberated",
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "tavern_kitchen_garden",
+      "at": [
+        -13.5,
+        -28.65
+      ],
+      "size": [
+        4.8,
+        2.6
+      ],
+      "kind": "kitchen",
+      "tree": {
+        "offset": [
+          -1.15,
+          -0.05
+        ],
+        "scale": 0.76,
+        "yaw_deg": 180
+      },
+      "herbs": [
+        {
+          "offset": [
+            0.2,
+            -0.65
+          ],
+          "scale": 0.82,
+          "yaw_deg": 19
+        },
+        {
+          "offset": [
+            0.2,
+            0.3
+          ],
+          "scale": 0.88,
+          "yaw_deg": 92
+        },
+        {
+          "offset": [
+            1.03,
+            -0.63
+          ],
+          "scale": 0.87,
+          "yaw_deg": 145
+        },
+        {
+          "offset": [
+            1.03,
+            0.35
+          ],
+          "scale": 0.86,
+          "yaw_deg": 78
+        }
+      ],
+      "props": [
+        {
+          "asset": "Woodpile",
+          "offset": [
+            -0.8,
+            0.55
+          ],
+          "scale": 0.75,
+          "yaw_deg": 0,
+          "phase": "always",
+          "y": 0
+        },
+        {
+          "asset": "MarketGoods",
+          "offset": [
+            1.65,
+            0.05
+          ],
+          "scale": 0.62,
+          "yaw_deg": 90,
+          "phase": "liberated",
+          "y": 0
+        },
+        {
+          "asset": "Lantern",
+          "offset": [
+            -1.68,
+            1.04
+          ],
+          "scale": 0.74,
+          "yaw_deg": 0,
+          "phase": "liberated",
+          "y": 0.8
+        }
+      ]
+    },
+    {
+      "id": "east_gate_garden",
+      "at": [
+        13.8,
+        5.0
+      ],
+      "size": [
+        3.0,
+        2.2
+      ],
+      "kind": "garden",
+      "tree": {
+        "offset": [
+          0.18,
+          -0.15
+        ],
+        "scale": 0.78,
+        "yaw_deg": 90
+      },
+      "herbs": [
+        {
+          "offset": [
+            -0.72,
+            -0.4
+          ],
+          "scale": 0.8,
+          "yaw_deg": 30
+        },
+        {
+          "offset": [
+            -0.65,
+            0.43
+          ],
+          "scale": 0.82,
+          "yaw_deg": 110
+        }
+      ],
+      "props": [
+        {
+          "asset": "Kegs",
+          "offset": [
+            0.7,
+            0.46
+          ],
+          "scale": 0.42,
+          "yaw_deg": 20,
+          "phase": "liberated",
+          "y": 0
+        },
+        {
+          "asset": "Lantern",
+          "offset": [
+            -1.0499999999999998,
+            0.8800000000000001
+          ],
+          "scale": 0.74,
+          "yaw_deg": 0,
+          "phase": "liberated",
+          "y": 0.8
+        }
+      ]
+    },
+    {
+      "id": "eastern_workyard",
+      "at": [
+        13.5,
+        -5.4
+      ],
+      "size": [
+        3.0,
+        2.6
+      ],
+      "kind": "workyard",
+      "tree": null,
+      "herbs": [
+        {
+          "offset": [
+            -0.8,
+            -0.45
+          ],
+          "scale": 0.82,
+          "yaw_deg": 15
+        },
+        {
+          "offset": [
+            -0.8,
+            0.35
+          ],
+          "scale": 0.75,
+          "yaw_deg": 110
+        }
+      ],
+      "props": [
+        {
+          "asset": "Woodpile",
+          "offset": [
+            0.48,
+            -0.45
+          ],
+          "scale": 0.76,
+          "yaw_deg": 90,
+          "phase": "always",
+          "y": 0
+        },
+        {
+          "asset": "Crates",
+          "offset": [
+            0.42,
+            0.55
+          ],
+          "scale": 0.56,
+          "yaw_deg": 12,
+          "phase": "always",
+          "y": 0
+        },
+        {
+          "asset": "Kegs",
+          "offset": [
+            -0.24,
+            0.7
+          ],
+          "scale": 0.45,
+          "yaw_deg": 30,
+          "phase": "liberated",
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "east_cottage_orchard",
+      "at": [
+        28.9,
+        -6.5
+      ],
+      "size": [
+        4.0,
+        3.2
+      ],
+      "kind": "orchard",
+      "tree": {
+        "offset": [
+          0.56,
+          -0.27
+        ],
+        "scale": 0.98,
+        "yaw_deg": 83
+      },
+      "herbs": [
+        {
+          "offset": [
+            -0.95,
+            -0.65
+          ],
+          "scale": 0.84,
+          "yaw_deg": 20
+        },
+        {
+          "offset": [
+            -0.95,
+            0.05
+          ],
+          "scale": 0.82,
+          "yaw_deg": 95
+        },
+        {
+          "offset": [
+            -0.95,
+            0.8
+          ],
+          "scale": 0.84,
+          "yaw_deg": 155
+        },
+        {
+          "offset": [
+            0.65,
+            0.8
+          ],
+          "scale": 0.72,
+          "yaw_deg": 65
+        }
+      ],
+      "props": [
+        {
+          "asset": "Woodpile",
+          "offset": [
+            0.45,
+            0.75
+          ],
+          "scale": 0.72,
+          "yaw_deg": 90,
+          "phase": "always",
+          "y": 0
+        },
+        {
+          "asset": "Crates",
+          "offset": [
+            -0.15,
+            -0.82
+          ],
+          "scale": 0.57,
+          "yaw_deg": 22,
+          "phase": "liberated",
+          "y": 0
+        },
+        {
+          "asset": "Lantern",
+          "offset": [
+            -1.4,
+            1.2800000000000002
+          ],
+          "scale": 0.74,
+          "yaw_deg": 0,
+          "phase": "liberated",
+          "y": 0.8
+        }
+      ]
+    },
+    {
+      "id": "notice_herb_patch",
+      "at": [
+        -4.4,
+        -8.8
+      ],
+      "size": [
+        1.5,
+        2.0
+      ],
+      "kind": "inset",
+      "tree": {
+        "offset": [
+          -0.1,
+          -0.22
+        ],
+        "scale": 0.62,
+        "yaw_deg": -90
+      },
+      "herbs": [
+        {
+          "offset": [
+            0.11,
+            0.55
+          ],
+          "scale": 0.6,
+          "yaw_deg": 30
+        }
+      ],
+      "props": [
+        {
+          "asset": "Lantern",
+          "offset": [
+            -0.5249999999999999,
+            0.8
+          ],
+          "scale": 0.74,
+          "yaw_deg": 0,
+          "phase": "liberated",
+          "y": 0.53
+        }
+      ]
+    },
+    {
+      "id": "main_east_inset",
+      "at": [
+        4.5,
+        -1.8
+      ],
+      "size": [
+        1.4,
+        1.8
+      ],
+      "kind": "inset",
+      "tree": {
+        "offset": [
+          0.06,
+          -0.12
+        ],
+        "scale": 0.64,
+        "yaw_deg": 90
+      },
+      "herbs": [
+        {
+          "offset": [
+            -0.08,
+            0.5
+          ],
+          "scale": 0.6,
+          "yaw_deg": 125
+        }
+      ],
+      "props": [
+        {
+          "asset": "Lantern",
+          "offset": [
+            -0.48999999999999994,
+            0.7200000000000001
+          ],
+          "scale": 0.74,
+          "yaw_deg": 0,
+          "phase": "liberated",
+          "y": 0.53
+        }
+      ]
+    }
+  ],
+  "phase_props": [
+    {
+      "id": "tavern_baskets",
+      "asset": "MarketGoods",
+      "at": [
+        -6.56,
+        0.77,
+        -11.46
+      ],
+      "scale": 0.38,
+      "yaw_deg": 90,
+      "phase": "liberated"
+    },
+    {
+      "id": "merchant_baskets",
+      "asset": "MarketGoods",
+      "at": [
+        6.7,
+        0.77,
+        -10.5
+      ],
+      "scale": 0.4,
+      "yaw_deg": 90,
+      "phase": "liberated"
+    }
+  ],
+  "baseline_flag": "--lived-in-baseline",
+  "collider_count": 10,
+  "palette": "weathered timber, dark soil, muted olive foliage and amber restored lantern housing; actual source PBR maps"
+}

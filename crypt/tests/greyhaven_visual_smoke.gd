@@ -17,7 +17,7 @@ func run() -> void:
 	var town: Dictionary = world.data["town_r4"]
 	var fort: Dictionary = world.data["town_r5"]
 	var qa: Dictionary = fort.qa
-	assert(room["solid"].size() == int(qa.occupied_colliders))
+	assert(room["solid"].size() == (int(qa.occupied_colliders)+world.lived_in_collision_count))
 	assert(world.fortification_nodes.size()==41 and fort.fortifications.size()==41)
 	var mortar: StandardMaterial3D = world.material_cache["GH_FortressMortar"]
 	assert(mortar.albedo_color.r < .50 and mortar.albedo_texture != null and mortar.normal_enabled and mortar.normal_texture != null and mortar.roughness_texture != null and mortar.ao_enabled, "fortress mortar/caps need real dark PBR instead of white")
@@ -61,7 +61,7 @@ func run() -> void:
 				assert(mat.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and mat.depth_draw_mode==BaseMaterial3D.DEPTH_DRAW_DISABLED,"actual cutaway must blend, not hash")
 				if world.occlusion_values[mi].y==4.0:
 					assert(is_zero_approx(mat.albedo_color.a),"terminal cutaway fully clears player sightline")
-	assert(room["solid"].size()==int(qa.liberated_colliders) if world.is_liberated else room["solid"].size()==int(qa.occupied_colliders))
+	assert(room["solid"].size()==(int(qa.liberated_colliders)+world.lived_in_collision_count) if world.is_liberated else room["solid"].size()==(int(qa.occupied_colliders)+world.lived_in_collision_count))
 	world.update_camera_occlusion(Vector3(0,90,90),Vector3(0,90,95),.8)
 	assert(not world.occlusion_values.values().any(func(v): return v.y>0.0), "clear camera restores original opaque PBR")
 	for mi in world.occlusion_meshes:
@@ -75,7 +75,7 @@ func run() -> void:
 	assert(world.occupation.visible and not world.liberated.visible and world.fire_root.visible)
 	world.set_liberated(true)
 	assert(not world.occupation.visible and world.liberated.visible and not world.fire_root.visible)
-	assert(room["solid"].size() == int(qa.liberated_colliders) and room["solid"].size() < occupied_solids)
+	assert(room["solid"].size() == (int(qa.liberated_colliders)+world.lived_in_collision_count) and room["solid"].size() < occupied_solids)
 	for item in town.blockers:
 		assert(not room["solid"].any(func(r): return r.get("label", "") == item.id), "cleared wreck remains physically blocking")
 	for name in ["GH_Stone", "GH_Slate", "GH_Board"]:

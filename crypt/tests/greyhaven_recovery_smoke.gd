@@ -22,13 +22,13 @@ func run()->void:
 	game.begin_campaign(0,true)
 	check(game.recovery_residents.is_empty(),"no recovery actors before liberation")
 	check(game.greyhaven_world.recovery_dressing.is_empty(),"no added supplies under siege")
-	check(game.room.solid.size()==95 and game.kills==0,"existing occupation state unchanged")
+	check(game.room.solid.size()==95+game.greyhaven_world.lived_in_collision_count and game.kills==0,"existing occupation state unchanged")
 	var world=game.greyhaven_world
 	game.begin_campaign(GreyhavenSiege.STAGES.size())
 	check(game.siege.phase=="liberated" and game.kills==72,"actual liberated checkpoint")
 	check(game.residents.size()==3 and game.hub_points.size()==4,"original three services plus well unchanged")
 	check(game.recovery_residents.size()==3 and world.recovery_dressing.size()==2,"actual recovery actors/props")
-	check(game.room.solid.size()==90,"liberated colliders unchanged")
+	check(game.room.solid.size()==90+game.greyhaven_world.lived_in_collision_count,"liberated colliders unchanged")
 	var released_solids:=JSON.stringify(game.room.solid)
 	var paths:={}
 	var ids:={}
@@ -95,7 +95,7 @@ func run()->void:
 	for key in game.recovery_residents:
 		ids[key]=game.recovery_residents[key].get_instance_id()
 	game.begin_campaign(0,true)
-	check(game.room.solid.size()==95 and game.kills==0,"occupied state reset")
+	check(game.room.solid.size()==95+game.greyhaven_world.lived_in_collision_count and game.kills==0,"occupied state reset")
 	check(game.recovery_residents.values().all(func(a):return not a.visible and not a.active),"recovery actors hidden")
 	check(world.recovery_dressing.all(func(p):return not p.is_visible_in_tree()),"recovery props hidden")
 	game.begin_campaign(GreyhavenSiege.STAGES.size())

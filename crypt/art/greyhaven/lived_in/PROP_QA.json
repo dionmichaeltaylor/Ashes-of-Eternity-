@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "sha256": "85d2b483d2c3dedb75a9a8e30c6092aeddce21430e858871d733388e52ecf1a7",
+  "bytes": 940912,
+  "assets": {
+    "FenceA": {
+      "source": "roadfencea",
+      "source_sha256": "ef4a53a0e3cfd01e8168e6ebc1dcd2533514f648d3a0dcd247f73574a13bcbde",
+      "source_node": "RoadFenceA",
+      "triangles": 773,
+      "partial_source_triangles": 0,
+      "native_dimensions": [
+        0.7589077127166419,
+        1.6915756464004517,
+        8.047994836066302
+      ],
+      "source_bounds": [
+        [
+          -1.4004620095848752,
+          -0.37219691276550293,
+          24.484240233945187
+        ],
+        [
+          -0.6415542968682333,
+          1.3193787336349487,
+          32.53223507001149
+        ]
+      ],
+      "materials": [
+        "GH_Bark",
+        "GH_Timber"
+      ]
+    },
+    "FenceB": {
+      "source": "roadfenceb",
+      "source_sha256": "85d8ca79a4b94624328524223bda468a4aea639018c04a56b3aa8af606f8d03c",
+      "source_node": "RoadFenceB",
+      "triangles": 773,
+      "partial_source_triangles": 0,
+      "native_dimensions": [
+        2.0141080017276636,
+        1.7128388583660126,
+        8.327025128804646
+      ],
+      "source_bounds": [
+        [
+          12.498250505970754,
+          -0.48274967074394226,
+          25.575217920151143
+        ],
+        [
+          14.512358507698417,
+          1.2300891876220703,
+          33.90224304895579
+        ]
+      ],
+      "materials": [
+        "GH_Bark",
+        "GH_Timber"
+      ]
+    },
+    "Woodpile": {
+      "source": "smithy",
+      "source_sha256": "82db2dcd00438caef16647b4f32b37035bacba9c03b1cf5a29406d901cdd25ec",
+      "source_node": "Smithy",
+      "triangles": 2517,
+      "partial_source_triangles": 0,
+      "native_dimensions": [
+        1.9554862976074219,
+        0.8416882716119289,
+        0.5983085632324219
+      ],
+      "source_bounds": [
+        [
+          9.721753692626953,
+          0.027531031519174576,
+          -22.7893123626709
+        ],
+        [
+          11.677239990234375,
+          0.8692193031311035,
+          -22.191003799438477
+        ]
+      ],
+      "materials": [
+        "GH_Bark",
+        "GH_Board",
+        "GH_EndGrain"
+      ]
+    },
+    "MarketGoods": {
+      "source": "merchant",
+      "source_sha256": "848359f29cb438913925f16286bfdc4d4ceaa548fe3547e8cdb58a11d142bcee",
+      "source_node": "Merchant",
+      "triangles": 5664,
+      "partial_source_triangles": 0,
+      "native_dimensions": [
+        0.5489540100097656,
+        0.7885180711746216,
+        1.5452384948730469
+      ],
+      "source_bounds": [
+        [
+          7.073915290832519,
+          0.9216285943984985,
+          -15.309233665466309
+        ],
+        [
+          7.622869300842285,
+          1.7101466655731201,
+          -13.763995170593262
+        ]
+      ],
+      "materials": [
+        "GH_Willow",
+        "GH_Apple",
+        "GH_Bread",
+        "GH_Clay"
+      ]
+    },
+    "Lantern": {
+      "source": "gate_flanks",
+      "source_sha256": "fab6a04fd221f3dcb7d41984fb630d52d7a6b9246b412d4fe2ed3262224d3aec",
+      "source_node": "GateLeft",
+      "triangles": 376,
+      "partial_source_triangles": 0,
+      "native_dimensions": [
+        0.6479997634887695,
+        0.5348911285400391,
+        0.2832508087158203
+      ],
+      "source_bounds": [
+        [
+          -6.46999979019165,
+          2.35479998588562,
+          14.342000007629395
+        ],
+        [
+          -5.822000026702881,
+          2.889691114425659,
+          14.625250816345215
+        ]
+      ],
+      "materials": [
+        "GH_Iron",
+        "GH_GateLantern"
+      ]
+    }
+  }
+}

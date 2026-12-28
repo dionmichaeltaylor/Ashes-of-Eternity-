@@ -1,0 +1,47 @@
+{
+  "source_sha256": "88f02f4c1a3e0e9895c4a6387d6d4b34248b4d0a9d167321504ce2f039d1b326",
+  "candidate_sha256": "ace2fcb9633a7040fcd82bd93e867c8ae8f4bd23838c4fd86cef65a3d9e0f608",
+  "old_shake_triangles": 6644,
+  "replaced_triangles": 6032,
+  "new_wood_roof_triangles": 5652,
+  "delta": -992,
+  "planes": [
+    {
+      "slates": 315,
+      "rows": 17,
+      "plane_bounds_uv_m": [
+        -3.1213,
+        2.4904,
+        0.0,
+        4.1242
+      ],
+      "exposure_m": 0.245,
+      "nominal_width_m": 0.31,
+      "thickness_m": 0.018,
+      "overlap_m": 0.12,
+      "sarking_thickness_m": 0.043000000000000003,
+      "source_islands": 320,
+      "replaced_triangles": 3248,
+      "plane": 0
+    },
+    {
+      "slates": 312,
+      "rows": 17,
+      "plane_bounds_uv_m": [
+        -2.357,
+        3.1595,
+        0.0,
+        4.1338
+      ],
+      "exposure_m": 0.245,
+      "nominal_width_m": 0.31,
+      "thickness_m": 0.018,
+      "overlap_m": 0.12,
+      "sarking_thickness_m": 0.043000000000000003,
+      "source_islands": 343,
+      "replaced_triangles": 3406,
+      "plane": 1
+    }
+  ],
+  "note": "Original chimneys, walls, windows, transforms unchanged; art review only."
+}

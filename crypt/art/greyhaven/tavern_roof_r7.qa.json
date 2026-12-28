@@ -1,0 +1,84 @@
+{
+  "source_sha256": "e98166205394304be8d0d001a751d297c451a63829b637e9116f2e8befa36cbe",
+  "variant_sha256": "dd89dbd02ccbcdd070e76953de590c4eede092722bd01ebce155c561e293e9ae",
+  "old_slate_triangles": 12536,
+  "replaced_triangles": 6938,
+  "retained_original_slate_triangles": 5598,
+  "new_slate_triangles": 13080,
+  "new_roof_underlay_triangles": 36,
+  "new_combined_roof_triangles": 18714,
+  "triangle_delta": 6178,
+  "new_primitive_count": 13,
+  "planes": [
+    {
+      "slates": 707,
+      "rows": 19,
+      "plane_bounds_uv_m": [
+        -6.9096,
+        6.9667,
+        0.0,
+        5.1038
+      ],
+      "exposure_m": 0.28,
+      "nominal_width_m": 0.38,
+      "thickness_m": 0.018,
+      "overlap_m": 0.12,
+      "sarking_thickness_m": 0.043000000000000003,
+      "plane": "main-south",
+      "regression_coeff_y_ax_bz_c": [
+        -0.04159144861817552,
+        -0.9291326942594766,
+        16.788126812781698
+      ],
+      "replaced_source_triangles": 3704,
+      "source_islands": 605
+    },
+    {
+      "slates": 703,
+      "rows": 19,
+      "plane_bounds_uv_m": [
+        -6.9628,
+        6.8748,
+        0.0,
+        5.0978
+      ],
+      "exposure_m": 0.28,
+      "nominal_width_m": 0.38,
+      "thickness_m": 0.018,
+      "overlap_m": 0.12,
+      "sarking_thickness_m": 0.043000000000000003,
+      "plane": "main-north",
+      "regression_coeff_y_ax_bz_c": [
+        0.04098194901807356,
+        0.9353253740470922,
+        -0.7311100451987043
+      ],
+      "replaced_source_triangles": 3642,
+      "source_islands": 596
+    },
+    {
+      "slates": 225,
+      "rows": 11,
+      "plane_bounds_uv_m": [
+        -3.0443,
+        3.1705,
+        0.074,
+        2.7506
+      ],
+      "exposure_m": 0.245,
+      "nominal_width_m": 0.31,
+      "thickness_m": 0.018,
+      "overlap_m": 0.12,
+      "sarking_thickness_m": 0.043000000000000003,
+      "plane": "porch",
+      "regression_coeff_y_ax_bz_c": [
+        0.019681565334818543,
+        0.3922069005296128,
+        1.3573975035047519
+      ],
+      "replaced_source_triangles": 638,
+      "source_islands": 114
+    }
+  ],
+  "note": "Roof art review only; source mesh transform, other primitives, material routing and collision untouched. Continuous closed sarking panel beneath three fitted slopes and thin staggered slate courses. Existing dormers remain. One additional shared timber draw surface; device budget requires testing."
+}
