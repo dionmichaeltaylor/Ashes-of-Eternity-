@@ -1,0 +1,2626 @@
+{
+  "version": 1,
+  "status": "Review catalogue. Node effects and costs are proposals; only structural allocation rules are active in this preview. No combat modifiers are applied.",
+  "schools": [
+    {
+      "name": "Fire",
+      "branches": [
+        {
+          "name": "Incineration",
+          "nodes": [
+            {
+              "id": "0-0-01",
+              "name": "Intensified Flame",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+3% Fire direct damage",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-02",
+              "name": "Searing Embers",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+5% burning damage",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-03",
+              "name": "Focused Casting",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+3% Fire projectile damage",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-04",
+              "name": "Lingering Heat",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Burning duration +8%",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-05",
+              "name": "Precise Ignition",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Fire projectile accuracy and targeting forgiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-06",
+              "name": "Scorching Impact",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Fire direct hits apply a small additional burning effect, with an internal cooldown per target",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-07",
+              "name": "Furnace Heart",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Fire attacks generate +5% Heat",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-08",
+              "name": "Deep Incineration",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Burning damage increases against isolated targets",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-09",
+              "name": "Cinder Penetration",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Ember Bolt can penetrate one additional eligible target",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-10",
+              "name": "Searing Persistence",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Reapplying burning refreshes duration and adds a controlled damage bonus",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-11",
+              "name": "Critical Ignition",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Fire critical hits briefly improve burning effectiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-12",
+              "name": "Ashen Exposure",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Burning enemies suffer reduced Fire resistance for a limited duration",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-13",
+              "name": "Concentrated Inferno",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Inferno Orb deals greater direct damage but has a smaller explosion",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-14",
+              "name": "Execution Flame",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Fire attacks gain a controlled damage bonus against heavily weakened enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-15",
+              "name": "Relentless Burning",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Burning damage becomes more effective during sustained combat",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-16",
+              "name": "Flame Convergence",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Fire reactions gain improved damage against burning targets",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-17",
+              "name": "Cinder Execution",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Major Fire attacks gain an additional impact bonus against burning enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-18",
+              "name": "Piercing Inferno",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Fire projectiles gain improved penetration and controlled damage retention",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-19",
+              "name": "Ashen Mark",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Enemies heavily affected by Fire become more vulnerable to subsequent Fire attacks",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-20",
+              "name": "Furnace Overdrive",
+              "cost": 3,
+              "tier": 2,
+              "effect": "High Heat improves direct Fire damage but reduces passive Heat decay efficiency outside combat",
+              "status": "proposed"
+            },
+            {
+              "id": "0-0-21",
+              "name": "Eternal Pyre",
+              "cost": 5,
+              "tier": 3,
+              "effect": "Sustained burning; limited ramp-up against burning targets. Lower immediate burst on non-burning attacks.",
+              "status": "proposed"
+            }
+          ]
+        },
+        {
+          "name": "Conflagration",
+          "nodes": [
+            {
+              "id": "0-1-01",
+              "name": "Expanding Flames",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+3% Fire area damage",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-02",
+              "name": "Wider Ignition",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+5% Fire area radius",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-03",
+              "name": "Volatile Embers",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+3% explosion damage",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-04",
+              "name": "Ground Scorch",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+5% burning-ground damage",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-05",
+              "name": "Lingering Ash",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+8% hazard duration",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-06",
+              "name": "Explosive Casting",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved area targeting",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-07",
+              "name": "Spreading Fire",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Fire area attacks gain a small controlled Heat bonus when hitting multiple enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-08",
+              "name": "Expanding Detonation",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Inferno Orb explosion radius increases",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-09",
+              "name": "Volcanic Ground",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Scorched Earth gains stronger damage but shorter duration",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-10",
+              "name": "Chain Ignition",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Burning enemies can spread a limited burning effect to nearby enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-11",
+              "name": "Explosive Residue",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Fire explosions leave a short-lived damaging residue",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-12",
+              "name": "Devastating Radius",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Cataclysm gains improved area coverage",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-13",
+              "name": "Firestorm",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Area Fire abilities gain improved damage against groups",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-14",
+              "name": "Molten Pressure",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Fire hazards briefly weaken enemy movement",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-15",
+              "name": "Infernal Detonation",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Explosions gain stronger initial damage",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-16",
+              "name": "Burning Territory",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Scorched Earth becomes more effective against enemies remaining inside it",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-17",
+              "name": "Volcanic Collapse",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Major Fire impacts gain an additional ground shockwave",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-18",
+              "name": "Ashfall",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Defeated burning enemies create a small, temporary Fire hazard",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-19",
+              "name": "Controlled Catastrophe",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Cataclysm gains improved area damage at the cost of a longer commitment",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-20",
+              "name": "Endless Conflagration",
+              "cost": 3,
+              "tier": 2,
+              "effect": "Area Fire effects become more effective against grouped enemies, with diminishing returns",
+              "status": "proposed"
+            },
+            {
+              "id": "0-1-21",
+              "name": "Apocalypse",
+              "cost": 5,
+              "tier": 3,
+              "effect": "Larger initial area impacts and secondary hazards, with longer recovery and weaker single-target focus.",
+              "status": "proposed"
+            }
+          ]
+        },
+        {
+          "name": "Infernal Discipline",
+          "nodes": [
+            {
+              "id": "0-2-01",
+              "name": "Heat Affinity",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+5% Heat generation",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-02",
+              "name": "Controlled Combustion",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Fire abilities gain improved Heat efficiency",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-03",
+              "name": "Infernal Recovery",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved passive Aether regeneration while outside combat",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-04",
+              "name": "Flame Efficiency",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Selected advanced Fire spells cost 2% less Aether",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-05",
+              "name": "Heat Retention",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Heat decays more slowly outside combat",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-06",
+              "name": "Burning Momentum",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Successful Fire attacks improve the next Fire ability's execution flow",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-07",
+              "name": "Infernal Focus",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved casting stability for Fire abilities",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-08",
+              "name": "Furnace Reserves",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Increased maximum Heat",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-09",
+              "name": "Efficient Ignition",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Selected Fire abilities consume less Aether",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-10",
+              "name": "Controlled Release",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Heat-consuming abilities gain improved efficiency",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-11",
+              "name": "Infernal Acceleration",
+              "cost": 2,
+              "tier": 1,
+              "effect": "High Heat improves Fire casting flow",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-12",
+              "name": "Burning Resolve",
+              "cost": 2,
+              "tier": 1,
+              "effect": "High Heat improves resistance to interruption during Fire casting",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-13",
+              "name": "Empowered Embers",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Fire attacks gain a small bonus while Heat is high",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-14",
+              "name": "Rapid Combustion",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Heat-consuming abilities gain faster recovery",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-15",
+              "name": "Infernal Overdrive",
+              "cost": 2,
+              "tier": 2,
+              "effect": "High Heat improves Fire damage",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-16",
+              "name": "Furnace Mastery",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Heat-consuming abilities gain enhanced effects",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-17",
+              "name": "Unbroken Flame",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Fire empowerment effects last longer",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-18",
+              "name": "Burning Soul",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Fire reactions gain improved performance during high Heat",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-19",
+              "name": "Pyromantic Efficiency",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Reduced Aether costs for selected Fire abilities",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-20",
+              "name": "Infernal Ascension",
+              "cost": 3,
+              "tier": 2,
+              "effect": "Heat expenditure creates a short offensive amplification window",
+              "status": "proposed"
+            },
+            {
+              "id": "0-2-21",
+              "name": "Living Inferno",
+              "cost": 5,
+              "tier": 3,
+              "effect": "Heat generation and deliberate spending open short empowerment windows. Low Heat is a trade-off.",
+              "status": "proposed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blood",
+      "branches": [
+        {
+          "name": "Hemomancy",
+          "nodes": [
+            {
+              "id": "1-0-01",
+              "name": "Crimson Power",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+3% Blood damage",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-02",
+              "name": "Deep Wounds",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+5% bleeding damage",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-03",
+              "name": "Blood Focus",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+3% Blood projectile damage",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-04",
+              "name": "Sacrificial Instinct",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+5% effectiveness of health-sacrifice bonuses",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-05",
+              "name": "Open Veins",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved initial bleeding application",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-06",
+              "name": "Crimson Impact",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Blood critical hits improve subsequent bleeding",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-07",
+              "name": "Sanguine Pressure",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+5% damage against bleeding enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-08",
+              "name": "Hemorrhagic Force",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Advanced Blood attacks deal increased direct damage",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-09",
+              "name": "Blood Lance Mastery",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved Blood Lance penetration",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-10",
+              "name": "Rupturing Wounds",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Bleeding enemies take a controlled bonus from Blood attacks",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-11",
+              "name": "Sacrificial Amplification",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Health sacrifice strengthens the next eligible Blood ability",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-12",
+              "name": "Crimson Detonation",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Sanguine Burst gains improved initial damage",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-13",
+              "name": "Vitality Breaker",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved damage against heavily weakened enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-14",
+              "name": "Bloodletting",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Successful Blood attacks improve the next eligible attack",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-15",
+              "name": "Deep Hemorrhage",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Bleeding becomes more effective against isolated targets",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-16",
+              "name": "Bloodstorm",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Multi-target Blood attacks gain improved area coverage",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-17",
+              "name": "Crimson Execution",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Major Blood abilities gain an execution damage bonus",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-18",
+              "name": "Unholy Precision",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved Blood critical effectiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-19",
+              "name": "Sanguine Rupture",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Bleeding enemies can trigger a controlled secondary burst",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-20",
+              "name": "Blood Sovereignty",
+              "cost": 3,
+              "tier": 2,
+              "effect": "Health sacrifice creates a temporary Blood damage window",
+              "status": "proposed"
+            },
+            {
+              "id": "1-0-21",
+              "name": "Crimson Sovereignty",
+              "cost": 5,
+              "tier": 3,
+              "effect": "Health sacrifice strengthens Blood attacks within a duration/stacking ceiling. Increased expenditure; weaker at critically low health.",
+              "status": "proposed"
+            }
+          ]
+        },
+        {
+          "name": "Sanguine Reaper",
+          "nodes": [
+            {
+              "id": "1-1-01",
+              "name": "Improved Drain",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+3% Blood healing",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-02",
+              "name": "Sanguine Recovery",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+5% healing from Blood Drain",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-03",
+              "name": "Vitality Return",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Successful Blood attacks improve subsequent healing",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-04",
+              "name": "Crimson Resilience",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved resistance to interruption during Blood Drain",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-05",
+              "name": "Sustained Vitality",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved healing efficiency",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-06",
+              "name": "Reaper's Touch",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Defeating an enemy restores a small amount of health",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-07",
+              "name": "Blood Reserve",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved healing effectiveness when health is low",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-08",
+              "name": "Devouring Wounds",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Bleeding targets provide improved healing opportunities",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-09",
+              "name": "Sanguine Harvest",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Successful kills improve the next healing event",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-10",
+              "name": "Deep Consumption",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Blood Drain deals increased damage",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-11",
+              "name": "Reaper's Return",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved recovery following health sacrifice",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-12",
+              "name": "Vital Exchange",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Health-sacrifice abilities gain improved healing follow-up",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-13",
+              "name": "Crimson Renewal",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Blood healing effects become more efficient",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-14",
+              "name": "Persistent Hunger",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Successful attacks improve sustain during prolonged combat",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-15",
+              "name": "Blood Reclamation",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Major Blood attacks return a controlled amount of health",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-16",
+              "name": "Unbroken Vitality",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved healing while under sustained enemy pressure",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-17",
+              "name": "Sanguine Reserves",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved health recovery after combat",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-18",
+              "name": "Reaper's Reward",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Defeating an enemy improves the next Blood ability",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-19",
+              "name": "Life Between Wounds",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved recovery when moving between targets",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-20",
+              "name": "Eternal Hunger",
+              "cost": 3,
+              "tier": 2,
+              "effect": "Healing effectiveness improves through sustained successful attacks",
+              "status": "proposed"
+            },
+            {
+              "id": "1-1-21",
+              "name": "Eternal Hunger",
+              "cost": 5,
+              "tier": 3,
+              "effect": "Sustained combat reinforces self-healing and controlled draining; diminishing returns and 10% sacrifice floor remain.",
+              "status": "proposed"
+            }
+          ]
+        },
+        {
+          "name": "Grave Dominion",
+          "nodes": [
+            {
+              "id": "1-2-01",
+              "name": "Grasping Blood",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved restraint duration",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-02",
+              "name": "Crimson Bind",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+3% damage against restrained enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-03",
+              "name": "Grave Pressure",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Blood control effectiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-04",
+              "name": "Blood Chains",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved multi-target restraint",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-05",
+              "name": "Lingering Curse",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Blood debuffs last longer",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-06",
+              "name": "Weakened Vitality",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Controlled enemies suffer reduced offensive effectiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-07",
+              "name": "Sanguine Reach",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved range of selected control abilities",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-08",
+              "name": "Deep Restraint",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved restraint against ordinary enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-09",
+              "name": "Grave Pulse",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Blood control effects gain a small area component",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-10",
+              "name": "Crippling Wounds",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Bleeding enemies suffer reduced movement speed",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-11",
+              "name": "Crimson Confinement",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved duration of eligible Blood restraints",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-12",
+              "name": "Death's Grip",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved damage against restrained targets",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-13",
+              "name": "Sanguine Chains",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved propagation between eligible targets",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-14",
+              "name": "Weakened Defences",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Controlled enemies become more vulnerable to eligible attacks",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-15",
+              "name": "Graveheart",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Blood and Earth reactions gain improved restraint effectiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-16",
+              "name": "Blood Dominion",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Major control abilities gain improved coverage",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-17",
+              "name": "Lingering Torment",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Blood debuffs gain improved persistence",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-18",
+              "name": "Crimson Collapse",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Restraint expiration creates a controlled damage event",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-19",
+              "name": "Dominion of Pain",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Control effects improve follow-up Blood damage",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-20",
+              "name": "Grave Sovereign",
+              "cost": 3,
+              "tier": 2,
+              "effect": "Improved Blood control with a direct-damage trade-off",
+              "status": "proposed"
+            },
+            {
+              "id": "1-2-21",
+              "name": "Graveheart Sovereign",
+              "cost": 5,
+              "tier": 3,
+              "effect": "Blood-infused restraint and control improve on eligible ordinary enemies; boss hard-CC resistance remains.",
+              "status": "proposed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Earth",
+      "branches": [
+        {
+          "name": "Bastion",
+          "nodes": [
+            {
+              "id": "2-0-01",
+              "name": "Stone Protection",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+3% shield effectiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-02",
+              "name": "Reinforced Earth",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+3% Earth defensive effectiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-03",
+              "name": "Stone Skin",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved armour contribution",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-04",
+              "name": "Lasting Guard",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+8% shield duration",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-05",
+              "name": "Defensive Formation",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved formation stability",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-06",
+              "name": "Resilient Stone",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved resistance to stagger",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-07",
+              "name": "Earth Reserves",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved defensive ability efficiency",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-08",
+              "name": "Reinforced Barrier",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved Earth Guard absorption",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-09",
+              "name": "Deep Bastion",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved shield capacity",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-10",
+              "name": "Immovable",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Reduced interruption while protected",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-11",
+              "name": "Stone Fortitude",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved mitigation during Earth protection",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-12",
+              "name": "Protective Pulse",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Shield depletion creates a controlled defensive pulse",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-13",
+              "name": "Hardened Earth",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved armour effectiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-14",
+              "name": "Fortress Wall",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved defensive formation duration",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-15",
+              "name": "Layered Defence",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved interaction between shields and armour",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-16",
+              "name": "Unyielding Ground",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved protection while stationary",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-17",
+              "name": "Bastion Recovery",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved recovery after a shield breaks",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-18",
+              "name": "Mountain Guard",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved protection against heavy attacks",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-19",
+              "name": "Earthen Resilience",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved survival while below half health",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-20",
+              "name": "Immovable Fortress",
+              "cost": 3,
+              "tier": 2,
+              "effect": "Stronger defensive formations with reduced movement",
+              "status": "proposed"
+            },
+            {
+              "id": "2-0-21",
+              "name": "Immovable Fortress",
+              "cost": 5,
+              "tier": 3,
+              "effect": "Shields/formations stabilize; depletion triggers bounded defensive pulse. Reduced movement/offense; 40% maximum-health shield cap.",
+              "status": "proposed"
+            }
+          ]
+        },
+        {
+          "name": "Geomancy",
+          "nodes": [
+            {
+              "id": "2-1-01",
+              "name": "Ground Control",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Earth area coverage",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-02",
+              "name": "Stone Restraint",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved restraint duration",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-03",
+              "name": "Earthen Reach",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved formation placement range",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-04",
+              "name": "Persistent Formation",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+8% formation duration",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-05",
+              "name": "Shaping Earth",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved formation deployment",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-06",
+              "name": "Cracked Ground",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved damage against enemies in Earth hazards",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-07",
+              "name": "Stone Confinement",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved control against ordinary enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-08",
+              "name": "Expanding Formation",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Larger formation radius",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-09",
+              "name": "Deep Foundations",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved formation resilience",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-10",
+              "name": "Faultline Control",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved Faultline targeting",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-11",
+              "name": "Stone Prison Mastery",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved restraint and follow-up damage",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-12",
+              "name": "Seismic Slow",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Earth hazards slow eligible enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-13",
+              "name": "Shifting Ground",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved area control after formation placement",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-14",
+              "name": "Earthen Chains",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved interactions between nearby restrained enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-15",
+              "name": "Living Terrain",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Earth hazards gain improved duration",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-16",
+              "name": "Geomantic Pressure",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved control against groups",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-17",
+              "name": "Crumbling Ground",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Earth hazards weaken enemy defences",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-18",
+              "name": "Pillar Network",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved interactions between deployed formations",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-19",
+              "name": "Dominion of Stone",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved control ability effectiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-20",
+              "name": "World Shaper",
+              "cost": 3,
+              "tier": 2,
+              "effect": "Stronger formations, with reduced direct damage",
+              "status": "proposed"
+            },
+            {
+              "id": "2-1-21",
+              "name": "World Shaper",
+              "cost": 5,
+              "tier": 3,
+              "effect": "Formation-centered control and terrain coverage, lower direct offense. Limit maximum formations.",
+              "status": "proposed"
+            }
+          ]
+        },
+        {
+          "name": "Seismic Force",
+          "nodes": [
+            {
+              "id": "2-2-01",
+              "name": "Crushing Force",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+3% Earth direct damage",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-02",
+              "name": "Shattering Impact",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+5% Earth stagger effectiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-03",
+              "name": "Stone Power",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+3% Earth projectile damage",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-04",
+              "name": "Rupturing Ground",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved ground attack radius",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-05",
+              "name": "Heavy Stone",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Earth attack impact",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-06",
+              "name": "Seismic Precision",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved single-target Earth damage",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-07",
+              "name": "Earth Momentum",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Earth attack follow-ups",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-08",
+              "name": "Deep Rupture",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved Faultline damage",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-09",
+              "name": "Crushing Pillar",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved Shattering Pillar-style transformations",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-10",
+              "name": "Fractured Armour",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Earth attacks weaken enemy armour",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-11",
+              "name": "Tectonic Force",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved major Earth damage",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-12",
+              "name": "Seismic Wave",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Ground attacks gain a secondary shockwave",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-13",
+              "name": "Stone Breaker",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved damage against staggered enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-14",
+              "name": "Mountain Pressure",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved major attack impact",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-15",
+              "name": "Earthquake",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved area damage",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-16",
+              "name": "Shattering Ground",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Earth attacks leave a short-lived damage effect",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-17",
+              "name": "Volcanic Core",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved damage from Earth-Fire interactions",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-18",
+              "name": "Titan's Impact",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved single-target heavy Earth damage",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-19",
+              "name": "Worldbreaker",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved damage against groups",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-20",
+              "name": "Seismic Overload",
+              "cost": 3,
+              "tier": 2,
+              "effect": "Stronger major Earth attacks with longer recovery",
+              "status": "proposed"
+            },
+            {
+              "id": "2-2-21",
+              "name": "Worldbreaker",
+              "cost": 5,
+              "tier": 3,
+              "effect": "Larger major impacts and controlled shockwaves; Earth-Fire reaction strength, longer recovery and weaker defense.",
+              "status": "proposed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lightning",
+      "branches": [
+        {
+          "name": "Tempest",
+          "nodes": [
+            {
+              "id": "3-0-01",
+              "name": "Swift Current",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Lightning movement ability recovery",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-02",
+              "name": "Static Motion",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved movement after Lightning attacks",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-03",
+              "name": "Storm Reflex",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved dodge responsiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-04",
+              "name": "Electric Step",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Thunderstep range",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-05",
+              "name": "Charged Movement",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Charge retention during movement",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-06",
+              "name": "Rapid Casting",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved basic Lightning casting flow",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-07",
+              "name": "Storm Evasion",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved defensive movement",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-08",
+              "name": "Thunderstep Mastery",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved Thunderstep execution",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-09",
+              "name": "Afterimage",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Movement abilities leave a brief damaging electrical trace",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-10",
+              "name": "Storm Momentum",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Successful movement attacks improve the next Lightning attack",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-11",
+              "name": "Rapid Discharge",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved recovery after Charge-consuming abilities",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-12",
+              "name": "Static Avoidance",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved avoidance window on eligible movement abilities",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-13",
+              "name": "Windrunner",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved movement speed during Lightning empowerment",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-14",
+              "name": "Arc Dash",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Thunderstep gains improved impact coverage",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-15",
+              "name": "Unbroken Motion",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Reduced interruption during movement attacks",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-16",
+              "name": "Storm Reflexes",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Successful dodge improves the next Lightning attack",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-17",
+              "name": "Flash Movement",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved movement ability recovery",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-18",
+              "name": "Electric Pursuit",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved damage when closing distance",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-19",
+              "name": "Tempest Flow",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved transitions between Lightning abilities",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-20",
+              "name": "Living Storm",
+              "cost": 3,
+              "tier": 2,
+              "effect": "Empowered movement attacks with reduced defensive protection",
+              "status": "proposed"
+            },
+            {
+              "id": "3-0-21",
+              "name": "Living Storm",
+              "cost": 5,
+              "tier": 3,
+              "effect": "Charge improves mobility and ability flow, with lower defensive protection during empowerment.",
+              "status": "proposed"
+            }
+          ]
+        },
+        {
+          "name": "Conduction",
+          "nodes": [
+            {
+              "id": "3-1-01",
+              "name": "Electrical Force",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+3% Lightning damage",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-02",
+              "name": "Arc Reach",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved chain distance",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-03",
+              "name": "Conductive Impact",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved electrical damage against marked targets",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-04",
+              "name": "Static Resonance",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Charge generation",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-05",
+              "name": "Chain Precision",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved chain targeting",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-06",
+              "name": "Electrical Pressure",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved damage against multiple targets",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-07",
+              "name": "Charged Current",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved chain effect consistency",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-08",
+              "name": "Extended Conduction",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved chain distance",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-09",
+              "name": "Secondary Discharge",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Chain attacks produce a small controlled secondary effect",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-10",
+              "name": "Conductive Mark",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Marked targets improve Lightning chain damage",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-11",
+              "name": "Chain Reaction",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved Lightning reaction interactions",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-12",
+              "name": "Arc Multiplication",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved eligible target count",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-13",
+              "name": "Static Overload",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved damage against enemies with Charge-related effects",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-14",
+              "name": "Storm Network",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved chaining between grouped enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-15",
+              "name": "Endless Circuit",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Reduced damage falloff between chain targets",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-16",
+              "name": "Electrical Collapse",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved damage on final chain targets",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-17",
+              "name": "Plasma Link",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved Fire-Lightning reaction damage",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-18",
+              "name": "Hematic Circuit",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved Blood-Lightning reaction damage",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-19",
+              "name": "Astral Conduction",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved Celestial-Lightning reaction damage",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-20",
+              "name": "Chain Sovereignty",
+              "cost": 3,
+              "tier": 2,
+              "effect": "Improved chaining with reduced single-target damage",
+              "status": "proposed"
+            },
+            {
+              "id": "3-1-21",
+              "name": "Endless Circuit",
+              "cost": 5,
+              "tier": 3,
+              "effect": "Chain interactions improve, with strict bounded target counts, propagation and damage falloff.",
+              "status": "proposed"
+            }
+          ]
+        },
+        {
+          "name": "Overcharge",
+          "nodes": [
+            {
+              "id": "3-2-01",
+              "name": "Charge Affinity",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+5% Charge generation",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-02",
+              "name": "Static Reserve",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Charge retention outside combat",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-03",
+              "name": "Charged Power",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved damage while Charge is high",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-04",
+              "name": "Electrical Efficiency",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Aether efficiency",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-05",
+              "name": "Current Control",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Charge-consuming ability effectiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-06",
+              "name": "Rapid Accumulation",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Charge generation from varied attacks",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-07",
+              "name": "Controlled Discharge",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved effects when spending Charge",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-08",
+              "name": "Higher Voltage",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved empowerment at four Charge",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-09",
+              "name": "Storm Threshold",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved empowerment at seven Charge",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-10",
+              "name": "Maximum Voltage",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved empowerment at ten Charge",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-11",
+              "name": "Efficient Overcharge",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Reduced cost of selected Charge-consuming effects",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-12",
+              "name": "Sustained Current",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved empowerment duration",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-13",
+              "name": "Charged Recovery",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved recovery after spending Charge",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-14",
+              "name": "Electrical Mastery",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved Lightning spell effectiveness while empowered",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-15",
+              "name": "Overload Window",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Spending Charge creates a short offensive window",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-16",
+              "name": "Voltage Control",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved control over Charge consumption",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-17",
+              "name": "Storm Reserve",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved Charge capacity",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-18",
+              "name": "Empowered Chain",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Chain abilities improve while Charge is high",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-19",
+              "name": "Unstable Voltage",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Stronger Charge expenditure with reduced duration",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-20",
+              "name": "Thunder Incarnate",
+              "cost": 3,
+              "tier": 2,
+              "effect": "Strong empowerment after consuming Charge",
+              "status": "proposed"
+            },
+            {
+              "id": "3-2-21",
+              "name": "Thunder Incarnate",
+              "cost": 5,
+              "tier": 3,
+              "effect": "Spending Charge creates temporary offense/casting amplification and chain effects. Reduced strength while Charge depleted.",
+              "status": "proposed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Celestial",
+      "branches": [
+        {
+          "name": "Radiance",
+          "nodes": [
+            {
+              "id": "4-0-01",
+              "name": "Radiant Force",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+3% Celestial damage",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-02",
+              "name": "Focused Light",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+3% radiant projectile damage",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-03",
+              "name": "Solar Intensity",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+5% radiant critical effectiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-04",
+              "name": "Bright Impact",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved initial spell impact",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-05",
+              "name": "Starfire",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved damage against marked enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-06",
+              "name": "Radiant Precision",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved single-target targeting",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-07",
+              "name": "Celestial Focus",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved basic casting flow",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-08",
+              "name": "Solar Penetration",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved radiant armour interaction",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-09",
+              "name": "Greater Radiance",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved advanced Celestial damage",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-10",
+              "name": "Starfall Impact",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved area damage",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-11",
+              "name": "Divine Pressure",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved damage against marked enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-12",
+              "name": "Concentrated Light",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Solar Lance gains stronger direct damage",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-13",
+              "name": "Radiant Burst",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved major ability impact",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-14",
+              "name": "Celestial Execution",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved damage against weakened targets",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-15",
+              "name": "Solar Collapse",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved Divine Judgement damage",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-16",
+              "name": "Astral Precision",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved critical reliability against marked targets",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-17",
+              "name": "Radiant Overload",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved damage during empowerment",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-18",
+              "name": "Starfire Convergence",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved Fire-Celestial interaction",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-19",
+              "name": "Divine Resonance",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved Celestial reaction damage",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-20",
+              "name": "Radiant Ascension",
+              "cost": 3,
+              "tier": 2,
+              "effect": "Increased direct damage with reduced defensive effectiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "4-0-21",
+              "name": "Starforged",
+              "cost": 5,
+              "tier": 3,
+              "effect": "Astral Mark enhances radiant attacks and related efficiency under approved ceilings.",
+              "status": "proposed"
+            }
+          ]
+        },
+        {
+          "name": "Astral Dominion",
+          "nodes": [
+            {
+              "id": "4-1-01",
+              "name": "Astral Duration",
+              "cost": 1,
+              "tier": 0,
+              "effect": "+8% Astral Mark duration",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-02",
+              "name": "Marked Prey",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved damage against marked enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-03",
+              "name": "Astral Focus",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Mark application",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-04",
+              "name": "Radiant Connection",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Celestial interaction with marked targets",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-05",
+              "name": "Starbound",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved mark reapplication",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-06",
+              "name": "Astral Pressure",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved reaction amplification against marked targets",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-07",
+              "name": "Celestial Awareness",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved targeting of marked enemies",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-08",
+              "name": "Greater Mark",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved Astral Mark amplification",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-09",
+              "name": "Astral Persistence",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved mark duration",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-10",
+              "name": "Radiant Vulnerability",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Marked targets become more vulnerable to eligible radiant attacks",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-11",
+              "name": "Elemental Focus",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved elemental reaction damage against marked targets",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-12",
+              "name": "Convergence Mark",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved Convergence damage against marked targets",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-13",
+              "name": "Celestial Exposure",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Marked enemies suffer controlled resistance reduction",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-14",
+              "name": "Astral Chain",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Marked targets improve selected chain interactions",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-15",
+              "name": "Eclipse Resonance",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved Blood-Celestial interactions",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-16",
+              "name": "Solar Conduction",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved Lightning-Celestial interactions",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-17",
+              "name": "Molten Radiance",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved Fire-Celestial interactions",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-18",
+              "name": "Astral Citadel",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved Earth-Celestial defensive interactions",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-19",
+              "name": "Astral Overload",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Mark reapplication creates a controlled amplification window",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-20",
+              "name": "Eclipse Sovereign",
+              "cost": 3,
+              "tier": 2,
+              "effect": "Improved mark amplification with reduced direct damage",
+              "status": "proposed"
+            },
+            {
+              "id": "4-1-21",
+              "name": "Eclipse Sovereign",
+              "cost": 5,
+              "tier": 3,
+              "effect": "Marked targets receive stronger allowed elemental interactions; capped amplification, no direct damage on marking.",
+              "status": "proposed"
+            }
+          ]
+        },
+        {
+          "name": "Divine Protection",
+          "nodes": [
+            {
+              "id": "4-2-01",
+              "name": "Radiant Ward",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Celestial protection",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-02",
+              "name": "Divine Resilience",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved defensive effectiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-03",
+              "name": "Protective Light",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved Celestial Ward duration",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-04",
+              "name": "Starshield",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved shield capacity",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-05",
+              "name": "Gentle Restoration",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved self-healing",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-06",
+              "name": "Astral Defence",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved protection against elemental attacks",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-07",
+              "name": "Celestial Recovery",
+              "cost": 1,
+              "tier": 0,
+              "effect": "Improved recovery after defensive effects",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-08",
+              "name": "Greater Ward",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved Celestial Ward absorption",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-09",
+              "name": "Divine Barrier",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved Astral Barrier effectiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-10",
+              "name": "Radiant Recovery",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved self-healing after successful attacks",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-11",
+              "name": "Astral Protection",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved defence while an Astral Mark is active",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-12",
+              "name": "Guardian Light",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved protection against heavy attacks",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-13",
+              "name": "Celestial Renewal",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved recovery after shield depletion",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-14",
+              "name": "Divine Stability",
+              "cost": 2,
+              "tier": 1,
+              "effect": "Improved resistance to interruption",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-15",
+              "name": "Radiant Aegis",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved shield effectiveness",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-16",
+              "name": "Starbound Recovery",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved recovery during prolonged encounters",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-17",
+              "name": "Sacred Resilience",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved defensive effectiveness at low health",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-18",
+              "name": "Astral Sanctuary",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved Celestial defensive area effects",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-19",
+              "name": "Divine Reprieve",
+              "cost": 2,
+              "tier": 2,
+              "effect": "Improved self-healing after taking significant damage",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-20",
+              "name": "Divine Ascension",
+              "cost": 3,
+              "tier": 2,
+              "effect": "Stronger protection with reduced direct damage",
+              "status": "proposed"
+            },
+            {
+              "id": "4-2-21",
+              "name": "Divine Aegis",
+              "cost": 5,
+              "tier": 3,
+              "effect": "Improved defensive efficiency and protection; self-healing only; no unbounded shield stacking.",
+              "status": "proposed"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
