@@ -12,8 +12,20 @@ void fragment() {
 			* ridge * curl * a * 0.58;
 	}
 	else if (k < 1.5) { o = vec3(0.0); } // Blood uses blood_trail.gdshader.
-	else if (k < 2.5) { float core = smoothstep(0.30, 0.0, y), halo = pow(max(1.0 - y, 0.0), 2.6); o = (vec3(0.92, 0.95, 1.0) * core * 3.4 + c * halo * 1.15) * a; }
-	else if (k < 3.5) { float core = pow(max(1.0 - y, 0.0), 3.5); float tw = smoothstep(0.80, 0.93, n2); o = (c * core * 1.4 + vec3(1.0, 0.95, 0.85) * tw * smoothstep(1.0, 0.3, y) * 2.2) * a; }
-	else { float v = smoothstep(0.75, 0.0, y + (n - 0.5) * 0.7); o = c * v * a * (0.7 + 0.6 * sin(UV.x * 9.0 - TIME * 6.0)); }
+	else if (k < 2.5) {
+		// Lightning has a sharp cold core and a short, narrow envelope.
+		float core = 1.0 - smoothstep(0.06, 0.25, y);
+		float halo = pow(max(1.0 - y, 0.0), 3.6);
+		o = (vec3(0.92, 0.97, 1.0) * core * 1.62 + c * halo * 0.56) * a;
+	}
+	else if (k < 3.5) {
+		// Ordered thin golden trajectory with sparse, precise ivory accents.
+		float center = 1.0 - smoothstep(0.08, 0.38, y);
+		float rails = (1.0 - smoothstep(0.04, 0.14, abs(y - 0.48))) * 0.22;
+		float star = smoothstep(0.89, 0.97, n2);
+		o = (vec3(0.98,0.73,0.27) * center * 0.96
+		     + vec3(0.75,0.57,0.24) * rails + vec3(1.0,0.96,0.72) * star * center * 0.65) * a;
+	}
+	else { o = vec3(0.0); } // Earth fractures have a separate scene-grounded material.
 	ALBEDO = max(o, vec3(0.0));
 }

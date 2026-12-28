@@ -2,7 +2,7 @@ class_name Magic extends Node3D
 ## Five distinct schools. Blood is a physical, scene-lit occult liquid, separate from injury gore.
 const NAMES := ["Fire", "Blood", "Earth", "Lightning", "Celestial"]
 const CALLS := ["Meteor", "Sanguine Burst", "Earthrend", "Stormfall", "Falling Star"]
-const TINT := [Color(1.0, 0.40, 0.11), Color(0.46, 0.085, 0.115), Color(0.72, 0.66, 0.22), Color(0.52, 0.60, 1.0), Color(0.66, 0.46, 1.0)]
+const TINT := [Color(1.0, 0.40, 0.11), Color(0.46, 0.085, 0.115), Color(0.72, 0.66, 0.22), Color(0.52, 0.60, 1.0), Color(0.88, 0.72, 0.41)]
 const HOT := [[0.0, Color(1, 0.85, 0.6)], [0.4, Color(1, 0.45, 0.15)], [1.0, Color(0.8, 0.08, 0.0, 0.0)]]
 # Existing prototype balance, not approved final combat coefficients.
 # The charged sacrifice uses the earlier 6% proposed tuning, and the 10% floor is mandatory.
@@ -20,8 +20,15 @@ var g: Node3D
 var fx: Fx
 var am := ArrayMesh.new()
 var blood_am := ArrayMesh.new()
+var earth_am := ArrayMesh.new()
 var ribbon_mesh: MeshInstance3D
 var blood_ribbon_mesh: MeshInstance3D
+var earth_ribbon_mesh: MeshInstance3D
+var earth_shards: Array[ArrayMesh] = []
+var earth_pillar: ArrayMesh
+var earth_gather: MeshInstance3D
+var celestial_prism: ArrayMesh
+var celestial_gather: MeshInstance3D
 var blood_charge: MeshInstance3D
 var blood_drops: Array[Dictionary] = []
 var blood_drop_pool: Array[MeshInstance3D] = []
@@ -59,11 +66,30 @@ func make(game: Node3D) -> Magic:
 	blood_ribbon_mesh.material_override.shader = preload("res://shaders/blood_trail.gdshader")
 	blood_ribbon_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(blood_ribbon_mesh)
+	earth_ribbon_mesh = MeshInstance3D.new()
+	earth_ribbon_mesh.mesh = earth_am
+	earth_ribbon_mesh.material_override = fx.sh("earth_fracture")
+	earth_ribbon_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(earth_ribbon_mesh)
 	update_floor_bounds(g.room.bounds)
 	mats.crystal = fx.sh("crystal")
 	mats.orb = fx.sh("orb")
 	mats.sigil = fx.sh("sigil")
-	mats.well = fx.sh("well")
+	mats.well = ShaderMaterial.new()
+	mats.well.shader = preload("res://shaders/celestial_lattice.gdshader")
+	mats.earth_stone = fx.sh("earth_shard")
+	mats.celestial = ShaderMaterial.new()
+	mats.celestial.shader = preload("res://shaders/celestial_prism.gdshader")
+	for i in 3:
+		earth_shards.append(make_earth_shape(i, false))
+	earth_pillar = make_earth_shape(1, true)
+	earth_gather = earth_piece(1, 0.65)
+	earth_gather.visible = false
+	add_child(earth_gather)
+	celestial_prism = make_celestial_prism()
+	celestial_gather = celestial_piece()
+	celestial_gather.visible = false
+	add_child(celestial_gather)
 	# Separate physical liquid: no emission, no red light, no injury mark interaction.
 	var blood := StandardMaterial3D.new()
 	blood.albedo_color = BLOOD_TINT
@@ -100,8 +126,67 @@ func update_floor_bounds(bounds: Array) -> void:
 	var box := AABB(lo, hi - lo)
 	ribbon_mesh.custom_aabb = box
 	blood_ribbon_mesh.custom_aabb = box
+	earth_ribbon_mesh.custom_aabb = box
 func inside_floor(p: Vector3) -> bool:
 	return p.x >= float(floor_bounds[0]) and p.z >= float(floor_bounds[1]) and p.x <= float(floor_bounds[2]) and p.z <= float(floor_bounds[3])
+
+## Original irregular angular rock wedge. Flat facets, quiet mineral variation,
+## no self-illumination. Pillar variant starts exactly at ground.
+func make_earth_shape(variant: int, anchored: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	const SEG := 5
+	var profile := [[-0.48, 0.045], [-0.24, 0.18], [0.10, 0.23], [0.34, 0.13], [0.52, 0.011]]
+	var palette := [Color(0.22,0.20,0.18), Color(0.36,0.31,0.26), Color(0.45,0.41,0.35), Color(0.28,0.25,0.22), Color(0.38,0.37,0.34)]
+	for i in profile.size() - 1:
+		for j in SEG:
+			var points := []
+			for pair in [[i, j], [i+1,j], [i+1,j+1], [i,j+1]]:
+				var a := float(pair[1]) * TAU / SEG + float(variant) * 0.24 + float(pair[0]) * 0.13
+				var y: float = profile[pair[0]][0]
+				var r: float = profile[pair[0]][1] * (1.0 + 0.18*sin(a*3.0+variant*2.3+float(pair[0])))
+				var shift := Vector3(sin(y*4.0+variant)*0.035, 0, cos(y*3.2+variant)*0.025)
+				points.append(Vector3(cos(a)*r*(2.7 if anchored else 1.0), y+0.48 if anchored else y, sin(a)*r*(2.2 if anchored else 1.0))+shift)
+			var c: Color = palette[posmod(j+i*2+variant, palette.size())]
+			for k in [0,2,1,0,3,2]:
+				st.set_color(c)
+				st.add_vertex(points[k])
+	st.generate_normals()
+	return st.commit()
+
+func earth_piece(variant: int, s: float, pillar := false) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = earth_pillar if pillar else earth_shards[posmod(variant, earth_shards.size())]
+	m.material_override = mats.earth_stone
+	m.scale = Vector3.ONE * s
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+## A compact solid radiant gemstone, built from ordered geometric facets.
+func make_celestial_prism() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var top := Vector3(0, 0.30, 0)
+	var base := Vector3(0, -0.26, 0)
+	var ring := [Vector3(0.115,0,0), Vector3(0,0,0.095), Vector3(-0.115,0,0), Vector3(0,0,-0.095)]
+	var colors := [Color(0.95,0.77,0.34),Color(0.52,0.33,0.08),Color(1.0,0.91,0.64),Color(0.72,0.54,0.20)]
+	for i in 4:
+		var j := posmod(i+1,4)
+		var c: Color = colors[i]
+		for p in [top, ring[j],ring[i],base,ring[i],ring[j]]:
+			st.set_color(c)
+			st.add_vertex(p)
+	st.generate_normals()
+	return st.commit()
+
+func celestial_piece() -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = celestial_prism
+	m.material_override = mats.celestial
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
 
 func blood_cost(P: Player) -> float:
 	return P.max_hp * BLOOD_SACRIFICE_FRACTION
@@ -261,6 +346,7 @@ func prune_blood_ribbons() -> void:
 func draw_ribbons(dt: float) -> void:
 	am.clear_surfaces()
 	blood_am.clear_surfaces()
+	earth_am.clear_surfaces()
 	for i in range(ribbons.size() - 1, -1, -1):
 		var r: Dictionary = ribbons[i]
 		if not r.live:
@@ -269,7 +355,8 @@ func draw_ribbons(dt: float) -> void:
 			if r.fade <= 0.0:
 				ribbons.remove_at(i)
 				continue
-	draw_ribbon_group(am, false)
+	draw_ribbon_group(am, 0)
+	draw_ribbon_group(earth_am, 4)
 	draw_blood_tubes()
 
 ## One pooled opaque draw surface for all occult-liquid tendrils. Cross sections
@@ -366,11 +453,11 @@ func draw_blood_tubes() -> void:
 	arrays[Mesh.ARRAY_INDEX] = I
 	blood_am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 
-func draw_ribbon_group(target: ArrayMesh, blood: bool) -> void:
+func draw_ribbon_group(target: ArrayMesh, group: int) -> void:
 	var total := 0
 	var idx := 0
 	for r in ribbons:
-		if (r.k == 1) != blood:
+		if r.k == 1 or (r.k == 4) != (group == 4):
 			continue
 		var n: int = r.p.size()
 		if n > 1:
@@ -380,13 +467,11 @@ func draw_ribbon_group(target: ArrayMesh, blood: bool) -> void:
 		return
 	var V := PackedVector3Array()
 	var C := PackedColorArray()
-	var N := PackedVector3Array()
 	var U := PackedVector2Array()
 	var W := PackedVector2Array()
 	var I := PackedInt32Array()
 	V.resize(total)
 	C.resize(total)
-	N.resize(total)
 	U.resize(total)
 	W.resize(total)
 	I.resize(idx)
@@ -394,7 +479,7 @@ func draw_ribbon_group(target: ArrayMesh, blood: bool) -> void:
 	var q := 0
 	var eye: Vector3 = g.cam.global_position
 	for r in ribbons:
-		if (r.k == 1) != blood:
+		if r.k == 1 or (r.k == 4) != (group == 4):
 			continue
 		var P: PackedVector3Array = r.p
 		var n := P.size()
@@ -412,9 +497,7 @@ func draw_ribbon_group(target: ArrayMesh, blood: bool) -> void:
 			var w: float = r.w
 			if not even:
 				w *= sqrt(t)
-			if kind == 1:
-				# Pointed on both ends; no billboard glows or overwide opaque sheets.
-				w *= sin(minf(1.0, (1.0 - t) * 5.0 + 0.04) * PI * 0.5) * (0.91 + 0.09 * sin(t * 15.0 + r.s * TAU))
+
 			if j > 0:
 				L += here.distance_to(P[j - 1])
 				I[q] = v - 2
@@ -427,9 +510,6 @@ func draw_ribbon_group(target: ArrayMesh, blood: bool) -> void:
 			c.a = r.fade * (1.0 if even else t)
 			V[v] = here - s * w
 			V[v + 1] = here + s * w
-			var view_normal := (Vector3.UP if r.flat else eye - here).normalized()
-			N[v] = (view_normal - s * 0.38).normalized()
-			N[v + 1] = (view_normal + s * 0.38).normalized()
 			C[v] = c
 			C[v + 1] = c
 			U[v] = Vector2(L, 0)
@@ -441,8 +521,6 @@ func draw_ribbon_group(target: ArrayMesh, blood: bool) -> void:
 	A.resize(Mesh.ARRAY_MAX)
 	A[Mesh.ARRAY_VERTEX] = V
 	A[Mesh.ARRAY_COLOR] = C
-	if blood:
-		A[Mesh.ARRAY_NORMAL] = N
 	A[Mesh.ARRAY_TEX_UV] = U
 	A[Mesh.ARRAY_TEX_UV2] = W
 	A[Mesh.ARRAY_INDEX] = I
@@ -482,8 +560,10 @@ func basic(P: Player, a: Vector3, combo: String) -> void:
 		g.sfx_cast(P.el, at, 0.8, P.get_instance_id())
 	var fan := combo == "sweep"
 	var c: Color = TINT[P.el]
-	if P.el != 1:
+	if P.el == 0:
 		fx.flash(at, c, 2.6, 5.5, 0.22)
+	elif P.el == 3 or P.el == 4:
+		fx.flash(at, c, 1.6, 4.0, 0.12)
 	g.kick(a, 0.05)
 	match P.el:
 		0:
@@ -510,7 +590,8 @@ func basic(P: Player, a: Vector3, combo: String) -> void:
 				shots.append(q)
 		2:
 			for i in (4 if fan else 3): # stones lift, hang for a moment, and go
-				var s := bit("rock" if i % 3 else "crystal", randf_range(1.2, 1.9) if i % 3 else 0.16, c, 2.0)
+				var size_ := randf_range(1.2, 1.9) if i % 3 else 1.46
+				var s := earth_piece(i, size_ * 0.58)
 				add_child(s)
 				var d := a.rotated(Vector3.UP, (i - 1.5) * 0.26 if fan else (i - 1) * 0.05)
 				var side := a.cross(Vector3.UP) * (i - 1) * 0.42
@@ -524,10 +605,11 @@ func basic(P: Player, a: Vector3, combo: String) -> void:
 			for i in (4 if fan else 3):
 				var d := a.rotated(Vector3.UP, (i - 1.5) * 0.7 if fan else (i - 1) * 0.55) + Vector3(0, 0.25, 0)
 				var q := {k = "star", p = at, v = d * 9.0, t = 0.0, life = 1.3, dmg = 13.0, hit = {}, home = true}
-				q.rib = ribbon(3, c.lerp(Color(1, 0.88, 0.6), 0.5 * (i % 2)), 0.075, 22, 0.4)
-				q.m = ball(0.13)
-				q.m.set_instance_shader_parameter("tint", Color(1.0, 0.88, 0.75, 1.0))
+				q.rib = ribbon(3, c, 0.052, 18, 0.31)
+				q.m = celestial_piece()
 				add_child(q.m)
+				q.m.global_position = at
+				aim_blood_piece(q.m, d)
 				shots.append(q)
 			fx.burst("star", at, 8, {dir = a, spread = 60.0, speed = 3.0, damp = 3.0, size = 0.06, life = 0.6})
 func aim_blood_piece(m: MeshInstance3D, d: Vector3) -> void:
@@ -634,8 +716,31 @@ func chain(at: Vector3, a: Vector3, jumps: int, dmg: float, used: Dictionary) ->
 		hurt(best, dmg * pow(0.82, j), (best.position - p).normalized(), {push = 2.0})
 		p = c
 func zap(at: Vector3, k: float) -> void:
-	fx.flash(at, Color(0.60, 0.70, 1.0), 9.0 * k, 7.0, 0.16)
-	fx.burst("mote", at, int(16 * k), {speed = 7.0 * k, gravity = -9.0, damp = 1.0, size = 0.026, life = 0.4, color = [[0.0, Color(0.85, 0.92, 1)], [0.5, Color(0.45, 0.6, 1)], [1.0, Color(0.2, 0.2, 1.0, 0)]]})
+	fx.flash(at, Color(0.69, 0.82, 1.0), 4.8 * k, 5.5, 0.13)
+	fx.burst("mote", at, int(9 * k), {speed = 7.0 * k, gravity = -9.0, damp = 1.0, size = 0.026, life = 0.4, color = [[0.0, Color(0.85, 0.92, 1)], [0.5, Color(0.45, 0.6, 1)], [1.0, Color(0.2, 0.2, 1.0, 0)]]})
+func earth_contact_fracture(at: Vector3, d: Vector3) -> void:
+	var center := Vector3(at.x, g.ground(at.x, at.z) + 0.055, at.z)
+	for i in 3:
+		var direction := d.rotated(Vector3.UP, (i - 1) * 0.74)
+		var points := PackedVector3Array()
+		for j in 5:
+			var u := float(j) * 0.18
+			var q := center + direction*u + direction.cross(Vector3.UP)*sin(j*2.2+i)*0.03
+			q.y = g.ground(q.x,q.z)+0.055
+			if j > 0 and (g.blocked(q) or not blood_clear_line(points[-1], q)):
+				break
+			points.append(q)
+		if points.size() > 1:
+			line(4, points, Color(0.15,0.12,0.09), 0.048, 0.55, true, {seed_override = float(i)*0.21})
+func celestial_contact(at: Vector3, d: Vector3) -> void:
+	var side := d.cross(Vector3.UP).normalized()
+	if side.length_squared() < 0.001:
+		side = Vector3.RIGHT
+	for i in 3:
+		var v := side.rotated(d if d.length_squared()>0.001 else Vector3.FORWARD, float(i)*TAU/3.0)
+		# Only a compact ordered contact accent, not additional hit destinations.
+		line(3, PackedVector3Array([at, at+v*0.27, at+v*0.40 + Vector3.UP*0.08]), Color(0.99,0.88,0.54), 0.032, 0.22, false, {seed_override = float(i)*0.23})
+
 func land(q: Dictionary, e: Enemy) -> void:
 	var d: Vector3 = q.v
 	d.y = 0
@@ -661,13 +766,14 @@ func land(q: Dictionary, e: Enemy) -> void:
 		"stone":
 			fx.dust(q.p - Vector3(0, 0.15, 0), 6, 0.7)
 			fx.rocks(q.p, 3, 2.6, false, 0.5)
-			fx.burst("spark", q.p, 8, {speed = 4.0, gravity = -9.0, size = 0.022, life = 0.35})
+			earth_contact_fracture(q.p, d)
 			g.shake(0.10)
 			if e:
 				hurt(e, q.dmg, d, {push = 5.0, stagger = true})
 		"star":
-			fx.flash(q.p, TINT[4], 5.0, 5.0, 0.25)
-			fx.burst("star", q.p, 10, {speed = 3.2, damp = 2.5, size = 0.075, life = 0.6})
+			fx.flash(q.p, TINT[4], 2.5, 4.8, 0.15)
+			fx.burst("star", q.p, 6, {speed = 3.2, damp = 2.5, size = 0.050, life = 0.42})
+			celestial_contact(q.p, d)
 			if e:
 				hurt(e, q.dmg, d, {push = 1.6})
 
@@ -684,8 +790,10 @@ func special(P: Player, at: Vector3, a: Vector3, c: float) -> void:
 		if not pay_blood(P):
 			return
 		blood_droplets(P.tip(), a, 5)
-	else:
+	elif P.el == 0:
 		fx.flash(P.tip(), TINT[P.el], 9.0, 9.0, 0.45)
+	elif P.el == 3 or P.el == 4:
+		fx.flash(P.tip(), TINT[P.el], 4.0, 6.0, 0.18)
 	# Accepted spell release only. Refused Blood returns above without sound.
 	if g.has_method("sfx_cast"):
 		g.sfx_cast(P.el, P.tip(), 1.2, P.get_instance_id())
@@ -705,9 +813,9 @@ func circle(at: Vector3, r: float, c: Color, last: float) -> void:
 	m.global_position = at + Vector3(0, 0.03, 0)
 	m.set_instance_shader_parameter("tint", Color(c, 1))
 	fx.grown.append({m = m, t = 0.0, kind = "sigil", last = last, c = c})
-func grow(at: Vector3, tall: float, wide: float, lean: Vector3, c: Color, last: float, delay := 0.0, glow := 1.0) -> void:
-	var m := bit("crystal", 1.0, c, glow)
-	if glow <= 0.0: # plain stone
+func grow(at: Vector3, tall: float, wide: float, lean: Vector3, c: Color, last: float, delay := 0.0, glow := 1.0, physical_earth := false) -> void:
+	var m := earth_piece(1, 1.0, true) if physical_earth else bit("crystal", 1.0, c, glow)
+	if glow <= 0.0 and not physical_earth:
 		m.material_override = fx.mats.stone
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(m)
@@ -772,14 +880,19 @@ func sanguine_burst(at: Vector3, k: float) -> void:
 func rend(from: Vector3, a: Vector3, k: float) -> void:
 	var side := a.cross(Vector3.UP)
 	g.shake(0.4)
-	for i in 3: # glowing roots run ahead of the stone
+	for i in 3: # Dark chipped seams run ahead of heavy stone slabs.
 		var P := PackedVector3Array()
 		var w := randf() * 9.0
+		var seed_ := randf()
 		for j in 26:
 			var t := j / 25.0
 			var q := from + a * t * 9.5 + side * ((i - 1) * 0.55 * t + sin(t * 9.0 + w) * 0.35 + sin(t * 23.0 + w) * 0.10)
-			P.append(Vector3(q.x, g.ground(q.x, q.z) + 0.12, q.z))
-		line(4, P, Color(0.95, 0.62, 0.14), 0.10, 1.6, true)
+			q.y = g.ground(q.x, q.z) + 0.065
+			if j > 0 and (g.blocked(q) or not blood_clear_line(P[-1], q)):
+				break
+			P.append(q)
+		if P.size() > 1:
+			line(4, P, Color(0.16,0.13,0.10), 0.10, 1.6, true, {seed_override = seed_})
 	var hit := {}
 	for i in 11:
 		var p := from + a * (0.6 + i * 0.84)
@@ -788,10 +901,10 @@ func rend(from: Vector3, a: Vector3, k: float) -> void:
 		fx.after(i * 0.042, func():
 			p.y = g.ground(p.x, p.z)
 			var big := 0.8 + 0.07 * i
-			for j in 4: # mostly the floor itself, split open round a few lit crystals
+			for j in 4: # uneven stone cleaves, no generic glowing crystals
 				var o := side * randf_range(-0.75, 0.75) + a * randf_range(-0.45, 0.45)
 				var lit := j == 0
-				grow(p + o, randf_range(0.7, 1.7) * big * (1.0 if lit else 0.8), randf_range(0.20, 0.34) * big * (0.8 if lit else 1.5), o * randf_range(0.2, 0.9) + a * randf_range(0.0, 0.30), Color(0.72, 0.36, 0.08) if lit else Color(0.17, 0.145, 0.125), randf_range(1.4, 2.0) + i * 0.05, randf() * 0.06, 0.9 if lit else 0.0)
+				grow(p + o, randf_range(0.7, 1.7) * big * (1.0 if lit else 0.8), randf_range(0.20, 0.34) * big * (0.8 if lit else 1.5), o * randf_range(0.2, 0.9) + a * randf_range(0.0, 0.30), Color(0.72, 0.36, 0.08) if lit else Color(0.17, 0.145, 0.125), randf_range(1.4, 2.0) + i * 0.05, randf() * 0.06, 0.0, true)
 			fx.dust(p, 6, 1.1)
 			fx.rocks(p + Vector3(0, 0.2, 0), 3, 4.6, false, 0.8)
 			g.shake(0.16)
@@ -799,8 +912,22 @@ func rend(from: Vector3, a: Vector3, k: float) -> void:
 				if not hit.has(e):
 					hit[e] = true
 					hurt(e, 60.0 * k, (a + side * randf_range(-0.3, 0.3) + Vector3(0, 0.4, 0)).normalized(), {push = 4.0, lift = 5.4, burst = true, limb = 1.3}))
+func segmented_outline(at: Vector3, radius: float, c: Color, last: float, school_kind: int) -> void:
+	for i in 8:
+		var points := PackedVector3Array()
+		for j in 4:
+			var a := TAU * (float(i) + 0.10 + float(j) * 0.22) / 8.0
+			var r := radius * (1.0 + (0.02*sin(j*2.5) if school_kind == 2 else 0.0))
+			var q := at + Vector3(cos(a)*r, 0, sin(a)*r)
+			q.y = g.ground(q.x,q.z)+0.06
+			if j > 0 and (g.blocked(q) or not blood_clear_line(points[-1],q)):
+				break
+			points.append(q)
+		if points.size()>1:
+			line(school_kind,points,c,0.032,last,true,{seed_override=float(i)*0.087})
+
 func storm(at: Vector3, k: float) -> void:
-	circle(at, 3.6, TINT[3], 1.7)
+	segmented_outline(at, 3.6, TINT[3], 1.7, 2)
 	fx.burst("smoke", at + Vector3(0, 6.5, 0), 16, {speed = 2.0, damp = 1.0, size = 1.7, life = 1.9, rad = 2.6, offset = 0.3, color = [[0.0, Color(0.05, 0.055, 0.09, 0.0)], [0.3, Color(0.04, 0.045, 0.075, 0.55)], [1.0, Color(0.03, 0.03, 0.05, 0.0)]]})
 	for i in int(9 * k):
 		fx.after(0.18 + i * 0.105 + randf() * 0.05, func():
@@ -818,7 +945,7 @@ func storm(at: Vector3, k: float) -> void:
 				e.shock = 0.9
 				hurt(e, 36.0, (e.position - p).normalized() + Vector3(0, 0.3, 0), {push = 3.0, burst = randf() < 0.4}))
 func star_fall(at: Vector3, k: float) -> void:
-	circle(at, 3.9, TINT[4], 2.2)
+	segmented_outline(at, 3.9, TINT[4], 2.2, 3)
 	var m := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(6.4, 6.4)
@@ -836,13 +963,16 @@ func collapse(w: Dictionary) -> void:
 	var at: Vector3 = w.at + Vector3(0, 1.3, 0)
 	g.shake(0.9)
 	g.stop(0.05)
-	fx.flash(at, Color(0.80, 0.62, 1.0), 13.0, 15.0, 0.6)
-	fx.ring(w.at, 0.6, 14.0)
-	fx.burst("star", at, 40, {speed = 9.0, damp = 3.5, size = 0.13, life = 1.3, rad = 0.4, swirl = 1.0})
-	fx.burst("mote", at, 96, {speed = 14.0, damp = 2.0, gravity = -2.0, size = 0.036, life = 1.0, color = [[0.0, Color(1, 0.95, 0.85)], [0.4, Color(0.8, 0.65, 1)], [1.0, Color(0.35, 0.15, 1.0, 0)]]})
+	fx.flash(at, TINT[4], 5.5, 8.0, 0.20)
+	segmented_outline(w.at, 4.0, TINT[4], 0.52, 3)
+	fx.burst("star", at, 24, {speed = 7.0, damp = 3.5, size = 0.085, life = 0.8, rad = 0.4, swirl = 0.6})
+	fx.burst("mote", at, 40, {speed = 9.0, damp = 2.0, gravity = -2.0, size = 0.026, life = 0.65, color = [[0.0, Color(1, 0.94, 0.78)], [0.4, Color(0.81, 0.69, 0.40)], [1.0, Color(0.34, 0.27, 0.14, 0)]]})
 	for i in 14:
-		var d := Vector3(randf_range(-1, 1), randf_range(-0.1, 0.9), randf_range(-1, 1)).normalized()
-		line(3, PackedVector3Array([at + d * 0.4, at + d * 1.8, at + d * randf_range(3.0, 5.4)]), Color(1.0, 0.88, 0.75), 0.05, 0.4)
+		var _legacy_random := Vector3(randf_range(-1, 1), randf_range(-0.1, 0.9), randf_range(-1, 1))
+		var extent := randf_range(3.0, 5.4)
+		var a := TAU * float(i) / 14.0
+		var d := Vector3(cos(a), 0.12 + 0.08*(i%2), sin(a)).normalized()
+		line(3, PackedVector3Array([at+d*0.35, at+d*1.6, at+d*minf(3.8,extent)]), Color(1.0, 0.88, 0.54), 0.038, 0.36)
 	for e in near(w.at, 4.0):
 		var v: Vector3 = (e.position - w.at)
 		v.y = 0
@@ -857,7 +987,15 @@ func wake(P: Player) -> void:
 	bits.clear()
 	var c: Color = TINT[P.el]
 	for i in [0, 5, 4, 0, 6][P.el]:
-		var b := bit(["", "blood", "rock", "", "crystal"][P.el], [0.0, 0.055, 0.42, 0.0, 0.030][P.el] * randf_range(0.7, 1.3), Color(1.0, 0.9, 0.75), 4.0)
+		var size_: float = [0.0, 0.055, 0.42, 0.0, 0.030][P.el] * randf_range(0.7, 1.3)
+		var b: MeshInstance3D
+		if P.el == 2:
+			b = earth_piece(i, size_*0.46)
+		elif P.el == 4:
+			b = celestial_piece()
+			b.scale = Vector3.ONE * size_ * 3.0
+		else:
+			b = bit(["", "blood", "rock", "", "crystal"][P.el], size_, Color(1.0, 0.9, 0.75), 4.0)
 		add_child(b)
 		b.global_position = P.tip()
 		bits.append(b)
@@ -866,7 +1004,13 @@ func wake(P: Player) -> void:
 		blood_droplets(P.tip(), Vector3.DOWN, 4)
 		orb.visible = false
 		return
-	fx.flash(P.tip(), c, 5.0, 6.0, 0.4)
+	if P.el == 2:
+		fx.dust(P.position, 3, 0.35)
+		return
+	if P.el == 0:
+		fx.flash(P.tip(), c, 5.0, 6.0, 0.4)
+	else:
+		fx.flash(P.tip(), c, 2.6, 4.0, 0.17)
 	fx.burst(["spark", "", "mote", "mote", "star"][P.el], P.tip(), 16, {speed = 2.8, damp = 2.0, size = [0.03, 0.04, 0.03, 0.025, 0.07][P.el], life = 0.6, color = HOT if P.el == 0 else [[0.0, Color(c.lerp(Color.WHITE, 0.5), 1.0)], [1.0, Color(c, 0.0)]]})
 func temper(P: Player, dt: float) -> void:
 	var t := P.tip()
@@ -901,8 +1045,8 @@ func temper(P: Player, dt: float) -> void:
 				var a := randf() * TAU
 				var o := Vector3(cos(a), 0, sin(a))
 				var q := P.position + o * randf_range(0.45, 0.95)
-				grow(q, randf_range(0.10, 0.24), randf_range(0.03, 0.06), o * 0.5, Color(0.85, 0.66, 0.22), 3.0, 0.0, 1.4)
-				line(4, PackedVector3Array([P.position + o * 0.2 + Vector3(0, 0.05, 0), P.position + o * 0.4 + o.cross(Vector3.UP) * 0.1 + Vector3(0, 0.05, 0), q + Vector3(0, 0.05, 0)]), Color(0.9, 0.6, 0.15), 0.030, 2.2, true)
+				grow(q, randf_range(0.10, 0.24), randf_range(0.03, 0.06), o * 0.5, Color(0.34,0.29,0.23), 1.6, 0.0, 0.0, true)
+				line(4, PackedVector3Array([P.position + o * 0.2 + Vector3(0, 0.05, 0), P.position + o * 0.4 + o.cross(Vector3.UP) * 0.1 + Vector3(0, 0.05, 0), q + Vector3(0, 0.05, 0)]), Color(0.12,0.09,0.07), 0.030, 1.6, true)
 		3:
 			wait = randf_range(0.05, 0.38)
 			var a := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized()
@@ -923,7 +1067,21 @@ func charge(P: Player, dt: float) -> void:
 		fire_gather.set_instance_shader_parameter("fade", minf(1.0, windup * 3.0))
 		fire_gather.set_instance_shader_parameter("power", 0.91)
 		shape_fire(fire_gather, t, d, 0.29 + windup * 0.66, 0.18 + windup * 0.32)
-	orb.visible = k > 0.02 and P.el != 0 and P.el != 1
+	var queued_school := int(P.pending_action.get("element", -1))
+	var gather_school: int = P.el if P.charging else queued_school
+	var progress := k if P.charging else clampf(P.move_t / maxf(0.01, float(P.pending_action.get("hit", 1.0))), 0.0, 1.0)
+	var aim_v: Vector3 = P.pending_action.get("aim", Vector3(sin(P.yaw), 0, cos(P.yaw)))
+	earth_gather.visible = not P.dead and gather_school == 2 and progress > 0.03
+	celestial_gather.visible = not P.dead and gather_school == 4 and progress > 0.03
+	if earth_gather.visible:
+		earth_gather.global_position = t - Vector3.UP * (0.22 * (1.0-progress))
+		aim_blood_piece(earth_gather, (aim_v * 0.72 + Vector3.UP*0.28).normalized())
+		earth_gather.scale = Vector3.ONE * (0.20 + progress*0.53)
+	if celestial_gather.visible:
+		celestial_gather.global_position = t
+		aim_blood_piece(celestial_gather, aim_v.rotated(Vector3.UP, life*0.55))
+		celestial_gather.scale = Vector3.ONE * (0.25 + progress*0.75)
+	orb.visible = false
 	blood_charge.visible = k > 0.02 and P.el == 1
 	blood_charge.global_position = t
 	if blood_charge.visible:
@@ -932,7 +1090,7 @@ func charge(P: Player, dt: float) -> void:
 	orb.global_position = t
 	orb.scale = Vector3.ONE * (0.4 + 1.5 * k + 0.12 * sin(life * 24) * k)
 	sign_k = move_toward(sign_k, 1.0 if P.charging else 0.0, dt * (2.4 if P.charging else 4.0))
-	sign_.visible = sign_k > 0.01 and P.el != 1
+	sign_.visible = sign_k > 0.01 and P.el == 0
 	sign_.global_position = P.position + Vector3(0, 0.03, 0)
 	sign_.set_instance_shader_parameter("open", 0.3 + 0.7 * sign_k)
 	sign_.set_instance_shader_parameter("tint", Color(TINT[P.el] * 0.8, sign_k))
@@ -943,10 +1101,16 @@ func charge(P: Player, dt: float) -> void:
 		for r in gather:
 			r.live = false
 		gather.clear()
-	for i in gather.size(): # power winding in from the dark
+	for i in gather.size():
+		if gather[i].k == 4:
+			continue # solid stone gathers at the staff, cracks remain on ground
 		var u := fposmod(life * 1.15 + i * 0.25, 1.0)
 		var a := i * 1.57 + life * 5.0 + u * 5.0
 		var r := (1.0 - u) * 1.35 + 0.06
+		if gather[i].k == 3:
+			# Celestial follows deliberate ordered orbits towards aligned facets.
+			r = (1.0-u)*0.72+0.14
+			a = i*1.57 + life*3.1 + u*2.3
 		if u < 0.05:
 			gather[i].p = PackedVector3Array()
 		push(gather[i], t + Vector3(cos(a) * r, (1.0 - u) * (0.7 if i % 2 else -0.6), sin(a) * r))
@@ -965,7 +1129,7 @@ func tick(dt: float) -> void:
 		if q.k == "stone" and q.t < 0:
 			q.p.y += dt * 2.2
 			q.m.global_position = q.p
-			q.m.rotate(q.spin, dt * 9)
+			q.m.rotate(q.spin, dt * 4.2)
 			continue
 
 		if q.has("home"):
@@ -992,7 +1156,9 @@ func tick(dt: float) -> void:
 		if q.has("m"):
 			q.m.global_position = at
 			if q.k == "stone":
-				q.m.rotate(q.spin, dt * 13)
+				q.m.rotate(q.spin, dt * 6.0)
+			elif q.k == "star":
+				aim_blood_piece(q.m, q.v.normalized())
 			elif q.k == "fire":
 				var d: Vector3 = q.v.normalized()
 				shape_fire(q.m, at, d, 1.38 if q.amp > 0.0 else 1.20, 0.51 if q.amp > 0.0 else 0.44)
@@ -1041,9 +1207,9 @@ func tick(dt: float) -> void:
 		var u: float = w.t / 1.55
 		w.m.set_instance_shader_parameter("k", smoothstep(0.0, 0.25, u) * (1.0 - smoothstep(0.93, 1.0, u)))
 		for j in w.r.size():
-			var a: float = j * TAU / 6 - w.t * (4.0 + 3.0 * u)
+			var a: float = j * TAU / 6 - w.t * (2.9 + 2.2 * u)
 			var r := 2.9 * (1.0 - u * 0.75)
-			push(w.r[j], w.at + Vector3(cos(a) * r, 1.5 + sin(a * 2.0 + j) * 0.4, sin(a) * r))
+			push(w.r[j], w.at + Vector3(cos(a) * r, 1.5 + (0.25 if j%2==0 else -0.25), sin(a) * r))
 		for e in near(w.at, 6.0):
 			var d: Vector3 = w.at - e.position
 			d.y = 0
@@ -1069,6 +1235,9 @@ func clear() -> void:
 	gather.clear()
 	am.clear_surfaces()
 	blood_am.clear_surfaces()
+	earth_am.clear_surfaces()
+	earth_gather.visible = false
+	celestial_gather.visible = false
 	for b in blood_drops:
 		b.m.visible = false
 		blood_drop_pool.append(b.m)
