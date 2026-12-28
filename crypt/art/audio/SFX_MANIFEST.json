@@ -1,0 +1,276 @@
+{
+  "status": "ORIGINAL NON-MUSICAL SYNTHESIZED SFX",
+  "seed": 20261228,
+  "generator": "tools/audio/generate_combat_sfx.py",
+  "assets": [
+    {
+      "file": "player_step_1.wav",
+      "samples": 4800,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -10.0,
+      "rms_dbfs": -24.18,
+      "duration_s": 0.2,
+      "sha256": "f87777e48bdd7ba02bf8f9d921bb494d851c3906ae43b6c55d94169ed3aa8bc8"
+    },
+    {
+      "file": "player_step_2.wav",
+      "samples": 4800,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -10.0,
+      "rms_dbfs": -23.13,
+      "duration_s": 0.2,
+      "sha256": "6a3b43b4066c8120145e76e6ea9ad01bd46c3ffde0b9388a59d122379b0ed885"
+    },
+    {
+      "file": "player_step_3.wav",
+      "samples": 4800,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -10.0,
+      "rms_dbfs": -23.09,
+      "duration_s": 0.2,
+      "sha256": "3b6470a8e450c2730c3e223608273feca9d2f162c4a74b77520fba91202dad63"
+    },
+    {
+      "file": "enemy_step_1.wav",
+      "samples": 5760,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -9.0,
+      "rms_dbfs": -23.48,
+      "duration_s": 0.24,
+      "sha256": "decf335d35979200267769bdd62f8445aec8f0da7e960ee82fc523322445fd59"
+    },
+    {
+      "file": "flesh_hit_1.wav",
+      "samples": 7440,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -6.0,
+      "rms_dbfs": -21.15,
+      "duration_s": 0.31,
+      "sha256": "7c244790216751f4f3088816da33e0808f9690166c415b20f346c9888fdf1444"
+    },
+    {
+      "file": "flesh_soft_1.wav",
+      "samples": 7440,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -7.0,
+      "rms_dbfs": -21.81,
+      "duration_s": 0.31,
+      "sha256": "b70ed1b59e3a4c73a02306ab9da05fddc6b9d3b1cb7e937e46406a5c8523c58d"
+    },
+    {
+      "file": "armour_hit_1.wav",
+      "samples": 12480,
+      "sample_rate_hz": 32000,
+      "channels": 1,
+      "peak_dbfs": -5.5,
+      "rms_dbfs": -22.02,
+      "duration_s": 0.39,
+      "sha256": "27c8b7f4e8446c7e75cd306221466b219211b64b6a5199264e4da62f1bb6b5e4"
+    },
+    {
+      "file": "heavy_impact_1.wav",
+      "samples": 22400,
+      "sample_rate_hz": 32000,
+      "channels": 1,
+      "peak_dbfs": -4.5,
+      "rms_dbfs": -20.67,
+      "duration_s": 0.7,
+      "sha256": "313363cb1de7c1c821ed7c122ac5b3256c966f16c058d9448213e23e93547785"
+    },
+    {
+      "file": "collapse_1.wav",
+      "samples": 11520,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -8.0,
+      "rms_dbfs": -22.46,
+      "duration_s": 0.48,
+      "sha256": "f9179a25a69d2ef220283d6c95b76b4165dc18512b1de80f79acd538089d6289"
+    },
+    {
+      "file": "enemy_step_2.wav",
+      "samples": 5760,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -9.0,
+      "rms_dbfs": -24.15,
+      "duration_s": 0.24,
+      "sha256": "4f21d642cff1183de08c1d01adf5602f873edfcb54363a4b4282caf41cf3b424"
+    },
+    {
+      "file": "flesh_hit_2.wav",
+      "samples": 7440,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -6.0,
+      "rms_dbfs": -19.22,
+      "duration_s": 0.31,
+      "sha256": "52e56fee82c416a1de00c262bf65798250fc6065211c84fc100a97feecc67459"
+    },
+    {
+      "file": "flesh_soft_2.wav",
+      "samples": 7440,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -7.0,
+      "rms_dbfs": -21.05,
+      "duration_s": 0.31,
+      "sha256": "8947a68c390ba36ef96448f8eaf7ff51fc656066ac67121eb71ba80daa2f9f64"
+    },
+    {
+      "file": "armour_hit_2.wav",
+      "samples": 12480,
+      "sample_rate_hz": 32000,
+      "channels": 1,
+      "peak_dbfs": -5.5,
+      "rms_dbfs": -21.52,
+      "duration_s": 0.39,
+      "sha256": "f4d73a002112bd3eadc820dbe3f331ac504cf18faafcb2807e183a07fb47ef7f"
+    },
+    {
+      "file": "heavy_impact_2.wav",
+      "samples": 22400,
+      "sample_rate_hz": 32000,
+      "channels": 1,
+      "peak_dbfs": -4.5,
+      "rms_dbfs": -19.13,
+      "duration_s": 0.7,
+      "sha256": "7cd899c28a041bd02af0e3e641ee7f68b2589a23dc09f29dae2de5e0b4e3aa95"
+    },
+    {
+      "file": "collapse_2.wav",
+      "samples": 11520,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -8.0,
+      "rms_dbfs": -22.09,
+      "duration_s": 0.48,
+      "sha256": "a047a9fc5755a667e53ac1b3425f740347032dfa1b5d2fd85b8ac2324a0e3bfa"
+    },
+    {
+      "file": "dash.wav",
+      "samples": 8160,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -8.0,
+      "rms_dbfs": -19.97,
+      "duration_s": 0.34,
+      "sha256": "37f9f6ab6c8b56a8c28cda11b5ea87f66220aacf95e6992c9da66e37aef562d4"
+    },
+    {
+      "file": "staff_windup.wav",
+      "samples": 4560,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -11.0,
+      "rms_dbfs": -23.32,
+      "duration_s": 0.19,
+      "sha256": "e210bb7c3e329f449241ed3f9f05728f931ba9a70f3344882468421e40daf4fb"
+    },
+    {
+      "file": "charge_start.wav",
+      "samples": 10560,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -9.0,
+      "rms_dbfs": -21.73,
+      "duration_s": 0.44,
+      "sha256": "f19cfc4d33f1fa4e6ae0b87809e51619a50b1b88a73938a9441b238906b12003"
+    },
+    {
+      "file": "enemy_light_tell.wav",
+      "samples": 6480,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -9.0,
+      "rms_dbfs": -21.83,
+      "duration_s": 0.27,
+      "sha256": "8a0ad09907dc804eeedb48a0d187a04044e82eab9c1410b0636238ea7b9a3587"
+    },
+    {
+      "file": "enemy_heavy_tell.wav",
+      "samples": 13200,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -6.5,
+      "rms_dbfs": -17.04,
+      "duration_s": 0.55,
+      "sha256": "ae6636d27ec3b59fe52dec70d9f3f94142074fcc8ced4a424d44e5583dee0432"
+    },
+    {
+      "file": "enemy_swing.wav",
+      "samples": 4800,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -9.0,
+      "rms_dbfs": -21.52,
+      "duration_s": 0.2,
+      "sha256": "a9afefa6f2cdc4409e1fad52f0e2ef83436b1f58b8ed5b8af886c8ad04b2358d"
+    },
+    {
+      "file": "cast_fire.wav",
+      "samples": 13440,
+      "sample_rate_hz": 32000,
+      "channels": 1,
+      "peak_dbfs": -6.0,
+      "rms_dbfs": -21.48,
+      "duration_s": 0.42,
+      "sha256": "d53d0d4bf60b102760bfacca1e3f9c02ee55eac592fea08e217c1f0c879c27f1"
+    },
+    {
+      "file": "cast_blood.wav",
+      "samples": 9360,
+      "sample_rate_hz": 24000,
+      "channels": 1,
+      "peak_dbfs": -6.5,
+      "rms_dbfs": -19.4,
+      "duration_s": 0.39,
+      "sha256": "0ea1dfcd4b30b30e83e120417bf1f9f4530bf001d78ea8a792ff951e4d105891"
+    },
+    {
+      "file": "cast_earth.wav",
+      "samples": 14400,
+      "sample_rate_hz": 32000,
+      "channels": 1,
+      "peak_dbfs": -5.5,
+      "rms_dbfs": -20.58,
+      "duration_s": 0.45,
+      "sha256": "4684bb06135355a8b1217fd5df1c3e3033a18eacb256b161d78c575c5e2d8ccb"
+    },
+    {
+      "file": "cast_lightning.wav",
+      "samples": 12160,
+      "sample_rate_hz": 32000,
+      "channels": 1,
+      "peak_dbfs": -6.0,
+      "rms_dbfs": -23.1,
+      "duration_s": 0.38,
+      "sha256": "e0d55f696f33a86a806e09802ec637f1c7185965bc1f1c9dc180a77ce4939d4e"
+    },
+    {
+      "file": "cast_celestial.wav",
+      "samples": 16320,
+      "sample_rate_hz": 32000,
+      "channels": 1,
+      "peak_dbfs": -8.0,
+      "rms_dbfs": -24.05,
+      "duration_s": 0.51,
+      "sha256": "1989327039fdfed9aa0e9c1666bb8bc2f492b7699ac0b66187d1342bb277a606"
+    },
+    {
+      "file": "greyhaven_wind.ogg",
+      "sample_rate_hz": 22050,
+      "channels": 1,
+      "duration_s": 6.0,
+      "source_peak_dbfs": -17.0,
+      "loop": "periodic filtered noise; no music",
+      "sha256": "1939f26a6420f0fee7aa54f968e9223926eb46f8c1b5d7fe0a3ea5ff3c8eb594"
+    }
+  ]
+}
