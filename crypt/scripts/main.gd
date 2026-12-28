@@ -547,7 +547,9 @@ func is_outdoor() -> bool:
 	return campaign
 
 func greyhaven_r2_readability() -> float:
-	return 1.0 if campaign and is_instance_valid(greyhaven_world) and bool(greyhaven_world.get("lighting_r2_active")) else 0.0
+	if not campaign or not is_instance_valid(greyhaven_world):return 0.0
+	if bool(greyhaven_world.get("lighting_r3_active")):return 1.7
+	return 1.0 if bool(greyhaven_world.get("lighting_r2_active")) else 0.0
 
 func reduced_flash_enabled() -> bool:
 	return bool(save.get("reduced_flash", false))

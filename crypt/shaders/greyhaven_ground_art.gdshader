@@ -16,6 +16,8 @@ uniform float architecture_contact : hint_range(0.0, 1.0) = 0.0;
 uniform float contact_darkness : hint_range(0.0, 0.5) = 0.18;
 // Reversible palette/microrelief correction; no new fetch, pass or texture.
 uniform float ground_style_r2 : hint_range(0.0, 1.0) = 0.0;
+// R3 builds on the R2 relief, preserving exact R2 with zero.
+uniform float ground_style_r3 : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2D ground_context : filter_linear_mipmap, repeat_disable;
 uniform sampler2D cobble_height_ao : filter_linear_mipmap, repeat_enable;
 uniform sampler2D litter_ar : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -114,6 +116,20 @@ void fragment() {
 		vec3 earth_mid = vec3(.090,.076,.059)*mix(.78,1.16,patch);
 		mud.rgb = mix(mud.rgb,mix(mud.rgb*vec3(1.04,.99,.92),earth_mid,.16),ground_style_r2);
 	}
+	// Locally tint the existing stone, never the entire image. Reuse the broad
+	// noise samples already in the shader for meter-scale moisture patches.
+	float r3_weather = smoothstep(.26,.76,.65*macro.g+.35*fine.b);
+	if (ground_style_r3 > 0.0) {
+		vec3 cooler_setts=setts.rgb*vec3(.68/.76,.73/.73,.82/.69);
+		// Gently widen inter-stone group variation without smearing the joints.
+		cooler_setts*=mix(.86,1.09,r3_weather)/mix(.88,1.07,smoothstep(.25,.76,macro.g));
+		setts.rgb=mix(setts.rgb,cooler_setts,ground_style_r3);
+		// Re-establish the approved dark damp soil, with restrained green edges.
+		// Reduce earth luminance, not saturation of nearby foliage or stone.
+		mud.rgb=mix(mud.rgb,mud.rgb*mix(.63,.72,r3_weather)*vec3(.94,1.0,1.07),ground_style_r3);
+		litter.rgb=mix(litter.rgb,litter.rgb*.78,ground_style_r3);
+		field_scrub*=mix(1.0,.92,ground_style_r3);
+	}
 	float stone_wet=clamp(.27+.35*smoothstep(.32,.72,macro.g)+ctx.b*.42,.08,.88);
 	wet=mix(wet,stone_wet,cobble);
 	wet=max(wet,ctx.b*.82);
@@ -123,8 +139,9 @@ void fragment() {
 	// Water darkens only actual damp patches; roughness changes rather than
 	// indiscriminate blue/gloss tinting. Ambient/local lamp still drive highlights.
 	vec3 wet_tint=mix(vec3(.64,.71,.79),vec3(.70,.69,.66),ground_style_r2);
+	wet_tint=mix(wet_tint,mix(vec3(.64,.69,.73),vec3(.67,.70,.75),cobble),ground_style_r3);
 	ALBEDO=pal.rgb*mix(vec3(1.025,1.015,1.0),wet_tint,wet)*footprint_contact;
-	ROUGHNESS=clamp(mix(mix(pal.a-.06*cobble,.29,wet*.86),mix(pal.a-.03*cobble,.47,wet*.66),ground_style_r2),.29,.98);
+	ROUGHNESS=clamp(mix(mix(pal.a-.06*cobble,.29,wet*.86),mix(pal.a-.03*cobble,.47,wet*.66),ground_style_r2)+ground_style_r3*cobble*(r3_weather-.5)*.06,.29,.98);
 	METALLIC=0.0;
 	SPECULAR=mix(mix(.30,.51,wet),mix(.26,.38,wet),ground_style_r2);
 	vec3 nm0=texture(mud_n,uv0).xyz*2.0-1.0;

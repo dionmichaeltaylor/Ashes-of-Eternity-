@@ -45,11 +45,13 @@ var dense_overlay: Dictionary = {}
 var dense_lamps: Array[OmniLight3D] = []
 var cohesion_enabled := not OS.get_cmdline_user_args().has("--cohesion-baseline")
 var cohesion_r91_enabled := not OS.get_cmdline_user_args().has("--cohesion-r91-baseline")
-# Review-only R2; --lighting-baseline restores R9.1, --lighting-r1 restores rejected R1.
+# Review-only R3; --lighting-r2, --lighting-r1 and --lighting-baseline retain the exact prior profiles.
 var lighting_review_requested := not OS.get_cmdline_user_args().has("--lighting-baseline")
 var lighting_r2_requested := not OS.get_cmdline_user_args().has("--lighting-r1")
+var lighting_r3_requested := not OS.get_cmdline_user_args().has("--lighting-r2")
 var lighting_review_active := false
 var lighting_r2_active := false
+var lighting_r3_active := false
 var cutaway_drivers: Dictionary = {}
 var cohesion_active := false
 var cohesion_overlay: Dictionary = {}
@@ -84,6 +86,7 @@ func build(_game: Node3D) -> Dictionary:
 	room = {"bounds": data["bounds"], "solid": permanent_solids.duplicate(true)}
 	lighting_review_active = architecture_r7 and lighting_review_requested
 	lighting_r2_active = lighting_review_active and lighting_r2_requested
+	lighting_r3_active = lighting_r2_active and lighting_r3_requested
 	_create_environment()
 	_create_ground()
 	# Original GLB vertices and material cache are shared. The same placement
@@ -361,6 +364,11 @@ func _create_environment() -> void:
 		env.fog_light_color=Color(.095,.108,.125)
 		env.fog_light_energy=.49
 		env.fog_height_density=.010
+	if lighting_r3_active:
+		# Keep recovered R2 roof brightness and AgX, but remove sepia from the key.
+		# Warmth remains localized to the existing practicals.
+		sun.name = "Greyhaven R3 neutral-cool dusk key"
+		sun.light_color=Color(.90,.91,.92)
 	we.environment = env
 	add_child(we)
 
@@ -412,6 +420,7 @@ func _create_ground(force_old_art:bool=false) -> void:
 		# Existing authored contact footprint mask and scan AO, no additional sampler.
 		floor_material.set_shader_parameter("contact_darkness",.23 if lighting_r2_active else (.27 if lighting_review_active else .18))
 		floor_material.set_shader_parameter("ground_style_r2",1.0 if lighting_r2_active else 0.0)
+		floor_material.set_shader_parameter("ground_style_r3",1.0 if lighting_r3_active else 0.0)
 		var context_name := "GroundContext" if cohesion_active else ("GroundContextR8" if dense_collision_count>0 else "GroundContextPreDense")
 		if OS.get_cmdline_user_args().has("--central-garden-baseline"):context_name+="NoCentral"
 		floor_material.set_shader_parameter("ground_context",load(folder+context_name+".png"))
