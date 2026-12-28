@@ -40,6 +40,9 @@ jobs:
             if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource|FAIL:' "out/import-$key.log" "out/trace-$key.log"; then exit 1; fi
             grep '^TRACE ' "out/trace-$key.log" > "out/trace-$key.txt"
             test "$(wc -l < "out/trace-$key.txt")" -eq 8
+            timeout 180 godot --headless --path "$p" --audio-driver Dummy --script res://tests/vfx_selective_trace.gd 2>&1 | tee "out/repeat-$key.log"
+            grep '^TRACE ' "out/repeat-$key.log" > "out/repeat-$key.txt"
+            diff -u "out/trace-$key.txt" "out/repeat-$key.txt"
           done
           diff -u out/trace-baseline_crypt.txt out/trace-crypt.txt
       - name: Exact gameplay and selective regression

@@ -524,9 +524,7 @@ func basic(P: Player, a: Vector3, combo: String) -> void:
 		g.sfx_cast(P.el, at, 0.8, P.get_instance_id())
 	var fan := combo == "sweep"
 	var c: Color = TINT[P.el]
-	if P.el == 3:
-		fx.flash(at, c, 1.6, 4.0, 0.12)
-	elif P.el != 1 and P.el != 2:
+	if P.el != 1 and P.el != 2:
 		fx.flash(at, c, 2.6, 5.5, 0.22)
 	g.kick(a, 0.05)
 	match P.el:
@@ -677,7 +675,7 @@ func chain(at: Vector3, a: Vector3, jumps: int, dmg: float, used: Dictionary) ->
 		hurt(best, dmg * pow(0.82, j), (best.position - p).normalized(), {push = 2.0})
 		p = c
 func zap(at: Vector3, k: float) -> void:
-	fx.flash(at, Color(0.69, 0.82, 1.0), 4.8 * k, 5.5, 0.13)
+	fx.flash(at, Color(0.60, 0.70, 1.0), 9.0 * k, 7.0, 0.16)
 	fx.burst("mote", at, int(16 * k), {speed = 7.0 * k, gravity = -9.0, damp = 1.0, size = 0.026, life = 0.4, color = [[0.0, Color(0.85, 0.92, 1)], [0.5, Color(0.45, 0.6, 1)], [1.0, Color(0.2, 0.2, 1.0, 0)]]})
 func earth_contact_fracture(at: Vector3, d: Vector3) -> void:
 	var center := Vector3(at.x, g.ground(at.x, at.z) + 0.055, at.z)
