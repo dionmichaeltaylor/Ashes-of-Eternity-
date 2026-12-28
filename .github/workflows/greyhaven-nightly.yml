@@ -24,6 +24,29 @@ jobs:
           unzip -q g.zip
           sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
           godot --version
+      - name: Validate Greyhaven GLB binary assets and placement manifest
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          if [[ "$GITHUB_REF_NAME" == dot/greyhaven-opening-20261228 ]]; then
+            test -f tools/greyhaven/validate_glbs.py
+            test -f crypt/art/greyhaven/greyhaven.json
+          fi
+          if [[ -f tools/greyhaven/validate_glbs.py ]]; then
+            python3 tools/greyhaven/validate_glbs.py crypt/art/greyhaven | tee out/greyhaven-glb-validation.json
+          fi
+      - name: Audit character geometry, skeleton and skin weights
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          if [[ "$GITHUB_REF_NAME" == dot/greyhaven-opening-20261228 ]]; then
+            test -f tools/characters/audit_glb.py
+            test -f crypt/art/Knight.glb
+            test -f crypt/art/AshenHollow.glb
+          fi
+          if [[ -f tools/characters/audit_glb.py ]]; then
+            python3 tools/characters/audit_glb.py crypt/art/Knight.glb crypt/art/AshenHollow.glb | tee out/character-glb-audit.txt
+          fi
       - name: Import resources and parse GDScript
         run: |
           set -euo pipefail
@@ -43,7 +66,7 @@ jobs:
       - name: Greyhaven, combat, magic and UI deterministic tests
         run: |
           set -euo pipefail
-          required=(greyhaven_rules greyhaven_smoke combat_presentation_smoke blood_magic_smoke mastery_rules character_sheet_smoke)
+          required=(greyhaven_rules greyhaven_smoke greyhaven_visual_smoke verify_character_pose combat_presentation_smoke blood_magic_smoke mastery_rules character_sheet_smoke)
           if [[ "$GITHUB_REF_NAME" == dot/greyhaven-opening-20261228 ]]; then
             for name in "${required[@]}"; do
               test -f "crypt/tests/$name.gd" || { echo "Required opening test missing: $name" >&2; exit 1; }
