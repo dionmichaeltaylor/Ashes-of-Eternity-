@@ -18,8 +18,9 @@ func make(game: Node3D) -> Hud:
 	g = game
 	font = load("res://art/body.woff2")
 	title = load("res://art/title.woff2")
-	for n in ["medal", "bar", "i_hit", "i_fire", "i_frost", "i_earth", "i_storm", "i_stars", "i_step", "i_face"]:
-		pics[n] = load("res://art/ui_%s.png" % n)
+	for n in ["medal", "bar", "i_hit", "i_fire", "i_blood", "i_earth", "i_storm", "i_stars", "i_step", "i_face"]:
+		var path := "res://art/ui_%s.png" % n
+		pics[n] = load(path) if ResourceLoader.exists(path) else null
 	pics.noise = load("res://art/noise.png")
 	pics.spark = load("res://art/spark.png")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -49,6 +50,11 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		touch = true
 		if e.pressed:
+			if g.ui_blocks_touch(e.position):
+				return
+			if g.campaign and g.hub_contact != "" and contact_button().has_point(e.position):
+				g.interact_contact()
+				return
 			for b in buttons():
 				if e.position.distance_to(b[1]) < b[2] * 1.25:
 					held[e.index] = b[0]
@@ -77,7 +83,9 @@ func _input(e: InputEvent) -> void:
 			g.player.release()
 	elif e is InputEventJoypadButton:
 		touch = false
-		if e.button_index == JOY_BUTTON_X:
+		if e.button_index == JOY_BUTTON_LEFT_SHOULDER and g.campaign:
+			g.interact_contact()
+		elif e.button_index == JOY_BUTTON_X:
 			press("great")
 		elif e.button_index in [JOY_BUTTON_Y, JOY_BUTTON_DPAD_RIGHT]:
 			press("gem")
@@ -91,7 +99,9 @@ func _input(e: InputEvent) -> void:
 			g.player.release()
 	elif e is InputEventKey and not e.echo:
 		touch = false
-		if e.keycode == KEY_Q:
+		if e.keycode == KEY_R and g.campaign:
+			g.interact_contact()
+		elif e.keycode == KEY_Q:
 			press("great")
 		elif e.keycode == KEY_E:
 			press("gem")
@@ -111,7 +121,7 @@ func press(b: String) -> void:
 	else:
 		g.player.step()
 func holding() -> bool:
-	return held.values().has("hit") or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.4 or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_key_pressed(KEY_F)
+	return held.values().has("hit") or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.4 or (not g.ui_blocks_attack() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)) or Input.is_key_pressed(KEY_F)
 func move() -> Vector2:
 	if stick_id >= 0:
 		return stick if stick.length() > 0.12 else Vector2.ZERO
@@ -133,7 +143,7 @@ func medal(c: Vector2, r: float, pic: String, cd := 0.0, down := false, tint := 
 	r *= k
 	draw_circle(c + Vector2(0, 3), r * 1.10, Color(0, 0, 0, 0.35), true, -1, true)
 	draw_circle(c, r, Color(0.020, 0.017, 0.022, 0.92), true, -1, true)
-	if pic != "":
+	if pic != "" and pics.get(pic) is Texture2D:
 		draw_texture_rect(pics[pic], Rect2(c - Vector2(r, r) * 0.93, Vector2(r, r) * 1.86), false, tint.darkened(0.35) if cd > 0.03 else tint)
 	if cd > 0.03:
 		draw_arc(c, r * 0.46, -PI / 2, -PI / 2 + TAU * minf(cd, 1.0), 40, Color(0.0, 0.0, 0.0, 0.66), r * 0.90, false)
@@ -164,6 +174,8 @@ func _draw() -> void:
 	vial(o + Vector2(38, -6), 268.0, P.mana / 100.0, Color(0.20, 0.10, 0.46))
 	medal(o, 46.0, "i_face")
 	words(font, Vector2(a.position.x, a.position.y + 42), "%d slain" % g.kills, 25, Color(0.93, 0.88, 0.80), HORIZONTAL_ALIGNMENT_RIGHT, a.size.x - 28)
+	if g.campaign:
+		draw_siege(a)
 	for e: Enemy in g.enemies:
 		if e.alive and e.bar > 0 and e.hp > 0:
 			var q: Vector2 = g.cam.unproject_position(e.position + Vector3(0, e.k.tall * e.big + 0.35, 0))
@@ -180,7 +192,7 @@ func _draw() -> void:
 			match b[0]:
 				"hit": medal(b[1], b[2], "i_hit", 0.0, on)
 				"great":
-					medal(b[1], b[2], ["i_fire", "i_frost", "i_earth", "i_storm", "i_stars"][P.el], P.meteor_cd / 1.6, on, Color(0.5, 0.5, 0.5) if P.mana < 25 else Color.WHITE)
+					medal(b[1], b[2], ["i_fire", "i_blood", "i_earth", "i_storm", "i_stars"][P.el], P.meteor_cd / 1.6, on, Color(0.5, 0.5, 0.5) if P.mana < 25 else Color.WHITE)
 					if P.charging:
 						draw_arc(b[1], b[2] * 1.02, -PI / 2, -PI / 2 + TAU * P.charge, 48, Color(Magic.TINT[P.el].lightened(0.3), 0.95), 4.0, true)
 				"step": medal(b[1], b[2], "i_step", P.dash_cd / 1.6, on)
@@ -201,3 +213,49 @@ func _draw() -> void:
 		var k := clampf(say_t * 1.5, 0, 1)
 		words(title, Vector2(0, size.y * 0.24), say_a.to_upper(), 44, Color(0.96, 0.90, 0.82, k), HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		words(font, Vector2(0, size.y * 0.24 + 38), say_b, 27, Color(0.86, 0.78, 0.70, k), HORIZONTAL_ALIGNMENT_CENTER, size.x)
+
+func contact_button() -> Rect2:
+	var a := safe_area()
+	return Rect2(Vector2(a.get_center().x - 160, a.end.y - 114), Vector2(320, 60))
+
+func draw_siege(a: Rect2) -> void:
+	var q: GreyhavenSiege = g.siege
+	var w := minf(420.0, a.size.x * 0.37)
+	var at := Vector2(a.end.x - w - 22.0, a.position.y + 64.0)
+	var ink := Color(0.9, 0.84, 0.70, 0.95)
+	var amber := Color(0.82, 0.66, 0.38, 0.95)
+	draw_rect(Rect2(at - Vector2(10, 18), Vector2(w + 15, 94)), Color(0.025, 0.016, 0.012, 0.80))
+	draw_line(at + Vector2(-7, -15), at + Vector2(-7, 74), amber.darkened(0.3), 2, true)
+	words(title, at + Vector2(0, 6), q.title().to_upper(), 21, amber)
+	var objective := q.objective()
+	var split := objective.find(" ", maxi(0, floori(objective.length() * 0.5) - 5))
+	if objective.length() > 42 and split > 0:
+		words(font, at + Vector2(0, 31), objective.left(split), 16, ink)
+		words(font, at + Vector2(0, 50), objective.substr(split + 1), 16, ink)
+	else:
+		words(font, at + Vector2(0, 38), objective, 17, ink)
+	words(font, at + Vector2(0, 70), q.counter(), 16, amber)
+	if q.phase == "travel":
+		var pt := q.location() + Vector3.UP * 1.0
+		var delta: Vector3 = pt - g.player.position
+		var marker: Vector2 = g.cam.unproject_position(pt)
+		var middle := a.get_center()
+		if g.cam.is_position_behind(pt):
+			marker = middle + Vector2(delta.x, delta.z).normalized() * 1000.0
+		marker.x = clampf(marker.x, a.position.x + 60.0, a.end.x - 60.0)
+		marker.y = clampf(marker.y, a.position.y + 168.0, a.end.y - 185.0)
+		var diamond := PackedVector2Array([marker + Vector2(0, -9), marker + Vector2(7, 0), marker + Vector2(0, 9), marker + Vector2(-7, 0), marker + Vector2(0, -9)])
+		draw_polyline(diamond, amber, 2.0, true)
+		words(font, marker + Vector2(-55, -18), "%dm" % int(Vector2(delta.x, delta.z).length()), 17, ink, HORIZONTAL_ALIGNMENT_CENTER, 110.0)
+	elif q.phase == "liberated":
+		for id in g.hub_points:
+			var point: Vector3 = g.hub_points[id]
+			if point.distance_to(g.player.position) < 12.0 and not g.cam.is_position_behind(point):
+				var screen: Vector2 = g.cam.unproject_position(point + Vector3.UP * 1.5)
+				words(font, screen + Vector2(-86, 0), str(id).capitalize(), 18, ink, HORIZONTAL_ALIGNMENT_CENTER, 172.0)
+		if g.hub_contact != "":
+			var rect := contact_button()
+			draw_rect(rect, Color(0.04, 0.026, 0.014, 0.92))
+			draw_rect(rect, amber.darkened(0.25), false, 1.5)
+			words(font, rect.position + Vector2(0, 25), "Speak to " + g.hub_contact.capitalize(), 22, ink, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
+			words(font, rect.position + Vector2(0, 47), "Tap  ·  R  ·  LB", 16, amber, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)

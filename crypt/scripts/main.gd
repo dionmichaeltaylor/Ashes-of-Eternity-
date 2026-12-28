@@ -1,5 +1,5 @@
 extends Node3D
-## The Chapel Crypt.
+## Chapel Crypt diagnostic arena and the Greyhaven opening campaign.
 const PITCH := 0.96
 var mode := "menu"
 var player: Player
@@ -32,11 +32,32 @@ var pool := {}
 var dist := 17.0
 var veil := ColorRect.new()
 var env: Environment
+var crypt_env: Environment
+var crypt_room: Dictionary
+var crypt_root := Node3D.new()
+var greyhaven_world: Node3D
+var greyhaven_room: Dictionary
+var nav_grid := AStarGrid2D.new()
+var nav_paths: Dictionary = {}
+var nav_step := 1.0
+var campaign := false
+var siege := GreyhavenSiege.new()
+var siege_spawning := false
+var hub_contact := ""
+var hub_contact_cooldown := 0.0
+var hub_points: Dictionary = {}
+var save_write_enabled := true
+var character_sheet: Control
+var mastery_menu: Control
 func _ready() -> void:
 	seed(7) if "--shots" in str(OS.get_cmdline_user_args()) else randomize()
 	Moves.init()
 	room = JSON.parse_string(FileAccess.get_file_as_string("res://art/crypt.json"))
+	crypt_room = room
+	crypt_root.name = "ChapelCrypt"
+	add_child(crypt_root)
 	build_room()
+	crypt_env = env
 	fx = Fx.new()
 	add_child(fx)
 	fx.make(self)
@@ -81,6 +102,15 @@ func _ready() -> void:
 	menu = Menu.new()
 	menu.make(self)
 	c.add_child(menu)
+	# Independent non-pausing UI modules are optional in the diagnostic arena.
+	if ResourceLoader.exists("res://scripts/character_sheet.gd"):
+		character_sheet = load("res://scripts/character_sheet.gd").new()
+		character_sheet.call("make", self)
+		c.add_child(character_sheet)
+	if ResourceLoader.exists("res://scripts/mastery_menu.gd"):
+		mastery_menu = load("res://scripts/mastery_menu.gd").new()
+		mastery_menu.call("make", self)
+		c.add_child(mastery_menu)
 	apply_quality()
 	reset()
 	warm()
@@ -93,7 +123,7 @@ func build_room() -> void:
 	var m: MeshInstance3D = load("res://art/crypt.glb").instantiate().find_children("*", "MeshInstance3D", true, false)[0]
 	m.get_parent().remove_child(m)
 	m.owner = null
-	add_child(m)
+	crypt_root.add_child(m)
 	m.lod_bias = 128.0
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.transform = Transform3D.IDENTITY
@@ -138,7 +168,7 @@ func build_room() -> void:
 	mi.material_override = fm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.custom_aabb = AABB(Vector3(-13, -1, -11), Vector3(26, 7, 21))
-	add_child(mi)
+	crypt_root.add_child(mi)
 	# moonlight you can see in the air
 	var sh := ShaderMaterial.new()
 	sh.shader = load("res://shaders/shaft.gdshader")
@@ -158,7 +188,7 @@ func build_room() -> void:
 			sm.set_shader_parameter("strength", 0.085 * s[2])
 			x.material_override = sm
 			x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(x)
+			crypt_root.add_child(x)
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color(0.62, 0.74, 1.0)
 	sun.light_energy = 0.95
@@ -169,7 +199,7 @@ func build_room() -> void:
 	sun.shadow_normal_bias = 1.2
 	sun.light_angular_distance = 0.0
 	sun.shadow_blur = 1.4
-	add_child(sun)
+	crypt_root.add_child(sun)
 	sun.look_at_from_position(dir * 10, Vector3.ZERO)
 	var we := WorldEnvironment.new()
 	env = Environment.new()
@@ -192,7 +222,7 @@ func build_room() -> void:
 	env.adjustment_contrast = 1.10
 	env.adjustment_saturation = 1.08
 	we.environment = env
-	add_child(we)
+	crypt_root.add_child(we)
 	# dust hanging in the light, and embers over the braziers
 	for q in [[Vector3(0, 2.4, 0), Vector3(11, 2.2, 9), 150, Color(0.42, 0.50, 0.66), 0.013, 9.0, 0.02], [Vector3(B[0][0], 1.4, B[0][2]), Vector3(0.25, 0.1, 0.25), 16, Color(1.0, 0.42, 0.10) * 5.0, 0.016, 2.6, 0.9], [Vector3(B[1][0], 1.4, B[1][2]), Vector3(0.25, 0.1, 0.25), 16, Color(1.0, 0.42, 0.10) * 5.0, 0.016, 2.6, 0.9], [Vector3(B[2][0], 1.4, B[2][2]), Vector3(0.25, 0.1, 0.25), 16, Color(1.0, 0.42, 0.10) * 5.0, 0.016, 2.6, 0.9], [Vector3(B[3][0], 1.4, B[3][2]), Vector3(0.25, 0.1, 0.25), 16, Color(1.0, 0.42, 0.10) * 5.0, 0.016, 2.6, 0.9]]:
 		var p := GPUParticles3D.new()
@@ -226,7 +256,7 @@ func build_room() -> void:
 		ms.material = pmt
 		p.draw_pass_1 = ms
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(p)
+		crypt_root.add_child(p)
 		p.position = q[0]
 func rock_mesh() -> ArrayMesh:
 	var s := SphereMesh.new()
@@ -253,6 +283,8 @@ func rock_mesh() -> ArrayMesh:
 	st.generate_normals()
 	return st.commit()
 func ground(x: float, z: float) -> float:
+	if campaign:
+		return 0.0
 	var y := 0.0
 	var i := 1
 	for s in [[4.1, 2.0], [3.4, 1.6], [2.7, 1.2]]:
@@ -270,8 +302,8 @@ func keep_in(b: Node3D, r: float) -> void:
 			var d := Vector2(p.x - s.x, p.z - s.z)
 			var l := d.length()
 			var m: float = s.r + r
-			if l < m and l > 0.001:
-				d *= m / l
+			if l < m:
+				d = d * (m / l) if l > 0.001 else Vector2(m, 0)
 				p.x = s.x + d.x
 				p.z = s.z + d.y
 		else:
@@ -281,9 +313,11 @@ func keep_in(b: Node3D, r: float) -> void:
 			var oz: float = s.d / 2 + r - absf(dz)
 			if ox > 0 and oz > 0:
 				if ox < oz:
-					p.x += ox * signf(dx)
+					p.x += ox * (1.0 if dx >= 0 else -1.0)
 				else:
-					p.z += oz * signf(dz)
+					p.z += oz * (1.0 if dz >= 0 else -1.0)
+	p.x = clampf(p.x, B[0] + 0.5 + r, B[2] - 0.5 - r)
+	p.z = clampf(p.z, B[1] + 0.5 + r, B[3] - 0.3 - r)
 	b.position = p
 func crowd(e: Enemy) -> void:
 	for o in enemies:
@@ -299,6 +333,72 @@ func crowd(e: Enemy) -> void:
 			e.position.x += x / l * k
 			e.position.z += z / l * k
 
+
+# Outdoor pursuit on the exact same collision data as movement. Routes are
+# amortized per enemy, and a clear direct path takes precedence.
+func build_navigation() -> void:
+	var bounds: Array = room.bounds
+	var origin := Vector2i(floori(bounds[0]), floori(bounds[1]))
+	var extent := Vector2i(ceili(bounds[2] - bounds[0]) + 1, ceili(bounds[3] - bounds[1]) + 1)
+	nav_grid.region = Rect2i(origin, extent)
+	nav_grid.cell_size = Vector2.ONE * nav_step
+	nav_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	nav_grid.update()
+	for x in range(origin.x, origin.x + extent.x):
+		for z in range(origin.y, origin.y + extent.y):
+			if x <= bounds[0] or x >= bounds[2] or z <= bounds[1] or z >= bounds[3] or blocked(Vector3(x, 0, z)):
+				nav_grid.set_point_solid(Vector2i(x, z))
+
+func clear_attack_line(from: Vector3, target: Vector3) -> bool:
+	if not campaign:
+		return true
+	var d := Vector2(target.x - from.x, target.z - from.z).length()
+	var steps := maxi(1, ceili(d / 0.55))
+	for i in range(1, steps + 1):
+		if blocked(from.lerp(target, float(i) / steps)):
+			return false
+	return true
+
+func open_nav_cell(pos: Vector3) -> Vector2i:
+	var base := Vector2i(roundi(pos.x / nav_step), roundi(pos.z / nav_step))
+	if nav_grid.is_in_boundsv(base) and not nav_grid.is_point_solid(base):
+		return base
+	for radius in range(1, 5):
+		for x in range(-radius, radius + 1):
+			for y in range(-radius, radius + 1):
+				if maxi(absi(x), absi(y)) != radius:
+					continue
+				var cell := base + Vector2i(x, y)
+				if nav_grid.is_in_boundsv(cell) and not nav_grid.is_point_solid(cell):
+					return cell
+	return base
+
+func pursuit_direction(enemy: Enemy, target: Vector3) -> Vector3:
+	var direct := target - enemy.position
+	direct.y = 0.0
+	if not campaign or direct.length() < 0.01 or clear_attack_line(enemy.position, target):
+		return direct.normalized()
+	var id := enemy.get_instance_id()
+	var goal := open_nav_cell(target)
+	var start := open_nav_cell(enemy.position)
+	if not nav_grid.is_in_boundsv(start) or not nav_grid.is_in_boundsv(goal):
+		return direct.normalized()
+	var rec: Dictionary = nav_paths.get(id, {})
+	if rec.is_empty() or float(rec.get("expires", 0.0)) <= clock or rec.get("goal", goal) != goal:
+		var path := nav_grid.get_point_path(start, goal, true)
+		rec = {points = path, next = 1, expires = clock + 0.40, goal = goal}
+		nav_paths[id] = rec
+	var points: PackedVector2Array = rec.points
+	var i: int = rec.next
+	var flat := Vector2(enemy.position.x, enemy.position.z)
+	while i < points.size() and flat.distance_to(points[i]) < 0.8:
+		i += 1
+	rec.next = i
+	if i >= points.size():
+		return direct.normalized() if clear_attack_line(enemy.position, target) else Vector3.ZERO
+	var step: Vector2 = points[i] - flat
+	return Vector3(step.x, 0, step.y).normalized()
+
 # ---------------------------------------------------------------- the fight
 func reset() -> void:
 	for e in enemies:
@@ -313,12 +413,117 @@ func reset() -> void:
 	player.tilt.rotation = Vector3.ZERO
 	player.tilt.position = Vector3.ZERO
 	player.vel = Vector3.ZERO
+	# Combat reset hook is provided by the combat pass; keep this guard for isolated tests.
+	if player.has_method("reset_combat"):
+		player.call("reset_combat")
+	else:
+		player.move = ""
+		player.next = 0.0
+		player.dash = 0.0
+		player.dash_cd = 0.0
+		player.meteor_cd = 0.0
+		player.charging = false
+		player.charge = 0.0
+		player.safe = 0.0
 	player.pose.last = [] as Array[Quaternion]
 	view = player.position
 	kills = 0
 	wave = 0
 	wait = 2.2
 func begin(at := 0) -> void:
+	# Menu Continue passes stage+1; zero is an explicitly fresh campaign.
+	begin_campaign(maxi(0, at - 1) if at > 0 else 0, at == 0)
+
+func show_greyhaven() -> void:
+	if crypt_root.get_parent() == self:
+		remove_child(crypt_root)
+	if not is_instance_valid(greyhaven_world):
+		# Runtime load lets the independent environment team supply this script
+		# without preventing the pre-existing crypt diagnostic from importing.
+		var world_script: Script = load("res://scripts/greyhaven_world.gd")
+		assert(world_script != null, "Greyhaven environment script missing")
+		greyhaven_world = world_script.new()
+		greyhaven_world.name = "Greyhaven"
+		add_child(greyhaven_world)
+		greyhaven_room = greyhaven_world.call("build", self)
+		room = greyhaven_room
+		build_navigation()
+		hub_points = greyhaven_world.get("hub_points")
+	elif greyhaven_world.get_parent() != self:
+		add_child(greyhaven_world)
+		room = greyhaven_room
+	# The environment supplies its own directional light and world environment.
+	env = greyhaven_world.get("env")
+	cam.far = 160.0
+	dist = 18.0
+	update_world_rendering(true)
+
+func show_crypt() -> void:
+	if is_instance_valid(greyhaven_world) and greyhaven_world.get_parent() == self:
+		remove_child(greyhaven_world)
+	if crypt_root.get_parent() != self:
+		add_child(crypt_root)
+	room = crypt_room
+	env = crypt_env
+	cam.far = 70.0
+	dist = 17.0
+	update_world_rendering(false)
+
+func is_outdoor() -> bool:
+	return campaign
+
+func update_world_rendering(outside: bool) -> void:
+	if not is_instance_valid(player):
+		return
+	for e in enemies:
+		if e.mesh.material_override is ShaderMaterial:
+			e.mesh.material_override.set_shader_parameter("outdoor", outside)
+	if player.mesh.material_override is ShaderMaterial:
+		player.mesh.material_override.set_shader_parameter("outdoor", outside)
+	if player.steel.material_override is ShaderMaterial:
+		player.steel.material_override.set_shader_parameter("outdoor", outside)
+	if fx.has_method("update_floor_bounds"):
+		fx.call("update_floor_bounds", room.bounds)
+	if magic.has_method("update_floor_bounds"):
+		magic.call("update_floor_bounds", room.bounds)
+
+func begin_campaign(checkpoint := 0, fresh := false) -> void:
+	campaign = true
+	show_greyhaven()
+	fx.clear()
+	magic.clear()
+	reset()
+	siege.start(checkpoint)
+	nav_paths.clear()
+	kills = siege.total_defeated
+	player.position = siege.checkpoint_location()
+	player.yaw = PI
+	keep_in(player, 0.4)
+	view = player.position
+	greyhaven_world.call("set_liberated", siege.phase == "liberated")
+	hub_contact = ""
+	hub_contact_cooldown = 0.0
+	mode = "play"
+	if fresh:
+		save.erase("greyhaven_contacts")
+		save.erase("greyhaven")
+	if siege.phase == "liberated":
+		hud.say("Greyhaven", "A place to rest, recover, and begin again.", 3.0)
+	elif siege.stage == 0:
+		hud.say("The Forsaken Valley", "You awaken in a field. Smoke rises over Greyhaven.", 4.0)
+	else:
+		hud.say(siege.title(), siege.objective(), 3.0)
+	checkpoint_campaign()
+
+func checkpoint_campaign() -> void:
+	if not campaign or not save_write_enabled or pilot:
+		return
+	save.greyhaven = siege.checkpoint_data()
+	write_save()
+
+func begin_crypt(at := 0) -> void:
+	campaign = false
+	show_crypt()
 	fx.clear()
 	magic.clear()
 	reset()
@@ -327,9 +532,137 @@ func begin(at := 0) -> void:
 	hud.say("The Chapel Crypt", "Something under the altar has been feeding")
 func fallen() -> void:
 	end_t = 3.4
-	hud.say("You have fallen", "The crypt keeps what it kills", 3.2)
-func killed(_e: Enemy) -> void:
-	kills += 1
+	hud.say("You have fallen", "Return to the last secured sector" if campaign else "The crypt keeps what it kills", 3.2)
+func killed(e: Enemy) -> void:
+	if not campaign:
+		kills += 1
+		return
+	if player.dead:
+		return
+	var outcome := siege.defeat(e.get_instance_id())
+	if outcome == "":
+		return
+	kills = siege.total_defeated
+	match outcome:
+		"reinforcing":
+			hud.say("Reinforcements", "Hold your ground.", 1.8)
+		"checkpoint":
+			player.hp = minf(player.max_hp, player.hp + 40)
+			player.mana = minf(100.0, player.mana + 25)
+			checkpoint_campaign()
+			hud.say("Sector secured", siege.objective(), 2.8)
+		"liberated":
+			player.hp = player.max_hp
+			player.mana = 100
+			greyhaven_world.call("set_liberated", true)
+			checkpoint_campaign()
+			hud.say("Greyhaven liberated", "The survivors can return. The tavern is safe.", 5.0)
+
+func siege_tick(dt: float) -> void:
+	if siege.phase == "liberated":
+		hub_contact_cooldown = maxf(0.0, hub_contact_cooldown - dt)
+		hub_contact = near_hub_contact()
+		return
+	if siege.at_trigger(player.position) or siege.reinforcement_ready(dt):
+		spawn_siege_group()
+
+func spawn_siege_group() -> void:
+	if siege_spawning:
+		return
+	var kinds: Array = siege.prepare_group()
+	if kinds.is_empty():
+		return
+	siege_spawning = true
+	var selected: Array[Enemy] = []
+	# Select all pool members before changing world state; no partial group or
+	# silent count loss if the asset pool changes during later development.
+	for kind in kinds:
+		var choice: Enemy = null
+		for e in enemies:
+			if e.kind == kind and not e.on and not selected.has(e):
+				choice = e
+				break
+		if choice == null:
+			for e in enemies:
+				if e.kind == kind and e.state.begins_with("dead") and not selected.has(e):
+					choice = e
+					break
+		if choice == null:
+			push_error("Greyhaven: exhausted enemy pool for " + str(kind))
+			siege.cancel_pending()
+			siege_spawning = false
+			return
+		selected.append(choice)
+	var ids: Array = []
+	var positions: Array[Vector3] = []
+	var center: Vector3 = siege.location()
+	for i in selected.size():
+		var at := siege_spawn_point(center, i, selected.size(), positions)
+		positions.append(at)
+		ids.append(selected[i].get_instance_id())
+	if not siege.register_group(ids):
+		push_error("Greyhaven: duplicate ids or incomplete registration")
+		siege.cancel_pending()
+		siege_spawning = false
+		return
+	for i in selected.size():
+		# Staggered, staged arrivals instead of a burst of simultaneous overlays.
+		selected[i].spawn(positions[i], 0.10 + 0.16 * i)
+	siege_spawning = false
+	hud.say(siege.title(), siege.objective(), 2.4)
+
+func siege_spawn_point(center: Vector3, index: int, count: int, existing: Array[Vector3]) -> Vector3:
+	var base := TAU * float(index) / maxf(1.0, float(count))
+	var bounds: Array = room.bounds
+	for offset in 18:
+		var a := base + 0.34 * offset
+		var radius := 3.0 + floorf(float(offset) / 6.0) * 1.4
+		var p := center + Vector3(cos(a), 0, sin(a)) * radius
+		if p.x < bounds[0] + 1 or p.x > bounds[2] - 1 or p.z < bounds[1] + 1 or p.z > bounds[3] - 1:
+			continue
+		if blocked(p) or p.distance_to(player.position) < 2.3:
+			continue
+		if existing.any(func(other): return other.distance_to(p) < 1.1):
+			continue
+		return p
+	# A valid environment keeps every encounter center clear. Test coverage
+	# checks all deterministic locations; this fallback is a last resort.
+	return center + Vector3(cos(base), 0, sin(base)) * 1.5
+
+func near_hub_contact() -> String:
+	if not campaign or siege.phase != "liberated" or player.dead:
+		return ""
+	var nearest := ""
+	var distance := 3.2
+	for id in hub_points:
+		var point: Vector3 = hub_points[id]
+		var d := point.distance_to(player.position)
+		if d < distance:
+			nearest = str(id)
+			distance = d
+	return nearest
+
+func interact_contact() -> void:
+	var id := near_hub_contact()
+	if id == "" or hub_contact_cooldown > 0:
+		return
+	hub_contact_cooldown = 1.5
+	# Provisional dialogue for existing approved village services. Trading and
+	# equipment progression are not simulated before an inventory exists.
+	var contacts: Dictionary = save.get("greyhaven_contacts", {})
+	contacts[id] = true
+	save.greyhaven_contacts = contacts
+	match id:
+		"innkeeper":
+			player.hp = player.max_hp
+			player.mana = 100
+			hud.say("Innkeeper", "Rest here. You're safe for now.", 3.5)
+		"blacksmith":
+			hud.say("Blacksmith", "The forge will burn again. Our tools need recovering.", 3.5)
+		"merchant":
+			hud.say("Merchant", "We survived. When supplies arrive, I'll set up again.", 3.5)
+	checkpoint_campaign()
+
 func call_up(k: String, delay: float, at = null) -> void:
 	for e in enemies:
 		if not e.on and e.kind == k:
@@ -372,6 +705,18 @@ func waves(dt: float) -> void:
 		call_up("Crusher", 1.4)
 		if wave > 4:
 			call_up("Crusher", 2.4)
+func ui_blocks_attack() -> bool:
+	for panel in [character_sheet, mastery_menu]:
+		if is_instance_valid(panel) and panel.has_method("blocks_mouse_attack") and panel.call("blocks_mouse_attack"):
+			return true
+	return false
+
+func ui_blocks_touch(at: Vector2) -> bool:
+	for panel in [character_sheet, mastery_menu]:
+		if is_instance_valid(panel) and panel.has_method("blocks_touch") and panel.call("blocks_touch", at):
+			return true
+	return false
+
 func move() -> Vector2:
 	return auto if pilot else hud.move()
 ## Towards the nearest enemy in reach, or the way you are walking.
@@ -412,10 +757,24 @@ func target(a: Vector3, r: float) -> Vector3:
 			out = e.position + e.vel * 0.3
 	return out
 func write_save() -> void:
+	if not save_write_enabled or pilot:
+		return
 	save.element = player.el
-	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(save))
+	# Never truncate the working save before the new payload was written.
+	var f := FileAccess.open("user://save.tmp", FileAccess.WRITE)
+	if not f:
+		push_warning("Could not create Greyhaven checkpoint file")
+		return
+	f.store_string(JSON.stringify(save))
+	f.flush()
+	f.close()
+	var result := DirAccess.rename_absolute(
+		ProjectSettings.globalize_path("user://save.tmp"),
+		ProjectSettings.globalize_path("user://save.json")
+	)
+	if result != OK:
+		push_warning("Checkpoint replacement failed: " + error_string(result))
+
 func load_save() -> void:
 	if FileAccess.file_exists("user://save.json"):
 		var j = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
@@ -446,11 +805,18 @@ func advance(dt: float, real: float) -> void:
 	if mode == "play":
 		if hud.holding() and not pilot:
 			player.attack()
-		waves(dt)
+		if not player.dead:
+			if campaign:
+				siege_tick(dt)
+			else:
+				waves(dt)
 		if player.dead:
 			end_t -= dt
 			if end_t < 0:
-				begin(int(save.get("wave", 0)))
+				if campaign:
+					begin_campaign(siege.stage)
+				else:
+					begin_crypt(int(save.get("wave", 0)))
 	player.tick(dt)
 	for e in enemies:
 		if e.on:
@@ -460,8 +826,13 @@ func advance(dt: float, real: float) -> void:
 	camera(dt)
 func camera(dt: float) -> void:
 	var p := player.position + Vector3(player.vel.x, 0, player.vel.z) * 0.22
-	p.x = clampf(p.x, -6.5, 6.5)
-	p.z = clampf(p.z, -5.2, 5.6)
+	if campaign:
+		var bounds: Array = room.bounds
+		p.x = clampf(p.x, bounds[0] + 4, bounds[2] - 4)
+		p.z = clampf(p.z, bounds[1] + 5, bounds[3] - 5)
+	else:
+		p.x = clampf(p.x, -6.5, 6.5)
+		p.z = clampf(p.z, -5.2, 5.6)
 	view = view.lerp(p, 1.0 - exp(-dt * 6.0))
 	shake_k = maxf(0, shake_k - dt * 2.4)
 	var s := shake_k * shake_k * 0.34
@@ -598,7 +969,11 @@ func shots(dir: String) -> void:
 	pilot = true
 	menu.visible = false
 	menu.set_process(false)
-	begin()
+	if part == "greyhaven":
+		await greyhaven_shots(dir)
+		get_tree().quit()
+		return
+	begin_crypt()
 	hud.say_t = 0
 	player.god = true
 	go(1.2)
@@ -701,3 +1076,21 @@ func move_shots(dir: String) -> void:
 			await snap(dir + "/8_%s_%d" % [m, q])
 		go(0.6)
 	dist = 17.0
+
+## Diagnostic scene capture only; actual quest play uses normal controls.
+func greyhaven_shots(dir: String) -> void:
+	begin_campaign(0, true)
+	player.god = true
+	go(0.6)
+	await snap(dir + "/greyhaven_01_awaken")
+	for i in GreyhavenSiege.STAGES.size():
+		begin_campaign(i)
+		player.god = true
+		player.position = siege.location() + Vector3(0, 0, 4.0)
+		view = player.position
+		await roll(1.8)
+		await snap(dir + "/greyhaven_%02d_%s" % [i + 2, GreyhavenSiege.STAGES[i].id])
+	begin_campaign(GreyhavenSiege.STAGES.size())
+	hud.say_t = 0
+	go(0.5)
+	await snap(dir + "/greyhaven_08_liberated")

@@ -84,12 +84,15 @@ func settings(on: bool) -> void:
 	if on:
 		y = plate(g.quality_name(), y, true, func(): g.next_quality(); settings(true))
 		y = plate("Camera Shake: " + ("On" if g.shaking else "Off"), y, false, func(): g.shaking = not g.shaking; g.save.shake = g.shaking; g.write_save(); settings(true))
+		y = plate("Gore: " + ("On" if g.save.get("gore", true) else "Off"), y, false, func(): g.save.gore = not g.save.get("gore", true); g.write_save(); settings(true))
 		y = plate("Back", y, false, func(): settings(false))
 	else:
-		var w := int(g.save.get("wave", 0))
-		if w > 1:
-			y = plate("Continue", y, true, func(): go(w))
-		y = plate("New Game", y, w <= 1, func(): go(0))
+		var progress: Variant = g.save.get("greyhaven", null)
+		var can_continue: bool = progress is Dictionary and progress.get("schema", 0) == GreyhavenSiege.SCHEMA
+		var cp := GreyhavenSiege.valid_checkpoint(progress)
+		if can_continue:
+			y = plate("Continue", y, true, func(): go(cp + 1))
+		y = plate("New Game", y, not can_continue, func(): go(0))
 		y = plate("Settings", y, false, func(): settings(true))
 	box.get_child(0).grab_focus()
 func go(w: int) -> void:
