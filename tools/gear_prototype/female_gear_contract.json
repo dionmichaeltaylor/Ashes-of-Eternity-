@@ -1,0 +1,279 @@
+{
+  "gender": "female",
+  "rest_rig": {
+    "root": {
+      "parent": null,
+      "head_m": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "pelvis": {
+      "parent": "root",
+      "head_m": [
+        0.0,
+        0.0,
+        1.02
+      ]
+    },
+    "spine_01": {
+      "parent": "pelvis",
+      "head_m": [
+        0.0,
+        0.0,
+        1.12
+      ]
+    },
+    "spine_02": {
+      "parent": "spine_01",
+      "head_m": [
+        0.0,
+        0.0,
+        1.26
+      ]
+    },
+    "spine_03": {
+      "parent": "spine_02",
+      "head_m": [
+        0.0,
+        0.0,
+        1.4
+      ]
+    },
+    "neck_01": {
+      "parent": "spine_03",
+      "head_m": [
+        0.0,
+        0.0,
+        1.61
+      ]
+    },
+    "head": {
+      "parent": "neck_01",
+      "head_m": [
+        0.0,
+        -0.01,
+        1.69
+      ]
+    },
+    "clavicle_l": {
+      "parent": "spine_03",
+      "head_m": [
+        0.04,
+        0.0,
+        1.55
+      ]
+    },
+    "upperarm_l": {
+      "parent": "clavicle_l",
+      "head_m": [
+        0.245,
+        0.01,
+        1.535
+      ]
+    },
+    "lowerarm_l": {
+      "parent": "upperarm_l",
+      "head_m": [
+        0.42,
+        0.03,
+        1.285
+      ]
+    },
+    "hand_l": {
+      "parent": "lowerarm_l",
+      "head_m": [
+        0.555,
+        -0.03,
+        1.065
+      ]
+    },
+    "thigh_l": {
+      "parent": "pelvis",
+      "head_m": [
+        0.115,
+        0.0,
+        0.99
+      ]
+    },
+    "calf_l": {
+      "parent": "thigh_l",
+      "head_m": [
+        0.145,
+        -0.01,
+        0.54
+      ]
+    },
+    "foot_l": {
+      "parent": "calf_l",
+      "head_m": [
+        0.165,
+        0.03,
+        0.105
+      ]
+    },
+    "robe_l": {
+      "parent": "pelvis",
+      "head_m": [
+        0.17,
+        0.0,
+        1.03
+      ]
+    },
+    "clavicle_r": {
+      "parent": "spine_03",
+      "head_m": [
+        -0.04,
+        0.0,
+        1.55
+      ]
+    },
+    "upperarm_r": {
+      "parent": "clavicle_r",
+      "head_m": [
+        -0.245,
+        0.01,
+        1.535
+      ]
+    },
+    "lowerarm_r": {
+      "parent": "upperarm_r",
+      "head_m": [
+        -0.42,
+        0.03,
+        1.285
+      ]
+    },
+    "hand_r": {
+      "parent": "lowerarm_r",
+      "head_m": [
+        -0.555,
+        -0.03,
+        1.065
+      ]
+    },
+    "thigh_r": {
+      "parent": "pelvis",
+      "head_m": [
+        -0.115,
+        0.0,
+        0.99
+      ]
+    },
+    "calf_r": {
+      "parent": "thigh_r",
+      "head_m": [
+        -0.145,
+        -0.01,
+        0.54
+      ]
+    },
+    "foot_r": {
+      "parent": "calf_r",
+      "head_m": [
+        -0.165,
+        0.03,
+        0.105
+      ]
+    },
+    "robe_r": {
+      "parent": "pelvis",
+      "head_m": [
+        -0.17,
+        0.0,
+        1.03
+      ]
+    },
+    "robe_f": {
+      "parent": "pelvis",
+      "head_m": [
+        0.0,
+        -0.15,
+        1.02
+      ]
+    },
+    "robe_b": {
+      "parent": "pelvis",
+      "head_m": [
+        0.0,
+        0.14,
+        1.02
+      ]
+    },
+    "cape_1": {
+      "parent": "spine_03",
+      "head_m": [
+        0.0,
+        0.17,
+        1.52
+      ]
+    },
+    "cape_2": {
+      "parent": "cape_1",
+      "head_m": [
+        0.0,
+        0.24,
+        1.08
+      ]
+    },
+    "cape_3": {
+      "parent": "cape_2",
+      "head_m": [
+        0.0,
+        0.31,
+        0.64
+      ]
+    }
+  },
+  "slots": {
+    "head_outer": {
+      "new_tag": 12,
+      "hide_source_slots": [
+        2
+      ]
+    },
+    "torso_armor": {
+      "new_tag": 13,
+      "overlay_source_slots": [
+        4,
+        6,
+        7
+      ]
+    },
+    "feet_outer": {
+      "new_tag": 14,
+      "hide_source_slots": [
+        10,
+        11
+      ],
+      "covered_skin_mask": "source slot 1/5 face maximum z<0.2479 for skin; affected pants face min z below cutoff uses reversible clipped tucked version while boots equipped"
+    }
+  },
+  "piece_meshes": {
+    "Leather_Arming_Cap_female": {
+      "verts": 2420,
+      "faces": 4090,
+      "weights_max": 1
+    },
+    "Ironbound_Travel_Cuirass_female": {
+      "verts": 5847,
+      "faces": 10723,
+      "weights_max": 4
+    },
+    "Ironbound_Leather_Boots_female": {
+      "verts": 3234,
+      "faces": 5920,
+      "weights_max": 2
+    }
+  },
+  "covered_body_faces": 3948,
+  "original_body_face_count": 17565,
+  "mask_partition_faces": {
+    "permanent": 13617,
+    "hair_when_cap_off": 915,
+    "feet_when_boots_off": 3033,
+    "tucked_pant_faces_when_boots_on": 84
+  },
+  "proposal_only": true
+}

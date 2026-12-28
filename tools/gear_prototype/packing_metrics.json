@@ -1,0 +1,76 @@
+{
+  "male/GearLoadout_male.glb": {
+    "source_bytes": 26751904,
+    "runtime_bytes": 5785512,
+    "sha256": "2111907b8758aa4a92db229f37132a5a8803caafa57c8623c8ebf7ddb4a9d6f8",
+    "unchanged_mesh_bufferViews": 36
+  },
+  "male/IronboundLeatherBoots_male.glb": {
+    "source_bytes": 14454356,
+    "runtime_bytes": 318608,
+    "sha256": "300d18b42359c8d46bd32fdb102eef2e45cb7ebc785fb18eeca908640d03947d",
+    "unchanged_mesh_bufferViews": 8
+  },
+  "male/IronboundTravelCuirass_male.glb": {
+    "source_bytes": 14705296,
+    "runtime_bytes": 569544,
+    "sha256": "49acfc4ce3e2a0c62173a225c997d635f7eccc262dc0a37bfa37d1635e1f32e9",
+    "unchanged_mesh_bufferViews": 8
+  },
+  "male/LeatherArmingCap_male.glb": {
+    "source_bytes": 14355572,
+    "runtime_bytes": 219824,
+    "sha256": "88f9d226202390419131ea5dbe903bd0bf128dfbfec221aa1c54ac1407f605d2",
+    "unchanged_mesh_bufferViews": 8
+  },
+  "male/WardrobePrototype_male.glb": {
+    "source_bytes": 27092344,
+    "runtime_bytes": 6125936,
+    "sha256": "f7716b3e3f7e6f1429ee3b1036fd03dbfc037d855c9f47fe510532af41ed77f5",
+    "unchanged_mesh_bufferViews": 50
+  },
+  "female/GearLoadout_female.glb": {
+    "source_bytes": 26156168,
+    "runtime_bytes": 5513728,
+    "sha256": "61e2280dc4d3845c0def2c3c1ba911c47d6e186f7e4e8465485d7420cc61fd96",
+    "unchanged_mesh_bufferViews": 36
+  },
+  "female/IronboundLeatherBoots_female.glb": {
+    "source_bytes": 14451368,
+    "runtime_bytes": 315616,
+    "sha256": "3c2783fecc19829ed65fa325000ccf1da1e7ed0901ac206c0a159f88771d575b",
+    "unchanged_mesh_bufferViews": 8
+  },
+  "female/IronboundTravelCuirass_female.glb": {
+    "source_bytes": 14706904,
+    "runtime_bytes": 571152,
+    "sha256": "7ff5a64e2e8fba30e8b650540cd819eaf42281d62ecc27be33a2dfb02bb575e8",
+    "unchanged_mesh_bufferViews": 8
+  },
+  "female/LeatherArmingCap_female.glb": {
+    "source_bytes": 14355984,
+    "runtime_bytes": 220236,
+    "sha256": "108756967dab5a144e2cc9c62e672e9b66ff0f201b838b213f88bcd0d838d9ea",
+    "unchanged_mesh_bufferViews": 8
+  },
+  "female/WardrobePrototype_female.glb": {
+    "source_bytes": 26512576,
+    "runtime_bytes": 5870120,
+    "sha256": "3885c789c4039279ade1eaaeeb3988aece9ba58715f16ef75bb72cf425f09556",
+    "unchanged_mesh_bufferViews": 50
+  },
+  "shared_textures": {
+    "Gear_Albedo.jpg": {
+      "bytes": 316710,
+      "sha256": "11ececc29c0cee58f3f676f7f2bd15eaabd190bf2631c46e6aec6a1c27b7fcfe"
+    },
+    "Gear_ORM.png": {
+      "bytes": 1477315,
+      "sha256": "735007bb8bb3d263f4ac417c7777394810d51798ec206815265166a0f1f609a4"
+    },
+    "Gear_Normal.png": {
+      "bytes": 897146,
+      "sha256": "52f50af3627718d051ccf382ec0a799f74f196ac3dae99182ab8576001508ba7"
+    }
+  }
+}

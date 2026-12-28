@@ -1,0 +1,73 @@
+{
+  "source_license": "CC0 1.0",
+  "source_pack": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+  "source_pack_sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+  "used": [
+    "shoes03.obj",
+    "shoes03.mhclo",
+    "shoes03.mhw"
+  ],
+  "original_modern_diffuse_used": false,
+  "boot_source_hashes": {
+    "shoes03.obj": "b03f46c0b5cdc38e4472e4747ba267f101e1e8ae88656180b1334986646108b2",
+    "shoes03.mhclo": "5a388e18e6759db99bcc8c7d062a2b3bed02eecd32705731ba90063a6e35265b",
+    "shoes03.mhw": "5ea7e817c2db05da540a0d4a71c3fadb422b3560857b8b73873df39ad3e49b5f"
+  },
+  "male_base_commit": "636a3ed7fc3e4b02978c53895e61738069dd4a26",
+  "female_base_commit": "b94ad6ecedd016ac5cb31b31c6f74b274e72cb66",
+  "material_maps": {
+    "brown_leather": {
+      "source": "https://polyhaven.com/a/brown_leather",
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "maps": {
+        "albedo.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_albedo_1k.jpg",
+          "md5": "080b3bf1372766ff2c7ff121ed07b5e8",
+          "sha256": "7e9e1d6566d1fd91d4ceb4966c4820361e85d53a7a828b6bab3b2a093a876cd1"
+        },
+        "normal_gl.png": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brown_leather/brown_leather_nor_gl_1k.png",
+          "md5": "dce9f0828b9dd7c3fb560f6c27b7c6d0",
+          "sha256": "6354daff40330a2fcd6c1061912876ddc79889c960975adba336b013db5edcd5"
+        },
+        "orm.png": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brown_leather/brown_leather_arm_1k.png",
+          "md5": "c2b8be578f109cb59af9583e64dfa71e",
+          "sha256": "0234c75f09a2e6af6eecd8674e79b413f41d4a665f1ecbfc84eb3e3ffe6419c3"
+        },
+        "roughness.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_rough_1k.jpg",
+          "md5": "0f3a0148c8d2d25fbeca67e64e79bca0",
+          "sha256": "f9739ef2da2e3d17b9ec253f5042f61b10dc10f3ae28f6cf6491650d3d1b0ca3"
+        }
+      }
+    },
+    "metal_plate_02": {
+      "source": "https://polyhaven.com/a/metal_plate_02",
+      "license": "CC0-1.0",
+      "maps": {
+        "albedo.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_diff_1k.jpg",
+          "md5": "531b7e067dc537e0b3c7962175e04ffd",
+          "sha256": "6e80877d0e9d5973d96298c6091df7ace906b0a6760afc4f3592e4855f3f1d4c"
+        },
+        "normal_gl.png": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate_02/metal_plate_02_nor_gl_1k.png",
+          "md5": "95504e9795834d3bd9b7818031d19f86",
+          "sha256": "a39eee156a992afef4f1453010f2f2ff3c01cd6b5e0ce408259954ce25dd049f"
+        },
+        "orm.png": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate_02/metal_plate_02_arm_1k.png",
+          "md5": "a542a4230dc18e38bd51dbb042bf60fc",
+          "sha256": "7b8221dcba57767eac0509066cfc50bc3183bc4a0c2613c2c61047083ee8e202"
+        },
+        "roughness.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_rough_1k.jpg",
+          "md5": "1fa97d5031aa575656a316bfd404ca4d",
+          "sha256": "73a6bd6393f6de7be42058584c2d382f2a3e9148ceabc2d02e748e2c860e74d1"
+        }
+      }
+    }
+  }
+}

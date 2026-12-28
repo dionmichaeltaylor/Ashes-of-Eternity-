@@ -1,0 +1,372 @@
+{
+  "female/GearLoadout_female.glb": {
+    "bytes": 5513728,
+    "meshes": {
+      "Ironbound_Leather_Boots_female mesh": {
+        "triangles": 5920,
+        "verts": 4019,
+        "degenerate_triangles": 0,
+        "max_influences": 2,
+        "weight_sum_error": 2.9802322387695312e-08,
+        "tangents": true
+      },
+      "Ironbound_Travel_Cuirass_female mesh": {
+        "triangles": 10723,
+        "verts": 7353,
+        "degenerate_triangles": 0,
+        "max_influences": 4,
+        "weight_sum_error": 1.2421514838933945e-07,
+        "tangents": true
+      },
+      "Leather_Arming_Cap_female mesh": {
+        "triangles": 4090,
+        "verts": 2778,
+        "degenerate_triangles": 0,
+        "max_influences": 1,
+        "weight_sum_error": 0,
+        "tangents": true
+      },
+      "VesselFemaleRagsMesh.001": {
+        "triangles": 27234,
+        "verts": 15220,
+        "degenerate_triangles": 0,
+        "max_influences": 4,
+        "weight_sum_error": 1.4691613614559174e-07,
+        "tangents": true
+      },
+      "VesselFemaleRagsMesh.004": {
+        "triangles": 84,
+        "verts": 87,
+        "degenerate_triangles": 0,
+        "max_influences": 2,
+        "weight_sum_error": 2.9802322387695312e-08,
+        "tangents": true
+      }
+    },
+    "skin_bones": 28,
+    "material_count": 2,
+    "shared_texture_paths": [
+      "../gear_textures/Gear_Normal.png",
+      "../gear_textures/Gear_Albedo.jpg",
+      "../gear_textures/Gear_ORM.png"
+    ],
+    "sha256": "61e2280dc4d3845c0def2c3c1ba911c47d6e186f7e4e8465485d7420cc61fd96"
+  },
+  "female/IronboundLeatherBoots_female.glb": {
+    "bytes": 315616,
+    "meshes": {
+      "Ironbound_Leather_Boots_female mesh": {
+        "triangles": 5920,
+        "verts": 4019,
+        "degenerate_triangles": 0,
+        "max_influences": 2,
+        "weight_sum_error": 2.9802322387695312e-08,
+        "tangents": true
+      }
+    },
+    "skin_bones": 28,
+    "material_count": 1,
+    "shared_texture_paths": [
+      "../gear_textures/Gear_Normal.png",
+      "../gear_textures/Gear_Albedo.jpg",
+      "../gear_textures/Gear_ORM.png"
+    ],
+    "sha256": "3c2783fecc19829ed65fa325000ccf1da1e7ed0901ac206c0a159f88771d575b"
+  },
+  "female/IronboundTravelCuirass_female.glb": {
+    "bytes": 571152,
+    "meshes": {
+      "Ironbound_Travel_Cuirass_female mesh": {
+        "triangles": 10723,
+        "verts": 7353,
+        "degenerate_triangles": 0,
+        "max_influences": 4,
+        "weight_sum_error": 1.2421514838933945e-07,
+        "tangents": true
+      }
+    },
+    "skin_bones": 28,
+    "material_count": 1,
+    "shared_texture_paths": [
+      "../gear_textures/Gear_Normal.png",
+      "../gear_textures/Gear_Albedo.jpg",
+      "../gear_textures/Gear_ORM.png"
+    ],
+    "sha256": "7ff5a64e2e8fba30e8b650540cd819eaf42281d62ecc27be33a2dfb02bb575e8"
+  },
+  "female/LeatherArmingCap_female.glb": {
+    "bytes": 220236,
+    "meshes": {
+      "Leather_Arming_Cap_female mesh": {
+        "triangles": 4090,
+        "verts": 2778,
+        "degenerate_triangles": 0,
+        "max_influences": 1,
+        "weight_sum_error": 0,
+        "tangents": true
+      }
+    },
+    "skin_bones": 28,
+    "material_count": 1,
+    "shared_texture_paths": [
+      "../gear_textures/Gear_Normal.png",
+      "../gear_textures/Gear_Albedo.jpg",
+      "../gear_textures/Gear_ORM.png"
+    ],
+    "sha256": "108756967dab5a144e2cc9c62e672e9b66ff0f201b838b213f88bcd0d838d9ea"
+  },
+  "female/WardrobePrototype_female.glb": {
+    "bytes": 5870120,
+    "meshes": {
+      "Ironbound_Leather_Boots_female mesh": {
+        "triangles": 5920,
+        "verts": 4019,
+        "degenerate_triangles": 0,
+        "max_influences": 2,
+        "weight_sum_error": 2.9802322387695312e-08,
+        "tangents": true
+      },
+      "Ironbound_Travel_Cuirass_female mesh": {
+        "triangles": 10723,
+        "verts": 7353,
+        "degenerate_triangles": 0,
+        "max_influences": 4,
+        "weight_sum_error": 1.2421514838933945e-07,
+        "tangents": true
+      },
+      "Leather_Arming_Cap_female mesh": {
+        "triangles": 4090,
+        "verts": 2778,
+        "degenerate_triangles": 0,
+        "max_influences": 1,
+        "weight_sum_error": 0,
+        "tangents": true
+      },
+      "VesselFemaleRagsMesh.003": {
+        "triangles": 6066,
+        "verts": 3516,
+        "degenerate_triangles": 0,
+        "max_influences": 2,
+        "weight_sum_error": 2.9802322387695312e-08,
+        "tangents": true
+      },
+      "VesselFemaleRagsMesh.001": {
+        "triangles": 27234,
+        "verts": 15220,
+        "degenerate_triangles": 0,
+        "max_influences": 4,
+        "weight_sum_error": 1.4691613614559174e-07,
+        "tangents": true
+      },
+      "VesselFemaleRagsMesh.004": {
+        "triangles": 84,
+        "verts": 87,
+        "degenerate_triangles": 0,
+        "max_influences": 2,
+        "weight_sum_error": 2.9802322387695312e-08,
+        "tangents": true
+      },
+      "VesselFemaleRagsMesh.002": {
+        "triangles": 1830,
+        "verts": 990,
+        "degenerate_triangles": 0,
+        "max_influences": 1,
+        "weight_sum_error": 0,
+        "tangents": true
+      }
+    },
+    "skin_bones": 28,
+    "material_count": 2,
+    "shared_texture_paths": [
+      "../gear_textures/Gear_Normal.png",
+      "../gear_textures/Gear_Albedo.jpg",
+      "../gear_textures/Gear_ORM.png"
+    ],
+    "sha256": "3885c789c4039279ade1eaaeeb3988aece9ba58715f16ef75bb72cf425f09556"
+  },
+  "male/GearLoadout_male.glb": {
+    "bytes": 5785512,
+    "meshes": {
+      "Ironbound_Leather_Boots_male mesh": {
+        "triangles": 5920,
+        "verts": 4063,
+        "degenerate_triangles": 0,
+        "max_influences": 2,
+        "weight_sum_error": 2.9802322387695312e-08,
+        "tangents": true
+      },
+      "Ironbound_Travel_Cuirass_male mesh": {
+        "triangles": 10694,
+        "verts": 7332,
+        "degenerate_triangles": 0,
+        "max_influences": 4,
+        "weight_sum_error": 1.3224780559539795e-07,
+        "tangents": true
+      },
+      "Leather_Arming_Cap_male mesh": {
+        "triangles": 4090,
+        "verts": 2772,
+        "degenerate_triangles": 0,
+        "max_influences": 1,
+        "weight_sum_error": 0,
+        "tangents": true
+      },
+      "VesselRagsMesh.001": {
+        "triangles": 30870,
+        "verts": 17193,
+        "degenerate_triangles": 0,
+        "max_influences": 4,
+        "weight_sum_error": 1.2665987014770508e-07,
+        "tangents": true
+      },
+      "VesselRagsMesh.004": {
+        "triangles": 72,
+        "verts": 76,
+        "degenerate_triangles": 0,
+        "max_influences": 2,
+        "weight_sum_error": 2.9802322387695312e-08,
+        "tangents": true
+      }
+    },
+    "skin_bones": 28,
+    "material_count": 2,
+    "shared_texture_paths": [
+      "../gear_textures/Gear_Normal.png",
+      "../gear_textures/Gear_Albedo.jpg",
+      "../gear_textures/Gear_ORM.png"
+    ],
+    "sha256": "2111907b8758aa4a92db229f37132a5a8803caafa57c8623c8ebf7ddb4a9d6f8"
+  },
+  "male/IronboundLeatherBoots_male.glb": {
+    "bytes": 318608,
+    "meshes": {
+      "Ironbound_Leather_Boots_male mesh": {
+        "triangles": 5920,
+        "verts": 4063,
+        "degenerate_triangles": 0,
+        "max_influences": 2,
+        "weight_sum_error": 2.9802322387695312e-08,
+        "tangents": true
+      }
+    },
+    "skin_bones": 28,
+    "material_count": 1,
+    "shared_texture_paths": [
+      "../gear_textures/Gear_Normal.png",
+      "../gear_textures/Gear_Albedo.jpg",
+      "../gear_textures/Gear_ORM.png"
+    ],
+    "sha256": "300d18b42359c8d46bd32fdb102eef2e45cb7ebc785fb18eeca908640d03947d"
+  },
+  "male/IronboundTravelCuirass_male.glb": {
+    "bytes": 569544,
+    "meshes": {
+      "Ironbound_Travel_Cuirass_male mesh": {
+        "triangles": 10694,
+        "verts": 7332,
+        "degenerate_triangles": 0,
+        "max_influences": 4,
+        "weight_sum_error": 1.3224780559539795e-07,
+        "tangents": true
+      }
+    },
+    "skin_bones": 28,
+    "material_count": 1,
+    "shared_texture_paths": [
+      "../gear_textures/Gear_Normal.png",
+      "../gear_textures/Gear_Albedo.jpg",
+      "../gear_textures/Gear_ORM.png"
+    ],
+    "sha256": "49acfc4ce3e2a0c62173a225c997d635f7eccc262dc0a37bfa37d1635e1f32e9"
+  },
+  "male/LeatherArmingCap_male.glb": {
+    "bytes": 219824,
+    "meshes": {
+      "Leather_Arming_Cap_male mesh": {
+        "triangles": 4090,
+        "verts": 2772,
+        "degenerate_triangles": 0,
+        "max_influences": 1,
+        "weight_sum_error": 0,
+        "tangents": true
+      }
+    },
+    "skin_bones": 28,
+    "material_count": 1,
+    "shared_texture_paths": [
+      "../gear_textures/Gear_Normal.png",
+      "../gear_textures/Gear_Albedo.jpg",
+      "../gear_textures/Gear_ORM.png"
+    ],
+    "sha256": "88f9d226202390419131ea5dbe903bd0bf128dfbfec221aa1c54ac1407f605d2"
+  },
+  "male/WardrobePrototype_male.glb": {
+    "bytes": 6125936,
+    "meshes": {
+      "Ironbound_Leather_Boots_male mesh": {
+        "triangles": 5920,
+        "verts": 4063,
+        "degenerate_triangles": 0,
+        "max_influences": 2,
+        "weight_sum_error": 2.9802322387695312e-08,
+        "tangents": true
+      },
+      "Ironbound_Travel_Cuirass_male mesh": {
+        "triangles": 10694,
+        "verts": 7332,
+        "degenerate_triangles": 0,
+        "max_influences": 4,
+        "weight_sum_error": 1.3224780559539795e-07,
+        "tangents": true
+      },
+      "Leather_Arming_Cap_male mesh": {
+        "triangles": 4090,
+        "verts": 2772,
+        "degenerate_triangles": 0,
+        "max_influences": 1,
+        "weight_sum_error": 0,
+        "tangents": true
+      },
+      "VesselRagsMesh.003": {
+        "triangles": 6028,
+        "verts": 3493,
+        "degenerate_triangles": 0,
+        "max_influences": 2,
+        "weight_sum_error": 2.9802322387695312e-08,
+        "tangents": true
+      },
+      "VesselRagsMesh.001": {
+        "triangles": 30870,
+        "verts": 17193,
+        "degenerate_triangles": 0,
+        "max_influences": 4,
+        "weight_sum_error": 1.2665987014770508e-07,
+        "tangents": true
+      },
+      "VesselRagsMesh.004": {
+        "triangles": 72,
+        "verts": 76,
+        "degenerate_triangles": 0,
+        "max_influences": 2,
+        "weight_sum_error": 2.9802322387695312e-08,
+        "tangents": true
+      },
+      "VesselRagsMesh.002": {
+        "triangles": 852,
+        "verts": 868,
+        "degenerate_triangles": 0,
+        "max_influences": 1,
+        "weight_sum_error": 0,
+        "tangents": true
+      }
+    },
+    "skin_bones": 28,
+    "material_count": 2,
+    "shared_texture_paths": [
+      "../gear_textures/Gear_Normal.png",
+      "../gear_textures/Gear_Albedo.jpg",
+      "../gear_textures/Gear_ORM.png"
+    ],
+    "sha256": "f7716b3e3f7e6f1429ee3b1036fd03dbfc037d855c9f47fe510532af41ed77f5"
+  }
+}
