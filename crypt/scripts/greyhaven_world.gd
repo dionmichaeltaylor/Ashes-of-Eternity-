@@ -37,6 +37,10 @@ var architecture_r7 := premium_pbr and not OS.get_cmdline_user_args().has("--arc
 var recovery_dressing: Array[Node3D] = []
 var lived_in: GreyhavenLivedInDressing
 var lived_in_collision_count := 0
+var dense_street := architecture_r7 and not OS.get_cmdline_user_args().has("--dense-baseline")
+var dense_collision_count := 0
+var dense_overlay: Dictionary = {}
+var dense_lamps: Array[OmniLight3D] = []
 
 func build(_game: Node3D) -> Dictionary:
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "greyhaven.json"))
@@ -45,6 +49,8 @@ func build(_game: Node3D) -> Dictionary:
 		push_error("Greyhaven resource manifest missing or invalid")
 		return {"bounds": [-42.0, -50.0, 42.0, 44.0], "solid": []}
 	data = parsed
+	if dense_street and architecture_r7:
+		_apply_dense_overlay()
 	var recovery: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "recovery/recovery.json"))
 	if recovery is Dictionary:
 		recovery_specs = recovery
@@ -115,6 +121,7 @@ func build(_game: Node3D) -> Dictionary:
 			push_error("Greyhaven lived-in source failed its build gate")
 	_build_fires()
 	_build_landmark_lights()
+	_build_dense_lamps()
 	for mi in structure_meshes:
 		if is_instance_valid(mi) and mi.get_aabb().size.y > 2.0:
 			var original: Array[Material] = []
@@ -125,6 +132,59 @@ func build(_game: Node3D) -> Dictionary:
 			occlusion_meshes.append(mi)
 	set_liberated(false)
 	return room
+
+## Art overlay is intentionally separate from the authoritative R7 layout. Same records drive actual meshes and physical solids; original 0.3.5/R7 data remains available.
+func _apply_dense_overlay() -> void:
+	var spec: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "dense_r8/dense_street.json"))
+	assert(spec is Dictionary and spec.get("schema",0)==1 and spec.new_homes.size()==spec.new_solids.size(),"Invalid dense street review overlay")
+	if not spec is Dictionary or spec.get("schema",0)!=1:
+		dense_street=false
+		return
+	dense_overlay=spec
+	var town:Dictionary=data.town_r4
+	for item in spec.moves:
+		var matched:=false
+		for record in town.homes + town.props + town.stage_moves:
+			if String(record.id)==String(item.id):
+				assert(record.at==item.from,"Dense review move source drift")
+				record.at=item.at
+				matched=true
+		assert(matched,"Dense review move missing visual source")
+		var rects:Array=data.occupation_solids if item.phase=="occupied" else data.solid
+		var physical:=false
+		for record in rects:
+			if String(record.label)==String(item.id):
+				record.x=item.at[0];record.z=item.at[1];physical=true
+		assert(physical,"Dense review move missing collider")
+	for i in spec.new_homes.size():
+		var p:Dictionary=spec.new_homes[i];var c:Dictionary=spec.new_solids[i]
+		assert(p.id==c.label and p.at==[c.x,c.z],"Dense review visual/collider mismatch")
+		town.homes.append(p);data.solid.append(c);dense_collision_count+=1
+	assert(dense_collision_count==int(spec.added_colliders))
+	data.town_r7_architecture.mask=spec.contact_mask
+	# Do not retain grass, twigs or small stones inside a newly occupied structure footprint.
+	# Original colliding trees are not removed (static audit ensures none intersects a new house).
+	var boxes:Array=spec.new_solids.duplicate(true)
+	for record in data.solid:
+		if record.label in ["homeb","homed"]:boxes.append(record)
+	var kept:Array=[]
+	for q in data.scatter:
+		var clear:=true
+		if not String(q[0]).begins_with("Tree"):
+			for box in boxes:
+				if absf(float(q[1])-float(box.x))<float(box.w)*.5+.10 and absf(float(q[2])-float(box.z))<float(box.d)*.5+.10:
+					clear=false;break
+		if clear:kept.append(q)
+	data.scatter=kept;data.scatter_count=kept.size()
+
+func _build_dense_lamps() -> void:
+	if not dense_street or dense_overlay.is_empty():return
+	# Two visible, actually modeled wall-mounted lanterns have bounded, unshadowed practical pools in recovery.
+	# No light for every window/house; all others use the existing shared phased emission material.
+	for record in dense_overlay.get("sconce_lights",[]):
+		var lamp:=OmniLight3D.new()
+		lamp.name=String(record.id);lamp.light_color=Color(.99,.53,.21);lamp.omni_range=float(record.range);lamp.omni_attenuation=1.65;lamp.shadow_enabled=false;lamp.light_energy=0.0
+		add_child(lamp);lamp.position=Vector3(record.at[0],record.at[1],record.at[2]);lamp.set_meta("recovery_energy",float(record.liberated_energy));dense_lamps.append(lamp)
 
 func _create_environment() -> void:
 	sun = DirectionalLight3D.new()
@@ -336,6 +396,8 @@ func _build_asset(asset: String, id := "", parent: Node3D = null, fortress := fa
 	if architecture_r7:
 		var variants: Dictionary = data.get("town_r7_architecture", {}).get("asset_variants", {})
 		variant = String(variants.get(asset, asset))
+		if dense_street and not dense_overlay.is_empty():
+			variant=String(dense_overlay.asset_overrides.get(id,variant))
 	var packed: PackedScene = load(ROOT + variant + ".glb")
 	if packed == null:
 		push_error("Missing authored Greyhaven model: " + asset)
@@ -591,6 +653,8 @@ func set_liberated(value: bool) -> void:
 					fade_materials[id].emission_energy_multiplier = mat.emission_energy_multiplier
 	for i in landmark_lamps.size():
 		landmark_lamps[i].light_energy = landmark_strengths[i].y if value else landmark_strengths[i].x
+	for lamp in dense_lamps:
+		lamp.light_energy=float(lamp.get_meta("recovery_energy")) if value else 0.0
 	if env:
 		if architecture_r7:
 			# Occupied combat stays slightly brighter than liberated atmosphere. One existing directional light.

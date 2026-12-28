@@ -1,0 +1,287 @@
+{
+  "schema": 1,
+  "description": "Coherent east cottage/merchant terrace and tightened central street. New actual slate-residential models and window/chimney details. Reversible art review only. Base 0346cda3.",
+  "new_homes": [
+    {
+      "asset": "homeb",
+      "source_label": "HomeB",
+      "id": "east_terrace_south",
+      "from": [
+        -23.6,
+        3.0
+      ],
+      "at": [
+        27.65,
+        -12.7
+      ],
+      "yaw_deg": 90,
+      "scale": 0.87
+    },
+    {
+      "asset": "homee",
+      "source_label": "HomeE",
+      "id": "east_terrace_mid",
+      "from": [
+        -10.3,
+        11.0
+      ],
+      "at": [
+        27.6,
+        -18.05
+      ],
+      "yaw_deg": 180,
+      "scale": 0.85
+    },
+    {
+      "asset": "homec",
+      "source_label": "HomeC",
+      "id": "east_terrace_north",
+      "from": [
+        25.7,
+        11.0
+      ],
+      "at": [
+        27.8,
+        -23.2
+      ],
+      "yaw_deg": -90,
+      "scale": 0.82
+    },
+    {
+      "asset": "homed",
+      "source_label": "HomeD",
+      "id": "east_terrace_upper",
+      "from": [
+        23.6,
+        3.0
+      ],
+      "at": [
+        26.9,
+        -28.15
+      ],
+      "yaw_deg": -90,
+      "scale": 0.86
+    },
+    {
+      "asset": "homea",
+      "source_label": "HomeA",
+      "id": "east_terrace_corner",
+      "from": [
+        9.6,
+        22.5
+      ],
+      "at": [
+        23.25,
+        -33.8
+      ],
+      "yaw_deg": -90,
+      "scale": 0.87
+    },
+    {
+      "asset": "homeb",
+      "source_label": "HomeB",
+      "id": "east_inner_trade_row",
+      "from": [
+        -23.6,
+        3.0
+      ],
+      "at": [
+        12.3,
+        -11.4
+      ],
+      "yaw_deg": 0,
+      "scale": 0.85
+    }
+  ],
+  "new_solids": [
+    {
+      "k": "b",
+      "label": "east_terrace_south",
+      "x": 27.65,
+      "z": -12.7,
+      "w": 5.829,
+      "d": 4.437
+    },
+    {
+      "k": "b",
+      "label": "east_terrace_mid",
+      "x": 27.6,
+      "z": -18.05,
+      "w": 5.525,
+      "d": 4.335
+    },
+    {
+      "k": "b",
+      "label": "east_terrace_north",
+      "x": 27.8,
+      "z": -23.2,
+      "w": 7.052,
+      "d": 4.346
+    },
+    {
+      "k": "b",
+      "label": "east_terrace_upper",
+      "x": 26.9,
+      "z": -28.15,
+      "w": 5.762,
+      "d": 4.386
+    },
+    {
+      "k": "b",
+      "label": "east_terrace_corner",
+      "x": 23.25,
+      "z": -33.8,
+      "w": 4.959,
+      "d": 6.003
+    },
+    {
+      "k": "b",
+      "label": "east_inner_trade_row",
+      "x": 12.3,
+      "z": -11.4,
+      "w": 4.335,
+      "d": 5.695
+    }
+  ],
+  "moves": [
+    {
+      "id": "homeb",
+      "from": [
+        -8.6,
+        -4
+      ],
+      "at": [
+        -7.5,
+        -4
+      ],
+      "phase": "permanent"
+    },
+    {
+      "id": "homed",
+      "from": [
+        8.6,
+        -4
+      ],
+      "at": [
+        7.8,
+        -4
+      ],
+      "phase": "permanent"
+    },
+    {
+      "id": "bench",
+      "from": [
+        5.0,
+        -8.2
+      ],
+      "at": [
+        5.0,
+        -8.42
+      ],
+      "phase": "permanent"
+    },
+    {
+      "id": "stakesa",
+      "from": [
+        -5.5,
+        -5.4
+      ],
+      "at": [
+        -10.55,
+        -5.4
+      ],
+      "phase": "occupied"
+    },
+    {
+      "id": "stakesb",
+      "from": [
+        5.5,
+        -5.4
+      ],
+      "at": [
+        10.85,
+        -5.4
+      ],
+      "phase": "occupied"
+    }
+  ],
+  "asset_overrides": {
+    "homeb": "dense_r8/homeb_rowhouse_r8",
+    "homed": "dense_r8/homed_rowhouse_r8",
+    "homee_east_lane": "dense_r8/homee_rowhouse_r8",
+    "homed_smithy_row": "dense_r8/homed_rowhouse_r8",
+    "homee_north_row": "dense_r8/homee_rowhouse_r8",
+    "east_terrace_south": "dense_r8/homeb_rowhouse_r8",
+    "east_terrace_mid": "dense_r8/homee_rowhouse_r8",
+    "east_terrace_north": "dense_r8/homec_rowhouse_r8",
+    "east_terrace_upper": "dense_r8/homed_rowhouse_r8",
+    "east_terrace_corner": "dense_r8/homea_rowhouse_r8",
+    "east_inner_trade_row": "dense_r8/homeb_rowhouse_r8"
+  },
+  "sconce_lights": [
+    {
+      "id": "east_terrace_mid_wall_lantern",
+      "at": [
+        25.084,
+        1.7935,
+        -19.2995
+      ],
+      "range": 3.8,
+      "liberated_energy": 0.95
+    },
+    {
+      "id": "east_terrace_upper_wall_lantern",
+      "at": [
+        24.2684,
+        1.8146,
+        -29.4142
+      ],
+      "range": 3.8,
+      "liberated_energy": 0.95
+    }
+  ],
+  "contact_mask": "dense_r8/DenseStreetContactMask.png",
+  "mask_sha256": "50f132f17db0edb3e6b281f56641cfb81ea73e32cf8d8bdee3a0b8976ce394d0",
+  "review_points": {
+    "east_terrace_lower": [
+      22.1,
+      0,
+      -20.6
+    ],
+    "east_terrace_upper": [
+      21.5,
+      0,
+      -27.7
+    ],
+    "main_street": [
+      0.0,
+      0,
+      -1.5
+    ]
+  },
+  "added_colliders": 6,
+  "expected_occupied": 111,
+  "expected_liberated": 106,
+  "qa": {
+    "occupied": {
+      "reachable_half_m_cells_with_reserved_garden": 23381,
+      "collision_count_excluding_reserved_garden": 111,
+      "targets": 34,
+      "all_pass": true
+    },
+    "liberated": {
+      "reachable_half_m_cells_with_reserved_garden": 23558,
+      "collision_count_excluding_reserved_garden": 106,
+      "targets": 34,
+      "all_pass": true
+    }
+  },
+  "reserved_central_garden": {
+    "k": "b",
+    "label": "reserved_central_garden",
+    "x": 11.3,
+    "z": -25.2,
+    "w": 4.6,
+    "d": 3.8
+  }
+}

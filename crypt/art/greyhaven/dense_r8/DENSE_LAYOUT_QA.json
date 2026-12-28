@@ -1,0 +1,28 @@
+{
+  "result": "PASS",
+  "new_houses": 6,
+  "detailed_placements": 11,
+  "new_source_triangles_base_clones": 119704,
+  "extra_detail_triangles": 20162,
+  "total_increment_triangles": 139866,
+  "increment_primitive_surfaces_before_frustum_culling": 63,
+  "new_GLb_source_bytes": 9217908,
+  "additional_active_ground_texture_samplers": 0,
+  "new_runtime_material_textures": 0,
+  "new_unshadowed_phase_only_lights": 2,
+  "both_states": {
+    "occupied": {
+      "reachable_half_m_cells_with_reserved_garden": 23381,
+      "collision_count_excluding_reserved_garden": 111,
+      "targets": 34,
+      "all_pass": true
+    },
+    "liberated": {
+      "reachable_half_m_cells_with_reserved_garden": 23558,
+      "collision_count_excluding_reserved_garden": 106,
+      "targets": 34,
+      "all_pass": true
+    }
+  },
+  "notes": "Route flood includes reserved central garden; actual runtime base+dense does not include that garden yet. Actual GPU drawcalls/physical M2 unmeasured."
+}

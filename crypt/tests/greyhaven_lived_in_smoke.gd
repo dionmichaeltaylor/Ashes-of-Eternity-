@@ -19,13 +19,13 @@ func run()->void:
 	var baseline:=OS.get_cmdline_user_args().has("--lived-in-baseline")
 	if baseline:
 		check(world.lived_in_collision_count==0 and not is_instance_valid(world.lived_in),"exact retained baseline flag")
-		check(game.room.solid.size()==95,"baseline occupied collider count")
+		check(game.room.solid.size()==95+world.dense_collision_count,"baseline occupied collider count")
 		game.begin_campaign(GreyhavenSiege.STAGES.size())
-		check(game.room.solid.size()==90 and game.kills==72,"baseline liberated collider count")
+		check(game.room.solid.size()==90+world.dense_collision_count and game.kills==72,"baseline liberated collider count")
 	else:
 		var dressing:GreyhavenLivedInDressing=world.lived_in
 		check(is_instance_valid(dressing) and dressing.collision_count==10,"actual ten enclosed yards")
-		check(game.room.solid.size()==105 and game.kills==0,"actual occupied original + ten intentional yard solids")
+		check(game.room.solid.size()==105+world.dense_collision_count and game.kills==0,"actual occupied original + ten intentional yard solids")
 		check(dressing.trees.size()==8,"actual eight imported CC0 canopy mesh instances")
 		check(dressing.permanent_root.visible and not dressing.recovered_root.visible,"no restored market fixtures before liberation")
 		check(dressing.instances.always>=80 and dressing.instances.liberated>=12,"actual instanced source props and staged goods")
@@ -35,7 +35,7 @@ func run()->void:
 		var old:=[]
 		for r in keep:
 			if not String(r.get("label","")).begins_with("lived_yard_"):old.append(r)
-		check(old.size()==95,"all original occupied collision entries still present")
+		check(old.size()==95+world.dense_collision_count,"all original occupied collision entries still present")
 		var yard_labels:Dictionary={}
 		for r in keep:
 			if not String(r.get("label","")).begins_with("lived_yard_"):continue
@@ -74,7 +74,7 @@ func run()->void:
 		world.set_quality(2)
 		check(tree.visibility_range_end==42.0,"high-quality tree range bounded")
 		game.begin_campaign(GreyhavenSiege.STAGES.size())
-		check(game.room.solid.size()==100 and game.kills==72 and game.siege.phase=="liberated","all original milestones and two-phase obstacle states")
+		check(game.room.solid.size()==100+world.dense_collision_count and game.kills==72 and game.siege.phase=="liberated","all original milestones and two-phase obstacle states")
 		check(dressing.recovered_root.visible and not dressing.occupied_root.visible,"actual recovery-only lanterns and market fixtures visible")
 		check(game.residents.size()==3 and game.recovery_residents.size()==3,"all six friendly people retained")
 		for key in game.recovery_residents:
@@ -84,11 +84,11 @@ func run()->void:
 			var p:Vector3=game.hub_points[key];check(not game.nav_grid.get_point_path(game.open_nav_cell(GreyhavenSiege.FIELD_START),game.open_nav_cell(p)).is_empty(),"actual liberated path to service "+key)
 		var id:=dressing.get_instance_id();game.begin_campaign(0,true)
 		check(world.lived_in.get_instance_id()==id and world.lived_in.trees.size()==8,"reuse same authored properties on reset")
-		check(game.room.solid.size()==105 and not dressing.recovered_root.visible,"exact occupied reset no duplicated collider")
+		check(game.room.solid.size()==105+world.dense_collision_count and not dressing.recovered_root.visible,"exact occupied reset no duplicated collider")
 		game.begin_crypt(0)
 		check(not dressing.is_inside_tree(),"crypt no outdoor props leakage")
 		game.begin_campaign(GreyhavenSiege.STAGES.size())
-		check(world.lived_in.get_instance_id()==id and game.room.solid.size()==100 and dressing.recovered_root.is_visible_in_tree(),"restore same yard art and collision")
+		check(world.lived_in.get_instance_id()==id and game.room.solid.size()==100+world.dense_collision_count and dressing.recovered_root.is_visible_in_tree(),"restore same yard art and collision")
 		print("LIVED IN ACTUAL: triangles ",dressing.triangles," instances ",dressing.instances," batches ",dressing.batches.size()," all surfaces before frustum culling ",dressing.surface_calls)
 	game.mode="menu";game.combat_audio.sync_game();await create_timer(.25).timeout;game.combat_audio.shutdown();game.queue_free();await process_frame
 	print("GREYHAVEN LIVED-IN: ",checks," checks; ",failures," failures; baseline=",baseline)

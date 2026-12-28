@@ -1,0 +1,520 @@
+{
+  "homea": {
+    "source": "homea_roof_r7.glb",
+    "source_sha256": "be9174861373c8f840f2e7b149d28e1bb9c2c2e13cadbe4c44c9cdbbf2268e41",
+    "result": "homea_rowhouse_r8.glb",
+    "sha256": "b1309ecc247f0fe704183c86255919d4561c30c8022faa9d903eb2cbb725f39f",
+    "actual_window_openings": [
+      {
+        "source": "GH_Pane",
+        "center_native": [
+          1.98,
+          1.83,
+          2.13
+        ],
+        "width_m": 0.66,
+        "height_m": 0.7791,
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Soot",
+        "center_native": [
+          -1.65,
+          1.83,
+          2.13
+        ],
+        "width_m": 0.66,
+        "height_m": 0.7791,
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Soot",
+        "center_native": [
+          2.73,
+          1.83,
+          0.4425
+        ],
+        "width_m": 0.6,
+        "height_m": 0.7791,
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Soot",
+        "center_native": [
+          2.73,
+          3.35,
+          0.32
+        ],
+        "width_m": 0.36,
+        "height_m": 0.4191,
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "masonry_courses": 2
+      }
+    ],
+    "added_triangles": 1630,
+    "source_surfaces": 10,
+    "result_surfaces": 9,
+    "new_surface_count": -1,
+    "slate_surface_redirects": 0,
+    "chimney_coping": true,
+    "sconce_light_point_centered": [
+      -2.37,
+      2.11,
+      2.56
+    ],
+    "preserved_source_geometry": true,
+    "intentional_source_attribute_change": "GH_Shake roof vertex-color tint only, copied unchanged geometry and UVs",
+    "packing": {
+      "source_sha256": "acb57050d3d726029b592d1dc321a3c28551b8358c4d2337ca9964e3a4ada16e",
+      "packed_sha256": "b1309ecc247f0fe704183c86255919d4561c30c8022faa9d903eb2cbb725f39f",
+      "source_bytes": 2822032,
+      "packed_bytes": 1740924,
+      "verified_exact_accessors": 54,
+      "removed_accessors": 78,
+      "note": "All referenced index/vertex data exact; no topology or visual changes. Original source geometry remains in original GLB and generation scripts."
+    }
+  },
+  "homeb": {
+    "source": "homeb_roof_r7.glb",
+    "source_sha256": "71fb8f4539adf6210aec9e069911a279546db151cc6d3d0a61252cdfc6192723",
+    "result": "homeb_rowhouse_r8.glb",
+    "sha256": "9260a494c3a8fbeee337aad118c060499bbe17173fd19a74ff75e35c145bf2a6",
+    "actual_window_openings": [
+      {
+        "source": "GH_Pane",
+        "center_native": [
+          -1.92,
+          1.63,
+          0.6625
+        ],
+        "width_m": 0.66,
+        "height_m": 0.7792,
+        "normal": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Pane",
+        "center_native": [
+          0.4575,
+          1.63,
+          -2.63
+        ],
+        "width_m": 0.6,
+        "height_m": 0.7791,
+        "normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Pane",
+        "center_native": [
+          1.83,
+          1.63,
+          -1.855
+        ],
+        "width_m": 0.66,
+        "height_m": 0.7791,
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Soot",
+        "center_native": [
+          0.32,
+          2.95,
+          -2.63
+        ],
+        "width_m": 0.36,
+        "height_m": 0.4191,
+        "normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "masonry_courses": 2
+      },
+      {
+        "source": "GH_Soot",
+        "center_native": [
+          1.83,
+          1.63,
+          1.113
+        ],
+        "width_m": 0.66,
+        "height_m": 0.7791,
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "masonry_courses": 3
+      }
+    ],
+    "added_triangles": 1948,
+    "source_surfaces": 8,
+    "result_surfaces": 9,
+    "new_surface_count": 1,
+    "slate_surface_redirects": 1,
+    "chimney_coping": true,
+    "sconce_light_point_centered": [
+      1.4700000000000002,
+      2.11,
+      -3.06
+    ],
+    "preserved_source_geometry": true,
+    "intentional_source_attribute_change": "GH_Shake roof vertex-color tint only, copied unchanged geometry and UVs",
+    "packing": {
+      "source_sha256": "edaee2f3219273a9a4c26f022d3c033e0c7ff26cbe4849ab67c8ad42258766b2",
+      "packed_sha256": "9260a494c3a8fbeee337aad118c060499bbe17173fd19a74ff75e35c145bf2a6",
+      "source_bytes": 2883712,
+      "packed_bytes": 1794776,
+      "verified_exact_accessors": 54,
+      "removed_accessors": 55,
+      "note": "All referenced index/vertex data exact; no topology or visual changes. Original source geometry remains in original GLB and generation scripts."
+    }
+  },
+  "homec": {
+    "source": "homec_roof_r7.glb",
+    "source_sha256": "a01b6acf74146c395390181d683ba1de9ca55c2629c54c1ed6cf31739bd3ddc0",
+    "result": "homec_rowhouse_r8.glb",
+    "sha256": "da1bd5b270aa5841d4a197cfee2c306aa739e6037782a565b31223edd8ee97ec",
+    "actual_window_openings": [
+      {
+        "source": "GH_Pane",
+        "center_native": [
+          -1.93,
+          1.68,
+          1.995
+        ],
+        "width_m": 0.66,
+        "height_m": 0.7932,
+        "normal": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Pane",
+        "center_native": [
+          -0.4525,
+          1.68,
+          2.83
+        ],
+        "width_m": 0.6,
+        "height_m": 0.7932,
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Pane",
+        "center_native": [
+          2.02,
+          1.68,
+          -0.7125
+        ],
+        "width_m": 0.66,
+        "height_m": 0.7932,
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Soot",
+        "center_native": [
+          -1.93,
+          1.68,
+          -1.197
+        ],
+        "width_m": 0.66,
+        "height_m": 0.7932,
+        "normal": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Soot",
+        "center_native": [
+          -0.32,
+          3.05,
+          2.83
+        ],
+        "width_m": 0.36,
+        "height_m": 0.4332,
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "masonry_courses": 2
+      }
+    ],
+    "added_triangles": 1948,
+    "source_surfaces": 11,
+    "result_surfaces": 11,
+    "new_surface_count": 0,
+    "slate_surface_redirects": 1,
+    "chimney_coping": true,
+    "sconce_light_point_centered": [
+      -1.5699999999999998,
+      2.11,
+      3.26
+    ],
+    "preserved_source_geometry": true,
+    "intentional_source_attribute_change": "GH_Shake roof vertex-color tint only, copied unchanged geometry and UVs",
+    "packing": {
+      "source_sha256": "4ac9c4831d368f798b8b0ab22c7f665aba8a60043dc914b8c2cdf054dcedc09f",
+      "packed_sha256": "da1bd5b270aa5841d4a197cfee2c306aa739e6037782a565b31223edd8ee97ec",
+      "source_bytes": 3620724,
+      "packed_bytes": 2130336,
+      "verified_exact_accessors": 66,
+      "removed_accessors": 67,
+      "note": "All referenced index/vertex data exact; no topology or visual changes. Original source geometry remains in original GLB and generation scripts."
+    }
+  },
+  "homed": {
+    "source": "homed_roof_r7.glb",
+    "source_sha256": "ace2fcb9633a7040fcd82bd93e867c8ae8f4bd23838c4fd86cef65a3d9e0f608",
+    "result": "homed_rowhouse_r8.glb",
+    "sha256": "d6bec2e978df3ce4fefce1653324044345ae44efe71c1cf14f091dcdb35528aa",
+    "actual_window_openings": [
+      {
+        "source": "GH_Soot",
+        "center_native": [
+          -1.83,
+          1.63,
+          -1.113
+        ],
+        "width_m": 0.66,
+        "height_m": 0.7791,
+        "normal": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Soot",
+        "center_native": [
+          -1.83,
+          1.63,
+          1.855
+        ],
+        "width_m": 0.66,
+        "height_m": 0.7791,
+        "normal": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Soot",
+        "center_native": [
+          -0.4575,
+          1.63,
+          2.63
+        ],
+        "width_m": 0.6,
+        "height_m": 0.7791,
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Soot",
+        "center_native": [
+          -0.32,
+          2.95,
+          2.63
+        ],
+        "width_m": 0.36,
+        "height_m": 0.4191,
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "masonry_courses": 2
+      }
+    ],
+    "added_triangles": 1632,
+    "source_surfaces": 7,
+    "result_surfaces": 9,
+    "new_surface_count": 2,
+    "slate_surface_redirects": 1,
+    "chimney_coping": true,
+    "sconce_light_point_centered": [
+      -1.4700000000000002,
+      2.11,
+      3.06
+    ],
+    "preserved_source_geometry": true,
+    "intentional_source_attribute_change": "GH_Shake roof vertex-color tint only, copied unchanged geometry and UVs",
+    "packing": {
+      "source_sha256": "ca79ae56cbc0b51a7b1ca6a649bb1d2b21fb5a7b854b3ca36e3ddfd7cff5d482",
+      "packed_sha256": "d6bec2e978df3ce4fefce1653324044345ae44efe71c1cf14f091dcdb35528aa",
+      "source_bytes": 3538988,
+      "packed_bytes": 1811368,
+      "verified_exact_accessors": 54,
+      "removed_accessors": 49,
+      "note": "All referenced index/vertex data exact; no topology or visual changes. Original source geometry remains in original GLB and generation scripts."
+    }
+  },
+  "homee": {
+    "source": "homee_roof_r7.glb",
+    "source_sha256": "ab4d484577b96cbfded01aebaa887db5d9723ac55e4a9a19188ff7cbed15d67f",
+    "result": "homee_rowhouse_r8.glb",
+    "sha256": "cd0f9cd9e42025575958201e25d36655532a98769020523ba3c2a5bf9d3cb233",
+    "actual_window_openings": [
+      {
+        "source": "GH_Pane",
+        "center_native": [
+          -0.6375,
+          1.63,
+          -1.92
+        ],
+        "width_m": 0.66,
+        "height_m": 0.7791,
+        "normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Pane",
+        "center_native": [
+          1.785,
+          1.63,
+          1.83
+        ],
+        "width_m": 0.66,
+        "height_m": 0.7791,
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Pane",
+        "center_native": [
+          2.53,
+          1.63,
+          0.4575
+        ],
+        "width_m": 0.6,
+        "height_m": 0.7791,
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Soot",
+        "center_native": [
+          -1.071,
+          1.63,
+          1.83
+        ],
+        "width_m": 0.66,
+        "height_m": 0.7791,
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "masonry_courses": 3
+      },
+      {
+        "source": "GH_Soot",
+        "center_native": [
+          2.53,
+          2.95,
+          0.32
+        ],
+        "width_m": 0.36,
+        "height_m": 0.4191,
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "masonry_courses": 2
+      }
+    ],
+    "added_triangles": 1948,
+    "source_surfaces": 8,
+    "result_surfaces": 9,
+    "new_surface_count": 1,
+    "slate_surface_redirects": 0,
+    "chimney_coping": true,
+    "sconce_light_point_centered": [
+      2.96,
+      2.11,
+      1.4700000000000002
+    ],
+    "preserved_source_geometry": true,
+    "intentional_source_attribute_change": "GH_Shake roof vertex-color tint only, copied unchanged geometry and UVs",
+    "packing": {
+      "source_sha256": "37cbe402bd6448b7d5e6b1b054b98da1d31fe48dd27e4e18214eb416462623e6",
+      "packed_sha256": "cd0f9cd9e42025575958201e25d36655532a98769020523ba3c2a5bf9d3cb233",
+      "source_bytes": 2820344,
+      "packed_bytes": 1740504,
+      "verified_exact_accessors": 54,
+      "removed_accessors": 54,
+      "note": "All referenced index/vertex data exact; no topology or visual changes. Original source geometry remains in original GLB and generation scripts."
+    }
+  }
+}
