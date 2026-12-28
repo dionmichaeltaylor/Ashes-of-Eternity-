@@ -3,7 +3,7 @@
     "status": "PASS",
     "asset_files": 20,
     "static_triangles": 240768,
-    "glb_total_bytes": 21658504,
+    "glb_total_bytes": 21658680,
     "scatter_instances": 1480,
     "all_centers_clear_radius_m": 6,
     "assets": {
@@ -88,12 +88,12 @@
         "sha256": "df8065c3d723b52c3ee01aa4527d8ca97f1355c260f1192ebb941cc01b69c1b0"
       },
       "liberated": {
-        "bytes": 367476,
+        "bytes": 367564,
         "triangles": 5373,
         "vertices_with_surface_splits": 5574,
         "surfaces": 20,
         "materials": 10,
-        "sha256": "68658beda2d83268a04b6df0cfe297d7229984c4f035e55a491d6a113787044a"
+        "sha256": "57b8ced63631029925c4ca00951d8351ff1794dd6b45ee9baf8cb31fec8d6a91"
       },
       "merchant": {
         "bytes": 797368,
@@ -104,12 +104,12 @@
         "sha256": "471098dba73d3c584a957c875864e46c1ea645a839920da0026f75a9863b0f6e"
       },
       "occupation": {
-        "bytes": 895684,
+        "bytes": 895772,
         "triangles": 10379,
         "vertices_with_surface_splits": 14293,
         "surfaces": 29,
         "materials": 9,
-        "sha256": "c3b557a004e0af998bd20cdf8bad82d7ad56eff6668d6682f602270b21482ac9"
+        "sha256": "ca14a81162f5092101b4cbe4986ff0659b441681a5298ba07b6b80f96ecc4bc4"
       },
       "oldgraves": {
         "bytes": 136532,
@@ -157,7 +157,7 @@
         "vertices_with_surface_splits": 76566,
         "surfaces": 12,
         "materials": 12,
-        "sha256": "5cfa0b9f9ddb64c8f2042bc2260e68b502ecdf501dea49fc160893905c08aa79"
+        "sha256": "99556325d8539c20d08273d8dc041f7a005101e4ea1fdcc1e390431905325fd3"
       },
       "well": {
         "bytes": 606444,
@@ -173,7 +173,8 @@
     "engine": "Godot 4.7.2.stable.official.ed1daf0bf",
     "import": "PASS",
     "parser": "PASS",
-    "instantiate_and_stage_test": "PASS: 26 named shared materials, 131 foliage batches, 54 occupation/reset colliders",
+    "instantiate_and_stage_test": "PASS: 26 named shared materials, 131 spatial foliage batches, 54 occupation/reset colliders",
+    "tavern_front_orientation_review": "Blender source geometry review verified facade vs unfinished source-side view; tavern, occupation and liberated nodes transformed rigidly and native scene re-import tested",
     "visual_and_performance": "actual in-engine mobile renderer / iPad verification pending; no FPS claim"
   }
 }

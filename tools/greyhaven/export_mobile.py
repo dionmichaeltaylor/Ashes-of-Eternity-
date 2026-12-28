@@ -115,7 +115,7 @@ class Anchor:
   ang=math.radians(self.yaw);c,s=abs(math.cos(ang)),abs(math.sin(ang));w=w or self.w;d=d or self.d
   return dict(k='b',x=self.x,z=self.z,w=round(w*c+d*s,3),d=round(w*s+d*c,3),label=self.name)
 A={}
-A['Tavern']=Anchor('Tavern',9.1,9.0,float(lane.G(9.1,9.)+.03),math.degrees(T.YAW),-14,-22,90,12.8,9.2,7.2)
+A['Tavern']=Anchor('Tavern',9.1,9.0,float(lane.G(9.1,9.)+.03),math.degrees(T.YAW),-14,-22,180,12.8,9.2,7.2)
 C=lane.HOUSE;A['Cottage']=Anchor('Cottage',float(C['at'][0]),float(C['at'][1]),0.,math.degrees(C['yaw']),-27,-8,90,10.0,5.8,5.6)
 target={'HomeA':(27,-22,-90),'HomeB':(-27,7,90),'HomeC':(27,-7,-90),'HomeD':(27,10,-90),'HomeE':(-27,22,90)}
 for k,q in home_src.items():
@@ -274,7 +274,7 @@ def dist_rect(x,z,r): return math.hypot(max(abs(x-r['x'])-r['w']/2,0),max(abs(z-
 for x,z in centers:
  for r in solids:
   assert dist_rect(x,z,r)>=6-.001,(x,z,r,dist_rect(x,z,r))
-hub={'innkeeper':[-7.7,0,-22], 'blacksmith':[13.5,0,-23], 'merchant':[12,0,-13], 'well':[7.0,0,-25]}
+hub={'innkeeper':[-14,0,-15.0], 'blacksmith':[13.5,0,-23], 'merchant':[12,0,-13], 'well':[7.0,0,-25]}
 for name,(x,_,z) in hub.items():
  for r in solids: assert dist_rect(x,z,r)>.5,(name,r)
 assets=[p.stem for p in sorted(OUT.glob('*.glb'))]
@@ -344,7 +344,7 @@ for i in range(210):
 manifest['scatter']=placements
 manifest['scatter_count']=len(placements)
 # Concentric post-siege fire effects (camera-friendly) pinned near source props; no hazard in center.
-manifest['fires']=[[-11.2,.8,-22.6],[-8.5,.6,-4.0],[15.5,.4,-11.8]]
+manifest['fires']=[[-9.8,.8,-16.9],[-8.5,.6,-4.0],[15.5,.4,-11.8]]
 manifest['occupation_solids']=[D[k].box() for k in ('StakesA','TableA','TableB','Burnt','StakesB')]
 manifest['liberated_solids']=[D[k].box() for k in ('TableA','TableB')]
 for r in manifest['occupation_solids']:
@@ -356,7 +356,7 @@ cam=bpy.data.cameras.new('Native viewpoint');cam.lens_unit='FOV';cam.angle=math.
 def camera(at,dist):
  pitch=.96
  t=Vector((at[0],-at[1],1.15));d=Vector((0,-math.cos(pitch),math.sin(pitch)));c.location=t+d*dist;c.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler()
-camera((-7.2,-19.5),33)
+camera((-11.8,-19.0),38)
 for name in ('Glow','Pane','Coal'):
  if name in MATS:MATS[name].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=EMIT[name][3]*.035
 for x,y,z in manifest['fires']:
