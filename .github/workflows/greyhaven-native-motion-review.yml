@@ -1,0 +1,79 @@
+name: Greyhaven 0.3.3 genuine native gameplay motion review
+on:
+  push:
+    branches: [dot/greyhaven-033-native-motion-review-20261228]
+    paths: ['crypt/tests/greyhaven_native_motion_review.gd', '.github/workflows/greyhaven-native-motion-review.yml']
+permissions:
+  contents: read
+env:
+  GODOT: 4.7.2-stable
+  IPA_SOURCE: df8f33ff31cc28ae2fb30d38c7dd30f32cdfaa51
+jobs:
+  motion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Verify exact released source; only review harness added
+        run: |
+          set -euo pipefail
+          test "$(git diff --name-only "$IPA_SOURCE" HEAD | sort)" = "$(printf '.github/workflows/greyhaven-native-motion-review.yml\ncrypt/tests/greyhaven_native_motion_review.gd')"
+          git rev-parse HEAD
+      - name: Install matching Godot, Mesa and FFmpeg
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2 ffmpeg
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+      - name: Native actual renderer, deterministic normal input and 90 frames
+        run: |
+          set -euo pipefail
+          mkdir -p out/frames
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          timeout 120 godot --headless --path crypt --check-only --script res://tests/greyhaven_native_motion_review.gd
+          mkdir -p out/preflight
+          timeout 120 godot --headless --path crypt --fixed-fps 15 --script res://tests/greyhaven_native_motion_review.gd -- --out="$PWD/out/preflight" --simulate-only 2>&1 | tee out/input-preflight.log
+          grep -q 'NATIVE_GAMEPLAY_PROOF true' out/input-preflight.log
+          timeout 1500 xvfb-run -a -s "-screen 0 800x600x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 640x444 --fixed-fps 15 --audio-driver Dummy --script res://tests/greyhaven_native_motion_review.gd -- --out="$PWD/out" 2>&1 | tee out/render.log
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|Failed loading resource' out/render.log; then exit 1; fi
+          grep -q 'NATIVE_GAMEPLAY_PROOF true' out/render.log
+          test "$(find out/frames -maxdepth 1 -type f -name 'frame_*.png' | wc -l)" -eq 90
+      - name: Encode 90 genuine samples without interpolation; decode and audit
+        run: |
+          set -euo pipefail
+          ffmpeg -y -v error -framerate 15 -i out/frames/frame_%04d.png -frames:v 90 -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -movflags +faststart out/Greyhaven_033_Native_Gameplay_Motion_Review.mp4
+          ffmpeg -v error -xerror -i out/Greyhaven_033_Native_Gameplay_Motion_Review.mp4 -f null -
+          ffmpeg -v error -i out/Greyhaven_033_Native_Gameplay_Motion_Review.mp4 -f framemd5 out/unique-frame-audit.md5
+          unique=$(grep -v '^#' out/unique-frame-audit.md5 | awk -F, '{gsub(/[[:space:]]/,"",$6);print $6}' | sort -u | wc -l)
+          test "$unique" -ge 80
+          echo "Unique decoded rendered frames: $unique / 90" | tee out/frame-evidence.txt
+          ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=codec_name,width,height,avg_frame_rate,nb_read_frames:format=duration,size -of json out/Greyhaven_033_Native_Gameplay_Motion_Review.mp4 > out/ffprobe.json
+          python3 - <<'PY'
+          import json,pathlib
+          p=json.loads(pathlib.Path('out/ffprobe.json').read_text())
+          v=p['streams'][0]
+          assert v['width']==640 and v['height']==444 and int(v['nb_read_frames'])==90
+          assert v['avg_frame_rate']=='15/1' and abs(float(p['format']['duration'])-6.0)<.1
+          m=json.loads(pathlib.Path('out/native_input_manifest.json').read_text())
+          assert m['proof_pass'] and m['traveled_m']>1 and not m['blocked_damage']
+          print('PASS: 6 seconds, 90 actual unique-sampled 15fps frames, real movement/attack/impact evidence')
+          PY
+          ffmpeg -y -v error -i out/Greyhaven_033_Native_Gameplay_Motion_Review.mp4 -vf "select='eq(n,0)+eq(n,22)+eq(n,45)+eq(n,67)',scale=320:222,tile=2x2" -frames:v 1 out/motion-review-frames.jpg
+          printf '%s\n' "$IPA_SOURCE" > out/ipa-source.txt
+          git rev-parse HEAD > out/capture-commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-033-native-motion-review-${{ github.sha }}
+          path: |
+            out/*.mp4
+            out/*.json
+            out/*.log
+            out/*.txt
+            out/*.md5
+            out/*.jpg
+          retention-days: 14
