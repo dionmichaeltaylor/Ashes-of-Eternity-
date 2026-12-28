@@ -1,0 +1,48 @@
+name: Greyhaven actual landmark baseline review
+on:
+  push:
+    branches: [dot/greyhaven-landmark-baseline-review-20261228]
+    paths: ['crypt/tests/greyhaven_landmarks_review.gd', '.github/workflows/greyhaven-landmark-baseline.yml']
+permissions:
+  contents: read
+env:
+  GODOT: 4.7.2-stable
+  IPA_SOURCE: b206c38ec925efb80160c8aeec096693afd41ed2
+jobs:
+  landmarks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - name: Verify released gameplay unchanged
+        run: |
+          set -euo pipefail
+          test "$(git diff --name-only "$IPA_SOURCE" HEAD | sort)" = "$(printf '.github/workflows/greyhaven-landmark-baseline.yml\ncrypt/tests/greyhaven_landmarks_review.gd')"
+      - name: Install matching Godot and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+      - name: Render seven actual game landmarks
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          timeout 120 godot --headless --path crypt --check-only --script res://tests/greyhaven_landmarks_review.gd
+          timeout 900 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy --script res://tests/greyhaven_landmarks_review.gd -- --out="$PWD/out" 2>&1 | tee out/run.log
+          grep -q 'LANDMARK_REVIEW PASS' out/run.log
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|Failed loading resource' out/run.log; then exit 1; fi
+          test "$(find out -maxdepth 1 -type f -name '*.jpg' | wc -l)" -eq 7
+          printf '%s\n' "$IPA_SOURCE" > out/ipa-source.txt
+          git rev-parse HEAD > out/capture-commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-landmark-baseline-${{ github.sha }}
+          path: out
+          retention-days: 14
