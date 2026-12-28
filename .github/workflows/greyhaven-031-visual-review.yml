@@ -1,0 +1,64 @@
+name: Greyhaven 0.3.1 candidate actual visual review
+on:
+  push:
+    branches: ['dot/greyhaven-031-render-review-*']
+    paths: ['.github/workflows/greyhaven-031-visual-review.yml']
+permissions:
+  contents: read
+env:
+  GODOT: 4.7.2-stable
+  CANDIDATE_SOURCE: 7f4c06849ec2419b2e7a80a34f2c6c54d29cd5f3
+jobs:
+  mobile-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify candidate source exact, workflow-only difference
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$CANDIDATE_SOURCE"
+          test "$(git diff --name-only "$CANDIDATE_SOURCE" HEAD)" = .github/workflows/greyhaven-031-visual-review.yml
+          echo "PASS: all candidate source/assets identical; only review workflow added"
+      - name: Install pinned Godot and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Import and validate candidate assets
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 tools/greyhaven/validate_glbs.py crypt/art/greyhaven | tee out/greyhaven-glb-validation.json
+          python3 tools/characters/audit_glb.py crypt/art/Knight.glb crypt/art/AshenHollow.glb | tee out/character-audit.txt
+          python3 tools/audio/validate_sfx.py crypt/art/audio | tee out/audio-validation.txt
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log; then exit 1; fi
+          for name in main hud; do
+            timeout 120 godot --headless --path crypt --check-only --script "res://scripts/$name.gd"
+          done
+      - name: Actual full-resolution stage, landmark, settings and UI screenshots
+        run: |
+          set -euo pipefail
+          timeout 1800 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy -- --shots="$PWD/out" --part=greyhaven 2>&1 | tee out/render.log
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|Failed loading resource' out/render.log; then exit 1; fi
+          for name in greyhaven_00_sound_settings greyhaven_01_awaken greyhaven_02_road greyhaven_03_gate greyhaven_04_west greyhaven_05_east greyhaven_06_commons greyhaven_07_leader greyhaven_08_hollow_review greyhaven_09_liberated greyhaven_10_character greyhaven_11_mastery greyhaven_landmark_awakening greyhaven_landmark_gate greyhaven_landmark_west greyhaven_landmark_east greyhaven_landmark_tavern greyhaven_spell_fire_release greyhaven_spell_blood_gore_off_impact; do
+            test -s "out/$name.jpg"
+          done
+          test "$(find out -maxdepth 1 -type f -name 'greyhaven_*.jpg' | wc -l)" -eq 19
+          grep -q 'Actual spell review: Fire' out/render.log
+          grep -q 'Actual spell review: Blood' out/render.log
+          printf '%s\n' "$CANDIDATE_SOURCE" > out/candidate-source.txt
+          git rev-parse HEAD > out/capture-commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-031-actual-review-${{ github.sha }}
+          path: out
+          retention-days: 14
