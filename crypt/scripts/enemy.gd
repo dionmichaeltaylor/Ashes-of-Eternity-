@@ -148,6 +148,8 @@ func hurt(d: float, dir: Vector3, o := {}) -> void:
 	jolt(dir, 4.0 + minf(9.0, 40.0 * d / max_hp))
 	var at: Vector3 = chest()
 	if not o.get("dot", false):
+		if g.has_method("sfx"):
+			g.sfx("flesh_hit", at, clampf(d / maxf(max_hp, 1.0) * 3.0, 0.28, 1.2), get_instance_id())
 		g.fx.blood(at, (dir + Vector3(0, 0.3, 0)).normalized(), 10 + int(minf(26, 40 * d / max_hp)), 4.4)
 		if randf() < 0.75 or o.get("burst", false):
 			var choices: Array = LIMBS.filter(func(e): return not lost.has(e[0]) and sk.find_bone(e[0]) >= 0)
@@ -221,6 +223,8 @@ func die(dir: Vector3) -> void:
 	g.killed(self) # defeat notification exactly once, including airborne deaths
 	if not air:
 		g.fx.pool(position, randf_range(0.8, 1.3))
+		if g.has_method("sfx"):
+			g.sfx("collapse", position, 0.8, get_instance_id())
 	die_n = "fallFwd" if dir.dot(Vector3(sin(yaw), 0, cos(yaw))) > 0 else "fallBack"
 func shatter(dir: Vector3) -> void:
 	for l in LIMBS:
@@ -330,6 +334,8 @@ func tick(dt: float) -> void:
 					state = "dead"
 					time = 0.55
 					g.fx.pool(position, 1.0)
+					if g.has_method("sfx"):
+						g.sfx("collapse", position, 0.8, get_instance_id())
 				else:
 					state = "chase"
 					stun = 1.35
@@ -378,6 +384,8 @@ func tick(dt: float) -> void:
 			sp = 1.0 if dist > reach * 0.6 else 0.0
 			if dist < reach * 0.85 and absf(wr(aim - yaw)) < 0.6 and cool < 0 and not P.dead and clear_attack_line(P.position):
 				state = "wind"
+				if g.has_method("sfx"):
+					g.sfx("enemy_heavy_tell" if k.has("slam") or k.has("lash") else "enemy_light_tell", chest(), 1.0, get_instance_id())
 				time = 0.0
 				sp = 0.0
 				travel_speed = 0.0
@@ -387,6 +395,8 @@ func tick(dt: float) -> void:
 				# at each phase boundary. Heading now stays fixed through contact.
 				time -= float(k.wind)
 				state = "strike"
+				if g.has_method("sfx") and not k.has("slam"):
+					g.sfx("enemy_swing", chest(), 0.75, get_instance_id())
 				done = false
 		elif state == "strike":
 			pass
@@ -414,11 +424,15 @@ func tick(dt: float) -> void:
 	human(dt, minf(travel_speed, moved / maxf(dt, 0.000001)))
 	settle_state()
 	finish(dt)
+	if g.has_method("sfx_step"):
+		g.sfx_step(get_instance_id(), global_position, ph, minf(travel_speed, moved / maxf(dt, 0.000001)), true, state == "chase" and stun <= 0.0 and crawl < 0.5)
 	# The same phase clock sets the pose and the damage event. Resolve after
 	# movement, skeleton and facing were applied for this frame.
 	if contact_due and state == "strike" and not defeated():
 		if k.has("slam"):
 			g.fx.slam(position + Vector3(sin(yaw), 0, cos(yaw)) * 1.5)
+			if g.has_method("sfx"):
+				g.sfx("heavy_impact", position + Vector3(sin(yaw), 0, cos(yaw)) * 1.5, 1.2, get_instance_id())
 			g.shake(0.35)
 		if not P.dead and attack_contains(P.position, reach) and clear_attack_line(P.position):
 			P.hurt(k.hit, self)

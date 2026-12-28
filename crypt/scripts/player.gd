@@ -96,6 +96,8 @@ func hurt(d: float, e: Enemy) -> void:
 	if dead or safe > 0 or god:
 		return
 	hp -= d
+	if g.has_method("sfx"):
+		g.sfx("armour_hit", chest(), clampf(d / 20.0, 0.45, 1.4), get_instance_id())
 	flash = 1.0
 	apart_v += 1.6
 	g.shake(0.2)
@@ -133,6 +135,8 @@ func attack() -> void:
 	turn_to(a, 0.45)
 	var n: String = ["thrust", "wheel", "sweep"][blow % 3]
 	begin_move(n)
+	if g.has_method("sfx"):
+		g.sfx("staff_windup", chest(), 0.65, get_instance_id())
 	next = Staff.MOVES[n].hit + 0.22
 	mana = minf(100, mana + 7)
 	pending_action = {move = n, hit = Staff.MOVES[n].hit, element = el, aim = a, special = false}
@@ -143,6 +147,8 @@ func hold() -> void:
 	charging = true
 	charge = 0.0
 	begin_move("charge")
+	if g.has_method("sfx"):
+		g.sfx("charge_start", chest(), 0.8, get_instance_id())
 func release() -> void:
 	if not charging:
 		return
@@ -223,6 +229,8 @@ func step() -> void:
 	if d.length() < 0.2:
 		d = Vector3(sin(yaw), 0, cos(yaw))
 	dash_d = d.normalized() * 26.0
+	if g.has_method("sfx"):
+		g.sfx("dash", chest(), 1.0, get_instance_id())
 	apart_v += 2.0
 	g.fx.smoke_puff(chest(), 10)
 func choose(i: int) -> void:
@@ -310,6 +318,8 @@ func tick(dt: float) -> void:
 			turn("spine_01", Vector3.RIGHT, dash_pose * 0.13)
 	finish(dt, 1.0, -0.22, 0.06)
 	place_staff(dt)
+	if g.has_method("sfx_step"):
+		g.sfx_step(get_instance_id(), global_position, ph, v, false, not dead and not was_dashing)
 	# Launch using the staff transform of the displayed attack pose.
 	release_pending()
 	cloth(dt, L, Rr)

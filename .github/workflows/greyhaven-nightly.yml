@@ -47,6 +47,12 @@ jobs:
           if [[ -f tools/characters/audit_glb.py ]]; then
             python3 tools/characters/audit_glb.py crypt/art/Knight.glb crypt/art/AshenHollow.glb | tee out/character-glb-audit.txt
           fi
+      - name: Verify original combat SFX assets
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          test -f tools/audio/validate_sfx.py
+          python3 tools/audio/validate_sfx.py crypt/art/audio | tee out/audio-asset-validation.txt
       - name: Import resources and parse GDScript
         run: |
           set -euo pipefail
@@ -66,7 +72,7 @@ jobs:
       - name: Greyhaven, combat, magic and UI deterministic tests
         run: |
           set -euo pipefail
-          required=(greyhaven_rules greyhaven_smoke greyhaven_playthrough greyhaven_visual_smoke verify_character_pose combat_presentation_smoke blood_magic_smoke mastery_rules character_sheet_smoke mastery_ui_smoke)
+          required=(greyhaven_rules greyhaven_smoke greyhaven_playthrough greyhaven_visual_smoke verify_character_pose combat_presentation_smoke blood_magic_smoke mastery_rules character_sheet_smoke mastery_ui_smoke combat_audio_smoke combat_audio_integration hud_layout_smoke)
           if [[ "$GITHUB_REF_NAME" == dot/greyhaven-opening-20261228 ]]; then
             for name in "${required[@]}"; do
               test -f "crypt/tests/$name.gd" || { echo "Required opening test missing: $name" >&2; exit 1; }
@@ -75,7 +81,7 @@ jobs:
           for name in "${required[@]}"; do
             [[ -f "crypt/tests/$name.gd" ]] || continue
             echo "Executing $name"
-            timeout 900 godot --headless --path crypt --script "res://tests/$name.gd" 2>&1 | tee "out/$name.log"
+            timeout 900 godot --headless --path crypt --audio-driver Dummy --script "res://tests/$name.gd" 2>&1 | tee "out/$name.log"
             if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' "out/$name.log"; then exit 1; fi
           done
           git rev-parse HEAD > out/commit.txt
@@ -213,3 +219,4 @@ jobs:
           set -euo pipefail
           TAG="greyhaven-beta-${GITHUB_SHA:0:12}-${RUNNER_ARCH}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           gh release create "$TAG" build/*.ipa build/SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --latest=false --title "Greyhaven iPad beta ${GITHUB_SHA:0:12} (${RUNNER_ARCH})" --notes "Unsigned arm64 iPad build for sideloading. Isolated app ID com.ashesofeternity.valley.greyhavenbeta; does not overwrite the original app's save. Built from $GITHUB_SHA; macOS runner ${{ matrix.mac }}. Headless checks passed. Real iPad performance and device installation not yet verified."
+

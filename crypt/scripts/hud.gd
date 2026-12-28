@@ -14,6 +14,8 @@ var say_b := ""
 var hp_show := 1.0
 var pics := {}
 var gem_t := 0.0
+var announcement_cache: Dictionary = {}
+var announcement_cache_key: Array = []
 func make(game: Node3D) -> Hud:
 	g = game
 	font = load("res://art/body.woff2")
@@ -137,7 +139,10 @@ func move() -> Vector2:
 	var k := func(a: Key, b: Key) -> float: return (1.0 if Input.is_key_pressed(b) else 0.0) - (1.0 if Input.is_key_pressed(a) else 0.0)
 	return Vector2(k.call(KEY_A, KEY_D), k.call(KEY_W, KEY_S)).limit_length(1.0)
 func _process(dt: float) -> void:
-	say_t -= dt
+	# Keep the latest quest announcement ready while an explicit nonmodal
+	# panel owns the display. The world and combat never stop or close panels.
+	if not announcement_blocked():
+		say_t -= dt
 	gem_t -= dt
 	if g.mode == "play":
 		hp_show = lerpf(hp_show, g.player.hp / g.player.max_hp, minf(1, dt * 7))
@@ -218,10 +223,59 @@ func _draw() -> void:
 		if g.reduced_flash_enabled():
 			k = maxf(minf(P.flash * 0.10, 0.10), 0.12 if P.hp < P.max_hp * 0.3 else 0.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.5, 0.0, 0.02, k))
-	if say_t > 0:
+	if announcement_visible():
 		var k := clampf(say_t * 1.5, 0, 1)
-		words(title, Vector2(0, size.y * 0.24), say_a.to_upper(), 44, Color(0.96, 0.90, 0.82, k), HORIZONTAL_ALIGNMENT_CENTER, size.x)
-		words(font, Vector2(0, size.y * 0.24 + 38), say_b, 27, Color(0.86, 0.78, 0.70, k), HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		var layout := announcement_layout(a)
+		words(title, Vector2(layout.left, layout.title_y), say_a.to_upper(), layout.title_font, Color(0.96, 0.90, 0.82, k), HORIZONTAL_ALIGNMENT_CENTER, layout.width)
+		if not say_b.is_empty():
+			words(font, Vector2(layout.left, layout.detail_y), say_b, layout.detail_font, Color(0.86, 0.78, 0.70, k), HORIZONTAL_ALIGNMENT_CENTER, layout.width)
+
+func announcement_blocked() -> bool:
+	if not is_instance_valid(g):
+		return false
+	return (is_instance_valid(g.character_sheet) and g.character_sheet.opened) or (is_instance_valid(g.mastery_menu) and g.mastery_menu.is_open())
+
+func announcement_visible() -> bool:
+	return say_t > 0.0 and not announcement_blocked()
+
+## Layout is expressed in the same physical-safe-area coordinates as input
+## controls. The measured glyph rectangle (including outline) starts below
+## the actual Character/Mastery buttons; no fixed percentage can cover them.
+func announcement_layout(area: Rect2 = Rect2()) -> Dictionary:
+	if area.size.x <= 0 or area.size.y <= 0:
+		area = safe_area()
+	# Both panel buttons end at app-safe y+176. Keep an explicit margin plus
+	# glyph outline, not just their text baselines, free of announcements.
+	var control_bottom := area.position.y + 176.0
+	if area == safe_area() and is_instance_valid(g):
+		if is_instance_valid(g.character_sheet):
+			control_bottom = maxf(control_bottom, g.character_sheet.button_rect.end.y)
+		if is_instance_valid(g.mastery_menu) and is_instance_valid(g.mastery_menu.open_button):
+			control_bottom = maxf(control_bottom, g.mastery_menu.open_button.get_global_rect().end.y)
+	# Letter measurement can be expensive at 60 FPS. Reuse exact metrics
+	# until the text, safe area or panel button geometry actually changes.
+	var key := [say_a, say_b, area, control_bottom]
+	if key == announcement_cache_key and not announcement_cache.is_empty():
+		return announcement_cache
+	var width := maxf(1.0, area.size.x - 64.0)
+	var title_size := 40
+	var detail_size := 24
+	var heading := say_a.to_upper()
+	while title_size > 22 and title.get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x > width - 16:
+		title_size -= 2
+	while detail_size > 14 and font.get_string_size(say_b, HORIZONTAL_ALIGNMENT_LEFT, -1, detail_size).x > width - 16:
+		detail_size -= 2
+	var top := maxf(area.position.y + area.size.y * 0.255, control_bottom + 22.0)
+	var first_y := top + title.get_ascent(title_size)
+	var second_y := first_y + title.get_descent(title_size) + 8.0 + font.get_ascent(detail_size)
+	var bottom := second_y + font.get_descent(detail_size) + 7.0 if not say_b.is_empty() else first_y + title.get_descent(title_size) + 7.0
+	var measured := maxf(title.get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x, font.get_string_size(say_b, HORIZONTAL_ALIGNMENT_LEFT, -1, detail_size).x)
+	var content_width := minf(width, measured + 18.0)
+	announcement_cache_key = key
+	announcement_cache = {left = area.position.x + 32.0, width = width, title_y = first_y, detail_y = second_y,
+		title_font = title_size, detail_font = detail_size,
+		rect = Rect2(Vector2(area.get_center().x - content_width * 0.5, top - 7.0), Vector2(content_width, bottom - top + 7.0))}
+	return announcement_cache
 
 func contact_button() -> Rect2:
 	var a := safe_area()
@@ -252,7 +306,15 @@ func draw_siege(a: Rect2) -> void:
 		if g.cam.is_position_behind(pt):
 			marker = middle + Vector2(delta.x, delta.z).normalized() * 1000.0
 		marker.x = clampf(marker.x, a.position.x + 60.0, a.end.x - 60.0)
-		marker.y = clampf(marker.y, a.position.y + 168.0, a.end.y - 185.0)
+		# Keep the diamond and distance label below the persistent top buttons
+		# and above the joystick/attack medallions on touch displays.
+		var marker_min := a.position.y + 216.0
+		var marker_max := maxf(marker_min, a.end.y - (305.0 if touch else 185.0))
+		marker.y = clampf(marker.y, marker_min, marker_max)
+		if announcement_visible():
+			var banner: Rect2 = announcement_layout(a).rect
+			if banner.intersects(Rect2(marker + Vector2(-55, -35), Vector2(110, 50))):
+				marker.y = clampf(banner.end.y + 40.0, marker_min, marker_max)
 		var diamond := PackedVector2Array([marker + Vector2(0, -9), marker + Vector2(7, 0), marker + Vector2(0, 9), marker + Vector2(-7, 0), marker + Vector2(0, -9)])
 		draw_polyline(diamond, amber, 2.0, true)
 		words(font, marker + Vector2(-55, -18), "%dm" % int(Vector2(delta.x, delta.z).length()), 17, ink, HORIZONTAL_ALIGNMENT_CENTER, 110.0)

@@ -5,6 +5,7 @@ class_name GreyhavenWorld extends Node3D
 const ROOT := "res://art/greyhaven/"
 var env: Environment
 var hub_points: Dictionary = {}
+var review_points: Dictionary = {}
 var room: Dictionary = {}
 var material_cache: Dictionary = {}
 var data: Dictionary = {}
@@ -14,6 +15,8 @@ var liberated: Node3D
 var fire_root: Node3D
 var foliage: Array[MultiMeshInstance3D] = []
 var sun: DirectionalLight3D
+var landmark_lamps: Array[OmniLight3D] = []
+var landmark_strengths: Array[Vector2] = []
 var permanent_solids: Array = []
 var is_liberated := false
 
@@ -27,6 +30,9 @@ func build(_game: Node3D) -> Dictionary:
 	for name in data["hub_points"]:
 		var p: Array = data["hub_points"][name]
 		hub_points[name] = Vector3(p[0], p[1], p[2])
+	for name in data.get("review_points", {}):
+		var p: Array = data["review_points"][name]
+		review_points[name] = Vector3(p[0], p[1], p[2])
 	permanent_solids = data["solid"].duplicate(true)
 	room = {"bounds": data["bounds"], "solid": permanent_solids.duplicate(true)}
 	_create_environment()
@@ -40,14 +46,15 @@ func build(_game: Node3D) -> Dictionary:
 	liberated = _build_asset("liberated")
 	_build_foliage()
 	_build_fires()
+	_build_landmark_lights()
 	set_liberated(false)
 	return room
 
 func _create_environment() -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "Muted overhead dusk light"
-	sun.light_color = Color(0.74, 0.82, 1.0)
-	sun.light_energy = 1.6
+	sun.light_color = Color(0.78, 0.85, 0.97)
+	sun.light_energy = 1.82
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 46.0
@@ -55,17 +62,17 @@ func _create_environment() -> void:
 	sun.shadow_normal_bias = 1.0
 	sun.shadow_blur = 1.1
 	add_child(sun)
-	sun.look_at_from_position(Vector3(-3.4, 9.4, 1.9), Vector3.ZERO)
+	sun.look_at_from_position(Vector3(-2.3, 9.7, 3.3), Vector3.ZERO)
 	var we := WorldEnvironment.new()
 	we.name = "Greyhaven dusk environment"
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.04, 0.055, 0.071)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.57, 0.66, 0.77)
-	env.ambient_light_energy = 0.36
+	env.ambient_light_color = Color(0.64, 0.70, 0.79)
+	env.ambient_light_energy = 0.46
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.06
+	env.tonemap_exposure = 1.15
 	env.tonemap_white = 5.0
 	env.glow_enabled = true
 	env.glow_intensity = 0.45
@@ -73,13 +80,13 @@ func _create_environment() -> void:
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.35
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.085, 0.11, 0.145)
-	env.fog_light_energy = 0.45
-	env.fog_density = 0.009
+	env.fog_light_color = Color(0.108, 0.135, 0.170)
+	env.fog_light_energy = 0.53
+	env.fog_density = 0.0065
 	env.fog_sky_affect = 0.20
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 0.84
-	env.adjustment_contrast = 1.025
+	env.adjustment_saturation = 0.91
+	env.adjustment_contrast = 1.02
 	we.environment = env
 	add_child(we)
 
@@ -279,6 +286,24 @@ func _build_fires() -> void:
 	inst.custom_aabb = AABB(Vector3(-19,-1,-34), Vector3(39,6,50))
 	fire_root.add_child(inst)
 
+func _build_landmark_lights() -> void:
+	# Four non-shadow-casting local lamps, at real authored gate/cross/porch geometry.
+	# The three existing occupation fires remain separate. No global fill point lights.
+	for item in data.get("landmark_lights", []):
+		var mark: Dictionary = item
+		var p: Array = mark["p"]
+		var lamp := OmniLight3D.new()
+		lamp.name = String(mark["name"])
+		lamp.light_color = Color(1.0, 0.63, 0.30)
+		lamp.light_energy = float(mark["occupied"])
+		lamp.omni_range = float(mark["range"])
+		lamp.omni_attenuation = 2.0
+		lamp.shadow_enabled = false
+		add_child(lamp)
+		lamp.position = Vector3(p[0], p[1], p[2])
+		landmark_lamps.append(lamp)
+		landmark_strengths.append(Vector2(float(mark["occupied"]), float(mark["liberated"])))
+
 func set_liberated(value: bool) -> void:
 	is_liberated = value
 	if is_instance_valid(occupation):
@@ -297,9 +322,11 @@ func set_liberated(value: bool) -> void:
 			var mat: StandardMaterial3D = material_cache[name_key]
 			var e: Array = data["material"][name_key]["emission"]
 			mat.emission_energy_multiplier = float(e[3]) * (1.0 if value else 0.035)
+	for i in landmark_lamps.size():
+		landmark_lamps[i].light_energy = landmark_strengths[i].y if value else landmark_strengths[i].x
 	if env:
-		env.fog_density = 0.0065 if value else 0.009
-		env.ambient_light_energy = 0.43 if value else 0.36
+		env.fog_density = 0.0048 if value else 0.0065
+		env.ambient_light_energy = 0.54 if value else 0.46
 
 func set_quality(value: int) -> void:
 	# Larger quality changes belong to existing viewport scaling; only grass-range budget here.

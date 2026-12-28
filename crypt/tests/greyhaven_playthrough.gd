@@ -50,6 +50,7 @@ func run() -> void:
 	seed(20261228)
 	var dt := 1.0 / 30.0
 	var start := Time.get_ticks_msec()
+	var max_audio_voices := 0
 	while game.siege.phase != "liberated" and elapsed < 360.0:
 		route_refresh -= dt
 		if game.siege.stage != last_stage or game.siege.group != last_group:
@@ -100,14 +101,22 @@ func run() -> void:
 		else:
 			game.auto = Vector2.ZERO
 		game.advance(dt, dt)
+		max_audio_voices = maxi(max_audio_voices, game.combat_audio.active_count())
 		elapsed += dt
 	var expected := Siege.completed_enemy_count(Siege.STAGES.size())
-	var success: bool = game.siege.phase == "liberated" and game.kills == expected
+	var audio_ok: bool = game.combat_audio.accepted_count > 0 and max_audio_voices <= CombatAudio.MAX_VOICES and game.combat_audio.get_child_count() == CombatAudio.MAX_VOICES + 1
+	var success: bool = game.siege.phase == "liberated" and game.kills == expected and audio_ok
+	print("ACTUAL PLAYTHROUGH AUDIO: accepted=%d dropped=%d max_positional_voices=%d pool_players=%d" % [game.combat_audio.accepted_count, game.combat_audio.dropped_count, max_audio_voices, game.combat_audio.get_child_count()])
 	print("GREYHAVEN ACTUAL COMBAT PLAYTHROUGH: success=%s kills=%d/%d stage=%d simulation=%.2fs wall=%.2fs" % [success, game.kills, expected, game.siege.stage, elapsed, (Time.get_ticks_msec() - start) / 1000.0])
 	if not success:
 		for e in game.enemies:
 			if e.alive:
 				print("survivor %s hp %.1f state %s pos %s player %s direct %s" % [e.kind, e.hp, e.state, e.position, game.player.position, game.clear_attack_line(game.player.position, e.position)])
+	game.mode = "menu"
+	game.combat_audio.sync_game()
+	await create_timer(0.25).timeout
+	game.combat_audio.shutdown()
+	await create_timer(0.20).timeout
 	game.queue_free()
 	await process_frame
 	quit(0 if success else 1)

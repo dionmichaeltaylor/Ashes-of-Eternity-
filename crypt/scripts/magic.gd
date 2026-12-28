@@ -337,6 +337,8 @@ func basic(P: Player, a: Vector3, combo: String) -> void:
 	if P.dead:
 		return
 	var at := P.tip()
+	if g.has_method("sfx_cast"):
+		g.sfx_cast(P.el, at, 0.8, P.get_instance_id())
 	var fan := combo == "sweep"
 	var c: Color = TINT[P.el]
 	if P.el != 1:
@@ -486,6 +488,9 @@ func special(P: Player, at: Vector3, a: Vector3, c: float) -> void:
 		blood_droplets(P.tip(), a, 5)
 	else:
 		fx.flash(P.tip(), TINT[P.el], 9.0, 9.0, 0.45)
+	# Accepted spell release only. Refused Blood returns above without sound.
+	if g.has_method("sfx_cast"):
+		g.sfx_cast(P.el, P.tip(), 1.2, P.get_instance_id())
 	match P.el:
 		0:
 			fx.meteor(at, k)

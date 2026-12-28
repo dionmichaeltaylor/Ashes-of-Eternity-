@@ -73,7 +73,10 @@ func place() -> void:
 	sub.position = Vector2(146 - bx, 322) * s
 	sub.size = Vector2(590, 34) * s
 	sub.add_theme_font_size_override("font_size", int(17 * s))
-	settings(page == "settings")
+	if page == "sound":
+		sound_settings()
+	else:
+		settings(page == "settings")
 ## Shows the settings, or the first page.
 func settings(on: bool) -> void:
 	page = "settings" if on else "first"
@@ -86,6 +89,7 @@ func settings(on: bool) -> void:
 		y = plate("Camera Shake: " + ("On" if g.shaking else "Off"), y, false, func(): g.shaking = not g.shaking; g.save.shake = g.shaking; g.write_save(); settings(true))
 		y = plate("Gore: " + ("On" if g.save.get("gore", true) else "Off"), y, false, func(): g.save.gore = not g.save.get("gore", true); g.write_save(); settings(true))
 		y = plate("Reduced flashes: " + ("On" if g.save.get("reduced_flash", false) else "Off"), y, false, func(): g.save.reduced_flash = not g.save.get("reduced_flash", false); g.write_save(); settings(true))
+		y = plate("Sound settings", y, false, func(): sound_settings())
 		y = plate("Back", y, false, func(): settings(false))
 	else:
 		var progress: Variant = g.save.get("greyhaven", null)
@@ -96,6 +100,53 @@ func settings(on: bool) -> void:
 		y = plate("New Game", y, not can_continue, func(): go(0))
 		y = plate("Settings", y, false, func(): settings(true))
 	box.get_child(0).grab_focus()
+# Use a separate page rather than adding two more rows off the iPad's
+# bottom edge. Existing quality, gore and reduced-flash controls remain.
+func audio_index(key: String, levels: Array, fallback: float) -> int:
+	var saved: Variant = g.save.get(key, fallback)
+	var value := float(saved) if (saved is float or saved is int) and is_finite(float(saved)) else fallback
+	var nearest := 0
+	for i in range(1, levels.size()):
+		if absf(value - float(levels[i])) < absf(value - float(levels[nearest])):
+			nearest = i
+	return nearest
+
+func change_audio(key: String, levels: Array, fallback: float) -> void:
+	var n := (audio_index(key, levels, fallback) + 1) % levels.size()
+	g.save[key] = levels[n]
+	g.write_save()
+	if is_instance_valid(g.combat_audio):
+		g.combat_audio.configure(g.save)
+	sound_settings()
+
+func sound_settings() -> void:
+	page = "sound"
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+	var y := 388.0
+	var labels := ["Off", "Quiet", "Normal", "Full"]
+	var sfx_levels := [0.0, 0.35, 0.75, 1.0]
+	var ambient_levels := [0.0, 0.25, 0.45, 0.80]
+	y = plate("Audio: " + ("On" if g.save.get("audio_enabled", true) else "Off"), y, true, func():
+		g.save.audio_enabled = not g.save.get("audio_enabled", true)
+		g.write_save()
+		if is_instance_valid(g.combat_audio):
+			g.combat_audio.configure(g.save)
+		sound_settings())
+	y = plate("SFX: " + labels[audio_index("sfx_volume", sfx_levels, 0.75)], y, false,
+		func(): change_audio("sfx_volume", sfx_levels, 0.75))
+	y = plate("Ambience: " + labels[audio_index("ambience_volume", ambient_levels, 0.45)], y, false,
+		func(): change_audio("ambience_volume", ambient_levels, 0.45))
+	y = plate("Reduced audio: " + ("On" if g.save.get("reduced_audio", false) else "Off"), y, false, func():
+		g.save.reduced_audio = not g.save.get("reduced_audio", false)
+		g.write_save()
+		if is_instance_valid(g.combat_audio):
+			g.combat_audio.configure(g.save)
+		sound_settings())
+	y = plate("Back", y, false, func(): settings(true))
+	box.get_child(0).grab_focus()
+
 func go(w: int) -> void:
 	start = w
 	out = true

@@ -1,0 +1,202 @@
+{
+  "base_release": "b206c38ec925efb80160c8aeec096693afd41ed2",
+  "proposal": true,
+  "geometry": {
+    "status": "PASS",
+    "asset_files": 21,
+    "static_triangles": 252960,
+    "glb_total_bytes": 22603268,
+    "scatter_instances": 1685,
+    "all_centers_clear_radius_m": 6,
+    "assets": {
+      "bench": {
+        "bytes": 320432,
+        "triangles": 3148,
+        "vertices_with_surface_splits": 5250,
+        "surfaces": 6,
+        "materials": 6,
+        "sha256": "4be37b7502b02482a8e1b24818205c68298c9461861f2dc156bfe31677f06df3"
+      },
+      "board": {
+        "bytes": 98996,
+        "triangles": 1020,
+        "vertices_with_surface_splits": 1568,
+        "surfaces": 4,
+        "materials": 4,
+        "sha256": "307a5bb27a4e27b8d6c0a7f1acd7d8905a73aff061a5c20496e9c7c3f07517f1"
+      },
+      "brokencart": {
+        "bytes": 224292,
+        "triangles": 2753,
+        "vertices_with_surface_splits": 3641,
+        "surfaces": 3,
+        "materials": 3,
+        "sha256": "8086d81f8ea4a3a9094e950230de6b64f3ffceb9bb121813d60cd6a8fd54ca42"
+      },
+      "cottage": {
+        "bytes": 2491108,
+        "triangles": 31995,
+        "vertices_with_surface_splits": 40898,
+        "surfaces": 7,
+        "materials": 7,
+        "sha256": "ba065fe3fd4983008016d0d672586e8968e1912091b1c546808cc1676fca26fe"
+      },
+      "foliage": {
+        "bytes": 1002744,
+        "triangles": 12904,
+        "vertices_with_surface_splits": 16291,
+        "surfaces": 11,
+        "materials": 4,
+        "sha256": "1c8899bdf394a821ccd4bb43ceb94847a6f13e9046fd3913e793a20fb625f089"
+      },
+      "gate_flanks": {
+        "bytes": 943184,
+        "triangles": 12192,
+        "vertices_with_surface_splits": 15375,
+        "surfaces": 8,
+        "materials": 4,
+        "sha256": "fab6a04fd221f3dcb7d41984fb630d52d7a6b9246b412d4fe2ed3262224d3aec"
+      },
+      "homea": {
+        "bytes": 1619012,
+        "triangles": 21000,
+        "vertices_with_surface_splits": 26461,
+        "surfaces": 9,
+        "materials": 9,
+        "sha256": "ca7c629b6cd1a45217249dcd4130a0bd0557f91e7a7421686893b45a4fe36912"
+      },
+      "homeb": {
+        "bytes": 1634520,
+        "triangles": 21000,
+        "vertices_with_surface_splits": 26780,
+        "surfaces": 7,
+        "materials": 7,
+        "sha256": "fdb050944fd6f35d5e4dc9a08de6ca168474f22094f045cba8d9d921b55b1107"
+      },
+      "homec": {
+        "bytes": 1776728,
+        "triangles": 21000,
+        "vertices_with_surface_splits": 29255,
+        "surfaces": 10,
+        "materials": 10,
+        "sha256": "ff92197926cb1736f4a0a8f5f42e8704f63dbc89d30fd66d42e49ca89b69efc8"
+      },
+      "homed": {
+        "bytes": 1646160,
+        "triangles": 21000,
+        "vertices_with_surface_splits": 27009,
+        "surfaces": 6,
+        "materials": 6,
+        "sha256": "88f02f4c1a3e0e9895c4a6387d6d4b34248b4d0a9d167321504ce2f039d1b326"
+      },
+      "homee": {
+        "bytes": 1617440,
+        "triangles": 21000,
+        "vertices_with_surface_splits": 26475,
+        "surfaces": 7,
+        "materials": 7,
+        "sha256": "7f2b5a12cdde3887ed14d1394df8dd7234fa4baf404d84448ed2a7a6e32dc0d2"
+      },
+      "liberated": {
+        "bytes": 367932,
+        "triangles": 5373,
+        "vertices_with_surface_splits": 5574,
+        "surfaces": 20,
+        "materials": 10,
+        "sha256": "8cadf49009b6ba7c18e38fa54bfc926a59f8a7fc97765a40985ea90a4c920938"
+      },
+      "merchant": {
+        "bytes": 797396,
+        "triangles": 9500,
+        "vertices_with_surface_splits": 12959,
+        "surfaces": 12,
+        "materials": 12,
+        "sha256": "848359f29cb438913925f16286bfdc4d4ceaa548fe3547e8cdb58a11d142bcee"
+      },
+      "occupation": {
+        "bytes": 896396,
+        "triangles": 10379,
+        "vertices_with_surface_splits": 14293,
+        "surfaces": 29,
+        "materials": 9,
+        "sha256": "e89f9e9adacd62d17b71c0a1e4c249a707b5995f5a7ef377f0f951ce79774a5c"
+      },
+      "oldgraves": {
+        "bytes": 136560,
+        "triangles": 2400,
+        "vertices_with_surface_splits": 2154,
+        "surfaces": 1,
+        "materials": 1,
+        "sha256": "3fde13ca3a8dcff7469064eed073a0d4852f9ffabeb4879cc828140bd5e28ace"
+      },
+      "roadfencea": {
+        "bytes": 59040,
+        "triangles": 773,
+        "vertices_with_surface_splits": 923,
+        "surfaces": 2,
+        "materials": 2,
+        "sha256": "ef4a53a0e3cfd01e8168e6ebc1dcd2533514f648d3a0dcd247f73574a13bcbde"
+      },
+      "roadfenceb": {
+        "bytes": 59040,
+        "triangles": 773,
+        "vertices_with_surface_splits": 923,
+        "surfaces": 2,
+        "materials": 2,
+        "sha256": "85d8ca79a4b94624328524223bda468a4aea639018c04a56b3aa8af606f8d03c"
+      },
+      "roadsidecross": {
+        "bytes": 185588,
+        "triangles": 2500,
+        "vertices_with_surface_splits": 2827,
+        "surfaces": 10,
+        "materials": 10,
+        "sha256": "05f279f84720fd2aa44ef09a262a1309c691332d6a2775a697d5253dd1218322"
+      },
+      "smithy": {
+        "bytes": 1469604,
+        "triangles": 14494,
+        "vertices_with_surface_splits": 24405,
+        "surfaces": 13,
+        "materials": 13,
+        "sha256": "82db2dcd00438caef16647b4f32b37035bacba9c03b1cf5a29406d901cdd25ec"
+      },
+      "tavern": {
+        "bytes": 4650608,
+        "triangles": 58000,
+        "vertices_with_surface_splits": 76566,
+        "surfaces": 12,
+        "materials": 12,
+        "sha256": "e98166205394304be8d0d001a751d297c451a63829b637e9116f2e8befa36cbe"
+      },
+      "well": {
+        "bytes": 606488,
+        "triangles": 8412,
+        "vertices_with_surface_splits": 9773,
+        "surfaces": 7,
+        "materials": 7,
+        "sha256": "4aea8a65d3d248a0084122bf399ef555933832920c56950a07572ff713214d0f"
+      }
+    }
+  },
+  "authored_gate_triangles": 12192,
+  "layout_validation": {
+    "original_7_centers_clear_m": 6,
+    "actual_10_group_centers_clear_m": 5.3,
+    "static_stage_collision_rect_overlap": "PASS",
+    "hub_review_points": "PASS",
+    "occupied_and_liberated_coarse_routes": "PASS"
+  },
+  "native_headless": {
+    "engine": "Godot 4.7.2.stable.official.ed1daf0bf",
+    "import": "PASS",
+    "parser": "PASS",
+    "instantiate_toggle_reset": "PASS: 27 shared materials, 133 spatial foliage batches, 58 occupation/reset colliders, four landmark lights; lamp state check PASS"
+  },
+  "visual_acceptance": "First b206 screenshot was inspected. Final gameplay pilot, actual native mobile-render shots and M2 device performance remain separate required gates; no performance or premium visual claim at this stage.",
+  "integration_pilot": {
+    "engine": "Godot 4.7.2",
+    "agent_verified": "318/318 assertions incl all five authored walkable/nav-reachable review points and homeb/homec/tavern ordinary-camera coverage; actual 72/72 siege liberation, 687 admitted audio effects and peak 10 voices",
+    "note": "Gameplay owner verified integrated assets and world before shader-only NaN-safety correction. Actual native rendered final shots remain pending."
+  }
+}

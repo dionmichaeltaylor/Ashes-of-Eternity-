@@ -444,7 +444,7 @@ func stump(sk: Skeleton3D, b: String, _s: float) -> void:
 	var p := burst("blood", Vector3.ZERO, 26, {spread = 22.0, speed = 2.6, gravity = -9.8, damp = 0.1, size = 0.024, life = 0.6, rad = 0.02, once = false, explode = 0.35, grow = [[0.0, 1.0], [1.0, 0.7]], color = [[0.0, Color.WHITE], [1.0, Color.WHITE]]})
 	p.reparent(m, false)
 	p.transform = Transform3D.IDENTITY
-	after(1.7, quiet.bind(p))
+	after(1.7, quiet.bind(weakref(p)))
 func dust(at: Vector3, n: int, s := 1.0) -> void:
 	burst("smoke", at + Vector3(0, 0.15, 0), n, {speed = 1.8 * s, damp = 2.2, size = 0.42 * s, life = 1.5, rad = 0.35 * s, spread = 85.0, grow = [[0.0, 0.4], [1.0, 1.4]], offset = 0.25, color = [[0.0, Color(0.15, 0.125, 0.105, 0.0)], [0.12, Color(0.15, 0.125, 0.105, 0.42)], [1.0, Color(0.10, 0.085, 0.075, 0.0)]]})
 func smoke_puff(at: Vector3, n: int) -> void:
@@ -512,6 +512,8 @@ func meteor(at: Vector3, power := 1.0) -> void:
 	warn.set_instance_shader_parameter("seed", randf() * 9.0)
 	grown.append({m = warn, t = -0.62, kind = "scar"})
 func impact(at: Vector3, power := 1.0) -> void:
+	if g.has_method("sfx"):
+		g.sfx("heavy_impact", at, clampf(power, 0.75, 1.35), 0)
 	g.shake(minf(1.0, power))
 	g.stop(0.055)
 	flash(at + Vector3(0, 1.6, 0), Color(1, 0.42, 0.13), 24.0, 19.0, 0.75)
@@ -684,6 +686,10 @@ func clear() -> void:
 	for i in STAINS:
 		stain_d[i] = null
 		stains.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -5, 0)))
-func quiet(p: GPUParticles3D) -> void:
+func quiet(p_ref: WeakRef) -> void:
+	# A previous enemy's bone attachment can be freed before its scheduled
+	# emission-stop callback. WeakRef resolves null rather than passing a
+	# previously freed typed Object into Callable before this guard runs.
+	var p := p_ref.get_ref() as GPUParticles3D
 	if is_instance_valid(p):
 		p.emitting = false

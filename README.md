@@ -6,7 +6,7 @@ A top-down, open-world dark fantasy action RPG for iPad, playable in the browser
 
 ## Two versions
 
-- **`crypt/`** is the native iPad Godot 4.7.2 app. The isolated Greyhaven 0.3.0 review candidate now opens in the field, traverses the village siege, clears ten distinct hostile groups, defeats the leader using the existing Crusher archetype, and restores the hub. It retains the Chapel Crypt as a diagnostic arena. The isolated nightly workflow produces an unsigned IPA artifact, without replacing the main branch release. Open this folder in Godot 4.7.2.
+- **`crypt/`** is the native iPad Godot 4.7.2 app. The isolated Greyhaven 0.3.1 audio review candidate now opens in the field, traverses the village siege, clears ten distinct hostile groups, defeats the leader using the existing Crusher archetype, and restores the hub. It retains the Chapel Crypt as a diagnostic arena. The isolated nightly workflow produces an unsigned IPA artifact, without replacing the main branch release. Open this folder in Godot 4.7.2.
 - **`game/`** is the first browser version, with the whole valley, kept for trying out spells and balance.
 
 ## Play the browser version on your computer
@@ -22,7 +22,8 @@ Then open http://localhost:8000.
 - Ten distinct hostile group locations, 72 enemies (including two explicitly provisional Ashen Hollow model-review encounters); clear the leader and restore the tavern hub.
 - Resume at secured sector checkpoints, or return to the liberated hub.
 - Five original magic schools: Fire, Blood, Earth, Lightning and Celestial. Blood replaces the legacy native Frost slot.
-- Native non-pausing Character and Mastery review panels; touch/controller/keyboard controls, separate Gore, Camera Shake, Reduced flashes and Detail settings.
+- Native non-pausing Character and Mastery review panels; touch/controller/keyboard controls, separate Gore, Camera Shake, Reduced flashes and Detail settings. Sound settings independently control effects, outdoor ambience, master mute and reduced intensity.
+- 27 original non-musical sounds (staff/charge, all five magic release cues, footsteps, enemy tells, contact, dodge, impacts, collapse and looping wind), delivered via a bounded positional pool. No copyrighted recording or music.
 - Actual authored GLB environment, revised equipment mesh, animated enemies, collision-aware pursuit, timed contact, and attack telegraphs.
 - Mastery catalogue is a review planner, not an implemented live skill economy. Merchant and smith interactions are provisional dialogue, not a finished inventory or crafting system.
 

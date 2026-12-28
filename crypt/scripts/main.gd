@@ -6,6 +6,7 @@ var player: Player
 var enemies: Array[Enemy] = []
 var fx: Fx
 var magic: Magic
+var combat_audio: CombatAudio
 var shaking := true
 var kicked := Vector3.ZERO
 var save := {}
@@ -31,6 +32,7 @@ var res := 1.0
 var pool := {}
 var dist := 17.0
 var veil := ColorRect.new()
+var veil_material: ShaderMaterial
 var env: Environment
 var crypt_env: Environment
 var crypt_room: Dictionary
@@ -69,6 +71,12 @@ func _ready() -> void:
 	player = Player.new()
 	add_child(player)
 	player.make(self)
+	combat_audio = CombatAudio.new()
+	add_child(combat_audio)
+	combat_audio.make(self)
+	# Main.advance already has the real (pre-hitstop) frame delta. One clock
+	# drives the audio bank in both normal gameplay and diagnostic/pilot tests.
+	combat_audio.set_process(false)
 	var n := {HuskMan = 9, HuskWoman = 9, HuskOld = 6, Burst = 3, Crusher = 2, AshenHollow = 2}
 	for k in n:
 		for i in n[k]:
@@ -84,10 +92,10 @@ func _ready() -> void:
 	var v := CanvasLayer.new()
 	v.layer = 1
 	add_child(v)
-	var vm := ShaderMaterial.new()
-	vm.shader = Shader.new()
-	vm.shader.code = "shader_type canvas_item; void fragment() { vec2 p = UV - 0.5; COLOR = vec4(0.012, 0.006, 0.012, smoothstep(0.16, 0.62, dot(p, p) * 1.7) * 0.86); }"
-	veil.material = vm
+	veil_material = ShaderMaterial.new()
+	veil_material.shader = Shader.new()
+	veil_material.shader.code = "shader_type canvas_item; uniform float edge_start = 0.16; uniform float edge_end = 0.62; uniform float edge_strength = 0.86; void fragment() { vec2 p = UV - 0.5; COLOR = vec4(0.012, 0.006, 0.012, smoothstep(edge_start, edge_end, dot(p, p) * 1.7) * edge_strength); }"
+	veil.material = veil_material
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(veil)
@@ -435,7 +443,19 @@ func pursuit_direction(enemy: Enemy, target: Vector3) -> Vector3:
 	return Vector3(step.x, 0, step.y).normalized()
 
 # ---------------------------------------------------------------- the fight
+# Optional presentation-only audio wrappers, safe for the standalone fixtures.
+func sfx(kind: String, at: Vector3, strength := 1.0, source_id := 0) -> void:
+	if is_instance_valid(combat_audio):
+		combat_audio.event(kind, at, strength, source_id)
+func sfx_cast(school: int, at: Vector3, strength := 1.0, source_id := 0) -> void:
+	if is_instance_valid(combat_audio):
+		combat_audio.cast_release(school, at, strength, source_id)
+func sfx_step(source_id: int, at: Vector3, cycle: float, accepted_speed: float, hostile: bool, grounded := true) -> void:
+	if is_instance_valid(combat_audio):
+		combat_audio.footstep(source_id, at, cycle, accepted_speed, hostile, grounded)
 func reset() -> void:
+	if is_instance_valid(combat_audio):
+		combat_audio.reset()
 	for e in enemies:
 		e.on = false
 		e.visible = false
@@ -519,6 +539,12 @@ func reduced_flash_enabled() -> bool:
 	return bool(save.get("reduced_flash", false))
 
 func update_world_rendering(outside: bool) -> void:
+	# The crypt's tight vignette was hiding the actual outer village and
+	# landmark geometry. Preserve it indoors; outdoors use a softer edge.
+	if is_instance_valid(veil_material):
+		veil_material.set_shader_parameter("edge_start", 0.30 if outside else 0.16)
+		veil_material.set_shader_parameter("edge_end", 0.88 if outside else 0.62)
+		veil_material.set_shader_parameter("edge_strength", 0.32 if outside else 0.86)
 	if not is_instance_valid(player):
 		return
 	for e in enemies:
@@ -848,6 +874,9 @@ func _process(dt: float) -> void:
 	if not pilot:
 		advance(minf(dt, 0.05), dt)
 func advance(dt: float, real: float) -> void:
+	if is_instance_valid(combat_audio):
+		combat_audio.sync_game()
+		combat_audio.tick(real)
 	clock += dt
 	if mode == "play":
 		tune(real)
@@ -1014,6 +1043,13 @@ func shots(dir: String) -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--part="):
 			part = a.get_slice("=", 1)
+	if part == "greyhaven":
+		RenderingServer.render_loop_enabled = false
+		await get_tree().create_timer(1.5).timeout
+		menu.sound_settings()
+		for _frame in 8:
+			await get_tree().process_frame
+		await snap(dir + "/greyhaven_00_sound_settings")
 	if part == "room":
 		await get_tree().create_timer(2.6).timeout
 		await snap(dir + "/1_menu")
@@ -1131,18 +1167,112 @@ func move_shots(dir: String) -> void:
 		go(0.6)
 	dist = 17.0
 
+## Accelerated deterministic QA capture: identical simulation ticks, only the
+## last six are rendered at quarter resolution to settle actual GPU particles,
+## lights and camera. snap() then draws the requested full-resolution frame.
+## This changes no player-facing gameplay loop or camera.
+func review_settle(seconds: float) -> void:
+	var frames := maxi(1, roundi(seconds * 60.0))
+	var rendered := mini(frames, 6)
+	RenderingServer.render_loop_enabled = false
+	for _frame in frames - rendered:
+		advance(1.0 / 60.0, 0.016)
+	RenderingServer.render_loop_enabled = true
+	get_viewport().scaling_3d_scale = 0.25
+	for _frame in rendered:
+		advance(1.0 / 60.0, 0.016)
+		await get_tree().process_frame
+	get_viewport().scaling_3d_scale = 1.0
+	RenderingServer.render_loop_enabled = false
+
+func review_at(point: Vector3) -> void:
+	player.position = point
+	keep_in(player, 0.4)
+	view = player.position
+	hud.say_t = 0
+	dist = 18.0
+	await review_settle(0.45)
+
+func review_world_points() -> Dictionary:
+	var points: Dictionary = {}
+	if is_instance_valid(greyhaven_world):
+		var authored: Variant = greyhaven_world.get("review_points")
+		if authored is Dictionary:
+			for key in authored:
+				var value: Variant = authored[key]
+				if value is Vector3 and not blocked(value):
+					points[key] = value
+				elif value is Array and value.size() >= 3:
+					var v := Vector3(value[0], value[1], value[2])
+					if not blocked(v):
+						points[key] = v
+	# The exact service point is the normal gameplay approach to the tavern.
+	if not points.has("tavern") and hub_points.has("innkeeper"):
+		points.tavern = hub_points.innkeeper
+	return points
+
+## Actual touch attack/charge input and pose-driven native VFX, sampled at
+## release/impact with the ordinary camera. Blood core remains visible with
+## optional injury gore disabled; no hand-painted or offline effect overlay.
+func review_spell_shot(school: int, dir: String, capture := true) -> bool:
+	begin_campaign(4)
+	player.god = true
+	player.position = siege.location() + Vector3(0, 0, 4.0)
+	view = player.position
+	dist = 18.0
+	await review_settle(0.75)
+	player.choose(school)
+	hud.say_t = 0.0
+	var gore_before: bool = bool(save.get("gore", true))
+	var hp_before := player.hp
+	var controls := hud.buttons()
+	if school == 0:
+		# The held attack button uses exactly the normal touch input route.
+		finger(21, controls[0][1], 1)
+		finger(21, controls[0][1], 0)
+	else:
+		save.gore = false
+		finger(22, controls[1][1], 1)
+		await review_settle(0.80)
+		finger(22, controls[1][1], 0)
+	if player.pending_action.is_empty():
+		push_error("Spell screenshot could not queue actual accepted native action")
+		save.gore = gore_before
+		return false
+	var hit_delay: float = player.pending_action.hit
+	await review_settle(hit_delay + (0.13 if school == 0 else 0.09))
+	if not player.pending_action.is_empty():
+		await review_settle(0.12)
+	if not player.pending_action.is_empty():
+		push_error("Spell screenshot did not reach pose-driven cast release")
+		save.gore = gore_before
+		return false
+	var fire_effect: bool = magic.shots.any(func(q): return q.k == "fire") or magic.ribbons.any(func(r): return r.k == 0)
+	var blood_effect: bool = magic.ribbons.any(func(r): return r.k == 1) and player.hp < hp_before - 1.0 and not save.get("gore", true)
+	var accepted: bool = fire_effect if school == 0 else blood_effect
+	if not accepted:
+		push_error("Spell screenshot has no genuine native effect: " + Magic.NAMES[school])
+		save.gore = gore_before
+		return false
+	hud.say_t = 0.0
+	print("Actual spell review: ", Magic.NAMES[school], " shots=", magic.shots.size(), " ribbons=", magic.ribbons.size(), " gore=", save.get("gore", true), " hp=", player.hp)
+	if capture:
+		await snap(dir + ("/greyhaven_spell_fire_release" if school == 0 else "/greyhaven_spell_blood_gore_off_impact"))
+	save.gore = gore_before
+	return true
+
 ## Diagnostic scene capture only; actual quest play uses normal controls.
 func greyhaven_shots(dir: String) -> void:
 	begin_campaign(0, true)
 	player.god = true
-	go(0.6)
+	await review_settle(0.6)
 	await snap(dir + "/greyhaven_01_awaken")
 	for i in GreyhavenSiege.STAGES.size():
 		begin_campaign(i)
 		player.god = true
 		player.position = siege.location() + Vector3(0, 0, 4.0)
 		view = player.position
-		await roll(1.8)
+		await review_settle(1.8)
 		await snap(dir + "/greyhaven_%02d_%s" % [i + 2, GreyhavenSiege.STAGES[i].id])
 		if i == GreyhavenSiege.STAGES.size() - 1:
 			for e in enemies:
@@ -1150,12 +1280,34 @@ func greyhaven_shots(dir: String) -> void:
 					dist = 9.5
 					player.position = e.position + Vector3(0, 0, 3.0)
 					view = player.position
-					go(0.4)
+					hud.say_t = 0
+					await review_settle(0.4)
 					await snap(dir + "/greyhaven_08_hollow_review")
 					break
+	# Sample actual authored, collision-validated landmarks at the normal
+	# gameplay camera. Occupied and liberated tavern use exactly the same
+	# player/camera location to show a persistent world change, not a fake set.
+	begin_campaign(0, true)
+	player.god = true
+	var points := review_world_points()
+	for key in ["awakening", "gate", "west", "east", "tavern"]:
+		if not points.has(key):
+			continue
+		# Each diagnostic landmark is a fresh occupied state. Do not let
+		# enemies from the prior review position follow the virtual camera.
+		begin_campaign(0, true)
+		player.god = true
+		await review_at(points[key])
+		await snap(dir + "/greyhaven_landmark_%s" % key)
+	await review_spell_shot(0, dir)
+	await review_spell_shot(1, dir)
 	begin_campaign(GreyhavenSiege.STAGES.size())
-	hud.say_t = 0
-	go(0.5)
+	player.god = true
+	if points.has("tavern"):
+		await review_at(points.tavern)
+	else:
+		hud.say_t = 0
+		await review_settle(0.5)
 	await snap(dir + "/greyhaven_09_liberated")
 	if is_instance_valid(character_sheet) and character_sheet.has_method("open_sheet"):
 		character_sheet.call("open_sheet", true)
@@ -1170,6 +1322,12 @@ func greyhaven_shots(dir: String) -> void:
 		await snap(dir + "/greyhaven_11_mastery")
 		if mastery_menu.has_method("close"):
 			mastery_menu.call("close")
+	if is_instance_valid(combat_audio):
+		mode = "menu"
+		combat_audio.sync_game()
+		await get_tree().create_timer(0.25).timeout
+		combat_audio.shutdown()
+		await get_tree().create_timer(0.20).timeout
 
 func _exit_tree() -> void:
 	# Detached scene roots are deliberately retained for quick diagnostics; free

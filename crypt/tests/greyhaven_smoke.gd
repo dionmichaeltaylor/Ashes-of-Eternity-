@@ -45,6 +45,43 @@ func run() -> void:
 			expect(not game.clear_attack_line(a, b), "authored building blocks cross-wall attacks")
 			break
 	expect(not game.siege.at_trigger(game.player.position), "field begins peaceful")
+	# Simulate a pooled casualty's stump particle being freed before its
+	# delayed quiet callback. Real repeated cast diagnostics exposed this.
+	var transient := GPUParticles3D.new()
+	transient.emitting = false
+	game.fx.add_child(transient)
+	game.fx.after(0.1, game.fx.quiet.bind(weakref(transient)))
+	transient.queue_free()
+	await process_frame
+	game.fx.tick(0.2)
+	expect(not is_instance_valid(transient), "deferred FX callback safely ignores a freed casualty attachment")
+	# Check authored review locations on the same collision map, and project
+	# actual house/tavern geometry through the ordinary gameplay camera rather
+	# than a wider offline art camera. Actual rendered pixels are a separate QA.
+	var review: Dictionary = game.review_world_points()
+	for id in ["awakening", "gate", "west", "east", "tavern"]:
+		expect(review.has(id), "authored normal-camera landmark point: " + id)
+		if not review.has(id):
+			continue
+		var point: Vector3 = review[id]
+		expect(not game.blocked(point), "landmark approach is walkable: " + id)
+		var route: PackedVector2Array = game.nav_grid.get_point_path(game.open_nav_cell(Siege.FIELD_START), game.open_nav_cell(point))
+		expect(not route.is_empty(), "landmark reachable from field: " + id)
+	var assets := {west = "homeb", east = "homec", tavern = "tavern"}
+	for id in assets:
+		if not review.has(id):
+			continue
+		game.player.position = review[id]
+		game.view = game.player.position
+		game.dist = 18.0
+		game.camera(0.0)
+		var projected := landmark_bounds(game, assets[id])
+		var viewport: Rect2 = game.get_viewport().get_visible_rect()
+		var coverage := projected.intersection(viewport).size
+		expect(coverage.x * coverage.y >= viewport.size.x * viewport.size.y * 0.012, "actual building geometry projects into ordinary isometric view: " + id)
+	expect(await game.review_spell_shot(0, "", false), "actual native Fire diagnostic touch input releases real projectile/trail")
+	expect(await game.review_spell_shot(1, "", false), "actual native Blood diagnostic touch charge sacrifices health and retains liquid effect with gore off")
+	game.begin_campaign(0, true)
 	# Actual touch events through the existing controller and frame updates.
 	game.pilot = false
 	game.set_process(false)
@@ -180,12 +217,38 @@ func run() -> void:
 	expect(game.enemies.filter(func(e): return e.on).is_empty(), "retry clears enemy pool")
 	game.begin_crypt()
 	expect(not game.campaign and game.crypt_root.get_parent() == game, "legacy arena still works")
+	game.mode = "menu"
+	game.combat_audio.sync_game()
+	await create_timer(0.25).timeout
+	game.combat_audio.shutdown()
+	await create_timer(0.20).timeout
 	game.queue_free()
 	await process_frame
 	print("GREYHAVEN LIVE SMOKE: %d checks, %d failures, %d actual pooled defeats" % [checks, failures.size(), count])
 	for f in failures:
 		push_error(f)
 	quit(0 if failures.is_empty() else 1)
+func landmark_bounds(game: Node3D, asset_name: String) -> Rect2:
+	var asset: Node = game.greyhaven_world.get_node_or_null(NodePath(asset_name))
+	if not is_instance_valid(asset):
+		return Rect2()
+	var meshes: Array[Node] = asset.find_children("*", "MeshInstance3D", true, false)
+	if asset is MeshInstance3D:
+		meshes.append(asset)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for child in meshes:
+		var mesh := child as MeshInstance3D
+		var box := mesh.get_aabb()
+		for corner in 8:
+			var point := mesh.global_transform * box.get_endpoint(corner)
+			if game.cam.is_position_behind(point):
+				continue
+			var pixel: Vector2 = game.cam.unproject_position(point)
+			lo = lo.min(pixel)
+			hi = hi.max(pixel)
+	return Rect2(lo, hi-lo) if lo.is_finite() and hi.is_finite() else Rect2()
+
 func expect(ok: bool, label: String) -> void:
 	checks += 1
 	if not ok:
