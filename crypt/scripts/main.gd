@@ -527,6 +527,10 @@ func show_greyhaven() -> void:
 	update_world_rendering(true)
 
 func show_crypt() -> void:
+	# Explicitly stop decorative residents before detaching the outdoor root.
+	# A detached Node3D can retain its local visible flag; neither that flag
+	# nor active locomotion should survive a move to the chapel crypt.
+	sync_recovery_residents(false)
 	if is_instance_valid(greyhaven_world) and greyhaven_world.get_parent() == self:
 		remove_child(greyhaven_world)
 	if crypt_root.get_parent() != self:

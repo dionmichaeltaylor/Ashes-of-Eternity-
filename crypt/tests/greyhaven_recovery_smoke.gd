@@ -104,7 +104,17 @@ func run()->void:
 		check(game.recovery_residents[key].get_instance_id()==ids[key],"same reused actor "+key)
 	check(JSON.stringify(game.room.solid)==released_solids,"exact original liberated collision entries")
 	game.begin_crypt(0)
-	check(world.get_parent()==null and game.recovery_residents.values().all(func(a):return not a.is_visible_in_tree()),"crypt contains no recovery people")
+	check(world.get_parent()==null and not world.is_inside_tree(),"crypt detaches the outdoor world")
+	for key in game.recovery_residents:
+		var actor: GreyhavenRecoveryResident = game.recovery_residents[key]
+		check(not actor.active and not actor.visible and not actor.is_inside_tree() and not actor.is_visible_in_tree(),"crypt contains no recovery actor "+key)
+	check(world.recovery_dressing.all(func(p):return not p.is_inside_tree()),"crypt contains no recovery props")
+	game.begin_campaign(GreyhavenSiege.STAGES.size())
+	check(game.recovery_residents.size()==3 and world.recovery_dressing.size()==2,"return from crypt reuses exact recovery population")
+	for key in game.recovery_residents:
+		var actor: GreyhavenRecoveryResident = game.recovery_residents[key]
+		check(actor.get_instance_id()==ids[key] and actor.active and actor.is_visible_in_tree(),"return from crypt restores existing resident "+key)
+	check(JSON.stringify(game.room.solid)==released_solids,"return from crypt preserves exact liberated collision entries")
 	game.mode="menu"
 	game.combat_audio.sync_game()
 	await create_timer(.25).timeout
