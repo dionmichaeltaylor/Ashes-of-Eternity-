@@ -23,7 +23,7 @@ func _initialize() -> void:
 			for k in group:
 				id += 1
 				ids.append(id)
-				expect(["HuskMan", "HuskWoman", "HuskOld", "Burst", "Crusher"].has(k), "existing asset kind")
+				expect(["HuskMan", "HuskWoman", "HuskOld", "Burst", "Crusher", "AshenHollow"].has(k), "existing asset kind")
 			expect(not q.register_group(ids.slice(1)), "partial group refused")
 			var repeated := ids.duplicate()
 			repeated[-1] = repeated[0]
@@ -39,8 +39,9 @@ func _initialize() -> void:
 					expect(outcome == "defeated", "not complete until all defeated")
 			if sub + 1 < Siege.STAGES[stage].groups.size():
 				expect(q.phase == "reinforcing", "next group waits")
-				expect(not q.reinforcement_ready(0.5), "delay prevents immediate reinforcement")
-				expect(q.reinforcement_ready(2.0), "reinforcement releases")
+				expect(not q.reinforcement_ready(0.5, q.location()), "delay prevents immediate reinforcement")
+				expect(not q.reinforcement_ready(2.0, q.location() + Vector3(20,0,20)), "distant group waits until found")
+				expect(q.reinforcement_ready(0.1, q.location()), "approached reinforcement releases")
 		var saved: Dictionary = q.checkpoint_data()
 		expect(Siege.valid_checkpoint(saved) == stage + 1, "checkpoint advances after sector only")
 		var resume := Siege.new()

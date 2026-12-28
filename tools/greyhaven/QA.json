@@ -1,0 +1,180 @@
+{
+  "geometry": {
+    "status": "PASS",
+    "asset_files": 20,
+    "static_triangles": 240768,
+    "glb_total_bytes": 21658680,
+    "scatter_instances": 1480,
+    "all_centers_clear_radius_m": 6,
+    "assets": {
+      "bench": {
+        "bytes": 320376,
+        "triangles": 3148,
+        "vertices_with_surface_splits": 5250,
+        "surfaces": 6,
+        "materials": 6,
+        "sha256": "17ae51b0846f69d8dae031309153ecae8333a4cfa5b86804a6244bdd528aad37"
+      },
+      "board": {
+        "bytes": 98956,
+        "triangles": 1020,
+        "vertices_with_surface_splits": 1568,
+        "surfaces": 4,
+        "materials": 4,
+        "sha256": "426e88f027ac6015fe2797e4680478b06f74389a403994b7ce10da5daab0f2fa"
+      },
+      "brokencart": {
+        "bytes": 224264,
+        "triangles": 2753,
+        "vertices_with_surface_splits": 3641,
+        "surfaces": 3,
+        "materials": 3,
+        "sha256": "efd80f44e755c7d8883f9d04291dccd797fe99c7818f6878543c4f30e29f0e6f"
+      },
+      "cottage": {
+        "bytes": 2491108,
+        "triangles": 31995,
+        "vertices_with_surface_splits": 40898,
+        "surfaces": 7,
+        "materials": 7,
+        "sha256": "b4336111a96bc9acd01d4fef7b67295c9d526b460b787c5b6856dfc0287da71b"
+      },
+      "foliage": {
+        "bytes": 1002744,
+        "triangles": 12904,
+        "vertices_with_surface_splits": 16291,
+        "surfaces": 11,
+        "materials": 4,
+        "sha256": "1c8899bdf394a821ccd4bb43ceb94847a6f13e9046fd3913e793a20fb625f089"
+      },
+      "homea": {
+        "bytes": 1619004,
+        "triangles": 21000,
+        "vertices_with_surface_splits": 26461,
+        "surfaces": 9,
+        "materials": 9,
+        "sha256": "2176d713839e504e6611b1834a295ab6fe35fd22e35f35c2f4f47c4849c6ff35"
+      },
+      "homeb": {
+        "bytes": 1634516,
+        "triangles": 21000,
+        "vertices_with_surface_splits": 26780,
+        "surfaces": 7,
+        "materials": 7,
+        "sha256": "a16690a82057aeb1e3975290405153c883b9a8fe901e2ca9c8aaa93c3e4d899e"
+      },
+      "homec": {
+        "bytes": 1776728,
+        "triangles": 21000,
+        "vertices_with_surface_splits": 29255,
+        "surfaces": 10,
+        "materials": 10,
+        "sha256": "d7ed0d7ab552121fc6edf28dd08ea8f7f19ef65393ccf026e133a5f498fbac35"
+      },
+      "homed": {
+        "bytes": 1646160,
+        "triangles": 21000,
+        "vertices_with_surface_splits": 27009,
+        "surfaces": 6,
+        "materials": 6,
+        "sha256": "58f8dd351d39788e581dc0b93d038213e86deb0b64f5c746c9fa8b8d83ca26df"
+      },
+      "homee": {
+        "bytes": 1617436,
+        "triangles": 21000,
+        "vertices_with_surface_splits": 26475,
+        "surfaces": 7,
+        "materials": 7,
+        "sha256": "df8065c3d723b52c3ee01aa4527d8ca97f1355c260f1192ebb941cc01b69c1b0"
+      },
+      "liberated": {
+        "bytes": 367564,
+        "triangles": 5373,
+        "vertices_with_surface_splits": 5574,
+        "surfaces": 20,
+        "materials": 10,
+        "sha256": "57b8ced63631029925c4ca00951d8351ff1794dd6b45ee9baf8cb31fec8d6a91"
+      },
+      "merchant": {
+        "bytes": 797368,
+        "triangles": 9500,
+        "vertices_with_surface_splits": 12959,
+        "surfaces": 12,
+        "materials": 12,
+        "sha256": "471098dba73d3c584a957c875864e46c1ea645a839920da0026f75a9863b0f6e"
+      },
+      "occupation": {
+        "bytes": 895772,
+        "triangles": 10379,
+        "vertices_with_surface_splits": 14293,
+        "surfaces": 29,
+        "materials": 9,
+        "sha256": "ca14a81162f5092101b4cbe4986ff0659b441681a5298ba07b6b80f96ecc4bc4"
+      },
+      "oldgraves": {
+        "bytes": 136532,
+        "triangles": 2400,
+        "vertices_with_surface_splits": 2154,
+        "surfaces": 1,
+        "materials": 1,
+        "sha256": "e4c8b31e5e3c8c2083bcbb2c39bd8560e81b98d1947aefd400c4cf3e28e424cd"
+      },
+      "roadfencea": {
+        "bytes": 58996,
+        "triangles": 773,
+        "vertices_with_surface_splits": 923,
+        "surfaces": 2,
+        "materials": 2,
+        "sha256": "331e3449720f46a3d0d1e614e4aad14220a99a331cdedbcdd0496c666079ecc0"
+      },
+      "roadfenceb": {
+        "bytes": 58996,
+        "triangles": 773,
+        "vertices_with_surface_splits": 923,
+        "surfaces": 2,
+        "materials": 2,
+        "sha256": "cf7d8a121eca9d93f1b63100e96665eeb09d1ccac41ede6d2d610e8df6be2de5"
+      },
+      "roadsidecross": {
+        "bytes": 185532,
+        "triangles": 2500,
+        "vertices_with_surface_splits": 2827,
+        "surfaces": 10,
+        "materials": 10,
+        "sha256": "6750e0d782904ae9b5403f38b5ce53856de21247da138b01dfed201a9b8a083d"
+      },
+      "smithy": {
+        "bytes": 1469576,
+        "triangles": 14494,
+        "vertices_with_surface_splits": 24405,
+        "surfaces": 13,
+        "materials": 13,
+        "sha256": "51acb34ec1d0a08bcee3da35a2ce6d67c69206db2822c0fd8c6f0b1302d27b08"
+      },
+      "tavern": {
+        "bytes": 4650608,
+        "triangles": 58000,
+        "vertices_with_surface_splits": 76566,
+        "surfaces": 12,
+        "materials": 12,
+        "sha256": "99556325d8539c20d08273d8dc041f7a005101e4ea1fdcc1e390431905325fd3"
+      },
+      "well": {
+        "bytes": 606444,
+        "triangles": 8412,
+        "vertices_with_surface_splits": 9773,
+        "surfaces": 7,
+        "materials": 7,
+        "sha256": "09a7a6479ee652f8125de7ef2e4a6d6d5fcea4c7925c854cfeffcfe8ce6771d2"
+      }
+    }
+  },
+  "native_headless": {
+    "engine": "Godot 4.7.2.stable.official.ed1daf0bf",
+    "import": "PASS",
+    "parser": "PASS",
+    "instantiate_and_stage_test": "PASS: 26 named shared materials, 131 spatial foliage batches, 54 occupation/reset colliders",
+    "tavern_front_orientation_review": "Blender source geometry review verified facade vs unfinished source-side view; tavern, occupation and liberated nodes transformed rigidly and native scene re-import tested",
+    "visual_and_performance": "actual in-engine mobile renderer / iPad verification pending; no FPS claim"
+  }
+}

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg"><stop offset="0" stop-color="#300b14"/><stop offset=".6" stop-color="#170e14"/><stop offset="1" stop-color="#09080b"/></radialGradient>
+    <linearGradient id="liquid" x1="0" y1="0" x2="1" y2=".3">
+      <stop offset="0" stop-color="#18050c"/><stop offset=".27" stop-color="#5b0d1e"/>
+      <stop offset=".42" stop-color="#bb3244"/><stop offset=".49" stop-color="#f2ad9d"/>
+      <stop offset=".58" stop-color="#6d0d22"/><stop offset=".9" stop-color="#21060d"/>
+      <stop offset="1" stop-color="#9f1d36"/>
+    </linearGradient>
+    <linearGradient id="tendril" x1=".1" y1=".8" x2=".9" y2=".1"><stop offset="0" stop-color="#29080e"/><stop offset=".45" stop-color="#a22239"/><stop offset=".56" stop-color="#d17d76"/><stop offset=".72" stop-color="#4d1120"/><stop offset="1" stop-color="#1c050b"/></linearGradient>
+  </defs>
+  <circle cx="128" cy="128" r="127" fill="url(#bg)"/>
+  <path fill="url(#tendril)" d="M114 233 C59 227 31 189 34 150 C37 116 65 101 63 64 C91 93 69 119 66 148 C61 192 97 213 114 233Z"/>
+  <path fill="url(#tendril)" d="M148 233 C200 224 229 192 222 146 C218 116 193 90 204 54 C166 87 186 131 186 161 C184 201 158 220 148 233Z"/>
+  <path fill="url(#liquid)" stroke="#5c1828" stroke-width="2" d="M128 20 C113 65 78 96 73 150 C68 192 94 220 129 221 C162 221 192 193 184 151 C175 109 147 68 128 20 Z"/>
+  <path d="M122 54 C99 103 83 125 85 155 C87 180 99 190 110 195" fill="none" stroke="#f1b7ac" stroke-opacity=".6" stroke-linecap="round" stroke-width="5"/>
+  <path d="M147 104 C160 125 170 152 167 170" fill="none" stroke="#b33c4d" stroke-opacity=".8" stroke-width="4" stroke-linecap="round"/>
+  <g fill="url(#liquid)">
+    <ellipse cx="53" cy="88" rx="6" ry="10" transform="rotate(18 53 88)"/>
+    <ellipse cx="205" cy="114" rx="5" ry="8" transform="rotate(-17 205 114)"/>
+    <ellipse cx="70" cy="201" rx="4" ry="7" transform="rotate(-30 70 201)"/>
+  </g>
+</svg>

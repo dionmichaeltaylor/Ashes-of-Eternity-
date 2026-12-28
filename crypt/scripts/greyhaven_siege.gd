@@ -16,7 +16,9 @@ const STAGES := [
 	},
 	{
 		id = "gate", title = "Break the Siege", location = "South gate",
-		entry = Vector3(0, 0, 15), checkpoint = Vector3(0, 0, 25), trigger = 6.0,
+		entry = Vector3(0, 0, 15), checkpoint = Vector3(0, 0, 25), trigger = 5.0,
+		group_locations = [Vector3(0, 0, 15), Vector3(1, 0, 5)],
+		group_objectives = ["Push through the southern breach.", "Follow the attackers into the inner gate lane."],
 		objective = "Push through the southern breach.",
 		combat = "Clear the gate and hold off reinforcements.",
 		groups = [
@@ -26,7 +28,9 @@ const STAGES := [
 	},
 	{
 		id = "west", title = "Through the Smoke", location = "West cottages",
-		entry = Vector3(-15, 0, 0), checkpoint = Vector3(0, 0, 15), trigger = 6.0,
+		entry = Vector3(-15, 0, 0), checkpoint = Vector3(1, 0, 5), trigger = 5.0,
+		group_locations = [Vector3(-15, 0, 0), Vector3(-17, 0, -10)],
+		group_objectives = ["Reach the western cottages. Survivors may be hiding.", "Search the northwestern yard for the remaining pack."],
 		objective = "Reach the western cottages. Survivors may be hiding.",
 		combat = "Destroy the mobs searching the cottages.",
 		groups = [
@@ -36,7 +40,9 @@ const STAGES := [
 	},
 	{
 		id = "east", title = "No House Left Behind", location = "East cottages",
-		entry = Vector3(15, 0, 0), checkpoint = Vector3(-15, 0, 0), trigger = 6.0,
+		entry = Vector3(15, 0, 0), checkpoint = Vector3(-17, 0, -10), trigger = 5.0,
+		group_locations = [Vector3(15, 0, 0), Vector3(17, 0, 10)],
+		group_objectives = ["Cross the lane to the eastern cottages.", "Clear the eastern houses along the southern lane."],
 		objective = "Cross the lane to the eastern cottages.",
 		combat = "Clear every remaining attacker in the east.",
 		groups = [
@@ -46,21 +52,23 @@ const STAGES := [
 	},
 	{
 		id = "commons", title = "Hold the Hearth", location = "Tavern common",
-		entry = Vector3(0, 0, -15), checkpoint = Vector3(15, 0, 0), trigger = 6.0,
+		entry = Vector3(0, 0, -15), checkpoint = Vector3(17, 0, 10), trigger = 5.0,
+		group_locations = [Vector3(0, 0, -15), Vector3(-1, 0, -24)],
+		group_objectives = ["Reach Greyhaven's tavern at the heart of the village.", "Secure the far side of the tavern common near the well."],
 		objective = "Reach Greyhaven's tavern at the heart of the village.",
 		combat = "Protect the common. Stop both waves of invaders.",
 		groups = [
 			["HuskMan", "HuskWoman", "HuskOld", "HuskMan", "Burst", "HuskWoman", "HuskOld", "HuskMan", "HuskWoman"],
-			["HuskOld", "HuskWoman", "HuskMan", "Burst", "HuskWoman", "HuskOld", "HuskMan", "Burst", "HuskMan", "HuskWoman"]
+			["HuskOld", "HuskWoman", "HuskMan", "Burst", "HuskWoman", "HuskOld", "HuskMan", "Burst", "HuskMan", "HuskWoman", "AshenHollow"]
 		]
 	},
 	{
 		id = "leader", title = "The Last Holdout", location = "North approach",
-		entry = Vector3(0, 0, -30), checkpoint = Vector3(0, 0, -15), trigger = 6.0,
+		entry = Vector3(0, 0, -30), checkpoint = Vector3(-1, 0, -24), trigger = 4.5,
 		objective = "Find the siege leader at the north approach.",
 		combat = "Defeat the siege leader and its escort.",
 		# Existing flexible Crusher archetype, not a new approved boss design.
-		groups = [["HuskMan", "HuskWoman", "Burst", "Crusher", "HuskOld"]]
+		groups = [["HuskMan", "HuskWoman", "Burst", "Crusher", "HuskOld", "AshenHollow"]]
 	}
 ]
 
@@ -100,7 +108,10 @@ static func valid_checkpoint(value: Variant) -> int:
 	return 0
 
 func location() -> Vector3:
-	return FIELD_START if phase == "liberated" else STAGES[stage].entry
+	if phase == "liberated":
+		return FIELD_START
+	var locations: Array = STAGES[stage].get("group_locations", [STAGES[stage].entry])
+	return locations[clampi(group, 0, locations.size() - 1)]
 
 func checkpoint_location() -> Vector3:
 	return Vector3(0, 0, -8) if phase == "liberated" else STAGES[stage].checkpoint
@@ -165,11 +176,15 @@ func defeat(id: int) -> String:
 	phase = "travel"
 	return "checkpoint"
 
-func reinforcement_ready(dt: float) -> bool:
+func reinforcement_ready(dt: float, player_position: Vector3) -> bool:
 	if phase != "reinforcing":
 		return false
 	reinforce_timer -= maxf(dt, 0.0)
-	return reinforce_timer <= 0
+	var point := location()
+	var distance := Vector2(player_position.x - point.x, player_position.z - point.z).length()
+	# This is another authored location, not an endless spawn queue in one
+	# arena. The next group waits until the Vessel reaches the indicated lane.
+	return reinforce_timer <= 0 and distance <= float(STAGES[stage].trigger)
 
 func title() -> String:
 	return "Greyhaven Liberated" if phase == "liberated" else STAGES[stage].title
@@ -180,7 +195,8 @@ func objective() -> String:
 	if phase == "travel":
 		return STAGES[stage].objective
 	if phase == "reinforcing":
-		return "Reinforcements are approaching. Hold your ground."
+		var goals: Array = STAGES[stage].get("group_objectives", [STAGES[stage].objective])
+		return goals[clampi(group, 0, goals.size() - 1)]
 	return STAGES[stage].combat
 
 func counter() -> String:
@@ -188,6 +204,8 @@ func counter() -> String:
 		return "All %d sectors secured" % STAGES.size()
 	if phase == "travel":
 		return "%s  ·  %d/%d secured" % [STAGES[stage].location, stage, STAGES.size()]
+	if phase == "reinforcing":
+		return "Locate group %d/%d  ·  %d/%d secured" % [group + 1, STAGES[stage].groups.size(), stage, STAGES.size()]
 	return "Group %d/%d  ·  %d/%d defeated" % [group + 1, STAGES[stage].groups.size(), defeated, expected]
 
 func checkpoint_data() -> Dictionary:

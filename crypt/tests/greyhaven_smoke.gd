@@ -18,14 +18,102 @@ func run() -> void:
 	expect(game.campaign and game.siege.stage == 0, "campaign opens")
 	expect(game.player.position.distance_to(Siege.FIELD_START) < 1.0, "awakens in field")
 	expect(game.greyhaven_world.is_inside_tree(), "village is loaded")
+	var hollows: Array = game.enemies.filter(func(e): return e.kind == "AshenHollow")
+	expect(hollows.size() == 2, "two distinct Hollow review candidates in pool")
+	for e in hollows:
+		expect(e.sk.get_bone_count() == 28 and e.mesh.mesh.get_surface_count() == 1, "actual Hollow native rig")
+		expect(bool(e.mesh.get_instance_shader_parameter("outdoor")), "Hollow outdoor lighting enabled")
+	expect(bool(game.player.mesh.get_instance_shader_parameter("outdoor")), "Knight outdoor lighting enabled")
+	game.save.reduced_flash = true
+	game.fx.flash(game.player.position, Color.WHITE, 24.0, 12.0, 0.08)
+	expect(game.fx.lights.any(func(light): return float(light.get_meta("e")) <= 4.0 and float(light.get_meta("d")) >= 0.24 and is_zero_approx(float(light.get_meta("t")))), "reduced flash clamps actual dynamic light without timing changes")
+	game.save.reduced_flash = false
 	expect(game.crypt_root.get_parent() == null, "crypt arena detached")
 	expect(game.hub_points.size() >= 3, "hub services supplied")
+	var last := Siege.FIELD_START
+	for stage_data in Siege.STAGES:
+		for group_point in stage_data.get("group_locations", [stage_data.entry]):
+			var start_cell: Vector2i = game.open_nav_cell(last)
+			var end_cell: Vector2i = game.open_nav_cell(group_point)
+			var path: PackedVector2Array = game.nav_grid.get_point_path(start_cell, end_cell)
+			expect(not path.is_empty(), "authored encounter group is reachable via collision grid")
+			last = group_point
+	for obstacle in game.room.solid:
+		if obstacle.k == "b" and obstacle.w > 2.0:
+			var a := Vector3(obstacle.x - obstacle.w * 0.5 - 1.0, 0, obstacle.z)
+			var b := Vector3(obstacle.x + obstacle.w * 0.5 + 1.0, 0, obstacle.z)
+			expect(not game.clear_attack_line(a, b), "authored building blocks cross-wall attacks")
+			break
 	expect(not game.siege.at_trigger(game.player.position), "field begins peaceful")
+	# Actual touch events through the existing controller and frame updates.
+	game.pilot = false
+	game.set_process(false)
+	var start: Vector3 = game.player.position
+	game.finger(0, game.hud.home(), 1)
+	game.finger(0, game.hud.home() + Vector2(0, -60), 2)
+	game.go(0.6)
+	expect(game.player.position.z < start.z - 0.7, "touch joystick produces responsive movement")
+	game.finger(0, game.hud.home(), 0)
+	expect(game.hud.move() == Vector2.ZERO, "released joystick clears movement")
+	var action: int = game.player.blow
+	var hit_button: Vector2 = game.hud.buttons()[0][1]
+	game.finger(1, hit_button, 1)
+	game.go(0.5)
+	game.finger(1, hit_button, 0)
+	expect(game.player.blow > action, "touch attack executes staff action")
+	var evade: Vector2 = game.hud.buttons()[2][1]
+	game.finger(2, evade, 1)
+	game.finger(2, evade, 0)
+	expect(game.player.dash_cd > 0, "touch evade starts cooldown")
+	game.pilot = true
+	game.begin_campaign(0, true)
+	game.player.god = true
+	game.player.choose(3)
+	seed(1234)
+	var road_frames := 0
+	while game.siege.stage == 0 and road_frames < 1800:
+		if game.siege.phase == "travel":
+			var direction: Vector3 = game.siege.location() - game.player.position
+			game.auto = Vector2(direction.x, direction.z).normalized()
+		else:
+			var closest: Enemy = null
+			var distance := 999.0
+			for e in game.enemies:
+				if not e.alive or (e.state == "rise" and e.time < 0):
+					continue
+				var d: float = e.position.distance_to(game.player.position)
+				if d < distance:
+					closest = e
+					distance = d
+			if closest:
+				var direction: Vector3 = closest.position - game.player.position
+				if distance > 5.0:
+					game.auto = Vector2(direction.x, direction.z).normalized()
+				elif distance < 2.6:
+					game.auto = -Vector2(direction.x, direction.z).normalized()
+				else:
+					game.auto = Vector2.ZERO
+				game.player.attack()
+			else:
+				game.auto = Vector2.ZERO
+		game.advance(1.0 / 30.0, 1.0 / 30.0)
+		road_frames += 1
+	expect(game.siege.stage == 1 and game.kills == 4, "real staff attacks / spell contacts clear the first road encounter")
+	print("AUTOMATED COMBAT ROAD: frames=%d kills=%d stage=%d" % [road_frames, game.kills, game.siege.stage])
+	if game.siege.stage == 0:
+		for e in game.enemies:
+			if e.alive:
+				print("remaining road enemy %s hp %.1f state %s pos %s player %s direct %s" % [e.kind, e.hp, e.state, e.position, game.player.position, game.clear_attack_line(game.player.position, e.position)])
+	# The pilot was invulnerable: this proves actual attacks and transition,
+	# not survival balance. Restart for deterministic full-state regression.
+	game.auto = Vector2.ZERO
+	game.begin_campaign(0, true)
+	game.player.god = true
 	var count := 0
 	for stage in Siege.STAGES.size():
 		expect(game.siege.stage == stage and game.siege.phase == "travel", "stage ordered %d" % stage)
-		game.player.position = game.siege.location() + Vector3(0, 0, 4.0)
 		for sub in Siege.STAGES[stage].groups.size():
+			game.player.position = game.siege.location() + Vector3(0, 0, 4.0)
 			game.siege_tick(2.0)
 			var active_ids: Array = game.siege.active_ids.keys()
 			expect(game.siege.phase == "combat", "encounter activates")
@@ -34,6 +122,12 @@ func run() -> void:
 				if active_ids.has(e.get_instance_id()):
 					expect(e.on, "registered enemy is present")
 					expect(not game.blocked(Vector3(e.position.x, 0, e.position.z)), "valid encounter spawn")
+					# Exercise actual candidate pose and grounding once before defeat.
+					if e.kind == "AshenHollow":
+						e.time = 0.1
+						e.tick(1.0 / 60)
+						e.sk.force_update_all_bone_transforms()
+						expect(absf(CharacterGrounding.hollow_low_sole(e.sk)) < 0.025, "integrated candidate stands on the floor")
 					# Actual Enemy.die callback, not direct mutation of quest counters.
 					e.die(Vector3.FORWARD)
 					count += 1
@@ -46,6 +140,24 @@ func run() -> void:
 	expect(game.siege.phase == "liberated", "all stages liberate hub")
 	expect(game.kills == count and count >= 60, "substantial enemy totals")
 	expect(game.siege.checkpoint_data().liberated, "liberation save state")
+	# Exercise real atomic persistence on an isolated path, never user://save.json.
+	game.save_path = "user://greyhaven-smoke-%d.json" % Time.get_ticks_usec()
+	game.save_write_enabled = true
+	game.pilot = false
+	game.checkpoint_campaign()
+	expect(FileAccess.file_exists(game.save_path), "checkpoint file written")
+	game.save.checkpoint_test = "replaced"
+	game.checkpoint_campaign()
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(game.save_path))
+	expect(parsed is Dictionary and Siege.valid_checkpoint(parsed.get("greyhaven")) == Siege.STAGES.size(), "persisted liberation checkpoint")
+	expect(parsed is Dictionary and parsed.get("checkpoint_test") == "replaced", "atomic replacement preserves new payload")
+	expect(not FileAccess.file_exists(game.save_path + ".tmp"), "no incomplete temp file after successful rename")
+	game.save = {}
+	game.load_save()
+	expect(Siege.valid_checkpoint(game.save.get("greyhaven")) == Siege.STAGES.size(), "real file reload")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path))
+	game.save_write_enabled = false
+	game.pilot = true
 	# Complete/reload and interact with each existing approved resident service.
 	game.begin_campaign(Siege.STAGES.size())
 	expect(game.siege.phase == "liberated", "continue restores hub")
@@ -56,6 +168,7 @@ func run() -> void:
 		expect(game.save.get("greyhaven_contacts", {}).has(id), "contact interaction %s" % str(id))
 	# Death retry restores secured checkpoint, not all the way to zero.
 	game.begin_campaign(3)
+	game.player.god = false
 	game.player.position = game.siege.location()
 	game.siege_tick(0.1)
 	expect(game.siege.phase == "combat", "mid-siege active")

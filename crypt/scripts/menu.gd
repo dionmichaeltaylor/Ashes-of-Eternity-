@@ -85,6 +85,7 @@ func settings(on: bool) -> void:
 		y = plate(g.quality_name(), y, true, func(): g.next_quality(); settings(true))
 		y = plate("Camera Shake: " + ("On" if g.shaking else "Off"), y, false, func(): g.shaking = not g.shaking; g.save.shake = g.shaking; g.write_save(); settings(true))
 		y = plate("Gore: " + ("On" if g.save.get("gore", true) else "Off"), y, false, func(): g.save.gore = not g.save.get("gore", true); g.write_save(); settings(true))
+		y = plate("Reduced flashes: " + ("On" if g.save.get("reduced_flash", false) else "Off"), y, false, func(): g.save.reduced_flash = not g.save.get("reduced_flash", false); g.write_save(); settings(true))
 		y = plate("Back", y, false, func(): settings(false))
 	else:
 		var progress: Variant = g.save.get("greyhaven", null)

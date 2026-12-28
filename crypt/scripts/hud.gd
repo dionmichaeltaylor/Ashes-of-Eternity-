@@ -26,6 +26,11 @@ func make(game: Node3D) -> Hud:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return self
+func reset_inputs() -> void:
+	held.clear()
+	stick_id = -1
+	stick = Vector2.ZERO
+
 func safe_area() -> Rect2:
 	var w := Vector2(DisplayServer.window_get_size())
 	var s := Rect2(DisplayServer.get_display_safe_area())
@@ -182,6 +187,8 @@ func _draw() -> void:
 			var w := 70.0 if e.k.has("slam") else 44.0
 			draw_rect(Rect2(q - Vector2(w / 2 + 1, 1), Vector2(w + 2, 6)), Color(0, 0, 0, 0.7))
 			draw_rect(Rect2(q - Vector2(w / 2, 0), Vector2(w * e.hp / e.max_hp, 4)), Color(0.72, 0.11, 0.13))
+			if e.kind == "AshenHollow":
+				words(font, q + Vector2(-65, -9), "Ashen Hollow", 15, Color(0.91, 0.84, 0.76), HORIZONTAL_ALIGNMENT_CENTER, 130)
 	if touch:
 		var c := stick_at if stick_id >= 0 else home()
 		draw_circle(c, 74, Color(0, 0, 0, 0.22), true, -1, true)
@@ -208,6 +215,8 @@ func _draw() -> void:
 		words(title, Vector2(size.x - 420, at.y - 58), Magic.NAMES[P.el].to_upper(), 25, Color(Magic.TINT[P.el].lightened(0.45), k), HORIZONTAL_ALIGNMENT_RIGHT, 372)
 	if P.flash > 0 or P.hp < P.max_hp * 0.3:
 		var k := maxf(P.flash * 0.35, 0.16 if P.hp < P.max_hp * 0.3 else 0.0)
+		if g.reduced_flash_enabled():
+			k = maxf(minf(P.flash * 0.10, 0.10), 0.12 if P.hp < P.max_hp * 0.3 else 0.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.5, 0.0, 0.02, k))
 	if say_t > 0:
 		var k := clampf(say_t * 1.5, 0, 1)
@@ -235,7 +244,7 @@ func draw_siege(a: Rect2) -> void:
 	else:
 		words(font, at + Vector2(0, 38), objective, 17, ink)
 	words(font, at + Vector2(0, 70), q.counter(), 16, amber)
-	if q.phase == "travel":
+	if q.phase in ["travel", "reinforcing"]:
 		var pt := q.location() + Vector3.UP * 1.0
 		var delta: Vector3 = pt - g.player.position
 		var marker: Vector2 = g.cam.unproject_position(pt)

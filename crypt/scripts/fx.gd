@@ -13,6 +13,12 @@ var lights: Array[OmniLight3D] = []
 var mats := {}
 var gore := {}
 const STAINS := 260
+const MAX_SPARE_PER_KEY := 4
+const MAX_SPARE_TOTAL := 48
+var spare_count := 0
+var _gore_last := true
+var _melee_tell_mesh: ArrayMesh
+var _melee_tell_mat: StandardMaterial3D
 
 func tex(n: String) -> Texture2D:
 	return load("res://art/" + n)
@@ -117,6 +123,8 @@ func make(game: Node3D) -> Fx:
 		sm.set_shader_parameter(k, tex(k + ".png"))
 	stains.material_override = sm
 	stains.custom_aabb = AABB(Vector3(-14, -1, -12), Vector3(28, 4, 24))
+	if g.get("room") is Dictionary and g.room.has("bounds"):
+		update_floor_bounds(g.room.bounds)
 	add_child(stains)
 	stain_d.resize(STAINS)
 	for i in STAINS:
@@ -158,8 +166,8 @@ func blood_mat() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.20, 0.004, 0.008)
 	m.roughness = 0.12
-	m.emission_enabled = true
-	m.emission = Color(0.055, 0.001, 0.002)
+	# Dark wet droplets must be lit by the scene, not self-illuminating red neon.
+	m.emission_enabled = false
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
@@ -176,11 +184,17 @@ func burst(kind: String, at: Vector3, n: int, o := {}) -> GPUParticles3D:
 	var p: GPUParticles3D
 	if once and spare.has(key) and not spare[key].is_empty():
 		p = spare[key].pop_back()
+		spare_count -= 1
+		if spare[key].is_empty():
+			spare.erase(key)
 	else:
 		p = brew(kind, n, o)
 		add_child(p)
 	d = d.normalized() if d.length() > 0.001 else Vector3.UP
-	var x := d.cross(Vector3(0.12, 0.31, 0.94)).normalized()
+	var guide := Vector3(0.12, 0.31, 0.94).normalized()
+	if absf(d.dot(guide)) > 0.98:
+		guide = Vector3.RIGHT
+	var x := d.cross(guide).normalized()
 	p.global_transform = Transform3D(Basis(x, d, x.cross(d)), at)
 	p.visible = true
 	p.restart()
@@ -191,9 +205,16 @@ func burst(kind: String, at: Vector3, n: int, o := {}) -> GPUParticles3D:
 func rest(p: GPUParticles3D, key: String) -> void:
 	p.emitting = false
 	p.visible = false
+	# A new particle variation may have its own key; cap retained emitters
+	# globally AND per key. Busy outdoor fights cannot accumulate infinite
+	# dormant GPU particle nodes while retaining reuse for common bursts.
+	if spare_count >= MAX_SPARE_TOTAL or (spare.has(key) and spare[key].size() >= MAX_SPARE_PER_KEY):
+		p.queue_free()
+		return
 	if not spare.has(key):
 		spare[key] = []
 	spare[key].append(p)
+	spare_count += 1
 func brew(kind: String, n: int, o: Dictionary) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.amount = n
@@ -294,6 +315,11 @@ func crystal_mesh() -> ArrayMesh:
 	_cry = st.commit()
 	return _cry
 func flash(at: Vector3, c: Color, e: float, r: float, d: float) -> void:
+	# Reduce rapid high-energy light changes without altering spell geometry,
+	# attack telegraphs, damage, timing, or gore settings.
+	if g.has_method("reduced_flash_enabled") and g.call("reduced_flash_enabled"):
+		e = minf(e * 0.35, 4.0)
+		d = maxf(d, 0.24)
 	var b := lights[0]
 	for l in lights:
 		if l.get_meta("t") / l.get_meta("d") > b.get_meta("t") / b.get_meta("d"):
@@ -307,13 +333,58 @@ func flash(at: Vector3, c: Color, e: float, r: float, d: float) -> void:
 func after(t: float, f: Callable) -> void:
 	timers.append([t, f])
 
+func gore_enabled() -> bool:
+	var settings = g.get("save")
+	return bool(settings.get("gore", true)) if settings is Dictionary else true
+func update_floor_bounds(bounds: Array) -> void:
+	if not is_instance_valid(stains) or bounds.size() != 4:
+		return
+	# Dynamic outdoor room bounds; avoid culling stains simply because the
+	# village is larger than the old crypt. Leave space for nearby ground slopes.
+	stains.custom_aabb = AABB(Vector3(float(bounds[0]) - 3.0, -10.0, float(bounds[1]) - 3.0), Vector3(float(bounds[2]) - float(bounds[0]) + 6.0, 24.0, float(bounds[3]) - float(bounds[1]) + 6.0))
+## Sparse heavy attack edge and endpoints: world-space footprint matches the
+## existing 1 rad half-angle and reaches only to the existing maximum radius.
+## Geometry is shared across all warning instances; no particles or lights.
+func melee_tell() -> MeshInstance3D:
+	if not _melee_tell_mesh:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var point := func(angle: float, radius: float) -> Vector3:
+			return Vector3(sin(angle) * radius, 0.0, cos(angle) * radius)
+		for i in 24:
+			var a := lerpf(-Enemy.ATTACK_HALF_ANGLE, Enemy.ATTACK_HALF_ANGLE, i / 24.0)
+			var b := lerpf(-Enemy.ATTACK_HALF_ANGLE, Enemy.ATTACK_HALF_ANGLE, (i + 1) / 24.0)
+			for v in [point.call(a, 0.965), point.call(a, 1.0), point.call(b, 1.0), point.call(a, 0.965), point.call(b, 1.0), point.call(b, 0.965)]:
+				st.add_vertex(v)
+		for edge in [-1.0, 1.0]:
+			var outer: float = Enemy.ATTACK_HALF_ANGLE * edge
+			var inner: float = outer - 0.035 * edge
+			for v in [point.call(outer, 0.76), point.call(outer, 1.0), point.call(inner, 1.0), point.call(outer, 0.76), point.call(inner, 1.0), point.call(inner, 0.76)]:
+				st.add_vertex(v)
+		_melee_tell_mesh = st.commit()
+		_melee_tell_mat = StandardMaterial3D.new()
+		_melee_tell_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_melee_tell_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_melee_tell_mat.albedo_color = Color(0.86, 0.58, 0.33, 0.82)
+		_melee_tell_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_melee_tell_mat.disable_receive_shadows = true
+	var result := MeshInstance3D.new()
+	result.mesh = _melee_tell_mesh
+	result.material_override = _melee_tell_mat
+	result.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	result.visible = false
+	return result
 func blood(at: Vector3, d: Vector3, n: int, sp: float) -> void:
+	if not gore_enabled():
+		return
 	burst("blood", at, n, {dir = d, spread = 38.0, speed = sp, gravity = -9.8, damp = 0.1, size = 0.030, life = 0.75, rad = 0.06, grow = [[0.0, 1.0], [1.0, 0.7]], color = [[0.0, Color.WHITE], [1.0, Color.WHITE]]})
 	burst("mist", at, 3, {dir = d, spread = 40.0, speed = sp * 0.25, damp = 2.0, size = 0.26, life = 0.45, color = [[0.0, Color(0.16, 0.006, 0.008, 0.34)], [1.0, Color(0.10, 0.003, 0.005, 0.0)]]})
 	for i in mini(4, n / 6 + 1):
 		var q := at + d * randf_range(0.3, 1.0) * sp * 0.33 + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6))
 		after(randf_range(0.25, 0.5), stain.bind(q, randf_range(0.10, 0.34)))
 func stain(at: Vector3, r: float) -> void:
+	if not gore_enabled():
+		return
 	if r > 0.35: # a pool on top of a pool only spreads it
 		for s in stain_d:
 			if s and s[1] > 0.35 and Vector2(s[0].x - at.x, s[0].z - at.z).length() < 0.75:
@@ -331,9 +402,11 @@ func stain_put(i: int) -> void:
 	stains.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, d[2]).scaled(Vector3(s, 1, s) + Vector3.ONE * 0.001), d[0]))
 	stains.multimesh.set_instance_color(i, Color(d[4], 0, 0, 1))
 func pool(at: Vector3, r: float) -> void:
+	if not gore_enabled():
+		return
 	after(0.45, stain.bind(at + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3)), r * 0.85))
 func gib(n: String, at: Vector3, v: Vector3, s := 1.0, mt: Material = null) -> void:
-	if not gore.has(n) or gibs.size() > 90:
+	if not gore.has(n) or gibs.size() >= 90 or (mt == null and not gore_enabled()):
 		return
 	var m := MeshInstance3D.new()
 	m.mesh = gore[n][0]
@@ -343,6 +416,8 @@ func gib(n: String, at: Vector3, v: Vector3, s := 1.0, mt: Material = null) -> v
 	m.basis = Basis(Vector3(randf(), randf(), randf()).normalized(), randf() * TAU).scaled(Vector3.ONE * s)
 	gibs.append({m = m, v = v, w = Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9)), t = 0.0, r = 0.07 * s, rest = false, wet = mt == null})
 func limb(_e: Enemy, b: String, at: Vector3, d: Vector3, burst_: bool) -> void:
+	if not gore_enabled():
+		return
 	blood(at, (d + Vector3(0, 0.6, 0)).normalized(), 30 if burst_ else 20, 6.5 if burst_ else 4.6)
 	var set_ := ["SM_Chunk_Meat_A", "SM_Chunk_Meat_B", "SM_Chunk_Meat_C", "SM_Chunk_Meat_D", "SM_Bone_Shard_A", "SM_Bone_Shard_B"]
 	if b == "head":
@@ -351,6 +426,8 @@ func limb(_e: Enemy, b: String, at: Vector3, d: Vector3, burst_: bool) -> void:
 		gib(set_.pick_random(), at + Vector3(randf_range(-0.1, 0.1), randf_range(-0.1, 0.1), randf_range(-0.1, 0.1)), d * randf_range(1.5, 5) + Vector3(randf_range(-2, 2), randf_range(1.5, 5), randf_range(-2, 2)), randf_range(0.8, 1.25))
 	pool(at, randf_range(0.4, 0.8))
 func stump(sk: Skeleton3D, b: String, _s: float) -> void:
+	if not gore_enabled():
+		return
 	var n: String = {head = "SM_Stump_Neck", upperarm_l = "SM_Stump_Shoulder", upperarm_r = "SM_Stump_Shoulder", lowerarm_l = "SM_Stump_Elbow", lowerarm_r = "SM_Stump_Elbow", calf_l = "SM_Stump_Knee", calf_r = "SM_Stump_Knee"}[b]
 	if not gore.has(n):
 		return
@@ -450,6 +527,8 @@ func impact(at: Vector3, power := 1.0) -> void:
 	for e: Enemy in g.enemies:
 		if not e.alive or (e.state == "rise" and e.time < 0):
 			continue
+		if g.has_method("clear_attack_line") and not g.call("clear_attack_line", at, e.position):
+			continue
 		var d := e.position - at
 		d.y = 0
 		var l := d.length()
@@ -485,6 +564,16 @@ func scorch(at: Vector3, size: float, c: Color) -> void:
 	m.set_instance_shader_parameter("hue", Color(c, 1))
 	grown.append({m = m, t = 0.7, kind = "scar"})
 func tick(dt: float) -> void:
+	var gore_now := gore_enabled()
+	if _gore_last and not gore_now:
+		for i in STAINS:
+			stain_d[i] = null
+			stains.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -5, 0)))
+		for i in range(gibs.size() - 1, -1, -1):
+			if gibs[i].wet:
+				gibs[i].m.queue_free()
+				gibs.remove_at(i)
+	_gore_last = gore_now
 	for i in range(timers.size() - 1, -1, -1):
 		var t: Array = timers[i]
 		t[0] -= dt
