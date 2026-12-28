@@ -1,0 +1,69 @@
+name: Greyhaven lighting native review (Linux only)
+on:
+  push:
+    branches: [dot/review-greyhaven-lighting-20261228]
+    paths: ['.github/workflows/greyhaven-lighting-native-review.yml']
+permissions:
+  contents: read
+concurrency:
+  group: greyhaven-lighting-native-review
+  cancel-in-progress: false
+env:
+  GODOT: 4.7.2-stable
+jobs:
+  lighting:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Godot and Mesa
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2
+          curl --fail --location --retry 4 -o /tmp/g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q /tmp/g.zip -d /tmp/godot
+          sudo install "/tmp/godot/Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Verify exact profile import and both candidate/baseline headless gates
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          git rev-parse HEAD > out/commit.txt
+          git rev-parse HEAD:crypt > out/crypt-tree.txt
+          errors='SCRIPT ERROR|Parse Error|Failed loading resource|Assertion failed|LIGHTING CHECK FAILED'
+          timeout 1200 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E "$errors" out/import.log; then exit 1; fi
+          timeout 180 godot --headless --path crypt --check-only --script res://scripts/greyhaven_world.gd 2>&1 | tee out/parser.log
+          if grep -E "$errors" out/parser.log; then exit 1; fi
+          timeout 600 godot --headless --path crypt --fixed-fps 60 --quit-after 240 2>&1 | tee out/startup.log
+          if grep -E "$errors" out/startup.log; then exit 1; fi
+          timeout 900 godot --headless --path crypt --audio-driver Dummy --script res://tests/greyhaven_lighting_smoke.gd 2>&1 | tee out/lighting-candidate.log
+          if grep -E "$errors" out/lighting-candidate.log; then exit 1; fi
+          grep -q 'GREYHAVEN LIGHTING PASS 74 assertions profile=true' out/lighting-candidate.log
+          timeout 900 godot --headless --path crypt --audio-driver Dummy --script res://tests/greyhaven_lighting_smoke.gd -- --lighting-baseline 2>&1 | tee out/lighting-baseline.log
+          if grep -E "$errors" out/lighting-baseline.log; then exit 1; fi
+          grep -q 'GREYHAVEN LIGHTING PASS 74 assertions profile=false' out/lighting-baseline.log
+      - name: Capture three original native candidate views only
+        run: |
+          set -u
+          mkdir -p out/candidate
+          timeout 1800 xvfb-run -a -s '-screen 0 1280x900x24' godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy --script res://tests/greyhaven_lighting_review.gd -- --out="$PWD/out/candidate" 2>&1 | tee out/native.log
+          rc=${PIPESTATUS[0]}
+          echo "candidate rc=$rc" | tee out/native-status.txt
+          fail=0
+          if [[ $rc != 0 ]] || grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|Failed loading resource|Assertion failed' out/native.log; then fail=1; fi
+          for name in light_03_occupied_gate light_02_liberated_square light_01_liberated_tavern; do
+            if [[ ! -s "out/candidate/$name.jpg" ]]; then echo "Missing $name"; fail=1; fi
+          done
+          count=$(find out/candidate -maxdepth 1 -name '*.jpg' -size +10k | wc -l)
+          echo "$count originals" | tee -a out/native-status.txt
+          if [[ "$count" -ne 3 ]]; then fail=1; fi
+          if ! grep -q 'LIGHTING REAL REVIEW PASS true' out/native.log; then fail=1; fi
+          exit "$fail"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Greyhaven-lighting-native-${{ github.sha }}
+          path: out
+          retention-days: 14
