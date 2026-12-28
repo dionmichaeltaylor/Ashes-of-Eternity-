@@ -34,6 +34,7 @@ jobs:
           fi
           if [[ -f tools/greyhaven/validate_glbs.py ]]; then
             python3 tools/greyhaven/validate_glbs.py crypt/art/greyhaven | tee out/greyhaven-glb-validation.json
+            python3 tools/greyhaven/validate_town.py crypt/art/greyhaven | tee out/greyhaven-town-validation.json
           fi
       - name: Audit character geometry, skeleton and skin weights
         run: |
@@ -45,9 +46,13 @@ jobs:
             test -f crypt/art/AshenHollow.glb
             test -f crypt/art/VesselRags.glb
             test -f crypt/art/ui_i_vessel.png
+            test -f crypt/art/GreyhavenInnkeeper.glb
+            test -f crypt/art/GreyhavenBlacksmith.glb
+            test -f crypt/art/GreyhavenMerchant.glb
+            test -f crypt/art/GreyhavenSmithHammer.glb
           fi
           if [[ -f tools/characters/audit_glb.py ]]; then
-            python3 tools/characters/audit_glb.py crypt/art/Knight.glb crypt/art/AshenHollow.glb crypt/art/VesselRags.glb | tee out/character-glb-audit.txt
+            python3 tools/characters/audit_glb.py crypt/art/Knight.glb crypt/art/AshenHollow.glb crypt/art/VesselRags.glb crypt/art/GreyhavenInnkeeper.glb crypt/art/GreyhavenBlacksmith.glb crypt/art/GreyhavenMerchant.glb | tee out/character-glb-audit.txt
           fi
       - name: Verify original combat SFX assets
         run: |
@@ -74,7 +79,7 @@ jobs:
       - name: Greyhaven, combat, magic and UI deterministic tests
         run: |
           set -euo pipefail
-          required=(greyhaven_rules greyhaven_smoke greyhaven_playthrough greyhaven_visual_smoke verify_character_pose combat_presentation_smoke blood_magic_smoke mastery_rules character_sheet_smoke mastery_ui_smoke combat_audio_smoke combat_audio_integration hud_layout_smoke)
+          required=(greyhaven_rules greyhaven_smoke greyhaven_playthrough greyhaven_visual_smoke verify_character_pose combat_presentation_smoke blood_magic_smoke mastery_rules character_sheet_smoke mastery_ui_smoke combat_audio_smoke combat_audio_integration hud_layout_smoke controller_hotbar_smoke enemy_arrival_smoke vfx_selective_smoke verify_vessel_rags verify_greyhaven_residents)
           if [[ "$GITHUB_REF_NAME" == dot/greyhaven-opening-20261228 ]]; then
             for name in "${required[@]}"; do
               test -f "crypt/tests/$name.gd" || { echo "Required opening test missing: $name" >&2; exit 1; }
@@ -98,7 +103,7 @@ jobs:
     name: Record real Godot mobile-renderer screenshots
     if: github.ref_name == 'dot/greyhaven-opening-20261228'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Godot and Mesa
@@ -114,9 +119,14 @@ jobs:
           set -euo pipefail
           mkdir -p out
           timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
-          timeout 1800 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy -- --shots="$PWD/out" --part=greyhaven 2>&1 | tee out/run.log
+          timeout 3900 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy -- --shots="$PWD/out" --part=greyhaven 2>&1 | tee out/run.log
           if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|Failed loading resource' out/run.log; then exit 1; fi
-          test -n "$(find out -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.png' \) -print -quit)"
+          required=(greyhaven_00_sound_settings greyhaven_01_awaken greyhaven_02_road greyhaven_03_gate greyhaven_04_west greyhaven_05_east greyhaven_06_commons greyhaven_07_leader greyhaven_08_hollow_review greyhaven_09_liberated greyhaven_10_character greyhaven_11_mastery greyhaven_vessel_close greyhaven_vessel_stride greyhaven_hollow_emergence greyhaven_spell_fire_release greyhaven_spell_blood_gore_off_impact)
+          for name in awakening gate west east tavern main_street west_lane east_lane north_lane blocked_west blocked_east outer_west_wall outer_east_wall north_postern; do required+=(greyhaven_landmark_$name); done
+          for name in main_street west_lane east_lane north_lane blocked_west blocked_east outer_west_wall north_postern; do required+=(greyhaven_liberated_$name); done
+          for name in innkeeper blacksmith merchant; do required+=(greyhaven_resident_$name); done
+          for name in "${required[@]}"; do test -s "out/$name.jpg"; done
+          test "${#required[@]}" -eq 42
           git rev-parse HEAD > out/commit.txt
       - uses: actions/upload-artifact@v4
         if: always()

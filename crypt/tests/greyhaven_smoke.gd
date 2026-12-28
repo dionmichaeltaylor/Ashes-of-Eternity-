@@ -47,6 +47,13 @@ func run() -> void:
 			expect(not path.is_empty(), "authored encounter group is reachable via collision grid")
 			last = group_point
 	expect(authored_groups == game.greyhaven_world.data.group_centers, "all 10 actual encounter centers match the cohesive village manifest")
+	var fort: Dictionary = game.greyhaven_world.data.town_r5
+	expect(game.greyhaven_world.fortification_nodes.size()==41, "actual continuous fortress wall, six towers and open gate arch instantiated")
+	for item in fort.fortifications:
+		var point := Vector3(item.at[0],0,item.at[1])
+		expect(game.blocked(point)==bool(item.collision), "physical fortress module or overhead open arch: "+item.id)
+	for point in [Vector3(0,0,14.9),Vector3(0,0,-39.8)]:
+		expect(not game.blocked(point) and not game.nav_grid.is_point_solid(Vector2i(roundi(point.x),roundi(point.z))), "main gate and damaged northern postern remain physically open")
 	var blockers: Array = game.greyhaven_world.data.town_r4.blockers
 	for item in blockers:
 		var point := Vector3(item.at[0],0,item.at[1])
@@ -73,7 +80,7 @@ func run() -> void:
 	# actual house/tavern geometry through the ordinary gameplay camera rather
 	# than a wider offline art camera. Actual rendered pixels are a separate QA.
 	var review: Dictionary = game.review_world_points()
-	for id in ["awakening", "gate", "west", "east", "tavern", "main_street", "north_lane", "west_lane", "east_lane", "blocked_west", "blocked_east"]:
+	for id in ["awakening", "gate", "west", "east", "tavern", "main_street", "north_lane", "west_lane", "east_lane", "blocked_west", "blocked_east", "outer_west_wall", "outer_east_wall", "north_postern"]:
 		expect(review.has(id), "authored normal-camera landmark point: " + id)
 		if not review.has(id):
 			continue
@@ -81,7 +88,7 @@ func run() -> void:
 		expect(not game.blocked(point), "landmark approach is walkable: " + id)
 		var route: PackedVector2Array = game.nav_grid.get_point_path(game.open_nav_cell(Siege.FIELD_START), game.open_nav_cell(point))
 		expect(not route.is_empty(), "landmark reachable from field: " + id)
-	var assets := {west = "homeb", east = "homed", tavern = "tavern", main_street = "homeb", gate = "homea"}
+	var assets := {west = "homeb", east = "homed", tavern = "tavern", main_street = "homeb", gate = "main_gate_arch"}
 	for id in assets:
 		if not review.has(id):
 			continue
@@ -222,6 +229,24 @@ func run() -> void:
 	# Complete/reload and interact with each existing approved resident service.
 	game.begin_campaign(Siege.STAGES.size())
 	expect(game.siege.phase == "liberated", "continue restores hub")
+	expect(game.residents.size()==3, "all three actual distinct living service residents are present after liberation")
+	for id in ["innkeeper","blacksmith","merchant"]:
+		var npc: GreyhavenResident = game.residents.get(id)
+		expect(is_instance_valid(npc) and npc.visible and npc.sk.get_bone_count()>=20 and npc.mesh.mesh.get_surface_count()==1, "actual rigged visible service resident "+id)
+		if is_instance_valid(npc):
+			expect(npc.position.distance_to(game.hub_points[id])<3.2 and not game.blocked(npc.position), "resident stands on real service route "+id)
+	var smith: GreyhavenResident = game.residents.get("blacksmith")
+	if is_instance_valid(smith):
+		expect(is_instance_valid(smith.tool_prop), "actual modeled smith hammer attached to right hand")
+	var inn: GreyhavenResident = game.residents.get("innkeeper")
+	if is_instance_valid(inn):
+		inn.routine = 0.0
+		inn.position = inn.anchor
+		var start_pos := inn.position
+		game.player.position = Vector3(0,0,-28)
+		for _i in 210:
+			inn.tick_resident(1.0/60.0)
+		expect(inn.position.distance_to(start_pos)>.25 and not game.blocked(inn.position), "innkeeper performs real purposeful walk on traversable hub approach")
 	for id in game.hub_points:
 		game.player.position = game.hub_points[id]
 		game.hub_contact_cooldown = 0.0
@@ -229,6 +254,7 @@ func run() -> void:
 		expect(game.save.get("greyhaven_contacts", {}).has(id), "contact interaction %s" % str(id))
 	# Death retry restores secured checkpoint, not all the way to zero.
 	game.begin_campaign(3)
+	expect(game.residents.values().all(func(n):return not n.visible), "occupied/death checkpoint hides all civilians until liberation")
 	for item in blockers:
 		var point := Vector3(item.at[0],0,item.at[1])
 		expect(game.blocked(point) and game.nav_grid.is_point_solid(Vector2i(roundi(point.x),roundi(point.z))), "reloaded earlier checkpoint restores physical blockade and nav")

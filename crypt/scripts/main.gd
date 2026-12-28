@@ -1358,10 +1358,21 @@ func greyhaven_shots(dir: String) -> void:
 			for e in enemies:
 				if e.kind == "AshenHollow" and e.alive and e.visible:
 					dist = 9.5
-					player.position = e.position + Vector3(0, 0, 3.0)
+					player.position = e.position + Vector3(0,0,3.0)
+					keep_in(player,.4)
 					view = player.position
 					hud.say_t = 0
-					await review_settle(0.4)
+					await review_settle(.15)
+					if e.state == "rise" and is_instance_valid(e.entrance_fx) and e.entrance_fx.visible:
+						print("Actual Hollow world emergence: phase=",e.entrance_fx.progress," ground=",e.position.y," body_offset=",e.tilt.position.y)
+						await snap(dir + "/greyhaven_hollow_emergence")
+					else:
+						push_error("Hollow actual staged emergence not visible at diagnostic sample")
+					await review_settle(.95)
+					player.position = e.position + Vector3(0,0,3.0)
+					keep_in(player,.4)
+					view = player.position
+					await review_settle(.1)
 					await snap(dir + "/greyhaven_08_hollow_review")
 					break
 	# Sample actual authored, collision-validated landmarks at the normal
@@ -1370,7 +1381,7 @@ func greyhaven_shots(dir: String) -> void:
 	begin_campaign(0, true)
 	player.god = true
 	var points := review_world_points()
-	for key in ["awakening", "gate", "west", "east", "tavern"]:
+	for key in ["awakening", "gate", "west", "east", "tavern", "main_street", "west_lane", "east_lane", "north_lane", "blocked_west", "blocked_east", "outer_west_wall", "outer_east_wall", "north_postern"]:
 		if not points.has(key):
 			continue
 		# Each diagnostic landmark is a fresh occupied state. Do not let
@@ -1402,6 +1413,24 @@ func greyhaven_shots(dir: String) -> void:
 		await snap(dir + "/greyhaven_11_mastery")
 		if mastery_menu.has_method("close"):
 			mastery_menu.call("close")
+	# Same normal camera and physical walking points after liberation: real
+	# reopened occupied shortcuts, populated hub and cohesive settlement.
+	for key in ["main_street","west_lane","east_lane","north_lane","blocked_west","blocked_east","outer_west_wall","north_postern"]:
+		if points.has(key):
+			await review_at(points[key])
+			await snap(dir + "/greyhaven_liberated_%s" % key)
+	for id in ["innkeeper","blacksmith","merchant"]:
+		if not residents.has(id):
+			push_error("Missing real liberated resident for native QA: " + id)
+			continue
+		var npc: GreyhavenResident = residents[id]
+		var point: Vector3 = hub_points[id] + Vector3(-2.4,0,3.2)
+		if blocked(point):
+			point = hub_points[id]
+		await review_at(point)
+		await review_settle(.75)
+		print("Actual liberated resident: ",id," model=",npc.sk.get_bone_count()," bones at ",npc.position)
+		await snap(dir + "/greyhaven_resident_%s" % id)
 	if is_instance_valid(combat_audio):
 		mode = "menu"
 		combat_audio.sync_game()

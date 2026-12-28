@@ -61,7 +61,8 @@
       "colorspace": "linear/non-color"
     }
   ],
-  "runtime_maps": {
+  "runtime_transform": "Original verified Poly Haven source packaged for R4 evaluation. Actual shipped material candidate is the owner-reviewed Rain_Worn_Cobblestone variant; see CUSTOM_MATERIAL_PROVENANCE.json for authoritative current runtime hashes.",
+  "base_runtime_maps_before_custom_variant": {
     "Cobblestone_AR.webp": {
       "sha256": "e87dcd81f1e8c0588000551ad5cbe1de5eb872b33cd1a55f8ad4e2adee01cf4a",
       "bytes": 1627172
@@ -70,6 +71,5 @@
       "sha256": "8d7c811e44105b32992acb9adc9f40af78b9b89d79d2fd7e3993cc869df49cf1",
       "bytes": 1302654
     }
-  },
-  "runtime_transform": "RGB original CC0 sRGB albedo, alpha verified linear roughness; normal original OpenGL +Y; lossless WebP packaging. No private source uploaded."
+  }
 }

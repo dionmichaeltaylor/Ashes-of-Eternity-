@@ -18,6 +18,9 @@ def run(source,out):
   Image.open(src/'normal_gl.png').convert('RGB').save(out/(stem+'_N.webp'),lossless=True,method=4,quality=100)
   Image.open(src/'orm.png').convert('RGB').save(out/(stem+'_ORM.webp'),lossless=True,method=4,quality=100)
  manifest=json.loads((source/'MANIFEST.json').read_text());provenance=json.loads((source/'SOURCE_PROVENANCE.json').read_text())
+ base=out/'COBBLESTONE_PROVENANCE.json'
+ if base.exists():
+  meta=json.loads(base.read_text());meta['base_runtime_maps_before_custom_variant']=meta.pop('runtime_maps',meta.get('base_runtime_maps_before_custom_variant',{}));meta['runtime_transform']='Original verified source, superseded by owner-reviewed custom Rain_Worn_Cobblestone. See CUSTOM_MATERIAL_PROVENANCE.json for actual runtime hashes.';base.write_text(json.dumps(meta,indent=2)+'\n')
  (out/'CUSTOM_MATERIAL_PROVENANCE.json').write_text(json.dumps({'license':'CC0 source scans, user-approved authored variants','source_provenance':provenance,'variant_manifest':manifest,'selected_slots':selected,'runtime_maps':{p.name:digest(p) for p in out.iterdir() if p.suffix in ['.jpg','.webp']}},indent=2)+'\n')
  print('TOWN MATERIAL PACK: 2 paved setts maps + 9 selected structure maps, all 1K; source hashes and runtime hashes recorded')
 if __name__=='__main__':

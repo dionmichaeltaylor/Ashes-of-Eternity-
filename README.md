@@ -6,7 +6,7 @@ A top-down, open-world dark fantasy action RPG for iPad, playable in the browser
 
 ## Two versions
 
-- **`crypt/`** is the native iPad Godot 4.7.2 app. The isolated Greyhaven 0.3.2 test candidate opens with the Vessel in tattered starting rags in the field, traverses the village siege, clears ten distinct hostile groups, defeats the leader using the existing Crusher archetype, and restores the hub. It retains the Chapel Crypt as a diagnostic arena. The isolated nightly workflow produces an unsigned IPA artifact, without replacing the main branch release. Open this folder in Godot 4.7.2.
+- **`crypt/`** is the native iPad Godot 4.7.2 app. The isolated Greyhaven 0.3.2 test candidate opens with the Vessel in tattered starting rags in the field, traverses the connected fortified cobblestone town during its siege, clears ten distinct hostile groups, defeats the leader using the existing Crusher archetype, and restores the hub. It retains the Chapel Crypt as a diagnostic arena. The isolated nightly workflow produces an unsigned IPA artifact, without replacing the main branch release. Open this folder in Godot 4.7.2.
 - **`game/`** is the first browser version, with the whole valley, kept for trying out spells and balance.
 
 ## Play the browser version on your computer

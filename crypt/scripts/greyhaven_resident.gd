@@ -35,6 +35,9 @@ func make(game: Node3D, id: String, model: String, point: Vector3, offset: Vecto
 		sk.add_child(attach)
 		tool_prop = load("res://art/GreyhavenSmithHammer.glb").instantiate()
 		attach.add_child(tool_prop)
+		# Actual anatomical palm center, measured from the resident body rig.
+		tool_prop.position = Vector3(-.033,-.084,.033)
+		tool_prop.basis = Basis(Quaternion(Vector3.UP,Vector3(.093,0,.996).normalized()))
 	mesh.visibility_range_end = 42.0
 	mesh.visibility_range_end_margin = 5.0
 	return self
@@ -88,7 +91,7 @@ func tick_resident(dt: float) -> void:
 				# Actual tool is attached to the right hand, never an empty-handed
 				# mock strike. Low-energy work loop from existing actor capture.
 				var clip: Moves.Clip = Moves.clips.hack
-				pose.mix("hack",fposmod(routine,1.7)/1.7*(clip.n-1),.48,Moves.upper)
+				pose.mix("hack",fposmod(routine,1.7)/1.7*(clip.n-1),.37,Moves.upper)
 			else:
 				# Inspect/arrange the authored forge station, no fictional hammer.
 				turn("spine_02",Vector3.RIGHT,.16+.05*sin(routine*1.6))

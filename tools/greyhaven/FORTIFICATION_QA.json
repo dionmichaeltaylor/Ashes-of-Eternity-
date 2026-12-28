@@ -1,0 +1,82 @@
+{
+  "curtain_wall_intact.glb": {
+    "bytes": 314040,
+    "triangles": 2772,
+    "vertices_with_surface_splits": 5262,
+    "surfaces": 2,
+    "materials": 2,
+    "sha256": "db756e05705b7d18a9a1f7a79d1f931e3ae1285d97ea8bb1eefe5dad774ac54a",
+    "bounds_min": [
+      -3.009999990463257,
+      0,
+      -0.629318118095398
+    ],
+    "bounds_max": [
+      3.009999990463257,
+      4.005000114440918,
+      0.629318118095398
+    ],
+    "nodes": 1,
+    "meshes": 1
+  },
+  "curtain_wall_damaged.glb": {
+    "bytes": 299100,
+    "triangles": 2652,
+    "vertices_with_surface_splits": 5008,
+    "surfaces": 2,
+    "materials": 2,
+    "sha256": "9bdc5802dd24bc119faba8368725863b1fcbd943a31d687371d7bb716095b32d",
+    "bounds_min": [
+      -3,
+      0,
+      -0.6335698366165161
+    ],
+    "bounds_max": [
+      3,
+      3.888072967529297,
+      0.6335698366165161
+    ],
+    "nodes": 1,
+    "meshes": 1
+  },
+  "watchtower.glb": {
+    "bytes": 1023124,
+    "triangles": 8940,
+    "vertices_with_surface_splits": 17262,
+    "surfaces": 2,
+    "materials": 2,
+    "sha256": "f2534c3d505c6cf0c44bb4fb25d3611cca1f908dbb1cb7984560963f00f12d63",
+    "bounds_min": [
+      -2.249211072921753,
+      0.0023058014921844006,
+      -2.2589309215545654
+    ],
+    "bounds_max": [
+      2.2575933933258057,
+      6.394999980926514,
+      2.2533791065216064
+    ],
+    "nodes": 1,
+    "meshes": 1
+  },
+  "gate_arch.glb": {
+    "bytes": 83660,
+    "triangles": 696,
+    "vertices_with_surface_splits": 1392,
+    "surfaces": 1,
+    "materials": 1,
+    "sha256": "0bb7958d82d8ee3040247cf2e6a09a30ea995890f3d40fcc7d68f918bc912c51",
+    "bounds_min": [
+      -6.824999809265137,
+      3.059999942779541,
+      -0.8600000143051147
+    ],
+    "bounds_max": [
+      6.824999809265137,
+      6.81998348236084,
+      0.8600000143051147
+    ],
+    "nodes": 1,
+    "meshes": 1
+  }
+}

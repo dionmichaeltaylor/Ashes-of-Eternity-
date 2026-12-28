@@ -20,6 +20,7 @@ var landmark_strengths: Array[Vector2] = []
 var permanent_solids: Array = []
 var structure_meshes: Array[MeshInstance3D] = []
 var placed_structures: Array[Node3D] = []
+var fortification_nodes: Array[Node3D] = []
 var placement_by_asset: Dictionary = {}
 var stage_placement_by_asset: Dictionary = {}
 var occlusion_meshes: Array[MeshInstance3D] = []
@@ -56,8 +57,10 @@ func build(_game: Node3D) -> Dictionary:
 		placement_by_asset[key].append(item)
 	for item in town.get("stage_moves", []):
 		stage_placement_by_asset[String(item.asset)] = [item]
+	var fort: Dictionary = data.get("town_r5", {})
+	var fort_assets: Array = fort.get("module_triangles", {}).keys()
 	for asset in data["assets"]:
-		if asset in ["occupation", "liberated"] or asset in data.get("foliage_kits", ["foliage"]):
+		if asset in ["occupation", "liberated"] or asset in fort_assets or asset in data.get("foliage_kits", ["foliage"]):
 			continue
 		var entries: Array = placement_by_asset.get(asset, [])
 		# A clone-only record does not remove the original permanent decoration.
@@ -68,6 +71,15 @@ func build(_game: Node3D) -> Dictionary:
 			if is_instance_valid(root):
 				root.transform = _placement_transform(item)
 				placed_structures.append(root)
+	# Shared authored curtain modules, towers and actual overhead gate arch.
+	# Source dimensions were verified; only length is mildly adjusted to close
+	# exact collision joins between tower footprints. No generated runtime boxes.
+	for item in fort.get("fortifications", []):
+		var section := _build_asset(String(item.asset),String(item.id))
+		if is_instance_valid(section):
+			var basis := Basis(Vector3.UP,deg_to_rad(float(item.yaw_deg))) * Basis.from_scale(Vector3(float(item.scale_x),1,1))
+			section.transform = Transform3D(basis,Vector3(item.at[0],0,item.at[1]))
+			fortification_nodes.append(section)
 	occupation = _build_asset("occupation")
 	liberated = _build_asset("liberated")
 	_relocate_stage_dress(occupation)
