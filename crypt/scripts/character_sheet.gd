@@ -49,6 +49,11 @@ func _ready() -> void:
 	_layout()
 
 func open_sheet(v: bool = true) -> void:
+	# Explicit tab selection may switch from mastery; combat damage never calls this.
+	if v and is_instance_valid(g):
+		var other: Variant = _value(g, &"mastery_menu", null)
+		if other is Node and is_instance_valid(other) and other.has_method("close"):
+			other.call("close")
 	opened = v
 	refresh = 0.0
 	queue_redraw()
