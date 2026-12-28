@@ -66,13 +66,13 @@ jobs:
       - name: Greyhaven, combat, magic and UI deterministic tests
         run: |
           set -euo pipefail
-          required=(greyhaven_rules greyhaven_smoke greyhaven_visual_smoke verify_character_pose combat_presentation_smoke blood_magic_smoke mastery_rules character_sheet_smoke)
+          required=(greyhaven_rules greyhaven_smoke greyhaven_playthrough greyhaven_visual_smoke verify_character_pose combat_presentation_smoke blood_magic_smoke mastery_rules character_sheet_smoke mastery_ui_smoke)
           if [[ "$GITHUB_REF_NAME" == dot/greyhaven-opening-20261228 ]]; then
             for name in "${required[@]}"; do
               test -f "crypt/tests/$name.gd" || { echo "Required opening test missing: $name" >&2; exit 1; }
             done
           fi
-          for name in "${required[@]}" mastery_ui_smoke; do
+          for name in "${required[@]}"; do
             [[ -f "crypt/tests/$name.gd" ]] || continue
             echo "Executing $name"
             timeout 900 godot --headless --path crypt --script "res://tests/$name.gd" 2>&1 | tee "out/$name.log"
