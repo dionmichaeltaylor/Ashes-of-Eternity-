@@ -10,7 +10,7 @@ movement follows the most recently used device rather than assuming device 0.
 
 Compact revision: four icon slots are centred in a 264 × 84 design-pixel
 rail (2.3% of the 1180 × 820 viewport; smaller when the safe area requires it).
-There are no persistent tutorial cards or device headings. Anticipation and
+There are no persistent tutorial cards or device headings. The cryptic presentation uses blackened iron, oxidised bronze, quiet violet inner etching and pale bone glyphs; the spell icons supply the strongest colours. Anticipation and
 cooldown are represented by a progress arc, dark wipe and remaining seconds;
 actual lack of Aether or the Blood-health guard desaturates the charged slot.
 The selected school jewel has five size-coded positional pips independent of colour, and separate

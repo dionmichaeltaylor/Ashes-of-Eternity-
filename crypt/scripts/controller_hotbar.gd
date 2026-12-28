@@ -1,9 +1,11 @@
 class_name ControllerHotbar extends RefCounted
 ## Presentation-only hotbar for the actions that actually exist. The HUD owns
 ## all gameplay input; this renderer never fires, rebinds or reserves actions.
-const INK := Color(0.91, 0.84, 0.68)
-const GOLD := Color(0.67, 0.50, 0.28)
-const DARK := Color(0.028, 0.022, 0.025, 0.94)
+const INK := Color(0.88, 0.85, 0.80)
+const BRONZE := Color(0.43, 0.39, 0.37)
+const IRON := Color(0.31, 0.30, 0.34)
+const VIOLET_ETCH := Color(0.29, 0.21, 0.34)
+const DARK := Color(0.023, 0.022, 0.029, 0.96)
 const ICONS := ["i_fire", "i_blood", "i_earth", "i_storm", "i_stars"]
 const ACTIONS := ["Basic attack", "Charged cast", "Evade", "Magic school"]
 
@@ -61,14 +63,14 @@ static func _badge(hud, label: String, at: Vector2, scale: float, emphasis := fa
 	# identified instead of replacing their physical position with a guess.
 	var r := Rect2(at - Vector2(12.5, 8.5)*scale, Vector2(25,17)*scale)
 	var w := maxf(0.8, 1.0*scale)
-	_frame(hud, r, 3*scale, Color(0.105,0.09,0.081,0.98) if emphasis else Color(0.022,0.021,0.024,0.97), GOLD.lightened(0.12) if emphasis else Color(0.43,0.38,0.31,0.96), w)
+	_frame(hud, r, 3*scale, Color(0.105,0.078,0.122,0.98) if emphasis else DARK, INK.darkened(0.43) if emphasis else IRON.lightened(0.10), w)
 	var s := 4.1*scale
 	var color := INK
 	if label.begins_with("pos_"):
 		for face in ["n","e","s","w"]:
 			var direction: Vector2 = {"n":Vector2.UP,"e":Vector2.RIGHT,"s":Vector2.DOWN,"w":Vector2.LEFT}[face]
 			var center := at+direction*4.5*scale
-			hud.draw_circle(center,1.8*scale,color if label=="pos_"+face else GOLD.darkened(0.40),true,-1,true)
+			hud.draw_circle(center,1.8*scale,color if label=="pos_"+face else BRONZE.darkened(0.40),true,-1,true)
 		return
 	match label:
 		"cross":
@@ -108,7 +110,7 @@ static func _arrow(hud, at: Vector2, flip: float, k: float, color: Color) -> voi
 static func _dpad_lr(hud, at: Vector2, k: float) -> void:
 	# Positional D-pad with highlighted horizontal direction alternatives.
 	# North face button remains a separate badge.
-	var dark := Color(0.26,0.23,0.20,0.96)
+	var dark := Color(0.27,0.25,0.30,0.96)
 	var bright := INK.darkened(0.12)
 	hud.draw_rect(Rect2(at-Vector2(2,6)*k,Vector2(4,12)*k),dark)
 	hud.draw_rect(Rect2(at-Vector2(7,2)*k,Vector2(14,4)*k),bright)
@@ -118,10 +120,12 @@ static func _dpad_lr(hud, at: Vector2, k: float) -> void:
 static func _slot(hud, s: Rect2, k: float, lit: bool, edge: Color) -> void:
 	var w := maxf(0.8,1.2*k)
 	_frame(hud,Rect2(s.position+Vector2(0,3)*k,s.size),6*k,Color(0.0,0.0,0.0,0.48),Color(0.0,0.0,0.0,0.5),w)
-	_frame(hud,s,6*k,Color(0.055,0.045,0.040,0.97) if lit else Color(0.019,0.018,0.021,0.95),edge,w)
+	_frame(hud,s,6*k,Color(0.055,0.041,0.064,0.98) if lit else DARK,edge,w)
 	var inset := s.grow(-3*k)
-	_frame(hud,inset,4*k,Color(0.025,0.023,0.027,0.62),Color(0.22,0.20,0.18,0.92),maxf(0.7,k))
-	hud.draw_line(s.position+Vector2(8,1)*k,Vector2(s.end.x-8*k,s.position.y+k),edge.lightened(0.15),maxf(0.75,k),true)
+	_frame(hud,inset,4*k,Color(0.023,0.021,0.029,0.70),VIOLET_ETCH.darkened(0.18),maxf(0.7,k))
+	# Worn bone-metal glint only on the narrow top bevel; the spell art is
+	# the brightest colour, never a polished gold outline.
+	hud.draw_line(s.position+Vector2(8,1)*k,Vector2(s.end.x-8*k,s.position.y+k),edge.lerp(INK,0.16),maxf(0.75,k),true)
 	for x in [s.position.x+4*k,s.end.x-4*k]:
 		_diamond(hud,Vector2(x,s.get_center().y),1.25*k,edge)
 
@@ -144,8 +148,8 @@ func draw(hud, area: Rect2, player, family: String, device: int) -> void:
 	# One thin antique-metal rail, not a full-height tutorial box. The lower
 	# glyphs sit against the world outside the icon frames.
 	var rail := Rect2(r.position+Vector2(3,2)*k,Vector2(258,65)*k)
-	_frame(hud,rail,5*k,Color(0.025,0.022,0.024,0.70),Color(0.38,0.30,0.22,0.88),maxf(0.8,k))
-	hud.draw_line(r.position+Vector2(11,2)*k,r.position+Vector2(253,2)*k,GOLD.darkened(0.15),maxf(0.8,k),true)
+	_frame(hud,rail,5*k,Color(0.028,0.025,0.035,0.84),IRON.darkened(0.05),maxf(0.8,k))
+	hud.draw_line(r.position+Vector2(11,2)*k,r.position+Vector2(253,2)*k,BRONZE.darkened(0.24),maxf(0.8,k),true)
 	var on := [hud.controller_basic_held(),player.charging,Input.is_joy_button_pressed(device,JOY_BUTTON_B),hud.gem_t>0.0]
 	var icons := ["i_hit",ICONS[player.el],"i_step"]
 	var cds := [0.0,state.cast_cooldown,state.evade_cooldown]
@@ -153,9 +157,9 @@ func draw(hud, area: Rect2, player, family: String, device: int) -> void:
 	var binds: Array = [[labels.south],[labels.west],[labels.east],[labels.north]]
 	for i in 4:
 		var s: Rect2 = slots[i]
-		var edge := Color(0.46,0.39,0.30,0.94)
-		if i==1: edge=tint.lerp(GOLD,0.68).lightened(0.10)
-		if on[i]: edge=GOLD.lightened(0.27) if i!=1 else tint.lightened(0.48)
+		var edge := BRONZE.lerp(IRON,0.56)
+		if i==1: edge=BRONZE.lerp(VIOLET_ETCH,0.37)
+		if on[i]: edge=INK.darkened(0.35) if i!=1 else tint.lightened(0.38)
 		_slot(hud,s,k,on[i],edge)
 		var center := s.get_center()
 		if i==3:
@@ -163,7 +167,7 @@ func draw(hud, area: Rect2, player, family: String, device: int) -> void:
 			# Five fixed pips: active pip differs in size as well as colour.
 			for school in 5:
 				var at := center+Vector2(-16+school*8,19)*k
-				_diamond(hud,at,(2.7 if school==player.el else 1.6)*k,INK if school==player.el else GOLD.darkened(0.40))
+				_diamond(hud,at,(2.7 if school==player.el else 1.6)*k,INK if school==player.el else BRONZE.darkened(0.40))
 		else:
 			var size := 52.0*k
 			var icon_rect := Rect2(center-Vector2(size,size)*0.5,Vector2(size,size))
