@@ -1,0 +1,76 @@
+name: Vessel creator real skeletal and 3D framebuffer review
+on:
+  push:
+    branches: ['dot/greyhaven-vessel-creator-native-review-20261228']
+    paths: ['.github/workflows/greyhaven-creator-native-review.yml']
+permissions:
+  contents: read
+env:
+  GODOT: 4.7.2-stable
+  CANDIDATE_SOURCE: c86a36f5cf03384f877017bc5ce533fc14b47685
+jobs:
+  creator-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact creator source and actual character binary identities
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$CANDIDATE_SOURCE"
+          test "$(git diff --name-only "$CANDIDATE_SOURCE" HEAD)" = .github/workflows/greyhaven-creator-native-review.yml
+          printf '%s\n' '1a963efee44c5d1748f36c7ebf9c5221ce4bc6943549e7cae5f5dcf78c9479fa  crypt/art/VesselRags.glb' '0a6e2164cdab02fec341b608f1a677de7e9bf72de153b68df3572b94b03ab8c0  crypt/art/VesselFemaleRags.glb' | sha256sum -c -
+      - name: Install exact Godot and native renderer
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2 ffmpeg
+          curl --fail --location --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+      - name: Import and exact creator skeletal, camera layout and input regression
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed loading resource' out/import.log; then exit 1; fi
+          timeout 120 godot --headless --path crypt --script res://creator/creator_stage_smoke.gd 2>&1 | tee out/creator-headless.log
+          grep -q 'CREATOR STAGE: 24 checks, 0 failures' out/creator-headless.log
+          if grep -E 'SCRIPT ERROR|Parse Error|FAIL:|Failed loading resource' out/creator-headless.log; then exit 1; fi
+      - name: Real native mobile stage screenshots and actual rendered motion sampling
+        run: |
+          set -euo pipefail
+          timeout 1100 xvfb-run -a -s "-screen 0 1280x900x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --audio-driver Dummy --script res://creator/creator_stage_smoke.gd -- --out="$PWD/out" --motion 2>&1 | tee out/creator-native.log
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|FAIL:|Failed loading resource' out/creator-native.log; then exit 1; fi
+          grep -q 'CREATOR STAGE: 33 checks, 0 failures' out/creator-native.log
+          for n in creator_front creator_breath_second creator_rotated creator_female; do test -s "out/$n.jpg"; done
+          test "$(find out/frames -name '*.jpg' | wc -l)" -eq 36
+          grep -q '36 independently rendered 3D frames' out/creator-native.log
+      - name: Encode independently rendered sample frames and verify decoded variation
+        run: |
+          set -euo pipefail
+          ffmpeg -hide_banner -loglevel error -framerate 12 -start_number 0 -i out/frames/%04d.jpg -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart out/vessel_creator_actual_native_3d_motion.mp4
+          ffmpeg -v error -xerror -i out/vessel_creator_actual_native_3d_motion.mp4 -f null -
+          ffmpeg -v error -i out/vessel_creator_actual_native_3d_motion.mp4 -f framemd5 out/decoded-frames.md5
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,nb_frames,r_frame_rate,duration -of json out/vessel_creator_actual_native_3d_motion.mp4 > out/motion-probe.json
+          python3 - <<'PY'
+          import json
+          lines = [x for x in open('out/decoded-frames.md5') if x.strip() and not x.startswith('#')]
+          hashes=[x.strip().split(',')[-1].strip() for x in lines]
+          assert len(hashes)==36 and len(set(hashes))>=34, "actual distinct renderer frames required"
+          p=json.load(open('out/motion-probe.json'))['streams'][0]
+          assert p['width']==720 and p['height']==500 and p['r_frame_rate']=='12/1' and int(p['nb_frames'])==36
+          assert abs(float(p['duration'])-3.0)<0.01
+          print('PASS actual native motion', len(set(hashes)), 'unique decoded frames / 36; 3 seconds at 12 samples per second')
+          PY
+          printf '%s\n' "$CANDIDATE_SOURCE" > out/candidate-source.txt
+          git rev-parse HEAD > out/capture-commit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Vessel-Creator-Actual-Native-Review-${{ github.sha }}
+          path: out
+          retention-days: 14
