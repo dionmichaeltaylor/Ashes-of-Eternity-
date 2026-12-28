@@ -12,6 +12,7 @@ var input_mode := "touch"
 var joy_device := -1
 var joy_family := "standard"
 var joy_charge_device := -1
+var joy_basic_device := -1
 var hotbar := ControllerHotbar.new()
 var say_t := 0.0
 var say_a := ""
@@ -26,7 +27,7 @@ func make(game: Node3D) -> Hud:
 	g = game
 	font = load("res://art/body.woff2")
 	title = load("res://art/grenze_gotisch_semibold.ttf")
-	for n in ["medal", "bar", "i_hit", "i_fire", "i_blood", "i_earth", "i_storm", "i_stars", "i_step", "i_face", "i_vessel", "i_vessel_hero_r7"]:
+	for n in ["medal", "bar", "i_hit", "i_fire", "i_blood", "i_earth", "i_storm", "i_stars", "i_step", "i_face", "i_vessel", "i_vessel_hero_r7", "i_vessel_female"]:
 		var path := "res://art/ui_%s.png" % n
 		pics[n] = load(path) if ResourceLoader.exists(path) else null
 	pics.noise = load("res://art/noise.png")
@@ -43,6 +44,8 @@ func make(game: Node3D) -> Hud:
 func activate_controller(device: int) -> void:
 	if device < 0 or (controller_visible() and joy_device == device):
 		return
+	# A new input source must not inherit a held action from the old pad.
+	clear_controller_inputs()
 	if touch:
 		if held.values().has("great") and is_instance_valid(g.player):
 			g.player.release()
@@ -54,11 +57,13 @@ func activate_controller(device: int) -> void:
 	queue_redraw()
 
 func activate_touch() -> void:
+	clear_controller_inputs()
 	touch = true
 	input_mode = "touch"
 	queue_redraw()
 
 func activate_keyboard() -> void:
+	clear_controller_inputs()
 	touch = false
 	input_mode = "keyboard"
 	queue_redraw()
@@ -67,9 +72,15 @@ func joy_connection_changed(device: int, connected: bool) -> void:
 	if connected:
 		activate_controller(device)
 	else:
-		if joy_charge_device == device and is_instance_valid(g.player):
-			g.player.release()
-			joy_charge_device = -1
+		if joy_basic_device == device:
+			joy_basic_device = -1
+		if joy_charge_device == device:
+			if controller_menu_captured():
+				cancel_controller_for_menu()
+			else:
+				joy_charge_device = -1
+				if is_instance_valid(g.player):
+					g.player.release()
 		if device != joy_device:
 			return
 		joy_device = -1
@@ -83,8 +94,40 @@ func joy_connection_changed(device: int, connected: bool) -> void:
 func controller_visible() -> bool:
 	return input_mode == "controller" and not touch
 
+# Optional integration hook owned by the separate controller-menu review.
+# Keep this independent of the menu script so either isolated branch works.
+func controller_menu_captured() -> bool:
+	return g.has_method("controller_ui_captures") and bool(g.call("controller_ui_captures"))
+
+func cancel_controller_for_menu() -> void:
+	joy_basic_device = -1
+	if joy_charge_device >= 0:
+		joy_charge_device = -1
+		if is_instance_valid(g.player) and g.player.charging:
+			# Opening a menu is not a release/cast. Do not cancel unrelated
+			# already-released animation events or touch/keyboard charge.
+			g.player.charging = false
+			g.player.charge = 0.0
+			g.player.pending_action.clear()
+
+func clear_controller_inputs() -> void:
+	if controller_menu_captured():
+		cancel_controller_for_menu()
+		return
+	joy_basic_device = -1
+	if joy_charge_device >= 0:
+		# Match the existing release-on-disconnect rule. Clear first so a late
+		# release from the previous device cannot cast again.
+		joy_charge_device = -1
+		if is_instance_valid(g.player):
+			g.player.release()
+
+func controller_basic_held() -> bool:
+	return controller_visible() and not controller_menu_captured() and joy_basic_device >= 0 and joy_basic_device == joy_device
+
 func reset_inputs() -> void:
 	joy_charge_device = -1
+	joy_basic_device = -1
 	held.clear()
 	stick_id = -1
 	stick = Vector2.ZERO
@@ -124,6 +167,9 @@ func _input(e: InputEvent) -> void:
 		activate_touch()
 	elif e is InputEventKey and e.pressed and not e.echo:
 		activate_keyboard()
+	if (e is InputEventJoypadButton or e is InputEventJoypadMotion) and controller_menu_captured():
+		cancel_controller_for_menu()
+		return
 	if g.mode != "play":
 		return
 	if e is InputEventScreenTouch:
@@ -157,9 +203,11 @@ func _input(e: InputEvent) -> void:
 		if e.index == stick_id:
 			stick = ((e.position - stick_at) / 74.0).limit_length(1.0)
 	elif e is InputEventJoypadButton and not e.pressed:
-		if e.button_index == JOY_BUTTON_X and e.device == joy_charge_device:
-			g.player.release()
+		if e.button_index == JOY_BUTTON_A and e.device == joy_basic_device:
+			joy_basic_device = -1
+		elif e.button_index == JOY_BUTTON_X and e.device == joy_charge_device:
 			joy_charge_device = -1
+			g.player.release()
 	elif e is InputEventJoypadButton:
 		if e.button_index == JOY_BUTTON_LEFT_SHOULDER and g.campaign:
 			g.interact_contact()
@@ -171,7 +219,13 @@ func _input(e: InputEvent) -> void:
 		elif e.button_index == JOY_BUTTON_DPAD_LEFT:
 			g.player.choose(g.player.el - 1)
 			gem_t = 1.6
-		elif e.button_index in [JOY_BUTTON_A, JOY_BUTTON_B]:
+		elif e.button_index == JOY_BUTTON_A:
+			# South face button: a tap starts attack immediately; hold uses the
+			# existing combat cadence. A repeat event is not a second tap.
+			if joy_basic_device != e.device:
+				joy_basic_device = e.device
+				press("hit")
+		elif e.button_index == JOY_BUTTON_B:
 			press("step")
 	elif e is InputEventKey and not e.pressed:
 		if e.keycode == KEY_Q:
@@ -199,12 +253,12 @@ func press(b: String) -> void:
 	else:
 		g.player.step()
 func holding() -> bool:
-	return held.values().has("hit") or (joy_device >= 0 and (Input.is_joy_button_pressed(joy_device, JOY_BUTTON_RIGHT_SHOULDER) or Input.get_joy_axis(joy_device, JOY_AXIS_TRIGGER_RIGHT) > 0.4)) or (not g.ui_blocks_attack() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)) or Input.is_key_pressed(KEY_F)
+	return held.values().has("hit") or controller_basic_held() or (not g.ui_blocks_attack() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)) or Input.is_key_pressed(KEY_F)
 func move() -> Vector2:
 	if stick_id >= 0:
 		return stick if stick.length() > 0.12 else Vector2.ZERO
 	var v := Vector2.ZERO
-	if joy_device >= 0:
+	if controller_visible() and not controller_menu_captured() and joy_device >= 0:
 		v = Vector2(Input.get_joy_axis(joy_device, JOY_AXIS_LEFT_X), Input.get_joy_axis(joy_device, JOY_AXIS_LEFT_Y))
 	if v.length() > 0.18:
 		return v.limit_length(1.0)
