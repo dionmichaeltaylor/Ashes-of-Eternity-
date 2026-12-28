@@ -8,6 +8,7 @@ const FRAME_COUNT := 90
 const SIZE := Vector2i(640, 444)
 var game: Node3D
 var destination := ""
+var simulate_only := false
 var home := Vector2.ZERO
 var buttons: Array = []
 var events: Array[Dictionary] = []
@@ -51,6 +52,7 @@ func input_at(tick: int) -> void:
 			touch(tick, "basic_attack_release", 11, buttons[0][1], 0)
 
 func record() -> void:
+	simulate_only = "--simulate-only" in OS.get_cmdline_user_args()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			destination = arg.get_slice("=", 1)
@@ -86,7 +88,8 @@ func record() -> void:
 	RenderingServer.render_loop_enabled = true
 	root.scaling_3d_scale = 0.65
 	await process_frame
-	await RenderingServer.frame_post_draw
+	if not simulate_only:
+		await RenderingServer.frame_post_draw
 	home = game.hud.home()
 	buttons = game.hud.buttons()
 	var start_pos: Vector3 = game.player.position
@@ -120,26 +123,27 @@ func record() -> void:
 					min_enemy_ratio = minf(min_enemy_ratio, enemy.hp / enemy.max_hp)
 		root.scaling_3d_scale = 0.65
 		await process_frame
-		await RenderingServer.frame_post_draw
-		var image := root.get_texture().get_image()
-		if image.is_empty():
-			printerr("Empty native viewport frame ", frame)
-			quit(1)
-			return
-		if image.get_size() != SIZE:
-			image.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_LANCZOS)
-		if image.save_png(frames_dir.path_join("frame_%04d.png" % frame)) != OK:
-			printerr("Failed to save native viewport frame ", frame)
-			quit(1)
-			return
+		if not simulate_only:
+			await RenderingServer.frame_post_draw
+			var image := root.get_texture().get_image()
+			if image.is_empty():
+				printerr("Empty native viewport frame ", frame)
+				quit(1)
+				return
+			if image.get_size() != SIZE:
+				image.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_LANCZOS)
+			if image.save_png(frames_dir.path_join("frame_%04d.png" % frame)) != OK:
+				printerr("Failed to save native viewport frame ", frame)
+				quit(1)
+				return
 		if frame % 15 == 0:
 			print("NATIVE_FRAME ", frame, "/", FRAME_COUNT, " pos=", game.player.position, " hp=", game.player.hp, " kills=", game.kills)
 	var stop_pos: Vector3 = game.player.position
-	var impact := game.kills > start_kills or min_enemy_ratio < 0.99
-	var success := traveled > 1.0 and game.player.blow > start_blow and peak_shots + peak_ribbons > 0 and impact and seen_evade
+	var impact: bool = game.kills > start_kills or min_enemy_ratio < 0.99
+	var success: bool = traveled > 1.0 and game.player.blow > start_blow and peak_shots + peak_ribbons > 0 and impact and seen_evade
 	var manifest := {
 		"source": "7f4c06849ec2419b2e7a80a34f2c6c54d29cd5f3",
-		"mode": "real deterministic native touch review; no invulnerability; no save writes",
+		"mode": "headless input-only preflight" if simulate_only else "real deterministic native touch review; no invulnerability; no save writes",
 		"simulation_hz": 60, "native_sample_fps": FPS, "frames": FRAME_COUNT,
 		"resolution": [SIZE.x, SIZE.y], "duration_s": float(FRAME_COUNT) / FPS,
 		"render_scale": 0.65, "audio": "silent review (Dummy driver)",
@@ -166,4 +170,7 @@ func record() -> void:
 		game.mode = "menu"
 		game.combat_audio.sync_game()
 		game.combat_audio.shutdown()
+	game.queue_free()
+	await process_frame
+	await process_frame
 	quit(0 if success else 1)

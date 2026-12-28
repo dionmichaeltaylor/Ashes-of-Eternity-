@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 10
       - name: Verify exact released source; only review harness added
         run: |
           set -euo pipefail
@@ -35,6 +35,9 @@ jobs:
           mkdir -p out/frames
           timeout 900 godot --headless --path crypt --import 2>&1 | tee out/import.log
           timeout 120 godot --headless --path crypt --check-only --script res://tests/greyhaven_native_motion_review.gd
+          mkdir -p out/preflight
+          timeout 120 godot --headless --path crypt --fixed-fps 15 --script res://tests/greyhaven_native_motion_review.gd -- --out="$PWD/out/preflight" --simulate-only 2>&1 | tee out/input-preflight.log
+          grep -q 'NATIVE_GAMEPLAY_PROOF true' out/input-preflight.log
           timeout 1500 xvfb-run -a -s "-screen 0 800x600x24" godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 640x444 --fixed-fps 15 --audio-driver Dummy --script res://tests/greyhaven_native_motion_review.gd -- --out="$PWD/out" 2>&1 | tee out/render.log
           if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|Failed loading resource' out/render.log; then exit 1; fi
           grep -q 'NATIVE_GAMEPLAY_PROOF true' out/render.log
