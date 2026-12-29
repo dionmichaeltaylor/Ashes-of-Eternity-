@@ -29,7 +29,7 @@ func build(root: Node3D, terrain: GreyhavenRelief, granite: Material) -> void:
 		var batch := MeshInstance3D.new()
 		batch.name = "Paving_%d_%d" % [key.x,key.y]
 		batch.mesh = st.commit()
-		batch.material_override = granite
+		batch.set_surface_override_material(0, granite)
 		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(batch)
 
