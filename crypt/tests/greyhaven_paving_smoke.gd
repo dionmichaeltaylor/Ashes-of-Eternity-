@@ -34,6 +34,23 @@ func run() -> void:
 				bad += 1
 	var baseline := OS.get_cmdline_user_args().has("--paving-baseline")
 	var ok := cells.is_empty() if baseline else (cells.size()<=16 and tris>4000 and tris<7000 and bad==0)
+	if not baseline:
+		game.begin_campaign(GreyhavenSiege.STAGES.size())
+		await game.review_at(Vector3(8.1,0,-28.2))
+		var rim := false
+		var frame := false
+		for mi in world.occlusion_meshes:
+			if not mi.has_meta("well_rim"):
+				continue
+			var originals: Array = mi.get_meta("opaque_materials")
+			for i in originals.size():
+				var mat: Material = mi.get_surface_override_material(i)
+				if originals[i].resource_name == "GH_Stone":
+					rim = mat == originals[i]
+				if originals[i].resource_name == "GH_Timber":
+					frame = mat != originals[i]
+		print("WELL square camera retained rim=",rim," cut away frame=",frame)
+		ok = ok and rim and frame
 	print("PAVING cells=",cells.size()," triangles=",tris," bad=",bad," success=",ok)
 	game.mode="menu"
 	game.combat_audio.sync_game()

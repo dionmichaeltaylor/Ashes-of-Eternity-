@@ -2,9 +2,9 @@
 
 Isolated route study based on d493291. The gameplay entry remains main.tscn.
 GreyhavenWorld owns the scene and surface cache. GreyhavenRelief provides the
-unchanged terrain and ground query. Greyhaven paving builds 232 chipped stones
+unchanged terrain and ground query. Greyhaven paving builds 201 chipped stones
 in 10 m cells, with no extra lights, colliders, textures or shadow draws.
-The top is 1–16 mm above gameplay ground at sampled vertices. Check interiors
+The worn tops range from 8 mm below to 14 mm above gameplay ground at vertices. Check interiors
 for terrain intersections in the native shots. Siege, controller, HUD, actor,
 save and quest logic remain unchanged. No expansion before independent review.
 
@@ -20,7 +20,7 @@ are recorded in art/greyhaven/town_r6/PROVENANCE.json. No new asset downloads.
 Use Godot 4.7.2 stable ed1daf0bf. Import crypt, then run the headless
 tests/greyhaven_paving_smoke.gd with and without -- --paving-baseline.
 Run tests/greyhaven_surface_relief_review.gd with Mobile Vulkan, 1180x820,
-fixed FPS 60 and -- --out=/absolute/path. Repeat with --paving-baseline
+fixed FPS 60 and -- --shots --out=/absolute/path. Repeat with --paving-baseline
 for the terrain control or --surface-relief-baseline for the flat fallback.
 Review the well arc, tavern fan, lane seams, contact and actor readability.
 The fallback profiles are controls within the new binary.
@@ -35,3 +35,11 @@ texture and resident memory, thermal state, draw calls, primitives, particles
 and shadow lights with Instruments and Metal captures. Check safe areas, HUD
 at native scale, touch chords, PS5/Xbox focus and damage while menus stay open.
 Repeat input scripts at 30/60/120 Hz separately from device refresh.
+
+## Second pass
+
+The first native review (52446983067) showed the well disappearing under
+its frame cutaway. Preserve the low rim, water and boards when the frame
+fades. Test the actual square camera and original surface identities.
+Stop the courses inside the gate throat, wear down the edges and break
+the line in traffic. The well apron now hugs the stone drum.

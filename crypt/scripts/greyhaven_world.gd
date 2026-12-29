@@ -597,6 +597,10 @@ func _build_asset(asset: String, id := "", parent: Node3D = null, fortress := fa
 	else:
 		add_child(root)
 	for mi in _mesh_instances(root):
+		if asset == "well" and surface_relief_active and not OS.get_cmdline_user_args().has("--paving-baseline"):
+			# The bucket frame can obscure the Vessel. Its low masonry and water
+			# never reach the camera target and must still mark the solid.
+			mi.set_meta("well_rim", true)
 		_apply_mesh_materials(mi, fortress)
 		mi.lod_bias = 1.0
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -847,7 +851,8 @@ func update_camera_occlusion(camera_position: Vector3, player_position: Vector3,
 				var original := originals[i] as StandardMaterial3D
 				if not is_instance_valid(original):
 					continue
-				mi.set_surface_override_material(i, original if level == 0 else _cutaway_material(original, level))
+				var low_rim := mi.has_meta("well_rim") and original.resource_name in ["GH_Stone", "GH_Water", "GH_Board", "GH_EndGrain"]
+				mi.set_surface_override_material(i, original if level == 0 or low_rim else _cutaway_material(original, level))
 		occlusion_values[mi] = Vector2(value, float(level))
 
 func _cutaway_material(original: StandardMaterial3D, level: int) -> StandardMaterial3D:
