@@ -438,6 +438,8 @@ func _create_ground(force_old_art:bool=false) -> void:
 		# Ground root preserved for existing tooling; one opaque chunk pass.
 		var terrain_root:=Node3D.new();terrain_root.name="Ground";add_child(terrain_root)
 		relief.build_chunks(terrain_root,floor_material)
+		if not OS.get_cmdline_user_args().has("--paving-baseline"):
+			preload("res://scripts/greyhaven_paving.gd").new().build(terrain_root, relief, _surface_material("GH_Slate"))
 		floor_mesh.free()
 		for key in hub_points:hub_points[key].y=ground_height(hub_points[key].x,hub_points[key].z)
 		for key in review_points:review_points[key].y=ground_height(review_points[key].x,review_points[key].z)
