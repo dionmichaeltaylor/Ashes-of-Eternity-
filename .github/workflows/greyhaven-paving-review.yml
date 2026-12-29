@@ -24,8 +24,8 @@ jobs:
           mkdir -p out
           git rev-parse HEAD > out/commit.txt
           git rev-parse HEAD:crypt > out/crypt-tree.txt
-          test "$(git rev-parse HEAD:crypt)" = d3cedfe4b28c17090e19ab9c0e0a95032962f14a
-          test "$(git rev-parse HEAD^)" = 860109b9d82ff1b9a07684d165b829115bc60fc9
+          test "$(git rev-parse HEAD:crypt)" = 5e6d234c47411b4c12f33acf2e9bb221b4442b05
+          test "$(git rev-parse HEAD^)" = 5ded734ab1fc29d497977520003943daebf91bc9
           python3 - <<'PY' | tee out/asset-sha256.log
           from pathlib import Path
           import hashlib,json
@@ -73,27 +73,29 @@ jobs:
           capture() {
             local set="$1";shift
             mkdir -p "out/$set"
-            timeout 2400 xvfb-run -a -s '-screen 0 1280x900x24' godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy --script res://tests/greyhaven_surface_relief_review.gd -- --out="$PWD/out/$set" "$@" 2>&1 | tee "out/$set.log"
+            timeout 2400 xvfb-run -a -s '-screen 0 1280x900x24' godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy --script res://tests/greyhaven_surface_relief_review.gd -- --shots --out="$PWD/out/$set" "$@" 2>&1 | tee "out/$set.log"
             if grep -E "$errors" "out/$set.log"; then exit 1; fi
             grep -q 'SURFACE RELIEF NATIVE REVIEW PASS' "out/$set.log"
           }
           capture candidate
           grep -q 'NATIVE REAL FOLIAGE TRANSFORMS VERIFIED' out/candidate.log
           capture baseline --paving-baseline
+          capture flat --surface-relief-baseline
           python3 - <<'PY' | tee out/native-images.log
           from PIL import Image
           from pathlib import Path
           import hashlib
           bas=Path('out/baseline');can=Path('out/candidate')
           a={p.name:p for p in bas.glob('*.jpg')};b={p.name:p for p in can.glob('*.jpg')}
-          assert len(a)==len(b)==8 and a.keys()==b.keys(),(list(a),list(b))
+          flat={p.name:p for p in Path('out/flat').glob('*.jpg')}
+          assert len(a)==len(b)==8 and a.keys()==b.keys()==flat.keys(),(list(a),list(b))
           for name in sorted(a):
-              for p in (a[name],b[name]):
+              for p in (a[name],b[name],flat[name]):
                   assert p.stat().st_size>10000
                   with Image.open(p) as im:assert im.size==(1180,820);im.verify()
                   print(p,hashlib.sha256(p.read_bytes()).hexdigest())
           assert a['05_tavern.jpg'].read_bytes()!=b['05_tavern.jpg'].read_bytes()
-          print('16 actual Mobile/Vulkan matched native originals verified')
+          print('24 actual Mobile/Vulkan matched native originals verified')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
