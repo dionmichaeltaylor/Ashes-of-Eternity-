@@ -469,6 +469,7 @@ func draw_siege(a: Rect2) -> void:
 	var amber := Color(0.82, 0.66, 0.38, 0.95)
 	if q.phase in ["travel", "reinforcing"]:
 		var pt := q.location() + Vector3.UP * 1.0
+		pt.y += g.ground(pt.x,pt.z)
 		var delta: Vector3 = pt - g.player.position
 		var marker: Vector2 = g.cam.unproject_position(pt)
 		var middle := a.get_center()

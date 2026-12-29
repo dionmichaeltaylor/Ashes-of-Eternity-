@@ -16,7 +16,9 @@ func run() -> void:
 	game.menu.set_process(false)
 	game.begin_campaign(0, true)
 	expect(game.campaign and game.siege.stage == 0, "campaign opens")
-	expect(game.player.position.distance_to(Siege.FIELD_START) < 1.0, "awakens in field")
+	var start_world:=Siege.FIELD_START
+	start_world.y=game.ground(start_world.x,start_world.z)
+	expect(game.player.position.distance_to(start_world) < 1.0, "awakens in field at same horizontal coordinate, on actual ground")
 	expect(game.greyhaven_world.is_inside_tree(), "village is loaded")
 	var hollows: Array = game.enemies.filter(func(e): return e.kind == "AshenHollow")
 	expect(hollows.size() == 2, "two distinct Hollow review candidates in pool")

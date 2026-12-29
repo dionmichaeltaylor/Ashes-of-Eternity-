@@ -36,6 +36,8 @@ var premium_pbr := not OS.get_cmdline_user_args().has("--pbr-baseline")
 var architecture_r7 := premium_pbr and not OS.get_cmdline_user_args().has("--architecture-baseline")
 var ground_art_requested := not OS.get_cmdline_user_args().has("--ground-art-baseline")
 var ground_art_enabled:=false
+var surface_relief_active:=false
+var relief:GreyhavenRelief
 var recovery_dressing: Array[Node3D] = []
 var lived_in: GreyhavenLivedInDressing
 var lived_in_collision_count := 0
@@ -424,8 +426,27 @@ func _create_ground(force_old_art:bool=false) -> void:
 		var context_name := "GroundContext" if cohesion_active else ("GroundContextR8" if dense_collision_count>0 else "GroundContextPreDense")
 		if OS.get_cmdline_user_args().has("--central-garden-baseline"):context_name+="NoCentral"
 		floor_material.set_shader_parameter("ground_context",load(folder+context_name+".png"))
-	floor_mesh.material_override = floor_material
-	add_child(floor_mesh)
+	surface_relief_active=ground_art_enabled and lighting_r3_active and cohesion_active and cohesion_r91_enabled and not OS.get_cmdline_user_args().has("--surface-relief-baseline")
+	if surface_relief_active:
+		# Same bounded Mobile sampler budget; use matching R2 benchmark sources.
+		var folder:=ROOT+"surface_relief/"
+		for pair in [["mud_ar","Mud_AR.webp"],["mud_n","Mud_N.webp"],["scrub_ar","Grass_AR.webp"],["scrub_n","Grass_N.webp"],["setts_ar","Stone_AR.webp"],["setts_n","Stone_N.webp"],["litter_ar","MossStone_AR.webp"],["litter_n","MossStone_N.webp"],["cobble_height_ao","StoneHeightAO.png"]]:
+			floor_material.set_shader_parameter(pair[0],load(folder+pair[1]))
+		floor_material.set_shader_parameter("surface_relief_style",1.0)
+		relief=GreyhavenRelief.new()
+		relief.prepare(data,floor_material.get_shader_parameter("street_mask"))
+		# Ground root preserved for existing tooling; one opaque chunk pass.
+		var terrain_root:=Node3D.new();terrain_root.name="Ground";add_child(terrain_root)
+		relief.build_chunks(terrain_root,floor_material)
+		floor_mesh.free()
+		for key in hub_points:hub_points[key].y=ground_height(hub_points[key].x,hub_points[key].z)
+		for key in review_points:review_points[key].y=ground_height(review_points[key].x,review_points[key].z)
+	else:
+		floor_mesh.material_override = floor_material
+		add_child(floor_mesh)
+
+func ground_height(x:float,z:float)->float:
+	return relief.height(x,z) if surface_relief_active and relief!=null else 0.0
 
 func _surface_material(source_name: String) -> StandardMaterial3D:
 	var name_key: String = source_name
@@ -631,11 +652,35 @@ func _build_foliage() -> void:
 				name_key = String(mi.mesh.resource_name).get_slice(".", 0)
 			models[name_key] = mesh
 		kit.free()
+	# Replace low procedural blades/pebbles with compact, source-faithful
+	# UV-mapped CC0 models used in the approved offline lookdev. Preserve the
+	# authored scatter layout, physical scale and actual material channels.
+	if surface_relief_active:
+		var packed:=load(ROOT+"surface_relief/real_verge_kit.glb") as PackedScene
+		if packed:
+			var kit:=packed.instantiate()
+			for mi in _mesh_instances(kit):
+				var key:=String(mi.name)
+				if key in ["GrassA","GrassB","GrassC","Fern","StoneA","StoneB","StoneC"]:
+					var mesh:=mi.mesh.duplicate() as ArrayMesh
+					for i in mesh.get_surface_count():
+						var mat:=mesh.surface_get_material(i).duplicate() as StandardMaterial3D
+						if mat:
+							mat.metallic=0.0;mat.metallic_specular=.24
+							mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+							if key.begins_with("Grass") or key=="Fern":
+								# Actual source base textures have RGB/no alpha; leaves are
+								# true mesh shapes, so do not route through translucent overdraw.
+								mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+								mat.transparency=BaseMaterial3D.TRANSPARENCY_DISABLED
+							mesh.surface_set_material(i,mat)
+					models[key]=mesh
+			kit.free()
 	# Batch by model and 24m sector to avoid drawing distant grass across the entire level.
 	var groups: Dictionary = {}
 	for item in data.get("scatter", []):
 		var p: Array = item
-		var pos := Vector3(p[1], 0.0, p[2])
+		var pos := Vector3(p[1], ground_height(p[1],p[2]), p[2])
 		var key := String(p[0])
 		var gx := floori(pos.x / 24.0)
 		var gz := floori(pos.z / 24.0)
@@ -661,6 +706,13 @@ func _build_foliage() -> void:
 		var inst := MultiMeshInstance3D.new()
 		inst.name = "Greyhaven_" + model_key
 		inst.multimesh = mm
+		if surface_relief_active:
+			# Keep the exact submitted records for headless validation; the dummy
+			# renderer does not support reading actual MultiMesh transforms back.
+			var source_positions:=PackedVector3Array()
+			for tr in entries:source_positions.append(tr.origin)
+			inst.set_meta("relief_positions",source_positions)
+			inst.set_meta("relief_model",model_key)
 		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if model_key.begins_with("Tree") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		inst.visibility_range_end = 45.0 if model_key.begins_with("Tree") else (20.0 if model_key in ["FieldGrassMat", "DryWeedPatch", "LeafLitter"] else 25.0)
 		inst.visibility_range_end_margin = 2.0

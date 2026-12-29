@@ -57,6 +57,9 @@ var stag_k := 1.0
 var poise := 0.0
 var travel_speed := 0.0
 var warning: MeshInstance3D # only heavy enemy attacks; no generic glowing rings
+var warning_original:Mesh
+var warning_relief: ArrayMesh
+var warning_src:=PackedVector3Array()
 var outdoor_arrival := false
 var hollow_ground_correction := 0.0
 var arrival_mode := ""
@@ -542,9 +545,30 @@ func update_warning(reach: float) -> void:
 	if not is_instance_valid(warning):
 		warning = g.fx.melee_tell()
 		add_child(warning)
+		warning_original=warning.mesh
+		warning_src=warning_original.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	warning.visible = true
 	warning.position = Vector3(0.0, g.ground(position.x, position.z) - position.y + 0.045, 0.0)
 	warning.scale = Vector3(reach * 1.12, 1.0, reach * 1.12)
+	# Keep the exact original horizontal footprint and attack timing, but snap
+	# every tell vertex to the real floor. One reusable vertex buffer per
+	# active heavy enemy; no extra pass, collider, or per-frame mesh allocation.
+	if g.has_method("terrain_relief_enabled") and g.terrain_relief_enabled():
+		var projected:=PackedVector3Array()
+		var here:float=g.ground(position.x,position.z)
+		var rot:=Basis(Vector3.UP,yaw)
+		for v in warning_src:
+			var world:Vector3=position+rot*(v*reach*1.12)
+			projected.append(Vector3(v.x,g.ground(world.x,world.z)-here,v.z))
+		if warning_relief==null:
+			var arr:=[];arr.resize(Mesh.ARRAY_MAX);arr[Mesh.ARRAY_VERTEX]=projected
+			warning_relief=ArrayMesh.new()
+			warning_relief.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr,[],{},Mesh.ARRAY_FLAG_USE_DYNAMIC_UPDATE)
+			warning_relief.custom_aabb=AABB(Vector3(-1.1,-2.2,-1.1),Vector3(2.2,4.4,2.2))
+		else:warning_relief.surface_update_vertex_region(0,0,projected.to_byte_array())
+		warning.mesh=warning_relief
+	elif warning_original!=null:
+		warning.mesh=warning_original
 func finish(dt: float, posk := 1.0, lo := -9.0, hi := 9.0) -> void:
 	super.finish(dt, posk, lo, hi)
 	# The actual candidate's weighted outsole anchors remove the 6–13cm

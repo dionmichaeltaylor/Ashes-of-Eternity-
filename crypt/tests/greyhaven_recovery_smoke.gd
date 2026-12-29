@@ -59,9 +59,14 @@ func run()->void:
 			accepted+=actor.last_walked
 			var a:=actor.route[0]
 			var b:=actor.route[1]
-			var v:=b-a
-			var on_route:=a+v*clampf((actor.position-a).dot(v)/v.length_squared(),0,1)
-			drift=maxf(drift,actor.position.distance_to(on_route))
+			# Navigation route is the exact authored horizontal segment. Its
+			# vertical path follows the shared terrain and is tested below.
+			var aa:=Vector2(a.x,a.z);var bb:=Vector2(b.x,b.z)
+			var at:=Vector2(actor.position.x,actor.position.z)
+			var v:=bb-aa
+			var on_route:=aa+v*clampf((at-aa).dot(v)/v.length_squared(),0,1)
+			drift=maxf(drift,at.distance_to(on_route))
+			check(is_equal_approx(actor.position.y,game.ground(actor.position.x,actor.position.z)), "per-frame actual route grounding "+key)
 		check(accepted>.8 and actor.visited>=1,"actual locomotion and loop "+key)
 		check(drift<.075,"no route drift "+key)
 		check(is_equal_approx(actor.position.y,game.ground(actor.position.x,actor.position.z)),"grounded "+key)

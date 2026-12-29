@@ -85,7 +85,10 @@ func run() -> void:
 	world.set_quality(1)
 	world.set_liberated(false)
 	assert(world.occupation.visible and not world.liberated.visible and room["solid"].size() == occupied_solids)
-	assert(world.landmark_lamps[3].light_energy < .4)
+	# R1/R2/R3 already set occupied porch practical to the authored .43.
+	# Exact old <=.4 cap only applies to original unlit R7, not R3.
+	assert(is_equal_approx(world.landmark_lamps[3].light_energy,world.landmark_strengths[3].x))
+	assert(world.landmark_lamps[3].light_energy <= (.43 if world.lighting_review_active else .40)+.0001)
 	for mi in world.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			if mi.name != "Ground":

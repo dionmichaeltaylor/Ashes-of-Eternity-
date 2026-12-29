@@ -18,6 +18,8 @@ uniform float contact_darkness : hint_range(0.0, 0.5) = 0.18;
 uniform float ground_style_r2 : hint_range(0.0, 1.0) = 0.0;
 // R3 builds on the R2 relief, preserving exact R2 with zero.
 uniform float ground_style_r3 : hint_range(0.0, 1.0) = 0.0;
+// R2 relief benchmark: same 4 albedo/normal pairs, sampled once per layer.
+uniform float surface_relief_style : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2D ground_context : filter_linear_mipmap, repeat_disable;
 uniform sampler2D cobble_height_ao : filter_linear_mipmap, repeat_enable;
 uniform sampler2D litter_ar : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -70,6 +72,43 @@ void fragment() {
 	float footprint_contact=mix(1.0,mix(1.0-contact_darkness,1.0,paths.b),architecture_contact);
 	// Preserve the solid stone interior; soften the authored edge only.
 	vec3 ctx=texture(ground_context,map_uv).rgb;
+	if(surface_relief_style > 0.5) {
+		// Exact R2 scan material scales in metres: 2.35m mud, 2.51m grass,
+		// 2.4m uneven setts and 2m mossy cobble. Actual authored street mask
+		// aligns to EVERY district, not a separate floating strip or box.
+		vec2 uvm=p/2.35; vec2 uvg=p/2.51; vec2 uvs=p/2.4; vec2 uvl=p/2.0;
+		vec2 ha=texture(cobble_height_ao,uvs).rg;
+		float verge=4.0*paths.r*(1.0-paths.r);
+		float edge_relief=(ha.r-.45)*.30 + (fine.r-.5)*.14;
+		float roadstone=smoothstep(.13,.86,paths.r+edge_relief*verge)*(1.0-ctx.r*.96);
+		float wear=smoothstep(.24,.76,macro.r);
+		float moss=(1.0-smoothstep(.45,.88,paths.r))*.72;
+		moss=max(moss,ctx.g*.24 + smoothstep(.46,.74,macro.g)*.15);
+		moss=clamp(moss,0.0,.88);
+		float town=1.0-max(smoothstep(20.,24.,p.y),smoothstep(30.,35.,abs(p.x)));
+		// More plantable shoulder area in all town districts; dirt around
+		// footprints and traffic, never indiscriminate grass over a lane.
+		float grassland=overgrowth*(.28+.72*smoothstep(.30,.69,patch));
+		grassland=clamp(max(grassland*.7,ctx.g*.58)*(.94-.26*town)*(1.0-ctx.r*.83)*paths.b,0.,1.);
+		vec4 soil=texture(mud_ar,uvm);
+		vec4 grass=texture(scrub_ar,uvg);
+		vec4 stone=texture(setts_ar,uvs);
+		vec4 mossstone=texture(litter_ar,uvl);
+		soil.rgb=mix(soil.rgb,vec3(dot(soil.rgb,vec3(.2126,.7152,.0722))),.20)*.77;
+		grass.rgb=mix(grass.rgb,vec3(dot(grass.rgb,vec3(.2126,.7152,.0722))),.24)*.60;
+		stone.rgb=mix(stone.rgb,vec3(dot(stone.rgb,vec3(.2126,.7152,.0722))),.27)*.60;
+		mossstone.rgb=mix(mossstone.rgb,vec3(dot(mossstone.rgb,vec3(.2126,.7152,.0722))),.26)*.72;
+		vec4 surface=mix(mix(soil,grass,grassland),mix(stone,mossstone,moss),roadstone);
+		float humidity=clamp(.15+.38*wear+ctx.b*.22,0.0,.66);
+		ALBEDO=surface.rgb*mix(.81,1.12,patch)*mix(1.0,.82,humidity)*footprint_contact;
+		ROUGHNESS=clamp(surface.a*.86-humidity*.06,.40,.98);
+		METALLIC=0.0;SPECULAR=mix(.24,.32,humidity);
+		vec3 nm=normalize(mix(texture(mud_n,uvm).xyz,texture(scrub_n,uvg).xyz,grassland)*2.-1.);
+		vec3 ns=normalize(mix(texture(setts_n,uvs).xyz,texture(litter_n,uvl).xyz,moss)*2.-1.);
+		NORMAL_MAP=normalize(mix(nm,ns,roadstone)+vec3(0.,0.,.0001))*.5+.5;
+		NORMAL_MAP_DEPTH=mix(.82,.92,roadstone);
+		AO=mix(.90,.82+.18*ha.g,roadstone)*mix(.87,1.0,paths.b);
+	} else {
 	// Material choices derive from the actual planted plots and shaded foundation
 	// edges. No separate rectangular geometry overlays or full-floor fake noise.
 	float verge=4.0*paths.r*(1.0-paths.r);
@@ -155,4 +194,5 @@ void fragment() {
 	NORMAL_MAP=normalize(nrm+vec3(0,0,.0001))*.5+.5;
 	NORMAL_MAP_DEPTH=mix(mix(.88,1.09,cobble),mix(.69,.78,cobble),ground_style_r2);
 	AO=clamp(mix(.94-.06*ctx.g,.80+.20*ha.g,cobble)-.04*wet,.78,1.0)*mix(.90,1.0,footprint_contact);
+	}
 }

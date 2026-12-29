@@ -27,6 +27,7 @@ func run() -> void:
 	var walker: Enemy=game.enemies.filter(func(e): return e.kind=="HuskMan")[0]
 	var target:=Vector3(2,0,23)
 	var origin:=Vector3(4.4,0,23)
+	target.y=game.ground(target.x,target.z);origin.y=game.ground(origin.x,origin.z)
 	walker.spawn(target,.2,{mode="walk",origin=origin})
 	check(not walker.visible and walker.state=="rise" and walker.position.distance_to(origin)<.01,"actual walker anticipates offscreen/hidden origin")
 	step(walker,.21)
@@ -44,6 +45,7 @@ func run() -> void:
 	game.begin_campaign(0,true)
 	var hollow: Enemy=game.enemies.filter(func(e): return e.kind=="AshenHollow")[0]
 	target=Vector3(-2,0,23)
+	target.y=game.ground(target.x,target.z)
 	hollow.spawn(target,.1,{mode="hollow",origin=target})
 	step(hollow,.46)
 	check(hollow.visible and hollow.state=="rise" and hollow.position.distance_to(target)<.01,"Hollow collision root stays at actual ground point")

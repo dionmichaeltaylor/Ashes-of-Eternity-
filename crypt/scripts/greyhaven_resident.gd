@@ -21,6 +21,7 @@ func make(game: Node3D, id: String, model: String, point: Vector3, offset: Vecto
 	anchor = point + offset
 	if g.point_blocked(anchor,.42):
 		anchor = point
+	anchor.y=g.ground(anchor.x,anchor.z)
 	position = anchor
 	base_yaw = facing
 	yaw = facing

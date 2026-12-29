@@ -297,9 +297,12 @@ func rock_mesh() -> ArrayMesh:
 	st.create_from(am, 0)
 	st.generate_normals()
 	return st.commit()
+func terrain_relief_enabled()->bool:
+	return campaign and is_instance_valid(greyhaven_world) and bool(greyhaven_world.get("surface_relief_active"))
+
 func ground(x: float, z: float) -> float:
 	if campaign:
-		return 0.0
+		return greyhaven_world.ground_height(x,z) if is_instance_valid(greyhaven_world) else 0.0
 	var y := 0.0
 	var i := 1
 	for s in [[4.1, 2.0], [3.4, 1.6], [2.7, 1.2]]:
@@ -642,8 +645,10 @@ func begin_campaign(checkpoint := 0, fresh := false) -> void:
 	apply_greyhaven_state(siege.phase == "liberated")
 	kills = siege.total_defeated
 	player.position = siege.checkpoint_location()
+	player.position.y = ground(player.position.x, player.position.z)
 	player.yaw = PI
 	keep_in(player, 0.4)
+	player.position.y = ground(player.position.x,player.position.z)
 	view = player.position
 	hub_contact = ""
 	hub_contact_cooldown = 0.0
@@ -1317,6 +1322,7 @@ func review_settle(seconds: float) -> void:
 func review_at(point: Vector3) -> void:
 	player.position = point
 	keep_in(player, 0.4)
+	if campaign:player.position.y=ground(player.position.x,player.position.z)
 	view = player.position
 	hud.say_t = 0
 	dist = 18.0
