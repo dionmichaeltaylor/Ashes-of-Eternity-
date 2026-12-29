@@ -1,0 +1,101 @@
+name: Greyhaven continuous relief native review (Linux only)
+on:
+  push:
+    branches: [dot/review-greyhaven-surface-relief-20261228]
+    paths: ['.github/workflows/greyhaven-surface-relief-native-review.yml']
+permissions:
+  contents: read
+concurrency:
+  group: greyhaven-surface-relief-native-review
+  cancel-in-progress: false
+env:
+  GODOT: 4.7.2-stable
+jobs:
+  reviewed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify workflow-only child and exact validated source, install pinned Godot
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          git rev-parse HEAD > out/commit.txt
+          git rev-parse HEAD:crypt > out/crypt-tree.txt
+          test "$(git rev-parse HEAD:crypt)" = 805806f38624d6fcf57eab8b49308177f49866de
+          test "$(git rev-parse HEAD^)" = d49329121cb19f769c11217cbd728b6525ffa2ef
+          python3 - <<'PY' | tee out/asset-sha256.log
+          from pathlib import Path
+          import hashlib,json
+          p=Path('crypt/art/greyhaven/surface_relief');m=json.loads((p/'PROVENANCE.json').read_text())
+          for name,meta in m['output'].items():
+              data=(p/name).read_bytes();assert len(data)==meta['bytes'] and hashlib.sha256(data).hexdigest()==meta['sha256'];print('MATCH',name)
+          q=json.loads((p/'real_verge_kit.qa.json').read_text())
+          assert hashlib.sha256((p/'real_verge_kit.glb').read_bytes()).hexdigest()==q['sha256']
+          print('MATCH actual compact UV-mapped source kit')
+          PY
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxi6 libxrandr2 python3-pil fonts-dejavu-core
+          curl --fail --location --retry 3 -o /tmp/g.zip "https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q /tmp/g.zip -d /tmp/godot
+          sudo install "/tmp/godot/Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          godot --version | tee out/engine.txt
+          grep -q '4.7.2.stable.official.ed1daf0bf' out/engine.txt
+      - name: Pinned import and actual game regression (mandatory before visuals)
+        run: |
+          set -euo pipefail
+          errors='SCRIPT ERROR|Parse Error|SHADER ERROR|Failed loading resource|Assertion failed|SURFACE RELIEF FAIL|GROUND ART FAIL|ERROR: FAIL'
+          timeout 1200 godot --headless --path crypt --import 2>&1 | tee out/import.log
+          if grep -E "$errors" out/import.log; then exit 1; fi
+          for s in greyhaven_relief greyhaven_world main enemy hud greyhaven_resident; do
+            timeout 60 godot --headless --path crypt --check-only --script "res://scripts/$s.gd" 2>&1 | tee -a out/parser.log
+          done
+          if grep -E "$errors" out/parser.log; then exit 1; fi
+          run() {
+            local name="$1" t="$2"; shift 2
+            timeout 240 godot --headless --audio-driver Dummy --path crypt --script "res://tests/$t.gd" "$@" 2>&1 | tee "out/$name.log"
+            if grep -E "$errors" "out/$name.log"; then exit 1; fi
+            echo PASS "$name" | tee -a out/gates.txt
+          }
+          for t in greyhaven_surface_relief_smoke greyhaven_surface_relief_review greyhaven_visual_smoke greyhaven_ground_art_smoke greyhaven_lighting_smoke greyhaven_cohesion_r91_smoke greyhaven_smoke greyhaven_recovery_smoke enemy_arrival_smoke combat_presentation_smoke hud_layout_smoke greyhaven_playthrough;do run "$t" "$t";done
+          for t in greyhaven_surface_relief_smoke greyhaven_surface_relief_review greyhaven_smoke greyhaven_recovery_smoke enemy_arrival_smoke;do run "$t-baseline" "$t" -- --surface-relief-baseline;done
+          grep -q 'success=true kills=72/72 stage=6' out/greyhaven_playthrough.log
+          grep -q '6717 checks, 0 failures' out/greyhaven_surface_relief_smoke.log
+          grep -q '23 checks, 0 failures' out/greyhaven_surface_relief_smoke-baseline.log
+      - name: Native ordinary camera matched candidate and R3 fallback (no simulated images)
+        run: |
+          set -euo pipefail
+          errors='SCRIPT ERROR|Parse Error|SHADER ERROR|Failed loading resource|Assertion failed|SURFACE RELIEF FAIL'
+          capture() {
+            local set="$1";shift
+            mkdir -p "out/$set"
+            timeout 2400 xvfb-run -a -s '-screen 0 1280x900x24' godot --path crypt --rendering-method mobile --rendering-driver vulkan --resolution 1180x820 --fixed-fps 60 --audio-driver Dummy --script res://tests/greyhaven_surface_relief_review.gd -- --out="$PWD/out/$set" "$@" 2>&1 | tee "out/$set.log"
+            if grep -E "$errors" "out/$set.log"; then exit 1; fi
+            grep -q 'SURFACE RELIEF NATIVE REVIEW PASS' "out/$set.log"
+          }
+          capture candidate
+          grep -q 'NATIVE REAL FOLIAGE TRANSFORMS VERIFIED' out/candidate.log
+          capture baseline --surface-relief-baseline
+          python3 - <<'PY' | tee out/native-images.log
+          from PIL import Image
+          from pathlib import Path
+          import hashlib
+          bas=Path('out/baseline');can=Path('out/candidate')
+          a={p.name:p for p in bas.glob('*.jpg')};b={p.name:p for p in can.glob('*.jpg')}
+          assert len(a)==len(b)==8 and a.keys()==b.keys(),(list(a),list(b))
+          for name in sorted(a):
+              for p in (a[name],b[name]):
+                  assert p.stat().st_size>10000
+                  with Image.open(p) as im:assert im.size==(1180,820);im.verify()
+                  print(p,hashlib.sha256(p.read_bytes()).hexdigest())
+              assert a[name].read_bytes()!=b[name].read_bytes(),name
+          print('16 actual Mobile/Vulkan matched native originals verified')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: greyhaven-surface-relief-native-raw
+          path: out
+          retention-days: 7
