@@ -6,16 +6,18 @@ t0=time.time()
 bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;setup_mats();batches()
 # ================= layout (metres; camera looks along +y, down)
 TX,TY=-5.6,7.6
-tree(TX,TY,.75,h=11.5,seed=11,rad=1.0,leafn=A.leaf,limbs=6)
+from oak import old_tree
+old_tree(TX,TY,.75,h=11.5,seed=5,leafn=A.leaf)
 # ring wall round the tree
 for lay in range(3):
     n=26
     for i in range(n):
         a=2*math.pi*(i+lay*.5)/n
         K.stone.add(rnd.choice(K.S),X(TX+3.0*math.cos(a),TY+2.7*math.sin(a),.16+lay*.29,a+math.pi/2,0,rnd.uniform(-.04,.04)),sc=(1.18,1.15,.86))
-v,f=lathe([(3.0,.62),(2.2,.80),(1.2,.92),(0,.95)],60);v[:,2]+=fbm(v*2.2,4)*.09;K.core.add((v,f),X(TX,TY,0));K.block.append(('circ',TX,TY,3.35))
-for _ in range(16):
-    a=rnd.uniform(0,6.3);grass(TX+2.4*math.cos(a),TY+2.1*math.sin(a),.35,26,.35)
+v,f=lathe([(3.0,.62),(2.2,.80),(1.2,.92),(0,.95)],60);gx,gy=np.meshgrid(np.linspace(-2.9,2.9,150),np.linspace(-2.6,2.6,140));q=np.stack([gx.ravel(),gy.ravel(),gx.ravel()*0],1);rr=np.hypot(q[:,0]/2.9,q[:,1]/2.6);q[:,2]=.74+.22*np.clip(1-rr,0,1)+fbm(q*1.6,4,2)*.10+fbm(q*9,3,3)*.022-np.clip(rr-.96,0,1)*8;K.core.add((q,np.stack([(k:=np.arange(139*150).reshape(139,150)[:,:-1].ravel()),k+1,k+151,k+150],1)),X(TX,TY,0));[K.stone.add(rnd.choice(K.S),X(TX+rnd.uniform(-2.2,2.2),TY-rnd.uniform(.8,2.2),.82,rnd.uniform(0,6),rnd.uniform(-.3,.3)),sc=(rnd.uniform(.2,.5),)*3) for _ in range(26)];K.block.append(('circ',TX,TY,3.35))
+for _ in range(34):
+    a=rnd.uniform(0,6.3);k_=rnd.uniform(.6,1);n0=len(K.grass.v);grass(TX+2.6*k_*math.cos(a),TY+2.3*k_*math.sin(a),.35,24,.30)
+    for j in range(n0,len(K.grass.v)):K.grass.v[j]=K.grass.v[j]+np.array([0,0,.80])
 rubble(TX,TY-3.4,.9,8)
 pillar_fire(TX-1.7,TY-3.9,1.25,.12,1.);pillar_fire(TX+4.0,TY-2.0,1.45,-.1,1.)
 for dx,dy in((-3.1,-3.2),(4.1,-.4)):pole(TX+dx,TY+dy,5.3);banner(TX+dx,TY+dy-.16,5.0,rnd.uniform(-.1,.1),1.05,3.3)
@@ -145,18 +147,18 @@ def paving():
     r=np.random.default_rng(4);c=.285;I,J=np.meshgrid(np.arange(-96,96),np.arange(-60,100));pt=np.stack([(I+.5*(J%2)).ravel()*c*1.18,J.ravel()*c*.86],1)+r.uniform(-.085,.085,(I.size,2));sc=r.uniform(.78,1.22,len(pt))
     w=np.stack([vn(np.stack([P[:,0]*1.6,P[:,1]*1.6,O],1),3),vn(np.stack([P[:,0]*1.6,P[:,1]*1.6,O],1),4)],1)*.05+np.stack([vn(np.stack([P[:,0]*9,P[:,1]*9,O],1),5),vn(np.stack([P[:,0]*9,P[:,1]*9,O],1),6)],1)*.018
     d,i=cKDTree(pt).query(P+w,k=2,workers=4);e=(d[:,1]-d[:,0])/2;e=np.maximum(0,e-.013);cell=i[:,0]
-    dome=np.minimum(1,e/.040);dome=1-(1-dome)**2.4;hh=r.uniform(-.017,.017,len(pt))[cell];tl=r.normal(size=(len(pt),2))*.07;dl=P-pt[cell]
+    dome=np.minimum(1,e/.040);dome=1-(1-dome)**3.4;hh=r.uniform(-.012,.012,len(pt))[cell];tl=r.normal(size=(len(pt),2))*.07;dl=P-pt[cell]
     q=np.stack([P[:,0],P[:,1],O],1)
     big=fbm(q*.16+3,3,8)*.10+fbm(q*.45,3,9)*.055
     mud=fbm(q*.22+40,4,12);far=np.clip((np.abs(P[:,0])-13)/4,0,1)+np.clip((-P[:,1]-6)/4,0,1)
-    mudh=-.035+np.clip(mud*.12+.05*far,-.04,.09)+fbm(q*7,4,13)*.014
-    st_h=dome*(.055+hh+(dl*tl[cell]).sum(1))+fbm(q*6,4,14)*.010*dome+fbm(q*2.4,2,16)*.012-.03
+    mudh=-.035+np.clip(mud*.13+.012+.05*far,-.04,.09)+fbm(q*7,4,13)*.014
+    st_h=dome*(.034+hh+(dl*tl[cell]).sum(1))+fbm(q*6,4,14)*.010*dome+fbm(q*2.4,2,16)*.012-.03
     h=np.maximum(st_h,mudh);ism=(mudh>st_h)
     z=big+h;water=big*0-.052+fbm(q*.1,2,20)*.02;pud=z<water;z=np.where(pud,water,z)
     m=bpy.data.meshes.new('ground');n,k=len(ys),len(xs);m.vertices.add(n*k);m.vertices.foreach_set('co',np.stack([P[:,0],P[:,1],z],1).astype(np.float32).ravel());ii=np.arange((n-1)*k).reshape(n-1,k)[:,:-1].ravel();f=np.stack([ii,ii+1,ii+k+1,ii+k],1);m.loops.add(f.size);m.loops.foreach_set('vertex_index',f.astype(np.int32).ravel());m.polygons.add(len(f));m.polygons.foreach_set('loop_start',np.arange(0,f.size,4,dtype=np.int32));m.polygons.foreach_set('use_smooth',np.ones(len(f),bool))
     for nme,val in(('rnd',r.random(len(pt))[cell]),('mud',ism.astype(float)),('pud',np.clip((water+.012-z)/.012,0,1)*1.0),('gap',1-dome)):a=m.attributes.new(nme,'FLOAT','POINT');a.data.foreach_set('value',val.astype(np.float32))
     m.update(calc_edges=True);o=bpy.data.objects.new('ground',m);S.collection.objects.link(o)
-    G=mat('cobble',(.026,.026,.027),(.078,.075,.071),.6,5,.5,.85,edge=.25,moss=.15,wetr=.16,bdist=.012);t=G.node_tree;N,L=t.nodes,t.links;p=N['Principled BSDF']
+    G=mat('cobble',(.021,.020,.019),(.066,.061,.055),.6,5,.5,.85,edge=.25,moss=.15,wetr=.16,bdist=.012);t=G.node_tree;N,L=t.nodes,t.links;p=N['Principled BSDF']
     def at(n):a=N.new('ShaderNodeAttribute');a.attribute_name=n;return a.outputs['Fac']
     def mx(f,a,b,ty='RGBA'):
         n=N.new('ShaderNodeMix');n.data_type=ty;j=(6,7,2) if ty=='RGBA' else (2,3,0);L.new(f,n.inputs[0])
@@ -181,9 +183,9 @@ for x,y,w,h in((-22,52,5,24),(-14,55,4,19),(20,50,6,26),(28,54,4.5,21),(4,60,7,2
     for k in range(4):merlons(X(x,y,2)@X(0,0,0,k*math.pi/2)@X(-w/2,-w/2-.2,0),w,h,s=1)
 if not A.nopeople:
     import people as PP
-    MM=PP.mats();_,HQ=PP.hero(MM);PP.place(PP.posed(HQ,PP.stand(arm=25,fore=8,lean=4,twist=-10,head=(4,-8),leg=(9,-9),curl=40,wide=0)),X(1.5,3.3,.03,math.radians(168)))
+    MM=PP.mats();_,HQ=PP.hero(MM);PP.place(PP.posed(HQ,PP.stand(arm=25,fore=8,lean=4,twist=-10,head=(4,-8),leg=(9,-9),curl=40,wide=0)),X(1.3,1.0,.03,math.radians(166)))
     kit={k:PP.folk(MM,k,i)[1] for i,k in enumerate(('lord','widow','merchant','guard','farmer','monk'))}
-    for i,(k,x,y,a) in enumerate((('lord',1.2,9.0,-10),('guard',-3.4,2.6,150),('farmer',-7.2,2.0,60),('merchant',-5.9,-1.0,115),('monk',-5.0,-.2,-70),('widow',-10.9,3.6,70),('monk',-9.6,8.6,40),('farmer',12.3,5.2,-95),('guard',4.2,12.0,-20),('guard',12.6,12.9,-60),('merchant',4.0,15.2,-10),('widow',3.0,14.3,140),('merchant',-1.8,15.3,170),('farmer',-3.4,-3.6,20),('widow',8.2,9.6,30))):
+    for i,(k,x,y,a) in enumerate((('lord',1.2,9.0,-10),('guard',-3.4,2.6,150),('farmer',-7.2,2.0,60),('merchant',-5.9,-1.0,115),('monk',-5.0,-.2,-70),('widow',-10.9,3.6,70),('monk',-9.6,8.6,40),('farmer',12.3,5.2,-95),('guard',4.2,12.0,-20),('guard',12.6,12.9,-60),('merchant',4.0,15.2,-10),('widow',3.0,14.3,140),('merchant',-1.8,15.3,170),('farmer',-4.9,-3.3,20),('widow',8.2,9.6,30))):
         PP.place(PP.posed(kit[k],PP.stand(arm=22+i%4*2,fore=8+14*(i%3),lean=1+i%4*2,twist=(i%5-2)*5,head=(4+i%3*4,(i%5-2)*9),leg=((8,-6),(-4,6),(4,-3))[i%3],curl=22)),X(x,y,.02,math.radians(a)))
 for b in B.all:b.build()
 import json;json.dump(dict(fires=K.fires,wins=[(tuple(p),l,y) for p,l,y in K.wins],block=K.block),open('town.json','w'))
@@ -199,13 +201,17 @@ def light(kind,name,loc,e,col,size,coll,rot=None):
     o=bpy.data.objects.new(name,l);coll.objects.link(o);o.location=loc
     if rot:o.rotation_euler=rot
     return o
-sky=light('AREA','back',(3,34,24),14000,(.52,.68,1.),15,cold);sky.rotation_euler=(Vector((0,4,0))-sky.location).to_track_quat('-Z','Y').to_euler()
+sky=light('AREA','back',(3,34,24),8200,(.58,.71,1.),15,cold);sky.rotation_euler=(Vector((0,4,0))-sky.location).to_track_quat('-Z','Y').to_euler()
 light('SUN','moon',(0,0,20),.42,(.55,.70,1.),.10,cold,(math.radians(-48),math.radians(16),0))
 E0={'brazier':520,'torch':430,'lantern':190,'candles':170}
 for x,y,z,k,e,s in K.fires:light('POINT','f',(x,y,z+.28*s+.08),E0[k]*e,(1.,.40,.115),.16 if k!='lantern' else .05,fires)
-light('POINT','crown',(TX+.5,TY-3.2,3.4),900,(1.,.50,.22),.6,fires);light('POINT','crown2',(TX-3.4,TY-1.5,3.6),500,(1.,.50,.22),.6,fires)
+light('POINT','crown',(TX+.5,TY-3.2,3.4),330,(1.,.50,.22),.6,fires);light('POINT','crown2',(TX-3.4,TY-1.5,3.6),160,(1.,.50,.22),.6,fires)
 for p,l,yw in K.wins:
     if p.y>-20:o=light('AREA','win',p,26,(1.,.42,.13),.8,fires,(math.radians(90),0,yw))
+if not A.nopeople:
+    ppl=bpy.data.collections.new('people');[ppl.objects.link(o) for o in S.objects if o.name.startswith('ch_')]
+    for nm,loc,e,col,sz in(('hrim',(5.5,8.5,8.5),950,(.62,.76,1.),2.5),('hkey',(-6.5,-3.5,6.5),420,(1.,.74,.50),2.5),('hfill',(4,-9,9),330,(.72,.82,1.),4)):
+        o=light('AREA',nm,loc,e,col,sz,cold);o.rotation_euler=(Vector((1.,1.5,1.))-Vector(loc)).to_track_quat('-Z','Y').to_euler();o.light_linking.receiver_collection=ppl
 # ================= camera
 c=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',c);S.collection.objects.link(co);S.camera=co;co.location=(.4,-17.2,12.9);co.rotation_euler=(math.radians(90-27.),0,0);c.sensor_fit='HORIZONTAL';c.angle=2*math.atan(.625);c.clip_end=300
 S.render.engine='CYCLES';C=S.cycles;C.samples=A.spp;C.use_adaptive_sampling=True;C.adaptive_threshold=.03;C.use_denoising=True;C.denoiser='OPENIMAGEDENOISE';C.max_bounces=5;C.diffuse_bounces=3;C.glossy_bounces=3;C.transmission_bounces=2;C.transparent_max_bounces=4;C.caustics_reflective=False;C.caustics_refractive=False;C.sample_clamp_indirect=4;C.sample_clamp_direct=30;S.render.use_persistent_data=False

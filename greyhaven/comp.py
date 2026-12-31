@@ -28,7 +28,7 @@ for x,y,zz,k,e,s in T['fires']:
     X_,Y_,d,ppm=proj((x,y,zz+.25*s))
     if not(-200<X_<W+200 and -200<Y_<H+200):continue
     xi,yi=int(np.clip(X_,0,W-1)),int(np.clip(Y_,0,H-1));vis=float(np.mean(z[max(0,yi-3):yi+4,max(0,xi-3):xi+4]>d-.5)) if 0<=X_<W and 0<=Y_<H else .4
-    rr=2.4*ppm*(.6+.4*e);yy,xx=np.ogrid[:H,:W];q=np.exp(-np.sqrt((xx-X_)**2+(yy-Y_)**2)/rr*2.3);glow+=q[...,None]*np.array([1.,.33,.085])*.17*e*(.25+.75*vis)
+    rr=2.4*ppm*(.6+.4*e);yy,xx=np.ogrid[:H,:W];q=np.exp(-np.sqrt((xx-X_)**2+(yy-Y_)**2)/rr*2.3);glow+=q[...,None]*np.array([1.,.33,.085])*.115*e*(.25+.75*vis)
     # the flame itself: licking tongues
     if k=='candles':continue
     fh={'brazier':1.0*s,'torch':1.5*s,'lantern':.42*s}[k]*ppm;fw=fh*(.42 if k!='lantern' else .3);x0,x1=int(max(0,X_-fw*2)),int(min(W,X_+fw*2));y0,y1=int(max(0,Y_-fh*1.4)),int(min(H,Y_+fh*.5))
@@ -46,7 +46,7 @@ for _ in range(1500):
     x,y=rg.uniform(0,W),rg.uniform(-30,H);L=rg.uniform(12,40)*l;t=np.arange(int(L));xx=(x+t*.10).astype(int);yy=(y+t).astype(int);m=(xx>=0)&(xx<W)&(yy>=0)&(yy<H);rn[yy[m],xx[m]]+=rg.uniform(.3,1)*np.sin(t[m]/L*np.pi)
 img+=gf(rn,.5*l)[...,None]*np.array([.030,.036,.045])*(.4+1.5*np.clip(img.mean(-1,keepdims=True)*4,0,1))
 vg=1-.52*np.clip((u*.82)**2+(v*.80)**2,0,1.4);img*=vg[...,None]
-img*=1.55
+img*=1.45
 def aces(x):x=x*.8;return np.clip(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0,1)
 o=aces(img);lum=o.mean(-1,keepdims=True);o=lum+(o-lum)*1.04;o=np.where(o<.0031308,o*12.92,1.055*np.maximum(o,1e-6)**(1/2.4)-.055)
 bl=gf(o,(1.1*l,1.1*l,0));o=o+(o-bl)*.35;o+=rg.normal(size=(H,W,1))*.006
