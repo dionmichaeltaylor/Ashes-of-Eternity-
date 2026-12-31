@@ -1,0 +1,4 @@
+*.exr
+*.png
+town.json
+__pycache__/
